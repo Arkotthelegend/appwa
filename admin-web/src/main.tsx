@@ -24,7 +24,6 @@ import {
   AlertCircle,
   CheckCircle2,
   RefreshCw,
-  GraduationCap
 } from 'lucide-react';
 import { api, auth, message, type Dashboard, type Revision, type Status, type Subject } from './api';
 import { Button } from './components/ui/button';
@@ -44,7 +43,7 @@ function Brand() {
   return (
     <div className="brand">
       <div className="brand-icon-wrapper">
-        <GraduationCap className="w-5 h-5" />
+        <img src="/reed-logo.png" alt="" width="30" height="30" />
       </div>
       <div className="flex items-center gap-2">
         <span className="font-bold text-slate-900 tracking-tight text-lg">{t('brandName')}</span>
@@ -79,8 +78,8 @@ function Login() {
       <div className="login-intro">
         <div className="flex items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
-              <GraduationCap className="w-6 h-6" />
+            <div className="brand-icon-wrapper">
+              <img src="/reed-logo.png" alt="" width="30" height="30" />
             </div>
             <span className="font-bold text-white text-xl tracking-tight">{t('brandName')}</span>
             <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 font-semibold tracking-wider">

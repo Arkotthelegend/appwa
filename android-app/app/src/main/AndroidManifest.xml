@@ -6,7 +6,7 @@
         android:name=".PracticeApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:icon="@drawable/ic_practice"
+        android:icon="@mipmap/ic_reed"
         android:label="@string/app_name"
         android:theme="@style/Theme.MyanmarPractice"
         android:usesCleartextTraffic="false">

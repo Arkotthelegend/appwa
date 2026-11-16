@@ -1,4 +1,4 @@
-# စာလေ့ကျင့် | Myanmar Practice
+# Reed
 
 An Android-only objective question practice platform. Learners can download question packs, practice offline, and synchronize saved answers and bookmarks when connectivity returns. Online learners can also take server-timed exams and track progress by subject and topic. The multi-admin CMS supports independent review, explanations, diagrams and learner reports. Each attempt retains the published revision used to grade it.
 

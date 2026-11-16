@@ -14,7 +14,8 @@ main.shell { padding-block: clamp(2rem, 7vw, 5rem); }
 h1 { font-size: clamp(1.75rem, 4.8vw, 3rem); font-weight: 700; line-height: 1.55; }
 h2 { font-size: 1.22rem; font-weight: 700; line-height: 1.6; }
 p, label, dd, dt { line-height: 1.8; }
-.brand { font-size: 1.25rem; color: var(--color-primary); }
+.brand { display: inline-flex; align-items: center; gap: .5rem; font-size: 1.25rem; color: var(--color-primary); }
+.brand img { border: 1px solid var(--color-line); border-radius: .5rem; }
 .spread, .nav, .account { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .spread { justify-content: space-between; }
 .account { justify-content: flex-end; overflow-wrap: anywhere; }

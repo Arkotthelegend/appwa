@@ -26,7 +26,7 @@ function Login() {
     finally { setBusy(false); }
   }
   return <div className="signin">
-    <div><h1>Premium အသုံးပြုခွင့်</h1><p>စာလေ့ကျင့် အက်ပ်တွင် သုံးနေသည့် အကောင့်ဖြင့် ဝင်ပါ။</p></div>
+    <div><h1>Premium အသုံးပြုခွင့်</h1><p>Reed အက်ပ်တွင် သုံးနေသည့် အကောင့်ဖြင့် ဝင်ပါ။</p></div>
     {auth ? <form onSubmit={login} className="paper stack">
       <label>အီးမေးလ်<input type="email" name="email" autoComplete="username" required /></label>
       <label>စကားဝှက်<input type="password" name="password" autoComplete="current-password" required /></label>
@@ -180,7 +180,9 @@ function App() {
   useEffect(() => { if (auth) return onAuthStateChanged(auth, setUser); }, []);
   return <>
     <a className="skip" href="#content">အကြောင်းအရာသို့ သွားရန်</a>
-    <header><div className="shell spread"><strong className="brand">စာလေ့ကျင့်</strong>
+    <header><div className="shell spread"><strong className="brand">
+      <img src="/reed-logo.png" alt="" width="32" height="32" /> Reed
+    </strong>
       {user && <div className="account"><bdi lang="en">{user.email}</bdi><Button variant="outline" onClick={() => {
         if (auth) void signOut(auth).catch(() => setError('အကောင့်မှ ထွက်၍ မရပါ။ ထပ်ကြိုးစားပါ။'));
       }}>ထွက်ရန်</Button></div>}</div></header>

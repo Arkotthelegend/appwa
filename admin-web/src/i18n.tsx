@@ -184,7 +184,7 @@ export interface Translations {
 const translations: Record<Language, Translations> = {
   my: {
     // Brand & Shell
-    brandName: 'စာလေ့ကျင့်',
+    brandName: 'Reed',
     adminBadge: 'ADMIN',
     adminBreadcrumb: 'စီမံခန့်ခွဲမှု',
     mainNav: 'ပင်မ စီမံခန့်ခွဲမှု',
@@ -364,7 +364,7 @@ const translations: Record<Language, Translations> = {
 
   en: {
     // Brand & Shell
-    brandName: 'Myanmar Practice',
+    brandName: 'Reed',
     adminBadge: 'ADMIN',
     adminBreadcrumb: 'Administration',
     mainNav: 'Main Navigation',

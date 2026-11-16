@@ -198,9 +198,9 @@ label :where(input, textarea, select) {
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 0.625rem;
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  color: white;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  flex-shrink: 0;
 }
 
 .brand-badge {

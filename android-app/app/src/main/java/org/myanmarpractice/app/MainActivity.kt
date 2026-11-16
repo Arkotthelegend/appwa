@@ -56,6 +56,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
@@ -268,7 +269,8 @@ private fun PracticeHeader(
             .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (route == Screen.Home || route == Screen.Login) {
-                Image(painterResource(R.drawable.ic_practice), contentDescription = null, modifier = Modifier.size(28.dp))
+                Image(painterResource(R.drawable.reed_logo), contentDescription = null,
+                    modifier = Modifier.size(28.dp).clip(MaterialTheme.shapes.small))
                 Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 OptionDropdown(stringResource(R.string.language), AppLanguage.entries, { it == language },
                     { stringResource(it.label) }, compact = true, onSelect = selectLanguage)

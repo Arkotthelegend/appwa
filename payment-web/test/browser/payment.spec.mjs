@@ -1,0 +1,358 @@
+import { expect, test } from '@playwright/test';
+
+const id = '4bb80a35-3623-4ee4-bcf1-fa38d5175c26';
+const reviewerId = 'f2b40a95-467d-40ee-983d-950195d41a6a';
+const productId = 'abe977c3-e2be-43d6-b623-2bc56e11a113';
+const evidenceId = 'a05b8a35-3623-4ee4-bcf1-fa38d5175c29';
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+k22kAAAAASUVORK5CYII=', 'base64');
+const product = { id: productId, version: 1, sku: 'TEST_30D', name: 'သင်္ချာ Premium', descriptionMm: 'မေးခွန်းများကို လေ့ကျင့်ပါ။',
+  priceMmk: 3000, durationDays: 30, scope: 'ALL', scopeKey: null };
+const createdAt = '2025-08-15T03:00:00.000Z';
+const submission = { id, userId: productId, productId, status: 'DRAFT', productSnapshot: product, amountExpectedMmk: 3000,
+  amountClaimedMmk: 3000, createdAt, submittedAt: createdAt, paymentDate: createdAt, evidence: [],
+  recipient: { displayName: 'စမ်းသပ် လက်ခံသူ', transferIdentifier: '09123456789', maskedIdentifier: '••••6789' } };
+
+async function firebase(page) {
+  await page.route('https://identitytoolkit.googleapis.com/**', async (route) => {
+    const body = route.request().postDataJSON();
+    const part = Buffer.from(JSON.stringify({ sub: 'fixture', iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 3600, auth_time: Math.floor(Date.now() / 1000) })).toString('base64url');
+    await route.fulfill({ json: { localId: 'fixture', email: body?.email ?? 'test@example.invalid',
+      idToken: 'fixture.' + part + '.signature', refreshToken: 'fixture', expiresIn: '3600', users: [
+        { localId: 'fixture', email: 'test@example.invalid', emailVerified: true, providerUserInfo: [{ providerId: 'password' }] },
+      ] } });
+  });
+}
+
+async function api(page, handler) {
+  await page.route('http://127.0.0.1:5199/**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: {
+        'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization,content-type',
+        'Access-Control-Allow-Methods': 'GET,POST,PATCH,OPTIONS',
+      } });
+      return;
+    }
+    if (url.pathname !== '/v1/products') expect(request.headers().authorization).toMatch(/^Bearer fixture\./);
+    const response = await handler(url, request);
+    await route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, ...response });
+  });
+}
+
+async function login(page, port, label = 'အကောင့်ဝင်ရန်') {
+  await page.goto('http://127.0.0.1:' + port);
+  await page.locator('[name=email]').fill('test@example.invalid');
+  await page.locator('[name=password]').fill('fixture-password');
+  await page.getByRole('button', { name: label, exact: true }).click();
+}
+
+test('payment portal requires sign-in, keeps a failed evidence upload retryable, and renders history in Myanmar', async ({ page }) => {
+  let payment = { ...submission };
+  let draftAttempts = 0;
+  let draftKey;
+  let attempts = 0;
+  let key;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await firebase(page);
+  await api(page, (url, request) => {
+    if (url.pathname === '/v1/products') return { json: [product] };
+    if (url.pathname === '/v1/payments/submissions') {
+      const body = request.postDataJSON();
+      expect(body).toMatchObject({ productId, version: 1 });
+      if (++draftAttempts === 1) {
+        draftKey = body.requestId;
+        return { status: 503, json: {} };
+      }
+      expect(body.requestId).toBe(draftKey);
+      return { status: 201, json: payment };
+    }
+    if (url.pathname.endsWith('/evidence')) {
+      const payload = request.postData();
+      const parsed = JSON.parse(payload.match(/\{"requestId"[^\r\n]+/)[0]);
+      expect(parsed.amountClaimedMmk).toBe(3000);
+      expect(parsed.paymentDate).toBe('2025-08-15T03:00:00.000Z');
+      expect(payload).toContain('filename="receipt.png"');
+      if (++attempts === 1) { key = parsed.requestId; return { status: 503, json: {} }; }
+      expect(parsed.requestId).toBe(key);
+      payment = { ...payment, status: 'SUBMITTED', evidence: [{ id: evidenceId, createdAt }] };
+      return { status: 201, json: payment };
+    }
+    if (url.pathname === '/v1/payments/my-submissions') return { json: { items: [payment], next: null } };
+    if (url.pathname.endsWith(id)) return { json: payment };
+    return { status: 404, json: {} };
+  });
+  await page.goto('http://127.0.0.1:5174');
+  await expect(page.getByRole('button', { name: 'အကောင့်ဝင်ရန်', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ရွေးချယ်ရန်' })).toHaveCount(0);
+  await login(page, 5174);
+  await page.getByRole('button', { name: 'ရွေးချယ်ရန်', exact: true }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'ရွေးချယ်ရန်', exact: true }).click();
+  await expect(page.getByText('စမ်းသပ် လက်ခံသူ', { exact: false })).toBeVisible();
+  await expect(page.getByText('ဖန်သားပြင်ပုံ တင်ပေးရုံဖြင့်', { exact: false })).toBeVisible();
+  await page.locator('[name=paidAt]').fill('2025-08-15T09:30');
+  await page.locator('[name=screenshot]').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: png });
+  const submit = page.getByRole('button', { name: 'ငွေလွှဲမှတ်တမ်း တင်ရန်' });
+  await submit.click();
+  expect(attempts).toBe(0);
+  await page.locator('[name=confirmed]').check();
+  await submit.click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await submit.click();
+  await expect(page.getByText('စစ်ဆေးရန် တင်ပြီး', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'ပိတ်ရန်', exact: true }).click();
+  await expect(page.locator('.history-row')).toContainText('သင်္ချာ Premium');
+  await page.locator('.history-row').click();
+  await expect(page.getByRole('heading', { name: 'သင်္ချာ Premium' })).toBeVisible();
+  expect(draftAttempts).toBe(2);
+  expect(attempts).toBe(2);
+  expect(await page.locator('html').getAttribute('lang')).toBe('my');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+const basePermissions = ['admin:read', 'payment.read', 'payment.review', 'payment.approve', 'payment.reject', 'payment.assign', 'payment.audit.read'];
+async function admin(page, permissions, decision) {
+  let row = { ...submission, status: 'UNDER_REVIEW', assignedReviewerId: reviewerId,
+    evidence: [{ id: evidenceId, createdAt }] };
+  let action;
+  await firebase(page);
+  await api(page, (url, request) => {
+    const path = url.pathname;
+    if (path === '/v1/me') return { json: { id: reviewerId, permissions } };
+    if (path === '/v1/admin/catalog') return { json: [] };
+    if (path === '/v1/admin/dashboard') return { json: { published: 0, drafts: 0, awaitingReview: 0, recent: [],
+      openReports: null, assigned: { explanations: 0, reports: 0 } } };
+    if (path === '/v1/admin/payments') {
+      const filter = url.searchParams.get('status');
+      return { json: { items: !filter || filter === row.status ? [row] : [], next: null, counts: { [row.status]: 1 } } };
+    }
+    if (path.endsWith('/evidence/' + evidenceId)) return { contentType: 'image/png', body: png };
+    if (path.endsWith('/review-history')) return { json: { next: null, items: action ? [
+      { id: evidenceId, actorId: reviewerId, decision: action, newStatus: row.status, createdAt, notes: 'Verified fixture' },
+    ] : [] } };
+    if (path.endsWith('/' + decision)) {
+      action = decision;
+      const body = request.postDataJSON();
+      if (decision === 'approve') {
+        expect(body.verifiedAmountMmk).toBe(3000);
+        expect(Object.values(body.checklist)).toEqual([true, true, true, true, true]);
+        expect(body.verifiedReference).toBe('TEST1234');
+      } else expect(body.feedback).toBe('No matching transfer.');
+      row = { ...row, status: decision === 'approve' ? 'APPROVED' : 'REJECTED' };
+      return { status: 201, json: { id, status: row.status } };
+    }
+    if (path.endsWith(id)) return { json: row };
+    return { status: 404, json: {} };
+  });
+  await login(page, 5173);
+  return () => action;
+}
+
+test('admin filters the queue, previews assigned evidence, and only approves after completing the checklist', async ({ page }) => {
+  const action = await admin(page, basePermissions, 'approve');
+  await page.getByRole('button', { name: 'ငွေပေးချေမှု', exact: true }).click();
+  await page.locator('select[name=status]').selectOption('REJECTED');
+  await page.getByRole('button', { name: 'ရှာရန်', exact: true }).click();
+  await expect(page.getByText('မှတ်တမ်း မတွေ့ပါ။')).toBeVisible();
+  await page.locator('select[name=status]').selectOption('UNDER_REVIEW');
+  await page.getByRole('button', { name: 'ရှာရန်', exact: true }).click();
+  await page.locator('.question-row').click();
+  await page.getByRole('button', { name: 'ဖန်သားပြင်ပုံ', exact: false }).click();
+  await expect(page.getByRole('img', { name: 'ငွေလွှဲ ဖန်သားပြင်ပုံ' })).toBeVisible();
+  await page.getByRole('button', { name: 'အတည်ပြုရန်', exact: true }).click();
+  await page.locator('[name=amount]').last().fill('3000');
+  await page.locator('[name=receivedAt]').fill('2025-08-15T09:30:05');
+  await page.locator('[name=reference]').last().fill('TEST1234');
+  await page.locator('[name=notes]').fill('Verified fixture');
+  const approve = page.getByRole('button', { name: 'ငွေလက်ခံမှု အတည်ပြုပြီး အသုံးပြုခွင့်ပေးရန်' });
+  await approve.click();
+  expect(action()).toBeUndefined();
+  for (const field of await page.locator('input[type=checkbox][required]').all()) await field.check();
+  page.once('dialog', (dialog) => dialog.accept());
+  await approve.click();
+  await expect(page.getByText('Verified fixture', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'အတည်ပြုရန်', exact: true })).toHaveCount(0);
+  expect(action()).toBe('approve');
+});
+
+test('staff without payment permissions see no payment entry, and authorized reviewers can reject', async ({ browser, page }) => {
+  await admin(page, ['admin:read', 'question.read'], 'reject');
+  await expect(page.getByRole('heading', { name: 'လုပ်ငန်း အနှစ်ချုပ်' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ငွေပေးချေမှု', exact: true })).toHaveCount(0);
+  const reviewer = await browser.newPage();
+  const action = await admin(reviewer, basePermissions, 'reject');
+  await reviewer.getByRole('button', { name: 'ငွေပေးချေမှု', exact: true }).click();
+  await reviewer.locator('.question-row').click();
+  await reviewer.getByRole('button', { name: 'ပယ်ချရန်', exact: true }).click();
+  await reviewer.locator('[name=feedback]').fill('No matching transfer.');
+  await reviewer.getByRole('button', { name: 'ဆုံးဖြတ်ချက် သိမ်းရန်', exact: true }).click();
+  await expect(reviewer.getByRole('heading', { name: 'သင်္ချာ Premium · ပယ်ချပြီး' })).toBeVisible();
+  expect(action()).toBe('reject');
+  await reviewer.close();
+});
+
+test('admin mobile navigation closes on selection and the overview opens the review queue', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await firebase(page);
+  await api(page, (url) => {
+    if (url.pathname === '/v1/me') return { json: { id: reviewerId, permissions: ['admin:read', 'question.read'] } };
+    if (url.pathname === '/v1/admin/catalog') return { json: [] };
+    if (url.pathname === '/v1/admin/dashboard') return { json: { published: 12, drafts: 3, awaitingReview: 2,
+      recent: [], openReports: null, assigned: { explanations: 0, reports: 0 } } };
+    if (url.pathname === '/v1/admin/questions') return { json: { items: [], next: null } };
+    return { status: 404, json: {} };
+  });
+  await login(page, 5173);
+  const menu = page.getByRole('button', { name: 'ပင်မ စီမံခန့်ခွဲမှု' });
+  const navigation = page.getByRole('navigation', { name: 'ပင်မ စီမံခန့်ခွဲမှု', includeHidden: true });
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(navigation).toBeHidden();
+  await menu.click();
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await navigation.getByRole('button', { name: 'ဘာသာရပ်များ' }).click();
+  await expect(page.getByRole('heading', { name: 'ဘာသာရပ်များ', level: 1 })).toBeFocused();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await menu.click();
+  await navigation.getByRole('button', { name: 'လုပ်ငန်း အနှစ်ချုပ်' }).click();
+  const reviewRequest = page.waitForRequest((request) => new URL(request.url()).searchParams.get('status') === 'IN_REVIEW');
+  await page.getByRole('button', { name: 'စစ်ဆေးရန် စာရင်းဖွင့်မည်' }).click();
+  await reviewRequest;
+  await expect(page.getByRole('button', { name: 'စစ်ဆေးဆဲ', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'မေးခွန်းများ', level: 1 })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('draft queue identifies submission blockers and selects only ready drafts', async ({ page }) => {
+  const items = [
+    { questionId: id, prompt: 'Ready example', submissionBlocker: null },
+    { questionId: evidenceId, prompt: 'Missing explanation example', submissionBlocker: 'needs_explanation' },
+    { questionId: productId, prompt: 'Assigned example', submissionBlocker: 'assigned' },
+  ].map(item => ({ ...item, status: 'DRAFT', version: 7, number: 1, type: 'SINGLE_CHOICE', difficulty: 'MEDIUM',
+    topicId: productId, creatorId: reviewerId }));
+  await page.addInitScript(() => localStorage.setItem('admin_portal_language', 'en'));
+  await firebase(page);
+  let batch;
+  await api(page, (url, request) => {
+    if (url.pathname === '/v1/me') return { json: { id: reviewerId, permissions: ['admin:read', 'question.read', 'question.edit_own'] } };
+    if (url.pathname === '/v1/admin/catalog') return { json: [] };
+    if (url.pathname === '/v1/admin/dashboard') return { json: { published: 0, drafts: 3, awaitingReview: 0, recent: [],
+      openReports: null, assigned: { explanations: 0, reports: 0 } } };
+    if (url.pathname === '/v1/admin/questions') {
+      const readiness = url.searchParams.get('readiness');
+      const matches = readiness === 'ready' ? items.filter(item => !item.submissionBlocker) : items;
+      return { json: { items: batch ? matches.filter(item => item.questionId !== id) : matches, next: null } };
+    }
+    if (url.pathname.endsWith('/batch-submit')) { batch = request.postDataJSON(); return { status: 201, json: { submitted: 1 } }; }
+    return { status: 404, json: {} };
+  });
+  await login(page, 5173, 'Sign In');
+  await page.getByRole('navigation').getByRole('button', { name: 'Questions', exact: true }).click();
+  await page.getByRole('button', { name: 'Draft', exact: true }).click();
+  await expect(page.locator('.draft-blocker').getByText('Needs explanation', { exact: true })).toBeVisible();
+  await expect(page.locator('.draft-blocker').getByText('Assigned to a writer', { exact: true })).toBeVisible();
+  await expect(page.locator('.question-list input[type=checkbox]')).toHaveCount(1);
+  await page.getByLabel('Draft readiness').selectOption('ready');
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await expect(page.getByText('Missing explanation example')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Select up to 20 ready drafts' }).click();
+  await expect(page.getByText('1 questions selected')).toBeVisible();
+  await page.getByRole('button', { name: 'Submit for Review', exact: true }).click();
+  await expect(page.getByText('1 questions submitted for review.')).toBeVisible();
+  expect(batch).toEqual({ items: [{ questionId: id, version: 7 }] });
+});
+
+test('save and submit sends canonical true/false labels and retains a draft if submission fails', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('admin_portal_language', 'en'));
+  await firebase(page);
+  const submissions = [];
+  let saved;
+  let status = 'DRAFT';
+  const questionPath = '/v1/admin/questions/' + id;
+  await api(page, (url, request) => {
+    if (url.pathname === '/v1/me') return { json: { id: reviewerId,
+      permissions: ['admin:read', 'question.read', 'question.create', 'question.edit_own', 'question.review'] } };
+    if (url.pathname === '/v1/admin/catalog') return { json: [{ id: evidenceId, name: 'Grade 10', topics: [{ id: productId, name: 'Mathematics' }] }] };
+    if (url.pathname === '/v1/admin/dashboard') return { json: { published: 0, drafts: 0, awaitingReview: 0, recent: [],
+      openReports: null, assigned: { explanations: 0, reports: 0 } } };
+    if (url.pathname === '/v1/admin/questions' && request.method() === 'GET') return { json: { items: [], next: null } };
+    if (url.pathname === '/v1/admin/questions' && request.method() === 'POST') {
+      const input = request.postDataJSON();
+      saved = { ...input, id: evidenceId, questionId: id, number: 1, version: 4, status,
+        question: { topicId: productId, creatorId: reviewerId, publishedRevisionId: null, assignments: [] },
+        authorId: reviewerId, editorId: reviewerId, explanationAuthorId: reviewerId, image: null, explanationImage: null };
+      return { status: 201, json: saved };
+    }
+    if (url.pathname === questionPath + '/submit-review') {
+      submissions.push(request.postDataJSON());
+      if (submissions.length === 1) return { status: 409, json: {} };
+      status = 'IN_REVIEW';
+      return { status: 201, json: { ...saved, status, version: 5 } };
+    }
+    return { status: 404, json: {} };
+  });
+  await login(page, 5173, 'Sign In');
+  await page.getByRole('button', { name: 'New Question', exact: true }).click();
+  await page.locator('.editor').getByLabel('Question Type').selectOption('TRUE_FALSE');
+  await page.getByRole('textbox', { name: 'Question Prompt' }).fill('Two is an even number.');
+  await page.locator('#editor-explanation').fill('Two is divisible by two.');
+  await page.getByRole('button', { name: 'Save & submit for review' }).click();
+  await expect(page.getByText(/The draft was saved\. Submission for review failed\./)).toBeVisible();
+  expect(saved.options).toEqual([{ text: 'မှန်', isCorrect: true }, { text: 'မှား', isCorrect: false }]);
+  await page.getByRole('button', { name: 'Submit for Review', exact: true }).click();
+  await expect(page.locator('.question-workflow [aria-current=step]')).toHaveText('In Review');
+  await expect(page.getByText('Another reviewer must approve this question.')).toBeVisible();
+  expect(submissions).toEqual([{ version: 4 }, { version: 4 }]);
+});
+
+test('review opens on the answer preview and returned feedback is visible in the editor', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('admin_portal_language', 'en'));
+  await firebase(page);
+  const note = 'Explain why the other choices are incorrect.';
+  let decision;
+  let revision = {
+    id: evidenceId, questionId: id, number: 1, version: 7, status: 'IN_REVIEW', topicId: productId,
+    type: 'SINGLE_CHOICE', difficulty: 'MEDIUM', prompt: 'Which number is even?', explanation: 'Two is divisible by two.',
+    options: [{ text: 'Two', isCorrect: true }, { text: 'Three', isCorrect: false }], tags: [], references: [],
+    question: { topicId: productId, creatorId: evidenceId, publishedRevisionId: null, assignments: [] },
+    authorId: evidenceId, editorId: evidenceId, explanationAuthorId: evidenceId, image: null, explanationImage: null,
+  };
+  const questionPath = '/v1/admin/questions/' + id;
+  await api(page, (url, request) => {
+    if (url.pathname === '/v1/me') return { json: { id: reviewerId,
+      permissions: ['admin:read', 'question.read', 'question.review', 'question.edit_any'] } };
+    if (url.pathname === '/v1/admin/catalog') return { json: [{ id: evidenceId, name: 'Grade 10', topics: [{ id: productId, name: 'Mathematics' }] }] };
+    if (url.pathname === '/v1/admin/dashboard') return { json: { published: 0, drafts: 0, awaitingReview: 1, recent: [],
+      openReports: null, assigned: { explanations: 0, reports: 0 } } };
+    if (url.pathname === '/v1/admin/questions') return { json: { items: [{ ...revision, creatorId: evidenceId }], next: null } };
+    if (url.pathname === questionPath) return { json: revision };
+    if (url.pathname === questionPath + '/request-changes') {
+      decision = request.postDataJSON();
+      revision = { ...revision, status: 'CHANGES_REQUESTED', version: 8,
+        decisions: [{ action: 'CHANGES_REQUESTED', note: decision.note }] };
+      return { status: 201, json: revision };
+    }
+    return { status: 404, json: {} };
+  });
+  await login(page, 5173, 'Sign In');
+  await page.getByRole('button', { name: 'Open Review Queue', exact: true }).click();
+  await page.getByRole('button', { name: /Which number is even/ }).click();
+  const editor = page.locator('.editor');
+  await expect(editor.locator('.question-workflow [aria-current=step]')).toHaveText('In Review');
+  await expect(editor.getByRole('region', { name: 'Preview', exact: true })
+    .getByText('Two is divisible by two.', { exact: true })).toBeVisible();
+  await expect(editor.getByRole('textbox', { name: 'Question Prompt' })).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect(editor.getByRole('button', { name: 'Request Changes' })).toBeDisabled();
+  await editor.getByRole('textbox', { name: 'Reviewer Feedback' }).fill(note);
+  await editor.getByRole('button', { name: 'Request Changes' }).click();
+  await expect(editor.getByText(note, { exact: true })).toBeVisible();
+  expect(decision).toEqual({ version: 7, note });
+  await editor.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Changes Requested', exact: true }).click();
+  await page.getByRole('button', { name: /Which number is even/ }).click();
+  await expect(editor.getByText(note, { exact: true })).toBeVisible();
+});

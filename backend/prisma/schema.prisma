@@ -1,0 +1,865 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum RevisionStatus {
+  DRAFT
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+  REJECTED
+  DUPLICATE
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum LearningMode {
+  PRACTICE
+  EXAM
+}
+
+enum PracticeSource {
+  ONLINE
+  OFFLINE
+}
+
+enum CompetitionStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  FINALIZING
+  FINALIZED
+  CANCELLED
+}
+
+enum CompetitionEntryStatus {
+  IN_PROGRESS
+  VERIFIED
+  INVALIDATED
+}
+
+enum ExplanationStatus {
+  ASSIGNED
+  SUBMITTED
+  CHANGES_REQUESTED
+  APPROVED
+  CANCELLED
+}
+
+enum ReportReason {
+  WRONG_ANSWER
+  UNCLEAR_QUESTION
+  WRONG_EXPLANATION
+  TYPO
+  DUPLICATE
+  OTHER
+}
+
+enum ReportPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum ReviewAction {
+  SUBMITTED
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+model AppUser {
+  id          String            @id @default(uuid()) @db.Uuid
+  createdAt   DateTime          @default(now())
+  firebaseProjectId String?
+  firebaseUid String?
+  roles       UserRole[]
+  sessions    PracticeSession[]
+  progression Progression[]
+  reports     QuestionReport[]
+  authored    QuestionRevision[] @relation("RevisionAuthor")
+  published   QuestionRevision[] @relation("RevisionPublisher")
+  createdQuestions Question[] @relation("QuestionCreator")
+  editedRevisions QuestionRevision[] @relation("RevisionEditor")
+  explanations QuestionRevision[] @relation("ExplanationAuthor")
+  reviewedRevisions QuestionRevision[] @relation("RevisionReviewer")
+  explanationTasks ExplanationAssignment[] @relation("ExplanationAssignee")
+  delegatedTasks ExplanationAssignment[] @relation("ExplanationDelegator")
+  assignedReports QuestionReport[] @relation("ReportAssignee")
+  reviewDecisions ReviewDecision[]
+  auditEvents AdminAuditLog[]
+  reportEvents ReportEvent[]
+  assets QuestionAsset[]
+  bookmarks QuestionBookmark[]
+  bookmarkVersion BigInt @default(0)
+  bookmarkChanges BookmarkSyncState[]
+  syncReceipts SyncEventReceipt[]
+  competitionEntries CompetitionEntry[]
+  ratings UserRating[]
+  ratingEvents RatingEvent[]
+  achievements CompetitionAchievement[]
+  matchesA RatedMatch[] @relation("MatchA")
+  matchesB RatedMatch[] @relation("MatchB")
+  paymentSubmissions PaymentSubmission[] @relation("PaymentOwner")
+  assignedPayments PaymentSubmission[] @relation("PaymentReviewer")
+  paymentEvents PaymentReviewEvent[]
+  paymentAudit PaymentAuditLog[]
+  entitlements UserEntitlement[] @relation("EntitlementOwner")
+  entitlementGrants UserEntitlement[] @relation("EntitlementGrant")
+  entitlementRevocations UserEntitlement[] @relation("EntitlementRevoke")
+  paymentRecipients PaymentRecipientAccount[]
+  supportTickets SupportTicket[]
+
+  @@unique([firebaseProjectId, firebaseUid])
+}
+
+model AdminRole {
+  code        String           @id
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  code  String           @id
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleCode       String
+  permissionCode String
+  role           AdminRole  @relation(fields: [roleCode], references: [code], onDelete: Cascade)
+  permission     Permission @relation(fields: [permissionCode], references: [code], onDelete: Cascade)
+
+  @@id([roleCode, permissionCode])
+  @@index([permissionCode])
+}
+
+model UserRole {
+  userId   String    @db.Uuid
+  roleCode String
+  user     AppUser   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role     AdminRole @relation(fields: [roleCode], references: [code], onDelete: Cascade)
+
+  @@id([userId, roleCode])
+  @@index([roleCode])
+}
+
+model Subject {
+  id          String            @id @default(uuid()) @db.Uuid
+  name        String            @unique
+  topics      Topic[]
+  sessions    PracticeSession[]
+  progression Progression[]
+  competitionEvents CompetitionEvent[]
+}
+
+model Topic {
+  id        String     @id @default(uuid()) @db.Uuid
+  subjectId String     @db.Uuid
+  name      String
+  subject   Subject    @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  questions Question[]
+  revisions QuestionRevision[]
+
+  @@unique([subjectId, name])
+}
+
+model Question {
+  id        String             @id @default(uuid()) @db.Uuid
+  topicId   String             @db.Uuid
+  createdAt DateTime           @default(now())
+  topic     Topic              @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  revisions QuestionRevision[]
+  creatorId String? @db.Uuid
+  creator AppUser? @relation("QuestionCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  headRevisionId String? @unique @db.Uuid
+  headRevision QuestionRevision? @relation("HeadRevision", fields: [headRevisionId], references: [id], onDelete: Restrict)
+  publishedRevisionId String? @unique @db.Uuid
+  publishedRevision QuestionRevision? @relation("PublishedRevision", fields: [publishedRevisionId], references: [id], onDelete: Restrict)
+  assignments ExplanationAssignment[]
+  bookmarks QuestionBookmark[]
+  bookmarkChanges BookmarkSyncState[]
+  rankedOnly Boolean @default(false)
+  isPremium Boolean @default(false)
+  premiumPackCode String?
+
+  @@index([topicId, createdAt])
+  @@index([creatorId])
+  @@index([premiumPackCode])
+}
+
+model QuestionRevision {
+  id            String            @id @default(uuid()) @db.Uuid
+  questionId    String            @db.Uuid
+  number        Int
+  version       Int               @default(1)
+  status        RevisionStatus    @default(DRAFT)
+  prompt        String
+  explanation   String
+  authorId      String?           @db.Uuid
+  publisherId   String?           @db.Uuid
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  publishedAt   DateTime?
+  question      Question          @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  author        AppUser?          @relation("RevisionAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  publisher     AppUser?          @relation("RevisionPublisher", fields: [publisherId], references: [id], onDelete: SetNull)
+  options       QuestionOption[]
+  practiceItems PracticeItem[]
+  reports       QuestionReport[]
+  topicId String @db.Uuid
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  type QuestionType @default(SINGLE_CHOICE)
+  difficulty Difficulty @default(MEDIUM)
+  tags String[] @default([])
+  references String[] @default([])
+  changeSummary String @default("")
+  editorId String? @db.Uuid
+  explanationAuthorId String? @db.Uuid
+  reviewerId String? @db.Uuid
+  approvedAt DateTime?
+  editor AppUser? @relation("RevisionEditor", fields: [editorId], references: [id], onDelete: Restrict)
+  explanationAuthor AppUser? @relation("ExplanationAuthor", fields: [explanationAuthorId], references: [id], onDelete: Restrict)
+  reviewer AppUser? @relation("RevisionReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  imageId String? @db.Uuid
+  explanationImageId String? @db.Uuid
+  image QuestionAsset? @relation("StemImage", fields: [imageId], references: [id], onDelete: Restrict)
+  explanationImage QuestionAsset? @relation("ExplanationImage", fields: [explanationImageId], references: [id], onDelete: Restrict)
+  headOf Question? @relation("HeadRevision")
+  publishedFor Question? @relation("PublishedRevision")
+  sourceAssignments ExplanationAssignment[] @relation("AssignmentSource")
+  workingAssignments ExplanationAssignment[] @relation("AssignmentWorking")
+  decisions ReviewDecision[]
+  competitionQuestions CompetitionQuestion[]
+
+  @@unique([questionId, number])
+  @@unique([questionId, id])
+  @@index([status, questionId])
+  @@index([authorId])
+  @@index([publisherId])
+  @@index([topicId])
+  @@index([updatedAt])
+  @@index([imageId])
+  @@index([explanationImageId])
+}
+
+model QuestionOption {
+  id         String           @id @default(uuid()) @db.Uuid
+  revisionId String           @db.Uuid
+  position   Int
+  text       String
+  isCorrect  Boolean
+  revision   QuestionRevision @relation(fields: [revisionId], references: [id], onDelete: Restrict)
+  answers    Answer[]
+  selections AnswerSelection[]
+  examSelections ExamSelection[]
+
+  @@unique([revisionId, position])
+  @@unique([id, revisionId])
+}
+
+model PracticeSession {
+  id          String         @id @default(uuid()) @db.Uuid
+  userId      String         @db.Uuid
+  subjectId   String         @db.Uuid
+  createdAt   DateTime       @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC'::text)"))
+  completedAt DateTime?
+  mode        LearningMode   @default(PRACTICE)
+  source      PracticeSource @default(ONLINE)
+  deadline    DateTime?
+  durationSeconds Int?
+  score       Int?
+  competitionEventId String? @db.Uuid
+  competitionEvent CompetitionEvent? @relation(fields: [competitionEventId], references: [id], onDelete: Restrict)
+  competitionEntry CompetitionEntry?
+  user        AppUser        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  subject     Subject        @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  items       PracticeItem[]
+
+  @@index([userId, createdAt])
+  @@index([subjectId])
+  @@unique([competitionEventId, userId])
+  @@unique([id, competitionEventId, userId])
+  @@index([userId, mode, completedAt, createdAt, id])
+}
+
+model CompetitionSeason {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  startsAt DateTime
+  endsAt DateTime
+  initialRating Int @default(1000)
+  kFactor Int @default(24)
+  leagues Json
+  rulesVersion Int @default(1)
+  events CompetitionEvent[]
+  ratings UserRating[]
+  achievements CompetitionAchievement[]
+}
+
+model CompetitionEvent {
+  id String @id @default(uuid()) @db.Uuid
+  seasonId String @db.Uuid
+  subjectId String @db.Uuid
+  title String
+  startsAt DateTime
+  endsAt DateTime
+  durationSeconds Int
+  capacity Int
+  scoring Json
+  minimumCompletedPractice Int @default(0)
+  checksum String
+  status CompetitionStatus @default(DRAFT)
+  pairedAt DateTime?
+  finalizedAt DateTime?
+  season CompetitionSeason @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  questions CompetitionQuestion[]
+  sessions PracticeSession[]
+  entries CompetitionEntry[]
+  matches RatedMatch[]
+
+  @@index([status, endsAt])
+  @@index([seasonId, startsAt])
+}
+
+model CompetitionQuestion {
+  eventId String @db.Uuid
+  revisionId String @db.Uuid
+  position Int
+  event CompetitionEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  revision QuestionRevision @relation(fields: [revisionId], references: [id], onDelete: Restrict)
+
+  @@id([eventId, position])
+  @@unique([eventId, revisionId])
+}
+
+model CompetitionEntry {
+  id String @id @default(uuid()) @db.Uuid
+  eventId String @db.Uuid
+  userId String @db.Uuid
+  examSessionId String @unique @db.Uuid
+  displayName String
+  score Int?
+  correctCount Int?
+  answeredCount Int?
+  durationMs Int?
+  verifiedAt DateTime?
+  status CompetitionEntryStatus @default(IN_PROGRESS)
+  event CompetitionEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Restrict)
+  session PracticeSession @relation(fields: [examSessionId, eventId, userId], references: [id, competitionEventId, userId], onDelete: Restrict)
+  signals CompetitionSignal[]
+
+  @@unique([examSessionId, eventId, userId])
+  @@unique([eventId, userId])
+  @@index([userId, verifiedAt])
+  @@index([eventId, status, score(sort: Desc), correctCount(sort: Desc), durationMs, userId])
+}
+
+model CompetitionSignal {
+  entryId String @db.Uuid
+  kind String
+  observedAt DateTime @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC'::text)"))
+  entry CompetitionEntry @relation(fields: [entryId], references: [id], onDelete: Restrict)
+
+  @@id([entryId, kind])
+}
+
+model UserRating {
+  seasonId String @db.Uuid
+  userId String @db.Uuid
+  displayName String
+  rating Int
+  ratedMatches Int @default(0)
+  updatedAt DateTime @updatedAt
+  season CompetitionSeason @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([seasonId, userId])
+  @@index([seasonId, rating(sort: Desc), ratedMatches(sort: Desc), userId])
+}
+
+model RatedMatch {
+  id String @id @default(uuid()) @db.Uuid
+  eventId String @db.Uuid
+  playerAId String @db.Uuid
+  playerBId String @db.Uuid
+  position Int
+  result Int
+  processedAt DateTime?
+  event CompetitionEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  playerA AppUser @relation("MatchA", fields: [playerAId], references: [id], onDelete: Restrict)
+  playerB AppUser @relation("MatchB", fields: [playerBId], references: [id], onDelete: Restrict)
+  changes RatingEvent[]
+
+  @@unique([eventId, position])
+  @@index([playerAId, playerBId])
+}
+
+model RatingEvent {
+  matchId String @db.Uuid
+  userId String @db.Uuid
+  ratingBefore Int
+  ratingAfter Int
+  delta Int
+  calculationVersion Int
+  createdAt DateTime
+  match RatedMatch @relation(fields: [matchId], references: [id], onDelete: Restrict)
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([matchId, userId])
+  @@index([userId, createdAt, matchId])
+}
+
+model CompetitionAchievement {
+  seasonId String @db.Uuid
+  userId String @db.Uuid
+  code String
+  awardedAt DateTime
+  season CompetitionSeason @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([seasonId, userId, code])
+}
+
+model CompetitionWeek {
+  startsAt DateTime @id
+  endsAt DateTime
+  finalizedAt DateTime
+}
+
+model PracticeItem {
+  id         String           @id @default(uuid()) @db.Uuid
+  sessionId  String           @db.Uuid
+  revisionId String           @db.Uuid
+  position   Int
+  session    PracticeSession  @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  revision   QuestionRevision @relation(fields: [revisionId], references: [id], onDelete: Restrict)
+  answer     Answer?
+  visited    Boolean          @default(false)
+  marked     Boolean          @default(false)
+  examSelections ExamSelection[]
+
+  @@unique([sessionId, position])
+  @@unique([id, revisionId])
+  @@index([revisionId])
+}
+
+model ExamSelection {
+  itemId     String @db.Uuid
+  revisionId String @db.Uuid
+  optionId   String @db.Uuid
+  item       PracticeItem @relation(fields: [itemId, revisionId], references: [id, revisionId], onDelete: Restrict)
+  option     QuestionOption @relation(fields: [optionId, revisionId], references: [id, revisionId], onDelete: Restrict)
+
+  @@id([itemId, optionId])
+  @@index([optionId, revisionId])
+}
+
+model QuestionBookmark {
+  userId     String @db.Uuid
+  questionId String @db.Uuid
+  createdAt  DateTime @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC'::text)"))
+  user       AppUser @relation(fields: [userId], references: [id], onDelete: Restrict)
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([userId, questionId])
+  @@index([questionId])
+}
+
+model BookmarkSyncState {
+  userId     String @db.Uuid
+  questionId String @db.Uuid
+  version    BigInt
+  bookmarked Boolean
+  user       AppUser @relation(fields: [userId], references: [id], onDelete: Restrict)
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([userId, questionId])
+  @@unique([userId, version])
+  @@index([questionId])
+}
+
+model SyncEventReceipt {
+  userId      String @db.Uuid
+  eventId     String @db.Uuid
+  fingerprint String
+  receivedAt  DateTime @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC'::text)"))
+  user        AppUser @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, eventId])
+  @@index([userId, receivedAt])
+}
+
+model OfflineSigningKey {
+  id Int @id
+  secret String
+}
+
+model Answer {
+  itemId     String         @id @db.Uuid
+  revisionId String         @db.Uuid
+  optionId   String         @db.Uuid
+  isCorrect  Boolean
+  answeredAt DateTime       @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC'::text)"))
+  item       PracticeItem   @relation(fields: [itemId, revisionId], references: [id, revisionId], onDelete: Restrict)
+  option     QuestionOption @relation(fields: [optionId, revisionId], references: [id, revisionId], onDelete: Restrict)
+  selections AnswerSelection[]
+
+  @@unique([itemId, revisionId])
+  @@index([optionId, revisionId])
+}
+
+model Progression {
+  userId    String   @db.Uuid
+  subjectId String   @db.Uuid
+  answered  Int      @default(0)
+  correct   Int      @default(0)
+  updatedAt DateTime @updatedAt
+  user      AppUser  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  subject   Subject  @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+
+  @@id([userId, subjectId])
+  @@index([subjectId])
+}
+
+model QuestionReport {
+  id         String           @id @default(uuid()) @db.Uuid
+  userId     String           @db.Uuid
+  revisionId String           @db.Uuid
+  reason     String
+  status     ReportStatus     @default(OPEN)
+  createdAt  DateTime         @default(now())
+  user       AppUser          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  revision   QuestionRevision @relation(fields: [revisionId], references: [id], onDelete: Restrict)
+  reasonCode ReportReason @default(OTHER)
+  priority ReportPriority @default(NORMAL)
+  assigneeId String? @db.Uuid
+  assignee AppUser? @relation("ReportAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  duplicateOfId String? @db.Uuid
+  duplicateOf QuestionReport? @relation("ReportDuplicates", fields: [duplicateOfId], references: [id], onDelete: Restrict)
+  duplicates QuestionReport[] @relation("ReportDuplicates")
+  dedupeKey String? @unique
+  resolution String?
+  closedAt DateTime?
+  updatedAt DateTime @default(now()) @updatedAt
+  version Int @default(1)
+  events ReportEvent[]
+
+  @@index([status, createdAt])
+  @@index([revisionId])
+  @@index([userId])
+  @@index([userId, createdAt])
+  @@index([assigneeId, status])
+  @@index([reasonCode, priority, createdAt])
+  @@index([duplicateOfId])
+}
+
+model AnswerSelection {
+  itemId String @db.Uuid
+  revisionId String @db.Uuid
+  optionId String @db.Uuid
+  answer Answer @relation(fields: [itemId, revisionId], references: [itemId, revisionId], onDelete: Restrict)
+  option QuestionOption @relation(fields: [optionId, revisionId], references: [id, revisionId], onDelete: Restrict)
+
+  @@id([itemId, optionId])
+  @@index([optionId, revisionId])
+}
+
+model ReviewDecision {
+  id String @id @default(uuid()) @db.Uuid
+  revisionId String @db.Uuid
+  actorId String @db.Uuid
+  action ReviewAction
+  note String
+  createdAt DateTime @default(now())
+  revision QuestionRevision @relation(fields: [revisionId], references: [id], onDelete: Restrict)
+  actor AppUser @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  assignmentId String? @db.Uuid
+  assignment ExplanationAssignment? @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+
+  @@index([revisionId, createdAt])
+  @@index([actorId])
+  @@index([assignmentId, createdAt])
+}
+
+model ExplanationAssignment {
+  id String @id @default(uuid()) @db.Uuid
+  questionId String @db.Uuid
+  sourceRevisionId String @db.Uuid
+  workingRevisionId String @db.Uuid
+  assigneeId String @db.Uuid
+  assignedById String @db.Uuid
+  status ExplanationStatus @default(ASSIGNED)
+  note String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  question Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  sourceRevision QuestionRevision @relation("AssignmentSource", fields: [sourceRevisionId], references: [id], onDelete: Restrict)
+  workingRevision QuestionRevision @relation("AssignmentWorking", fields: [workingRevisionId], references: [id], onDelete: Restrict)
+  assignee AppUser @relation("ExplanationAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  assignedBy AppUser @relation("ExplanationDelegator", fields: [assignedById], references: [id], onDelete: Restrict)
+  decisions ReviewDecision[]
+
+  @@index([questionId, status])
+  @@index([assigneeId, status, updatedAt])
+  @@index([workingRevisionId])
+  @@index([sourceRevisionId])
+}
+
+model QuestionAsset {
+  id String @id @default(uuid()) @db.Uuid
+  ownerId String @db.Uuid
+  owner AppUser @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  mime String
+  bytes Bytes
+  alt String
+  createdAt DateTime @default(now())
+  stems QuestionRevision[] @relation("StemImage")
+  explanations QuestionRevision[] @relation("ExplanationImage")
+
+  @@index([ownerId, createdAt])
+}
+
+model AdminAuditLog {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String @db.Uuid
+  actor AppUser @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action String
+  entity String
+  entityId String
+  data Json
+  createdAt DateTime @default(now())
+
+  @@index([createdAt, id])
+  @@index([entity, entityId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model ReportEvent {
+  id String @id @default(uuid()) @db.Uuid
+  reportId String @db.Uuid
+  actorId String @db.Uuid
+  action String
+  detail Json
+  createdAt DateTime @default(now())
+  report QuestionReport @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  actor AppUser @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([reportId, createdAt])
+  @@index([actorId])
+}
+
+enum PaymentStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  MORE_INFO_REQUIRED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum PremiumScope {
+  ALL
+  SUBJECT
+  PACK
+}
+
+enum EntitlementStatus {
+  ACTIVE
+  REVOKED
+}
+
+model PremiumProduct {
+  id            String @id @default(uuid()) @db.Uuid
+  sku           String @unique
+  name          String
+  descriptionMm String
+  descriptionEn String
+  priceMmk      Int
+  scope         PremiumScope
+  scopeKey      String?
+  durationDays  Int?
+  isActive      Boolean @default(false)
+  version       Int @default(1)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  submissions   PaymentSubmission[]
+  entitlements  UserEntitlement[]
+}
+
+model PaymentRecipientAccount {
+  id              String @id @default(uuid()) @db.Uuid
+  provider        String @default("KPay")
+  displayName     String
+  transferIdentifier String
+  maskedIdentifier String
+  isActive        Boolean @default(true)
+  updatedBy       String @db.Uuid
+  updatedAt       DateTime @updatedAt
+  updater         AppUser @relation(fields: [updatedBy], references: [id], onDelete: Restrict)
+  submissions     PaymentSubmission[]
+
+  @@unique([provider, transferIdentifier])
+}
+
+model PaymentSubmission {
+  id                    String @id @default(uuid()) @db.Uuid
+  userId                String @db.Uuid
+  requestId             String @db.Uuid
+  productId             String @db.Uuid
+  recipientId           String @db.Uuid
+  productSnapshot       Json
+  amountExpectedMmk     Int
+  amountClaimedMmk      Int?
+  paymentMethod         String @default("KPay")
+  claimedReference      String?
+  verifiedReference     String?
+  receiptFingerprint    String?
+  paymentDate           DateTime?
+  senderName            String?
+  senderPhoneLast4      String?
+  notes                 String?
+  customerFeedback      String?
+  status                PaymentStatus @default(DRAFT)
+  assignedReviewerId    String? @db.Uuid
+  createdAt             DateTime @default(now())
+  submittedAt           DateTime?
+  updatedAt             DateTime @updatedAt
+  reviewedAt            DateTime?
+  verificationAt        DateTime?
+  user                  AppUser @relation("PaymentOwner", fields: [userId], references: [id], onDelete: Restrict)
+  reviewer              AppUser? @relation("PaymentReviewer", fields: [assignedReviewerId], references: [id], onDelete: Restrict)
+  product               PremiumProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+  recipient             PaymentRecipientAccount @relation(fields: [recipientId], references: [id], onDelete: Restrict)
+  evidence              PaymentEvidence[]
+  events                PaymentReviewEvent[]
+  entitlement           UserEntitlement?
+
+  @@unique([userId, requestId])
+  @@unique([recipientId, verifiedReference])
+  @@unique([recipientId, receiptFingerprint])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([assignedReviewerId, status])
+  @@index([productId, status])
+  @@index([claimedReference])
+  @@index([paymentDate])
+}
+
+model PaymentEvidence {
+  id            String @id @default(uuid()) @db.Uuid
+  submissionId  String @db.Uuid
+  uploadId      String @db.Uuid
+  path          String @unique
+  hash          String
+  state         String @default("UPLOADING")
+  createdAt     DateTime @default(now())
+  deletedAt     DateTime?
+  submission    PaymentSubmission @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+
+  @@unique([submissionId, uploadId])
+  @@index([state, createdAt])
+  @@index([submissionId, createdAt])
+}
+
+model PaymentReviewEvent {
+  id                    String @id @default(uuid()) @db.Uuid
+  submissionId          String @db.Uuid
+  actorId               String @db.Uuid
+  requestId             String @db.Uuid
+  previousStatus        PaymentStatus
+  newStatus             PaymentStatus
+  decision              String
+  notes                 String?
+  verifiedAmountMmk     Int?
+  verificationConfirmed Boolean @default(false)
+  metadata              Json?
+  createdAt             DateTime @default(now())
+  submission            PaymentSubmission @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  actor                 AppUser @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@unique([submissionId, actorId, requestId])
+  @@index([submissionId, createdAt])
+}
+
+model UserEntitlement {
+  id                  String @id @default(uuid()) @db.Uuid
+  userId              String @db.Uuid
+  productId           String @db.Uuid
+  sourceSubmissionId  String @unique @db.Uuid
+  name                String
+  scope               PremiumScope
+  scopeKey            String?
+  startsAt            DateTime
+  expiresAt           DateTime?
+  status              EntitlementStatus @default(ACTIVE)
+  grantedBy           String @db.Uuid
+  revokedBy           String? @db.Uuid
+  revocationReason    String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  user                AppUser @relation("EntitlementOwner", fields: [userId], references: [id], onDelete: Restrict)
+  grantor             AppUser @relation("EntitlementGrant", fields: [grantedBy], references: [id], onDelete: Restrict)
+  revoker             AppUser? @relation("EntitlementRevoke", fields: [revokedBy], references: [id], onDelete: Restrict)
+  product             PremiumProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+  submission          PaymentSubmission @relation(fields: [sourceSubmissionId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status, expiresAt])
+  @@index([productId])
+}
+
+model PaymentAuditLog {
+  id        String @id @default(uuid()) @db.Uuid
+  actorId   String @db.Uuid
+  action    String
+  entityId  String @db.Uuid
+  requestId String @db.Uuid
+  metadata  Json?
+  createdAt DateTime @default(now())
+  actor     AppUser @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@unique([actorId, action, entityId, requestId])
+  @@index([entityId, createdAt])
+}
+
+model SupportTicket {
+  id        String @id @default(uuid()) @db.Uuid
+  userId    String @db.Uuid
+  requestId String @db.Uuid
+  category  String
+  message   String
+  response  String?
+  closedAt  DateTime?
+  createdAt DateTime @default(now())
+  user      AppUser @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, requestId])
+  @@index([closedAt, createdAt])
+}

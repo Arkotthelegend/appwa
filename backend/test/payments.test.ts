@@ -1,0 +1,333 @@
+import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import sharp from 'sharp';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { AppModule, configureApp } from '../src/app';
+import { ENV, loadEnvironment } from '../src/config';
+import { Database } from '../src/database';
+import { FirebaseAuth } from '../src/auth';
+import { checkEvidence, EvidenceStore, maxEvidenceBytes } from '../src/payment-evidence';
+
+describe('receipt image validation', () => {
+  it('accepts static JPEG, PNG and WebP, verifies decoding and rejects mismatched MIME and large uploads', async () => {
+    const image = sharp({ create: { width: 12, height: 12, channels: 3, background: '#0d4f35' } });
+    for (const format of ['jpeg', 'png', 'webp'] as const) {
+      const buffer = await image.clone().toFormat(format).toBuffer();
+      const saved = await checkEvidence({ buffer, mimetype: 'image/' + format, size: buffer.length }, maxEvidenceBytes);
+      expect(saved.hash).toMatch(/^[a-f0-9]{64}$/);
+      expect((await sharp(saved.bytes).metadata()).format).toBe('webp');
+      if (format === 'png') {
+        await expect(checkEvidence({ buffer, mimetype: 'image/jpeg', size: buffer.length }, maxEvidenceBytes)).rejects.toThrow();
+        await expect(checkEvidence({ buffer, mimetype: 'image/png', size: buffer.length }, 1)).rejects.toMatchObject({ status: 413 });
+      }
+    }
+  });
+});
+
+describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreSQL and simulated providers', () => {
+  let app: INestApplication;
+  let db: Database;
+  let png: Buffer;
+  let subject: string;
+  let premiumRevision: string;
+  let freeRevision: string;
+  let premiumAsset: string;
+  let productId: string;
+  let firstDraft: string;
+  let firstEvidence: string;
+  let uploadRequestId: string;
+  let firstGrant: string;
+  let firstExpiry: string;
+  let secondGrant: string;
+  const prefix = randomUUID().slice(0, 8);
+  const sku = 'TEST_' + prefix.toUpperCase();
+  const ids = { root: randomUUID(), reviewer: randomUUID(), second: randomUUID(), content: randomUUID(),
+    learner: randomUUID(), stranger: randomUUID(), support: randomUUID() };
+  const project = 'payment-integration';
+  const auth = (actor: keyof typeof ids) => ['Authorization', 'Bearer fixture.' + prefix + actor + '.signature'] as const;
+  const data = { sku, name: 'သင်္ချာ Premium', descriptionMm: 'မေးခွန်းအစုကို လေ့ကျင့်နိုင်ပါသည်။',
+    descriptionEn: 'Access the practice collection.', priceMmk: 3000, scope: 'PACK', scopeKey: sku, durationDays: 30, isActive: true };
+  const objects = new Map<string, Buffer>();
+  let failNextUpload = false;
+  const fakeStore = {
+    put: vi.fn(async (path: string, body: Buffer) => {
+      if (failNextUpload) {
+        failNextUpload = false;
+        const { ServiceUnavailableException } = await import('@nestjs/common');
+        throw new ServiceUnavailableException();
+      }
+      objects.set(path, body);
+    }),
+    get: vi.fn(async (path: string) => {
+      if (!objects.has(path)) throw new Error('Fixture evidence missing');
+      return objects.get(path)!;
+    }),
+    remove: vi.fn(async (path: string) => { objects.delete(path); }),
+  };
+  const api = () => request(app.getHttpServer());
+  const payment = (id: string) => '/v1/payments/submissions/' + id;
+  const review = (id: string, suffix = '') => '/v1/admin/payments/' + id + suffix;
+  const paidAt = '2025-06-22T01:02:03.000Z';
+  const approval = (reference?: string, receivedAt = paidAt) => ({
+    requestId: randomUUID(), verifiedReference: reference, receivedAt, verifiedAmountMmk: 3000,
+    notes: 'Compared with the simulated recipient ledger.', referenceUnavailableReviewed: reference ? undefined : true,
+    checklist: { recipientHistory: true, amountMatches: true, submissionMatches: true, priorUseChecked: true, discrepanciesResolved: true },
+  });
+  const details = (requestId: string = randomUUID()) => ({ requestId, amountClaimedMmk: 3000, paymentDate: paidAt,
+    claimedReference: 'proof-' + prefix, confirmed: true, senderPhoneLast4: '1234' });
+  const upload = (id: string, fields: Record<string, unknown>, screenshot = png, mime = 'image/png', actor: keyof typeof ids = 'learner') =>
+    api().post(payment(id) + '/evidence').set(...auth(actor)).field('details', JSON.stringify(fields))
+      .attach('screenshot', screenshot, { filename: 'receipt.png', contentType: mime });
+  const assign = (id: string, actor: 'reviewer' | 'second' = 'reviewer') =>
+    api().patch(review(id, '/assign')).set(...auth(actor)).send({ requestId: randomUUID() });
+
+  async function startDraft(actor: keyof typeof ids = 'learner', requestId = randomUUID()) {
+    const current = await db.premiumProduct.findUniqueOrThrow({ where: { id: productId } });
+    return api().post('/v1/payments/submissions').set(...auth(actor)).send({ productId, requestId, version: current.version }).expect(201);
+  }
+
+  beforeAll(async () => {
+    vi.stubEnv('FIREBASE_PROJECT_ID', project);
+    vi.stubEnv('FIREBASE_API_KEY', 'fixture_key_without_real_credentials');
+    vi.stubEnv('SUPABASE_STORAGE_URL', 'https://phase7-fixture.supabase.co');
+    vi.stubEnv('SUPABASE_STORAGE_KEY', 'fixture_key_without_real_credentials');
+    vi.stubEnv('ENABLE_SWAGGER', 'true');
+    const env = loadEnvironment();
+    const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(ENV).useValue(env)
+      .overrideProvider(FirebaseAuth).useValue({ verify: async (token: string) => ({ uid: token.split('.')[1] }) })
+      .overrideProvider(EvidenceStore).useValue(fakeStore).compile();
+    app = module.createNestApplication();
+    configureApp(app, env);
+    await app.init();
+    db = app.get(Database);
+    await db.appUser.createMany({ data: Object.entries(ids).map(([actor, id]) => ({ id, firebaseUid: prefix + actor, firebaseProjectId: project })) });
+    await db.userRole.createMany({ data: [
+      { userId: ids.root, roleCode: 'SUPER_ADMIN' }, { userId: ids.reviewer, roleCode: 'PAYMENT_REVIEWER' },
+      { userId: ids.second, roleCode: 'PAYMENT_REVIEWER' }, { userId: ids.support, roleCode: 'SUPPORT_AGENT' },
+      { userId: ids.content, roleCode: 'CONTENT_MANAGER' },
+    ] });
+    const topic = await db.topic.create({ data: { name: 'Chapter', subject: { create: { name: 'ငွေပေးချေမှု ' + prefix } } } });
+    subject = topic.subjectId;
+    png = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#183e32' } }).png().toBuffer();
+    const bytes = await sharp(png).webp().toBuffer();
+    premiumAsset = (await db.questionAsset.create({ data: { ownerId: ids.root, mime: 'image/webp', alt: 'private', bytes: new Uint8Array(bytes) } })).id;
+    async function publish(isPremium: boolean) {
+      const question = await db.question.create({ data: { topicId: topic.id } });
+      if (isPremium) await api().patch('/v1/admin/questions/' + question.id + '/access').set(...auth('content'))
+        .send({ isPremium, premiumPackCode: sku }).expect(200);
+      const rev = await db.questionRevision.create({ data: {
+        questionId: question.id, topicId: topic.id, number: 1, prompt: isPremium ? 'Protected Burmese မြန်မာ' : 'Free practice',
+        explanation: 'Answer explanation', status: 'PUBLISHED', publishedAt: new Date(), approvedAt: new Date(),
+        publisherId: ids.root, reviewerId: ids.content, type: 'SINGLE_CHOICE', difficulty: 'EASY',
+        ...(isPremium && { imageId: premiumAsset }), options: { create: [
+          { position: 0, text: 'Yes', isCorrect: true }, { position: 1, text: 'No', isCorrect: false },
+        ] },
+      } });
+      await db.question.update({ where: { id: question.id }, data: { publishedRevisionId: rev.id, headRevisionId: rev.id } });
+      return rev.id;
+    }
+    freeRevision = await publish(false);
+    premiumRevision = await publish(true);
+  }, 30_000);
+
+  afterAll(async () => { await app?.close(); vi.unstubAllEnvs(); });
+
+  it('authorizes the portal, snapshots server pricing, and deduplicates draft retries', async () => {
+    const spec = await api().get('/docs/openapi.json').expect(200);
+    expect(spec.body.paths['/v1/payments/submissions/{id}/evidence']).toBeDefined();
+    await api().post('/v1/payments/submissions').send({}).expect(401);
+    await api().get('/v1/entitlements/me/status').expect(401);
+    await api().post('/v1/admin/products').set(...auth('content')).send(data).expect(403);
+    const product = await api().post('/v1/admin/products').set(...auth('root')).send(data).expect(201);
+    productId = product.body.id;
+    await api().post('/v1/admin/payment-recipients').set(...auth('root')).send({
+      displayName: 'Simulated receiver', transferIdentifier: '091' + String(parseInt(prefix, 16)).slice(0, 7).padEnd(7, '0'),
+      requestId: randomUUID(), isActive: true,
+    }).expect(201);
+    await api().get('/v1/products/' + productId).expect(200);
+    const base = { productId, requestId: randomUUID(), version: 1 };
+    await api().post('/v1/payments/submissions').set(...auth('learner')).send({ ...base, productId: randomUUID() }).expect(404);
+    await api().post('/v1/payments/submissions').set(...auth('learner')).send({ ...base, amountExpectedMmk: 1, userId: ids.stranger }).expect(400);
+    const results = await Promise.all([startDraft('learner', base.requestId), startDraft('learner', base.requestId)]);
+    expect(results[1].body.id).toBe(results[0].body.id);
+    firstDraft = results[0].body.id;
+    expect(results[0].body).toMatchObject({ status: 'DRAFT', amountExpectedMmk: 3000, productSnapshot: { name: data.name, scopeKey: sku } });
+    await api().patch('/v1/admin/products/' + productId).set(...auth('root')).send({ ...data, priceMmk: 3500, version: 1 }).expect(200);
+    await api().post('/v1/payments/submissions').set(...auth('learner')).send({ ...base, requestId: randomUUID() }).expect(409);
+    expect((await api().get(payment(firstDraft)).set(...auth('learner')).expect(200)).body.amountExpectedMmk).toBe(3000);
+    await api().patch('/v1/admin/products/' + productId).set(...auth('root')).send({ ...data, version: 2 }).expect(200);
+  });
+
+  it('recovers from a failed upload and controls private evidence by owner and reviewer assignment', async () => {
+    uploadRequestId = randomUUID();
+    const fields = details(uploadRequestId);
+    await upload(firstDraft, fields, Buffer.from('fake'), 'image/png').expect(400);
+    await upload(firstDraft, fields, png, 'image/jpeg').expect(400);
+    await upload(firstDraft, fields, png, 'image/png', 'stranger').expect(404);
+    failNextUpload = true;
+    await upload(firstDraft, fields).expect(503);
+    expect((await api().get(payment(firstDraft)).set(...auth('learner')).expect(200)).body.status).toBe('DRAFT');
+    const submitted = await upload(firstDraft, fields).expect(201);
+    firstEvidence = submitted.body.evidence[0].id;
+    expect(submitted.body).toMatchObject({ status: 'SUBMITTED', amountExpectedMmk: 3000, amountClaimedMmk: 3000 });
+    expect(JSON.stringify(submitted.body)).not.toContain('.webp');
+    expect((await upload(firstDraft, fields).expect(201)).body.evidence).toHaveLength(1);
+    const ownerEvidence = payment(firstDraft) + '/evidence/' + firstEvidence;
+    await api().get(ownerEvidence).expect(401);
+    await api().get(ownerEvidence).set(...auth('stranger')).expect(404);
+    await api().get(ownerEvidence).set(...auth('learner')).expect('Content-Type', /image\/webp/).expect('Cache-Control', 'no-store').expect(200);
+    await api().get(review(firstDraft, '/evidence/' + firstEvidence)).set(...auth('content')).expect(403);
+    await api().get(review(firstDraft, '/evidence/' + firstEvidence)).set(...auth('reviewer')).expect(403);
+    const claims = await Promise.all([assign(firstDraft), assign(firstDraft, 'second')]);
+    expect(claims.map((row) => row.status).sort()).toEqual([200, 404]);
+    await api().patch(review(firstDraft, '/assign')).set(...auth('root')).send({ requestId: randomUUID(), reviewerId: ids.reviewer }).expect(200);
+    await api().get(review(firstDraft, '/evidence/' + firstEvidence)).set(...auth('reviewer')).expect(200);
+    await api().get(review(firstDraft, '/evidence/' + firstEvidence)).set(...auth('second')).expect(404);
+  });
+
+  it('records additional information, rejects a fake receipt and prevents unauthorized fulfillment', async () => {
+    const fake = (await startDraft('stranger')).body.id as string;
+    await upload(fake, details(), png, 'image/png', 'stranger').expect(201);
+    await assign(fake, 'second').then((res) => expect(res.status).toBe(200));
+    await api().post(review(fake, '/approve')).set(...auth('content')).send(approval()).expect(403);
+    await api().post(review(fake, '/request-info')).set(...auth('second')).send({ requestId: randomUUID(), feedback: 'Please add the full receipt.' }).expect(201);
+    expect((await api().get(payment(fake)).set(...auth('stranger')).expect(200)).body.customerFeedback).toBe('Please add the full receipt.');
+    await upload(fake, details(), png, 'image/png', 'stranger').expect(409);
+    const amended = await upload(fake, { requestId: randomUUID(), notes: 'Additional screenshot attached' }, png, 'image/png', 'stranger').expect(201);
+    expect(amended.body).toMatchObject({ status: 'UNDER_REVIEW', amountClaimedMmk: 3000 });
+    expect(amended.body.evidence).toHaveLength(2);
+    await api().post(review(fake, '/reject')).set(...auth('second')).send({ requestId: randomUUID(), feedback: 'No funds received.' }).expect(201);
+    expect(await db.userEntitlement.count({ where: { sourceSubmissionId: fake } })).toBe(0);
+    expect((await api().get(review(fake, '/review-history')).set(...auth('second')).expect(200)).body.items.map((e: { decision: string }) => e.decision))
+      .toEqual(['reject', 'amend', 'request-info', 'assign', 'submit']);
+    expect((await api().get('/v1/admin/payments?status=REJECTED&userId=' + ids.stranger).set(...auth('root')).expect(200)).body.items[0].id).toBe(fake);
+    await api().get('/v1/admin/payments').set(...auth('support')).expect(403);
+  });
+
+  it('rolls back a failed approval, verifies the checklist and grants once under concurrent retries', async () => {
+    const input = approval('KPay-' + prefix);
+    await api().post(review(firstDraft, '/approve')).set(...auth('reviewer')).send({ ...input, checklist: {} }).expect(400);
+    await api().post(review(firstDraft, '/approve')).set(...auth('reviewer')).send({ ...input, verifiedAmountMmk: 1 }).expect(400);
+    // A duplicate audit key forces a database failure after the service attempts to create the entitlement.
+    await db.paymentAuditLog.create({ data: { actorId: ids.reviewer, action: 'payment.approve', entityId: firstDraft, requestId: input.requestId } });
+    await api().post(review(firstDraft, '/approve')).set(...auth('reviewer')).send(input).expect(409);
+    expect(await db.userEntitlement.count({ where: { sourceSubmissionId: firstDraft } })).toBe(0);
+    expect((await db.paymentSubmission.findUniqueOrThrow({ where: { id: firstDraft } })).status).toBe('UNDER_REVIEW');
+    const decision = { ...input, requestId: randomUUID() };
+    await Promise.all([
+      api().post(review(firstDraft, '/approve')).set(...auth('reviewer')).send(decision).expect(201),
+      api().post(review(firstDraft, '/approve')).set(...auth('reviewer')).send({ ...decision, requestId: randomUUID() }).expect(201),
+      api().post(review(firstDraft, '/approve')).set(...auth('second')).send(decision).expect(404),
+    ]);
+    await api().post(review(firstDraft, '/approve')).set(...auth('reviewer')).send(decision).expect(201);
+    const grant = await db.userEntitlement.findUniqueOrThrow({ where: { sourceSubmissionId: firstDraft } });
+    firstGrant = grant.id;
+    firstExpiry = grant.expiresAt!.toISOString();
+    expect(grant.expiresAt!.getTime() - grant.startsAt.getTime()).toBe(30 * 86_400_000);
+    const events = await db.paymentReviewEvent.findMany({ where: { submissionId: firstDraft, decision: 'approve' } });
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ verificationConfirmed: true, verifiedAmountMmk: 3000 });
+    await expect(db.paymentReviewEvent.update({ where: { id: events[0]!.id }, data: { notes: 'overwrite' } })).rejects.toThrow();
+    await expect(db.paymentSubmission.update({ where: { id: firstDraft }, data: { amountExpectedMmk: 1 } })).rejects.toThrow();
+  });
+
+  it('blocks verified reference or fingerprint reuse and stacks a valid fixed-duration renewal', async () => {
+    const duplicate = (await startDraft()).body.id as string;
+    await upload(duplicate, details()).expect(201);
+    await assign(duplicate).then((res) => expect(res.status).toBe(200));
+    const conflict = await api().post(review(duplicate, '/approve')).set(...auth('reviewer')).send(approval('kpay ' + prefix, '2025-06-22T01:02:04.000Z')).expect(409);
+    expect(conflict.body.code).toBe('DUPLICATE_RECEIPT');
+    await api().post(review(duplicate, '/approve')).set(...auth('reviewer')).send(approval(undefined, '2025-06-22T01:02:03.900Z')).expect(409);
+    expect(await db.userEntitlement.count({ where: { sourceSubmissionId: duplicate } })).toBe(0);
+    await api().post(review(duplicate, '/approve')).set(...auth('reviewer')).send(approval(undefined, '2025-06-22T01:02:44.000Z')).expect(201);
+    const grant = await db.userEntitlement.findUniqueOrThrow({ where: { sourceSubmissionId: duplicate } });
+    secondGrant = grant.id;
+    expect(grant.expiresAt!.getTime() - Date.parse(firstExpiry)).toBe(30 * 86_400_000);
+    const changes = '/v1/admin/entitlements/' + secondGrant;
+    const extension = { requestId: randomUUID(), reason: 'Fixture extension', confirmed: true, days: 2 };
+    await api().post(changes + '/extend').set(...auth('reviewer')).send(extension).expect(403);
+    await api().post(changes + '/extend').set(...auth('root')).send(extension).expect(201);
+    await api().post(changes + '/extend').set(...auth('root')).send(extension).expect(201);
+    expect((await db.userEntitlement.findUniqueOrThrow({ where: { id: secondGrant } })).expiresAt!.getTime() - grant.expiresAt!.getTime())
+      .toBe(2 * 86_400_000);
+  });
+
+  it('protects practice, exam, private pack content and assets after expiration or revocation', async () => {
+    const packPath = '/v1/offline/packs/ps.' + subject + '.0';
+    const freePath = '/v1/offline/packs/s.' + subject + '.0';
+    const config = { subjectId: subject, questionCount: 2 };
+    const start = (actor: keyof typeof ids, requestId = randomUUID()) =>
+      api().post('/v1/practice/sessions').set(...auth(actor)).send({ ...config, requestId });
+    const free = await start('stranger').expect(201);
+    expect(free.body.items.map((x: { revision: { id: string } }) => x.revision.id)).toEqual([freeRevision]);
+    await api().get(packPath + '/manifest').set(...auth('stranger')).expect(403);
+    const freePack = await api().get(freePath + '/manifest').set(...auth('stranger')).expect(200);
+    expect(freePack.body.items.map((item: { revisionId: string }) => item.revisionId)).toEqual([freeRevision]);
+    const count = await api().get('/v1/subjects/premium-access').set(...auth('stranger')).expect(200);
+    expect(count.body.find((item: { id: string }) => item.id === subject)).toMatchObject({ lockedCount: 1, availableCount: 0 });
+    const requestId = randomUUID();
+    const premium = await start('learner', requestId).expect(201);
+    const item = premium.body.items.find((x: { revision: { id: string } }) => x.revision.id === premiumRevision);
+    expect(item).toBeDefined();
+    const exam = await api().post('/v1/exams').set(...auth('learner')).send({ ...config, requestId: randomUUID(), durationMinutes: 5 }).expect(201);
+    expect(exam.body.items.some((x: { revision: { id: string } }) => x.revision.id === premiumRevision)).toBe(true);
+    const manifest = await api().get(packPath + '/manifest').set(...auth('learner')).expect(200);
+    const authorization = manifest.body.authorization;
+    expect(authorization.validForMs).toBeGreaterThan(0);
+    expect(authorization.validForMs).toBeLessThanOrEqual(86_400_000);
+    const chunk = packPath + '/content?version=' + manifest.body.version + '&revisions=' + premiumRevision;
+    await api().get(chunk).set(...auth('learner')).expect(200);
+    await api().get(chunk).set(...auth('stranger')).expect(403);
+    await api().get(packPath + '/assets/' + premiumAsset).set(...auth('learner')).expect(200);
+    await api().get(packPath + '/assets/' + premiumAsset).set(...auth('stranger')).expect(404);
+    const offlineStart = { eventId: randomUUID(), sessionId: randomUUID(), subjectId: subject, type: 'PRACTICE_START',
+      startedAt: new Date(authorization.issuedAtMs).toISOString(), items: [{ itemId: randomUUID(), revisionId: premiumRevision }],
+      accessToken: authorization.token };
+    const copied = await api().post('/v1/sync/events').set(...auth('stranger')).send({ events: [offlineStart] }).expect(201);
+    expect(copied.body.results[0].status).toBe('REJECTED');
+    const synced = await api().post('/v1/sync/events').set(...auth('learner')).send({ events: [offlineStart] }).expect(201);
+    expect(synced.body.results[0].status).toBe('ACCEPTED');
+    await db.userEntitlement.update({ where: { id: firstGrant }, data: {
+      startsAt: new Date('2025-01-01T00:00:00Z'), expiresAt: new Date('2025-01-31T00:00:00Z'),
+    } });
+    await api().post('/v1/admin/entitlements/' + secondGrant + '/revoke').set(...auth('root'))
+      .send({ requestId: randomUUID(), reason: 'Fixture reversal', confirmed: true }).expect(201);
+    const access = await api().get('/v1/entitlements/me').set(...auth('learner')).expect(200);
+    expect(access.body.access).toBe('FREE');
+    expect(access.body.items.map((x: { status: string }) => x.status).sort()).toEqual(['EXPIRED', 'REVOKED']);
+    await start('learner', requestId).expect(403);
+    await api().get(chunk).set(...auth('learner')).expect(403);
+    await api().get('/v1/practice/sessions/' + requestId + '/items/' + item.id + '/assets/' + premiumAsset).set(...auth('learner')).expect(404);
+    await api().put('/v1/practice/sessions/' + requestId + '/items/' + item.id + '/answer').set(...auth('learner'))
+      .send({ optionIds: [item.revision.options[0].id] }).expect(403);
+    const historical = await api().post('/v1/exams/' + exam.body.id + '/submit').set(...auth('learner')).expect(201);
+    expect(historical.body.result.total).toBe(2);
+    expect(historical.body.items.map((x: { revision: { id: string } }) => x.revision.id)).toEqual([freeRevision]);
+    expect(historical.body.accessLocked).toBe(true);
+  });
+
+  it('keeps support status scoped and removes evidence with append-only audit events', async () => {
+    const context = await api().get('/v1/support/context').set(...auth('learner')).expect(200);
+    expect(context.body.reviews).toEqual(expect.arrayContaining([expect.objectContaining({ id: firstDraft, status: 'APPROVED' })]));
+    expect(JSON.stringify(context.body)).not.toContain('customerFeedback');
+    const stranger = await api().get('/v1/support/context').set(...auth('stranger')).expect(200);
+    expect(stranger.body.reviews.some((row: { id: string }) => row.id === firstDraft)).toBe(false);
+    const input = { requestId: randomUUID(), category: 'REVIEW', message: 'စစ်ဆေးမှုအကြောင်း သိလိုပါသည်။' };
+    const submitted = await api().post('/v1/support/tickets').set(...auth('learner')).send(input).expect(201);
+    expect((await api().post('/v1/support/tickets').set(...auth('learner')).send(input).expect(201)).body.id).toBe(submitted.body.id);
+    const tickets = await api().get('/v1/admin/support/tickets').set(...auth('support')).expect(200);
+    expect(tickets.body.items.find((row: { id: string }) => row.id === submitted.body.id)).toMatchObject({ reviewStatus: 'APPROVED' });
+    await api().post('/v1/admin/support/tickets/' + submitted.body.id + '/reply').set(...auth('support'))
+      .send({ requestId: randomUUID(), response: 'Checked the fixture.' }).expect(201);
+    await api().post('/v1/admin/payment-evidence/purge').set(...auth('reviewer')).send({ evidenceId: firstEvidence, confirmed: true }).expect(403);
+    await api().post('/v1/admin/payment-evidence/purge').set(...auth('root')).send({ evidenceId: firstEvidence, confirmed: true }).expect(201);
+    await api().get(payment(firstDraft) + '/evidence/' + firstEvidence).set(...auth('learner')).expect(404);
+    await api().get('/v1/admin/payment-audit').set(...auth('reviewer')).expect(403);
+    const audit = await api().get('/v1/admin/payment-audit').set(...auth('root')).expect(200);
+    expect(audit.body.items.find((row: { entityId: string; action: string }) => row.entityId === firstEvidence && row.action === 'evidence.delete'))
+      .toBeDefined();
+  });
+});

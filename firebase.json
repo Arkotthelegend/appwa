@@ -1,0 +1,16 @@
+{
+  "hosting": [
+    {
+      "target": "admin",
+      "public": "admin-web/dist",
+      "predeploy": ["npm --prefix admin-web run build -- --mode firebase"],
+      "rewrites": [{ "source": "**", "destination": "/index.html" }]
+    },
+    {
+      "target": "payment",
+      "public": "payment-web/dist",
+      "predeploy": ["npm --prefix payment-web run build -- --mode firebase"],
+      "rewrites": [{ "source": "**", "destination": "/index.html" }]
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+import { initializeApp } from '@firebase/app';
+import { browserLocalPersistence, indexedDBLocalPersistence, initializeAuth } from '@firebase/auth';
+
+function origin(value: string | undefined) {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    if (url.origin === value.replace(/\/$/, '') && (url.protocol === 'https:' ||
+      (import.meta.env.DEV && url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)))) {
+      return url.origin;
+    }
+  } catch { /* Show the setup screen below. */ }
+  return undefined;
+}
+
+const apiUrl = origin(import.meta.env.VITE_API_URL);
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
+};
+export const auth = apiUrl && firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId
+  ? initializeAuth(initializeApp(firebaseConfig), { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
+  : null;
+
+export type Status = 'DRAFT' | 'IN_REVIEW' | 'CHANGES_REQUESTED' | 'APPROVED' | 'PUBLISHED' | 'ARCHIVED';
+export type QuestionType = 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'TRUE_FALSE';
+export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
+export type ImageAsset = { id: string; alt: string };
+export type Subject = { id: string; name: string; topics: { id: string; name: string }[] };
+export type QuestionRow = {
+  questionId: string; topicId: string; prompt: string; status: Status; number: number; version: number;
+  type: QuestionType; difficulty: Difficulty; tags: string[]; creatorId: string | null;
+  submissionBlocker?: 'needs_explanation' | 'assigned' | null;
+};
+export type QuestionList = { items: QuestionRow[]; next: string | null };
+export type FormData = {
+  topicId: string; prompt: string; explanation: string; options: { text: string; isCorrect: boolean }[];
+  type: QuestionType; difficulty: Difficulty; tags: string[]; references: string[];
+  imageId: string | null; explanationImageId: string | null; changeSummary?: string;
+};
+export type ReviewDecision = { id: string; action: string; actorId: string; note: string; createdAt: string };
+export type Revision = Omit<FormData, 'topicId'> & {
+  id: string; questionId: string; topicId: string; number: number; version: number; status: Status;
+  question: { topicId: string; creatorId: string | null; publishedRevisionId: string | null; assignments: { id: string }[];
+    rankedOnly?: boolean; isPremium?: boolean; premiumPackCode?: string | null };
+  image: ImageAsset | null; explanationImage: ImageAsset | null; decisions?: ReviewDecision[];
+  authorId: string | null; editorId: string | null; explanationAuthorId: string | null;
+  reviewerId: string | null; publisherId: string | null; updatedAt: string;
+};
+export type Dashboard = {
+  subjects: number; questions: number; published: number; drafts: number; awaitingReview: number; openReports: number | null;
+  recent: { questionId: string; prompt: string; status: Status; updatedAt: string }[];
+  assigned: { explanations: number; reports: number };
+};
+
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string, readonly code?: string) { super(message); }
+}
+
+async function request(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal } = {}) {
+  const token = await auth?.currentUser?.getIdToken();
+  if (!token) throw new ApiError(401, 'အကောင့် ပြန်ဝင်ပါ။');
+  const data = options.body;
+  const multipart = data instanceof globalThis.FormData;
+  const response = await fetch(apiUrl + '/v1' + path, {
+    method: options.method ?? 'GET', signal: options.signal,
+    headers: { Authorization: 'Bearer ' + token, ...(data === undefined || multipart ? {} : { 'Content-Type': 'application/json' }) },
+    ...(data === undefined ? {} : { body: multipart ? data : JSON.stringify(data) }),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    const detail = error?.details?.[0]?.message;
+    throw new ApiError(response.status, ({
+      401: 'အကောင့် ပြန်ဝင်ပါ။', 403: 'ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။',
+      409: 'မှတ်တမ်း ထပ်နေသည် သို့မဟုတ် ပြောင်းလဲသွားသည်။ စာရင်းကို ပြန်ဖွင့်ပါ။',
+    } as Record<number, string>)[response.status] ?? detail ?? error?.message ?? 'ထပ်မံ ကြိုးစားကြည့်ပါ။', error?.code);
+  }
+  return response;
+}
+
+export async function api<T>(path: string, options?: Parameters<typeof request>[1]): Promise<T> {
+  return (await request(path, options)).json() as Promise<T>;
+}
+
+export async function imageBlob(id: string, signal: AbortSignal) {
+  return (await request('/admin/assets/' + id, { signal })).blob();
+}
+
+export async function paymentEvidence(id: string, evidenceId: string) {
+  return (await request('/admin/payments/' + id + '/evidence/' + evidenceId)).blob();
+}
+
+export function query(path: string, parameters: Record<string, string | undefined>) {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(parameters)) if (value) search.set(key, value);
+  return path + (search.size ? '?' + search.toString() : '');
+}
+
+export function message(error: unknown) {
+  return error instanceof ApiError ? error.message : 'ဆာဗာနှင့် ဆက်သွယ်၍ မရပါ။ ထပ်မံ ကြိုးစားကြည့်ပါ။';
+}
+
+export const statusText: Record<Status, string> = {
+  DRAFT: 'မူကြမ်း', IN_REVIEW: 'စစ်ဆေးဆဲ', CHANGES_REQUESTED: 'ပြင်ဆင်ရန်', APPROVED: 'အတည်ပြုပြီး',
+  PUBLISHED: 'ထုတ်ဝေပြီး', ARCHIVED: 'မှတ်တမ်းသိမ်းပြီး',
+};
+export const typeText: Record<QuestionType, string> = {
+  SINGLE_CHOICE: 'အဖြေတစ်ခုရွေး', MULTIPLE_CHOICE: 'အဖြေများရွေး', TRUE_FALSE: 'မှန် / မှား',
+};
+export const difficultyText: Record<Difficulty, string> = { EASY: 'လွယ်', MEDIUM: 'အလယ်အလတ်', HARD: 'ခက်' };
+
+export type Page<T> = { items: T[]; next: string | null };
+export type UserRow = { id: string; createdAt: string; roles: { roleCode: string }[] };
+export type Role = { code: string; permissions: { permissionCode: string }[] };
+export type ExplanationTask = {
+  id: string; questionId: string; sourceRevisionId: string; workingRevision: Revision; assigneeId: string;
+  assignedById: string; note: string; status: string; version: number; updatedAt: string;
+  decisions?: ReviewDecision[];
+};
+export type ReportRow = {
+  id: string; revisionId: string; reasonCode: string; reason: string; status: string; priority: string;
+  assigneeId: string | null; resolution: string | null; createdAt: string; version: number;
+  revision: { questionId: string; number: number; prompt: string; topic: { name: string; subject: { id: string; name: string } } };
+  events?: { id: string; actorId: string; action: string; createdAt: string; detail: Record<string, unknown> }[];
+};
+export const reportReason: Record<string, string> = {
+  WRONG_ANSWER: 'အဖြေမှား', UNCLEAR_QUESTION: 'မေးခွန်း မရှင်းလင်း', WRONG_EXPLANATION: 'ရှင်းလင်းချက် မှား',
+  TYPO: 'စာလုံးပေါင်းမှား', DUPLICATE: 'မေးခွန်း ထပ်နေ', OTHER: 'အခြား',
+};
+export const reportStatus: Record<string, string> = {
+  OPEN: 'စစ်ဆေးရန်', RESOLVED: 'ဖြေရှင်းပြီး', REJECTED: 'ပယ်ချပြီး', DUPLICATE: 'ထပ်နေ', DISMISSED: 'ပယ်ချပြီး',
+};
+export const priorityText: Record<string, string> = { LOW: 'နိမ့်', NORMAL: 'ပုံမှန်', HIGH: 'မြင့်' };

@@ -1,0 +1,105 @@
+import 'reflect-metadata';
+import { ForbiddenException, ServiceUnavailableException, UnauthorizedException, type ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FirebaseAuth, PermissionGuard, Requires } from '../src/auth';
+import type { Environment } from '../src/config';
+import { permissions } from '../src/permissions';
+
+const config: Environment = {
+  FIREBASE_PROJECT_ID: 'sample-project', FIREBASE_API_KEY: 'firebase_api_key_test_fixture',
+  DATABASE_URL: 'postgresql://localhost/test?schema=quiz', DIRECT_URL: 'postgresql://localhost/test?schema=quiz',
+  PORT: 3000, CORS_ORIGINS: [], ENABLE_SWAGGER: false,
+  PAYMENT_EVIDENCE_MAX_BYTES: 5242880, PAYMENT_EVIDENCE_RETENTION_DAYS: 90,
+};
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('Firebase ID token verification', () => {
+  const uid = 'firebaseUserId0123456789';
+  const now = Math.floor(Date.now() / 1000);
+  function token(overrides = {}) {
+    const payload = { iss: 'https://securetoken.google.com/' + config.FIREBASE_PROJECT_ID, aud: config.FIREBASE_PROJECT_ID,
+      sub: uid, exp: now + 3600, iat: now - 5, auth_time: now - 5, firebase: { sign_in_provider: 'password' }, ...overrides };
+    return 'test.' + Buffer.from(JSON.stringify(payload)).toString('base64url') + '.signature';
+  }
+
+  it('requires Firebase to confirm the user and returns the verified identity', async () => {
+    const request = vi.fn().mockResolvedValue(Response.json({ users: [{ localId: uid, displayName: '  Learner  ' }] }));
+    vi.stubGlobal('fetch', request);
+    expect(await new FirebaseAuth(config).verify(token())).toEqual({ uid, displayName: 'Learner' });
+    expect(request).toHaveBeenCalledWith(new URL('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + config.FIREBASE_API_KEY),
+      expect.objectContaining({ method: 'POST', redirect: 'error', body: JSON.stringify({ idToken: token() }),
+    }));
+  });
+
+  it('rejects an invalid token and fails closed during Auth outages', async () => {
+    const request = vi.fn().mockResolvedValueOnce(Response.json({ error: { message: 'INVALID_ID_TOKEN' } }, { status: 400 }))
+      .mockRejectedValueOnce(new Error());
+    vi.stubGlobal('fetch', request);
+    const auth = new FirebaseAuth(config);
+    await expect(auth.verify(token())).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(auth.verify(token())).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  it('verifies freshly issued tokens within the clock tolerance and rejects larger offsets', async () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now * 1000);
+    const request = vi.fn().mockResolvedValue(Response.json({ users: [{ localId: uid }] }));
+    vi.stubGlobal('fetch', request);
+    const auth = new FirebaseAuth(config);
+    try {
+      await expect(auth.verify(token({ iat: now + 5, auth_time: now + 5 }))).resolves.toEqual({ uid });
+      await expect(auth.verify(token({ iat: now + 6 }))).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(auth.verify(token({ auth_time: now + 6 }))).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(request).toHaveBeenCalledTimes(1);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('rejects other projects, expired credentials, and anonymous sign-in before lookup', async () => {
+    const request = vi.fn();
+    vi.stubGlobal('fetch', request);
+    const auth = new FirebaseAuth(config);
+    for (const overrides of [{ aud: 'other-project' }, { exp: now }, { firebase: { sign_in_provider: 'anonymous' } }]) {
+      await expect(auth.verify(token(overrides))).rejects.toBeInstanceOf(UnauthorizedException);
+    }
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('rejects mismatched, disabled, and revoked accounts returned by lookup', async () => {
+    const request = vi.fn();
+    vi.stubGlobal('fetch', request);
+    const auth = new FirebaseAuth(config);
+    for (const user of [{ localId: 'other' }, { localId: uid, disabled: true }, { localId: uid, validSince: String(now) }]) {
+      request.mockResolvedValueOnce(Response.json({ users: [user] }));
+      await expect(auth.verify(token())).rejects.toBeInstanceOf(UnauthorizedException);
+    }
+  });
+});
+
+describe('backend permissions', () => {
+  class Routes {
+    @Requires(permissions.publish)
+    publish() {}
+    unmarked() {}
+  }
+
+  function context(handler: () => void) {
+    return { getHandler: () => handler, getClass: () => Object,
+      switchToHttp: () => ({ getRequest: () => ({ identity: { id: 'user' } }) }) } as unknown as ExecutionContext;
+  }
+
+  const routes = new Routes();
+
+  it('rejects an editor attempting a publisher operation', async () => {
+    const access = { codes: async () => [permissions.draft] };
+    await expect(new PermissionGuard(new Reflector(), access).canActivate(context(routes.publish))).rejects.toBeInstanceOf(ForbiddenException);
+  });
+  it('accepts a publisher and denies an unmarked admin route', async () => {
+    const access = { codes: async () => [permissions.publish] };
+    const guard = new PermissionGuard(new Reflector(), access);
+    await expect(guard.canActivate(context(routes.publish))).resolves.toBe(true);
+    await expect(guard.canActivate(context(routes.unmarked))).rejects.toBeInstanceOf(ForbiddenException);
+  });
+});

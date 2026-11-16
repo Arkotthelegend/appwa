@@ -1,0 +1,744 @@
+import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import type { Difficulty, QuestionType, Status } from './api';
+
+export type Language = 'my' | 'en';
+
+export interface Translations {
+  // Brand & Shell
+  brandName: string;
+  adminBadge: string;
+  adminBreadcrumb: string;
+  mainNav: string;
+  signOut: string;
+  skipContent: string;
+  loading: string;
+  noPermissionTitle: string;
+  noPermissionDesc: string;
+  retry: string;
+  savedNotice: string;
+
+  // Sections
+  navDashboard: string;
+  navQuestions: string;
+  navCatalog: string;
+  navExplanations: string;
+  navReports: string;
+  navCompetitions: string;
+  navPayments: string;
+  navSupport: string;
+  navPeople: string;
+  navAudit: string;
+
+  // Login
+  loginTitle: string;
+  loginSubtitle: string;
+  loginSecurity: string;
+  loginHeading: string;
+  loginSubheading: string;
+  emailLabel: string;
+  emailPlaceholder: string;
+  passwordLabel: string;
+  passwordPlaceholder: string;
+  signInBtn: string;
+  signingInBtn: string;
+  loginError: string;
+  notConfigured: string;
+
+  // Overview
+  metricPublished: string;
+  metricPublishedSub: string;
+  metricDrafts: string;
+  metricDraftsSub: string;
+  metricReview: string;
+  metricReviewAction: string;
+  metricReviewSub: string;
+  recentQuestions: string;
+  noRecentQuestions: string;
+  myTasks: string;
+  taskExplanations: string;
+  taskReports: string;
+  totalOpenReports: string;
+
+  // Register & Filters
+  questionRegisterTitle: string;
+  newQuestionBtn: string;
+  searchLabel: string;
+  searchPlaceholder: string;
+  statusLabel: string;
+  typeLabel: string;
+  difficultyLabel: string;
+  subjectLabel: string;
+  tagLabel: string;
+  tagPlaceholder: string;
+  allOption: string;
+  filterBtn: string;
+  clearFilterBtn: string;
+  selectedCount: string;
+  batchSubmitBtn: string;
+  noQuestionsFound: string;
+  loadMoreBtn: string;
+  batchSubmittedNotice: string;
+  questionQueues: string;
+  draftReadiness: string;
+  readyDrafts: string;
+  missingExplanation: string;
+  assignedDrafts: string;
+  selectReadyDrafts: string;
+  clearSelection: string;
+  moreQuestionFilters: string;
+  filterTopic: string;
+
+  // Question Editor Studio
+  editorEditTitle: string;
+  editorNewTitle: string;
+  versionLabel: string;
+  closeBtn: string;
+  previewBtn: string;
+  historyBtn: string;
+  relatedReportsBtn: string;
+  previewHeading: string;
+  emptyChoiceNotice: string;
+  explanationPreviewLabel: string;
+  assignedToWriterNotice: string;
+  rankedCompetitionNotice: string;
+  rankedOnlyCheckbox: string;
+  subjectAndTopicLabel: string;
+  selectTopicOption: string;
+  questionTypeLabel: string;
+  questionDifficultyLabel: string;
+  questionPromptLabel: string;
+  questionPromptPlaceholder: string;
+  checkDuplicatesBtn: string;
+  duplicateFoundNotice: string;
+  noDuplicatesNotice: string;
+  attachQuestionImage: string;
+  attachExplanationImage: string;
+  answerChoicesLegend: string;
+  singleChoiceHelp: string;
+  multipleChoiceHelp: string;
+  addChoiceBtn: string;
+  choicePlaceholder: string;
+  removeChoiceBtn: string;
+  explanationLabel: string;
+  explanationHelp: string;
+  explanationPlaceholder: string;
+  tagsLabel: string;
+  tagsHelp: string;
+  tagsPlaceholder: string;
+  referencesLabel: string;
+  referencesHelp: string;
+  referencesPlaceholder: string;
+  changeSummaryLabel: string;
+  changeSummaryPlaceholder: string;
+  reviewerNoteLabel: string;
+  reviewerNotePlaceholder: string;
+  saveDraftBtn: string;
+  submitReviewBtn: string;
+  requestChangesBtn: string;
+  approveBtn: string;
+  publishBtn: string;
+  newRevisionBtn: string;
+  archiveBtn: string;
+  otherReviewerMustApprove: string;
+  archiveConfirm: string;
+  unsavedWarning: string;
+  assignWriterTitle: string;
+  assignWriterIdLabel: string;
+  assignWriterNoteLabel: string;
+  assignWriterBtn: string;
+  saveAndSubmit: string;
+  saveAndSubmitFailed: string;
+  workflowLabel: string;
+  addExplanationBeforeReview: string;
+  draftReadyForReview: string;
+  returnedFeedback: string;
+  reviewFields: string;
+
+  // Catalog
+  catalogTitle: string;
+  newSubjectHeading: string;
+  subjectNameLabel: string;
+  newTopicLabel: string;
+  topicNameLabel: string;
+  editSubjectNameLabel: string;
+  topicsCountBadge: string;
+  includedTopics: string;
+  noTopics: string;
+  saveBtn: string;
+  noSubjects: string;
+
+  // Support
+  supportTitle: string;
+  noTickets: string;
+  accessLevel: string;
+  responseLabel: string;
+  replyBtn: string;
+  replyInputLabel: string;
+  replyPlaceholder: string;
+  sendReplyBtn: string;
+  cancelBtn: string;
+  prevPageBtn: string;
+  nextPageBtn: string;
+}
+
+const translations: Record<Language, Translations> = {
+  my: {
+    // Brand & Shell
+    brandName: 'စာလေ့ကျင့်',
+    adminBadge: 'ADMIN',
+    adminBreadcrumb: 'စီမံခန့်ခွဲမှု',
+    mainNav: 'ပင်မ စီမံခန့်ခွဲမှု',
+    signOut: 'ထွက်ရန်',
+    skipContent: 'အကြောင်းအရာသို့ သွားရန်',
+    loading: 'ဖွင့်နေသည်…',
+    noPermissionTitle: 'ဤအကောင့်တွင် စီမံခန့်ခွဲခွင့် မရှိပါ',
+    noPermissionDesc: 'စီမံသူထံသို့ ဆက်သွယ်ပြီး လုပ်ပိုင်ခွင့် တောင်းဆိုပါ။',
+    retry: 'ပြန်ဖွင့်ရန်',
+    savedNotice: 'သိမ်းဆည်းပြီး',
+
+    // Sections
+    navDashboard: 'လုပ်ငန်း အနှစ်ချုပ်',
+    navQuestions: 'မေးခွန်းများ',
+    navCatalog: 'ဘာသာရပ်များ',
+    navExplanations: 'ရှင်းလင်းချက်များ',
+    navReports: 'တိုင်ကြားချက်များ',
+    navCompetitions: 'ပြိုင်ပွဲများ',
+    navPayments: 'ငွေပေးချေမှု',
+    navSupport: 'အကူအညီ',
+    navPeople: 'စီမံသူများ',
+    navAudit: 'စီမံမှု မှတ်တမ်း',
+
+    // Login
+    loginTitle: 'မေးခွန်း စီမံခန့်ခွဲမှု',
+    loginSubtitle: 'မေးခွန်းရေးသားခြင်း၊ စစ်ဆေးခြင်း၊ ပြိုင်ပွဲများနှင့် ငွေပေးချေမှုမှတ်တမ်းများကို လုံခြုံစိတ်ချစွာ တစ်နေရာတည်းတွင် စီမံခန့်ခွဲပါ။',
+    loginSecurity: 'လုံခြုံသော စီမံခန့်ခွဲမှုစနစ် (Enterprise Security)',
+    loginHeading: 'အကောင့်ဝင်ရန်',
+    loginSubheading: 'စီမံခန့်ခွဲခွင့်ရှိသော အီးမေးလ်ဖြင့် ဝင်ရောက်ပါ',
+    emailLabel: 'အီးမေးလ်',
+    emailPlaceholder: 'admin@example.com',
+    passwordLabel: 'စကားဝှက်',
+    passwordPlaceholder: '••••••••',
+    signInBtn: 'အကောင့်ဝင်ရန်',
+    signingInBtn: 'ဝင်ရောက်နေသည်…',
+    loginError: 'အကောင့် ဝင်၍မရပါ။ အီးမေးလ်နှင့် စကားဝှက်ကို စစ်ဆေးပါ။',
+    notConfigured: 'ချိတ်ဆက်မှု မသတ်မှတ်ရသေးပါ။ admin-web/.env.example ကို အသုံးပြုပြီး API နှင့် Firebase ကို သတ်မှတ်ပါ။',
+
+    // Overview
+    metricPublished: 'ထုတ်ဝေပြီး မေးခွန်းများ',
+    metricPublishedSub: 'လေ့ကျင့်သူများ ဖြေဆိုနိုင်သော မေးခွန်းများ',
+    metricDrafts: 'မူကြမ်း မေးခွန်းများ',
+    metricDraftsSub: 'ရေးသား/ပြင်ဆင်ဆဲ မေးခွန်းများ',
+    metricReview: 'စစ်ဆေးရန် ကျန်ရှိမှု',
+    metricReviewAction: 'စစ်ဆေးရန် စာရင်းဖွင့်မည်',
+    metricReviewSub: 'အတည်ပြုရန် မေးခွန်းများ',
+    recentQuestions: 'နောက်ဆုံး ပြင်ဆင်ထားသည့် မေးခွန်းများ',
+    noRecentQuestions: 'ဖော်ပြရန် မေးခွန်း မရှိသေးပါ။',
+    myTasks: 'ကျွန်ုပ်၏ တာဝန်များ',
+    taskExplanations: 'ရှင်းလင်းချက်များ',
+    taskReports: 'တိုင်ကြားချက်များ',
+    totalOpenReports: 'ဖွင့်ထားသော တိုင်ကြားချက် စုစုပေါင်း',
+
+    // Register & Filters
+    questionRegisterTitle: 'မေးခွန်းစာရင်း',
+    newQuestionBtn: 'မေးခွန်းအသစ်',
+    searchLabel: 'မေးခွန်း ရှာရန်',
+    searchPlaceholder: 'မေးခွန်း စာသားဖြင့် ရှာရန်…',
+    statusLabel: 'အခြေအနေ',
+    typeLabel: 'အမျိုးအစား',
+    difficultyLabel: 'အခက်အခဲ',
+    subjectLabel: 'ဘာသာရပ်',
+    tagLabel: 'အမှတ်အသား (Tag)',
+    tagPlaceholder: 'ဥပမာ - bio, exam',
+    allOption: 'အားလုံး',
+    filterBtn: 'စစ်ထုတ်ရန်',
+    clearFilterBtn: 'စစ်ထုတ်မှု ဖယ်ရန်',
+    selectedCount: 'ရွေးချယ်ထားသော မေးခွန်း {count} ခု',
+    batchSubmitBtn: 'စစ်ဆေးရန် ပို့မည်',
+    noQuestionsFound: 'ကိုက်ညီသော မေးခွန်း မတွေ့ပါ',
+    loadMoreBtn: 'နောက်ထပ် ဖော်ပြရန်',
+    batchSubmittedNotice: 'မေးခွန်း {count} ခု စစ်ဆေးရန် ပို့ပြီးပါပြီ။',
+
+    questionQueues: 'မေးခွန်း အခြေအနေများ',
+    draftReadiness: 'မူကြမ်း အဆင်သင့်ဖြစ်မှု',
+    readyDrafts: 'ပို့ရန် အဆင်သင့်',
+    missingExplanation: 'ရှင်းလင်းချက် လိုအပ်',
+    assignedDrafts: 'ရေးသားသူထံ တာဝန်ပေးထား',
+    selectReadyDrafts: 'အဆင်သင့် မူကြမ်း ၂၀ ခုအထိ ရွေးရန်',
+    clearSelection: 'ရွေးချယ်မှု ဖယ်ရန်',
+    moreQuestionFilters: 'နောက်ထပ် စစ်ထုတ်ရန်',
+    filterTopic: 'ခေါင်းစဉ်',
+
+    // Question Editor Studio
+    editorEditTitle: 'မေးခွန်း ပြင်ဆင်မှု',
+    editorNewTitle: 'မေးခွန်းအသစ် ဖန်တီးရန်',
+    versionLabel: 'ပုံစံ',
+    closeBtn: 'ပိတ်ရန်',
+    previewBtn: 'အစမ်းကြည့်ရန်',
+    historyBtn: 'ပြင်ဆင်မှု မှတ်တမ်း',
+    relatedReportsBtn: 'သက်ဆိုင်ရာ တိုင်ကြားချက်များ',
+    previewHeading: 'မေးခွန်း အစမ်းမြင်ကွင်း',
+    emptyChoiceNotice: '(အဖြေစာသား မရှိသေးပါ)',
+    explanationPreviewLabel: 'ရှင်းလင်းချက် -',
+    assignedToWriterNotice: 'ဤမူကြမ်းကို ရှင်းလင်းချက်ရေးသူအား တာဝန်ပေးထားသည်။',
+    rankedCompetitionNotice: 'အဆင့်သတ်မှတ် ပြိုင်ပွဲသုံး မေးခွန်း ဖြစ်ပါသည်။',
+    rankedOnlyCheckbox: 'အဆင့်သတ်မှတ် ပြိုင်ပွဲတွင်သာ သုံးရန်',
+    subjectAndTopicLabel: 'ဘာသာရပ်နှင့် ခေါင်းစဉ်',
+    selectTopicOption: 'ခေါင်းစဉ်ရွေးပါ',
+    questionTypeLabel: 'မေးခွန်းအမျိုးအစား',
+    questionDifficultyLabel: 'အခက်အခဲ',
+    questionPromptLabel: 'မေးခွန်း စာသား',
+    questionPromptPlaceholder: 'မေးခွန်းကို ရေးသားပါ…',
+    checkDuplicatesBtn: 'မေးခွန်းထပ်မှု စစ်ဆေးရန်',
+    duplicateFoundNotice: 'ဤမေးခွန်းနှင့် တူသော မှတ်တမ်း ရှိသည်။ မသိမ်းမီ စစ်ဆေးပါ။',
+    noDuplicatesNotice: 'တူညီသော မေးခွန်း မတွေ့ပါ။',
+    attachQuestionImage: 'မေးခွန်းပုံ ထည့်သွင်းရန်',
+    attachExplanationImage: 'ရှင်းလင်းချက်ပုံ ထည့်သွင်းရန်',
+    answerChoicesLegend: 'အဖြေ ရွေးချယ်စရာများ',
+    singleChoiceHelp: 'အဖြေမှန် ၁ ခု ရွေးပါ',
+    multipleChoiceHelp: 'အဖြေမှန် ၂ ခုနှင့်အထက် ရွေးပါ',
+    addChoiceBtn: 'အဖြေ ရွေးချယ်စရာ ထပ်ထည့်ရန်',
+    choicePlaceholder: 'အဖြေ {letter} ကို ဖြည့်ပါ…',
+    removeChoiceBtn: 'ဖယ်ရန်',
+    explanationLabel: 'ရှင်းလင်းချက် (Explanation)',
+    explanationHelp: 'Markdown နှင့် $LaTeX$ သုံးနိုင်ပါသည်',
+    explanationPlaceholder: 'အဖြေမှန်ရှင်းလင်းချက်ကို ရေးသားပါ…',
+    tagsLabel: 'အမှတ်အသားများ (Tags)',
+    tagsHelp: 'ကော်မာဖြင့် ခွဲရေးပါ',
+    tagsPlaceholder: 'ဥပမာ - bio, exam, 2026',
+    referencesLabel: 'ကိုးကားချက်များ (References)',
+    referencesHelp: 'တစ်ကြောင်းလျှင် HTTPS လင့်ခ်တစ်ခု',
+    referencesPlaceholder: 'https://example.com/reference',
+    changeSummaryLabel: 'ပြင်ဆင်မှု အကျဉ်းချုပ်',
+    changeSummaryPlaceholder: 'ဘာတွေ ပြင်ဆင်ခဲ့သလဲ…',
+    reviewerNoteLabel: 'စစ်ဆေးသူ မှတ်ချက်',
+    reviewerNotePlaceholder: 'ပြင်ဆင်ရန် လိုအပ်ချက်များ သို့မဟုတ် သုံးသပ်ချက်…',
+    saveDraftBtn: 'မူကြမ်း သိမ်းရန်',
+    submitReviewBtn: 'စစ်ဆေးရန် ပို့မည်',
+    requestChangesBtn: 'ပြန်ပြင်ရန် တောင်းဆိုမည်',
+    approveBtn: 'အတည်ပြုရန်',
+    publishBtn: 'ထုတ်ဝေရန်',
+    newRevisionBtn: 'မူကြမ်းအသစ် ဖွင့်ရန်',
+    archiveBtn: 'မှတ်တမ်းသိမ်းရန်',
+    otherReviewerMustApprove: 'အခြား စစ်ဆေးသူက အတည်ပြုရပါမည်။',
+    archiveConfirm: 'ဤမေးခွန်းကို လေ့ကျင့်မှုစာရင်းမှ ဖယ်ရှားပြီး မှတ်တမ်းသိမ်းမည်လား။',
+    unsavedWarning: 'မသိမ်းရသေးသော ပြင်ဆင်ချက်များကို ပယ်ဖျက်မည်လား။',
+    assignWriterTitle: 'ရှင်းလင်းချက် တာဝန်ပေးရန်',
+    assignWriterIdLabel: 'ရေးသားသူ ID',
+    assignWriterNoteLabel: 'တာဝန် မှတ်ချက်',
+    assignWriterBtn: 'တာဝန်ပေးရန်',
+
+    saveAndSubmit: 'သိမ်းပြီး စစ်ဆေးရန် ပို့မည်',
+    saveAndSubmitFailed: 'မူကြမ်း သိမ်းထားပြီးပါပြီ။ စစ်ဆေးရန် မပို့နိုင်ပါ။',
+    workflowLabel: 'ထုတ်ဝေမှု အဆင့်များ',
+    addExplanationBeforeReview: 'စစ်ဆေးရန် မပို့ခင် ရှင်းလင်းချက် ဖြည့်ပါ။',
+    draftReadyForReview: 'စစ်ဆေးရန် ပို့နိုင်ပါပြီ။',
+    returnedFeedback: 'ပြင်ဆင်ရန် စစ်ဆေးသူ မှတ်ချက်',
+    reviewFields: 'မေးခွန်း အသေးစိတ်',
+
+    // Catalog
+    catalogTitle: 'ဘာသာရပ်နှင့် ခေါင်းစဉ်များ',
+    newSubjectHeading: 'ဘာသာရပ်အသစ် ထည့်သွင်းရန်',
+    subjectNameLabel: 'ဘာသာရပ် အမည်',
+    newTopicLabel: 'ခေါင်းစဉ်အသစ် ထည့်ရန်',
+    topicNameLabel: 'ခေါင်းစဉ်အမည်',
+    editSubjectNameLabel: 'ဘာသာရပ်အမည် ပြင်ဆင်ရန်',
+    topicsCountBadge: 'ခေါင်းစဉ်',
+    includedTopics: 'ပါဝင်သော ခေါင်းစဉ်များ',
+    noTopics: 'ခေါင်းစဉ် မရှိသေးပါ',
+    saveBtn: 'သိမ်းရန်',
+    noSubjects: 'ဘာသာရပ် မရှိသေးပါ။',
+
+    // Support
+    supportTitle: 'အကူအညီ တောင်းဆိုမှုများ (Support Desk)',
+    noTickets: 'လက်ရှိတွင် အကူအညီတောင်းဆိုမှု မရှိသေးပါ',
+    accessLevel: 'အသုံးပြုခွင့်',
+    responseLabel: 'အကြောင်းပြန်ချက်',
+    replyBtn: 'အကြောင်းပြန်ရန်',
+    replyInputLabel: 'အကြောင်းပြန်စာ ရေးသားပါ',
+    replyPlaceholder: 'အသုံးပြုသူထံ အကြောင်းပြန်ကြားမည့် စာသား…',
+    sendReplyBtn: 'ပြန်စာ ပေးပို့ပြီး ပိတ်ရန်',
+    cancelBtn: 'ပယ်ဖျက်ရန်',
+    prevPageBtn: 'ရှေ့စာမျက်နှာ',
+    nextPageBtn: 'နောက်စာမျက်နှာ',
+  },
+
+  en: {
+    // Brand & Shell
+    brandName: 'Myanmar Practice',
+    adminBadge: 'ADMIN',
+    adminBreadcrumb: 'Administration',
+    mainNav: 'Main Navigation',
+    signOut: 'Sign Out',
+    skipContent: 'Skip to content',
+    loading: 'Loading…',
+    noPermissionTitle: 'Access Restricted',
+    noPermissionDesc: 'This account does not have administrative permissions. Please contact an administrator.',
+    retry: 'Retry',
+    savedNotice: 'Saved successfully',
+
+    // Sections
+    navDashboard: 'Dashboard',
+    navQuestions: 'Questions',
+    navCatalog: 'Subjects & Topics',
+    navExplanations: 'Explanations',
+    navReports: 'Reports',
+    navCompetitions: 'Competitions',
+    navPayments: 'Payments',
+    navSupport: 'Support Desk',
+    navPeople: 'Administrators',
+    navAudit: 'Audit Log',
+
+    // Login
+    loginTitle: 'Question Management',
+    loginSubtitle: 'Author, review, publish questions, manage competitions, and verify transactions securely in one place.',
+    loginSecurity: 'Enterprise Security Portal',
+    loginHeading: 'Sign In',
+    loginSubheading: 'Enter your administrator credentials to access the workspace',
+    emailLabel: 'Email Address',
+    emailPlaceholder: 'admin@example.com',
+    passwordLabel: 'Password',
+    passwordPlaceholder: '••••••••',
+    signInBtn: 'Sign In',
+    signingInBtn: 'Signing in…',
+    loginError: 'Unable to sign in. Please verify your email and password.',
+    notConfigured: 'Connection not configured. Setup API and Firebase using admin-web/.env.example.',
+
+    // Overview
+    metricPublished: 'Published Questions',
+    metricPublishedSub: 'Live questions available to learners',
+    metricDrafts: 'Draft Questions',
+    metricDraftsSub: 'Questions currently in development',
+    metricReview: 'Awaiting Review',
+    metricReviewAction: 'Open Review Queue',
+    metricReviewSub: 'Questions pending approval',
+    recentQuestions: 'Recently Updated Questions',
+    noRecentQuestions: 'No recent questions to display.',
+    myTasks: 'My Assigned Tasks',
+    taskExplanations: 'Explanations',
+    taskReports: 'User Reports',
+    totalOpenReports: 'Total Open Reports',
+
+    // Register & Filters
+    questionRegisterTitle: 'Question Register',
+    newQuestionBtn: 'New Question',
+    searchLabel: 'Search Questions',
+    searchPlaceholder: 'Search by question prompt…',
+    statusLabel: 'Status',
+    typeLabel: 'Question Type',
+    difficultyLabel: 'Difficulty',
+    subjectLabel: 'Subject',
+    tagLabel: 'Tag',
+    tagPlaceholder: 'e.g. bio, exam',
+    allOption: 'All',
+    filterBtn: 'Filter',
+    clearFilterBtn: 'Clear Filters',
+    selectedCount: '{count} questions selected',
+    batchSubmitBtn: 'Submit for Review',
+    noQuestionsFound: 'No matching questions found.',
+    loadMoreBtn: 'Load More',
+    batchSubmittedNotice: '{count} questions submitted for review.',
+    questionQueues: 'Question queues',
+    draftReadiness: 'Draft readiness',
+    readyDrafts: 'Ready to submit',
+    missingExplanation: 'Needs explanation',
+    assignedDrafts: 'Assigned to a writer',
+    selectReadyDrafts: 'Select up to 20 ready drafts',
+    clearSelection: 'Clear selection',
+    moreQuestionFilters: 'More filters',
+    filterTopic: 'Topic',
+
+    // Question Editor Studio
+    editorEditTitle: 'Question Editor',
+    editorNewTitle: 'Create New Question',
+    versionLabel: 'Version',
+    closeBtn: 'Close',
+    previewBtn: 'Preview',
+    historyBtn: 'Revision History',
+    relatedReportsBtn: 'Related Reports',
+    previewHeading: 'Live Question Preview',
+    emptyChoiceNotice: '(Empty answer option)',
+    explanationPreviewLabel: 'Explanation -',
+    assignedToWriterNotice: 'This draft has been assigned to an explanation writer.',
+    rankedCompetitionNotice: 'Ranked competition question only.',
+    rankedOnlyCheckbox: 'Use in ranked competitions only',
+    subjectAndTopicLabel: 'Subject & Topic',
+    selectTopicOption: 'Select a topic',
+    questionTypeLabel: 'Question Type',
+    questionDifficultyLabel: 'Difficulty',
+    questionPromptLabel: 'Question Prompt',
+    questionPromptPlaceholder: 'Enter the question text…',
+    checkDuplicatesBtn: 'Check Duplicates',
+    duplicateFoundNotice: 'A similar question exists in the database. Please verify before saving.',
+    noDuplicatesNotice: 'No duplicate questions found.',
+    attachQuestionImage: 'Attach Question Image',
+    attachExplanationImage: 'Attach Explanation Image',
+    answerChoicesLegend: 'Answer Choices',
+    singleChoiceHelp: 'Select 1 correct answer',
+    multipleChoiceHelp: 'Select 2 or more correct answers',
+    addChoiceBtn: 'Add Answer Option',
+    choicePlaceholder: 'Enter choice {letter}…',
+    removeChoiceBtn: 'Remove',
+    explanationLabel: 'Explanation',
+    explanationHelp: 'Markdown and $LaTeX$ formulas are supported',
+    explanationPlaceholder: 'Explain the reasoning behind the correct answer…',
+    tagsLabel: 'Tags',
+    tagsHelp: 'Separate with commas',
+    tagsPlaceholder: 'e.g. bio, exam, 2026',
+    referencesLabel: 'References',
+    referencesHelp: 'One HTTPS link per line',
+    referencesPlaceholder: 'https://example.com/reference',
+    changeSummaryLabel: 'Change Summary',
+    changeSummaryPlaceholder: 'What was modified in this revision…',
+    reviewerNoteLabel: 'Reviewer Feedback',
+    reviewerNotePlaceholder: 'Notes or requested adjustments…',
+    saveDraftBtn: 'Save Draft',
+    submitReviewBtn: 'Submit for Review',
+    requestChangesBtn: 'Request Changes',
+    approveBtn: 'Approve',
+    publishBtn: 'Publish',
+    newRevisionBtn: 'Create New Revision',
+    archiveBtn: 'Archive',
+    otherReviewerMustApprove: 'Another reviewer must approve this question.',
+    saveAndSubmit: 'Save & submit for review',
+    saveAndSubmitFailed: 'The draft was saved. Submission for review failed.',
+    workflowLabel: 'Publishing workflow',
+    addExplanationBeforeReview: 'Add an explanation before submitting for review.',
+    draftReadyForReview: 'Ready to send to a reviewer.',
+    returnedFeedback: 'Reviewer feedback',
+    reviewFields: 'Question details',
+    archiveConfirm: 'Are you sure you want to archive this question and remove it from active practice?',
+    unsavedWarning: 'You have unsaved changes. Discard them?',
+    assignWriterTitle: 'Assign Explanation Writer',
+    assignWriterIdLabel: 'Writer User ID',
+    assignWriterNoteLabel: 'Assignment Note',
+    assignWriterBtn: 'Assign Task',
+
+    // Catalog
+    catalogTitle: 'Subjects & Topics',
+    newSubjectHeading: 'Add New Subject',
+    subjectNameLabel: 'Subject Name',
+    newTopicLabel: 'Add New Topic',
+    topicNameLabel: 'Topic Name',
+    editSubjectNameLabel: 'Edit Subject Name',
+    topicsCountBadge: 'topics',
+    includedTopics: 'Included Topics',
+    noTopics: 'No topics in this subject yet',
+    saveBtn: 'Save',
+    noSubjects: 'No subjects created yet.',
+
+    // Support
+    supportTitle: 'Support Desk Tickets',
+    noTickets: 'No support requests found.',
+    accessLevel: 'Access Level',
+    responseLabel: 'Response',
+    replyBtn: 'Reply',
+    replyInputLabel: 'Write Response',
+    replyPlaceholder: 'Enter your response to the user…',
+    sendReplyBtn: 'Send Reply & Resolve',
+    cancelBtn: 'Cancel',
+    prevPageBtn: 'Previous Page',
+    nextPageBtn: 'Next Page',
+  },
+};
+
+export const localizedStatusText: Record<Language, Record<Status, string>> = {
+  my: {
+    DRAFT: 'မူကြမ်း',
+    IN_REVIEW: 'စစ်ဆေးဆဲ',
+    CHANGES_REQUESTED: 'ပြင်ဆင်ရန်',
+    APPROVED: 'အတည်ပြုပြီး',
+    PUBLISHED: 'ထုတ်ဝေပြီး',
+    ARCHIVED: 'မှတ်တမ်းသိမ်းပြီး',
+  },
+  en: {
+    DRAFT: 'Draft',
+    IN_REVIEW: 'In Review',
+    CHANGES_REQUESTED: 'Changes Requested',
+    APPROVED: 'Approved',
+    PUBLISHED: 'Published',
+    ARCHIVED: 'Archived',
+  },
+};
+
+export const localizedTypeText: Record<Language, Record<QuestionType, string>> = {
+  my: {
+    SINGLE_CHOICE: 'အဖြေတစ်ခုရွေး',
+    MULTIPLE_CHOICE: 'အဖြေများရွေး',
+    TRUE_FALSE: 'မှန် / မှား',
+  },
+  en: {
+    SINGLE_CHOICE: 'Single Choice',
+    MULTIPLE_CHOICE: 'Multiple Choice',
+    TRUE_FALSE: 'True / False',
+  },
+};
+
+export const localizedDifficultyText: Record<Language, Record<Difficulty, string>> = {
+  my: { EASY: 'လွယ်', MEDIUM: 'အလယ်အလတ်', HARD: 'ခက်' },
+  en: { EASY: 'Easy', MEDIUM: 'Medium', HARD: 'Hard' },
+};
+
+export const localizedReportReason: Record<Language, Record<string, string>> = {
+  my: {
+    WRONG_ANSWER: 'အဖြေမှား',
+    UNCLEAR_QUESTION: 'မေးခွန်း မရှင်းလင်း',
+    WRONG_EXPLANATION: 'ရှင်းလင်းချက် မှား',
+    TYPO: 'စာလုံးပေါင်းမှား',
+    DUPLICATE: 'မေးခွန်း ထပ်နေ',
+    OTHER: 'အခြား',
+  },
+  en: {
+    WRONG_ANSWER: 'Wrong Answer',
+    UNCLEAR_QUESTION: 'Unclear Question',
+    WRONG_EXPLANATION: 'Incorrect Explanation',
+    TYPO: 'Typographical Error',
+    DUPLICATE: 'Duplicate Question',
+    OTHER: 'Other',
+  },
+};
+
+export const localizedReportStatus: Record<Language, Record<string, string>> = {
+  my: {
+    OPEN: 'စစ်ဆေးရန်',
+    RESOLVED: 'ဖြေရှင်းပြီး',
+    REJECTED: 'ပယ်ချပြီး',
+    DUPLICATE: 'ထပ်နေ',
+    DISMISSED: 'ပယ်ချပြီး',
+  },
+  en: {
+    OPEN: 'Open',
+    RESOLVED: 'Resolved',
+    REJECTED: 'Rejected',
+    DUPLICATE: 'Duplicate',
+    DISMISSED: 'Dismissed',
+  },
+};
+
+export const localizedPriorityText: Record<Language, Record<string, string>> = {
+  my: { LOW: 'နိမ့်', NORMAL: 'ပုံမှန်', HIGH: 'မြင့်' },
+  en: { LOW: 'Low', NORMAL: 'Normal', HIGH: 'High' },
+};
+
+interface I18nContextValue {
+  lang: Language;
+  setLang: (lang: Language) => void;
+  t: (key: keyof Translations, params?: Record<string, string | number>) => string;
+  statusText: Record<Status, string>;
+  typeText: Record<QuestionType, string>;
+  difficultyText: Record<Difficulty, string>;
+  reportReason: Record<string, string>;
+  reportStatus: Record<string, string>;
+  priorityText: Record<string, string>;
+  formatDate: (iso: string) => string;
+}
+
+const I18nContext = createContext<I18nContextValue | null>(null);
+
+const STORAGE_KEY = 'admin_portal_language';
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Language>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === 'en' || saved === 'my') return saved;
+    } catch {
+      /* ignore */
+    }
+    return 'my';
+  });
+
+  const setLang = (nextLang: Language) => {
+    setLangState(nextLang);
+    try {
+      localStorage.setItem(STORAGE_KEY, nextLang);
+      document.documentElement.lang = nextLang === 'my' ? 'my' : 'en';
+    } catch {
+      /* ignore */
+    }
+  };
+
+  useEffect(() => {
+    document.documentElement.lang = lang === 'my' ? 'my' : 'en';
+  }, [lang]);
+
+  const t = (key: keyof Translations, params?: Record<string, string | number>): string => {
+    let text = translations[lang][key] ?? translations.my[key] ?? key;
+    if (params) {
+      Object.entries(params).forEach(([paramKey, paramVal]) => {
+        text = text.replace(new RegExp(`\\{${paramKey}\\}`, 'g'), String(paramVal));
+      });
+    }
+    return text;
+  };
+
+  const formatDate = (iso: string): string => {
+    try {
+      const date = new Date(iso);
+      if (isNaN(date.getTime())) return iso;
+      const locale = lang === 'my' ? 'my-MM' : 'en-US';
+      return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+    } catch {
+      return iso;
+    }
+  };
+
+  const value: I18nContextValue = {
+    lang,
+    setLang,
+    t,
+    statusText: localizedStatusText[lang],
+    typeText: localizedTypeText[lang],
+    difficultyText: localizedDifficultyText[lang],
+    reportReason: localizedReportReason[lang],
+    reportStatus: localizedReportStatus[lang],
+    priorityText: localizedPriorityText[lang],
+    formatDate,
+  };
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+export function useI18n(): I18nContextValue {
+  const context = useContext(I18nContext);
+  if (!context) {
+    throw new Error('useI18n must be used within an I18nProvider');
+  }
+  return context;
+}
+
+export function LanguageToggle({ className = '' }: { className?: string }) {
+  const { lang, setLang } = useI18n();
+
+  return (
+    <div
+      role="group"
+      aria-label="Language selection"
+      className={`inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold ${className}`}
+    >
+      <button
+        type="button"
+        aria-pressed={lang === 'my'}
+        onClick={() => setLang('my')}
+        className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+          lang === 'my'
+            ? 'bg-white text-blue-700 shadow-2xs font-bold'
+            : 'text-slate-500 hover:text-slate-900'
+        }`}
+      >
+        မြန်မာ
+      </button>
+      <button
+        type="button"
+        aria-pressed={lang === 'en'}
+        onClick={() => setLang('en')}
+        className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+          lang === 'en'
+            ? 'bg-white text-blue-700 shadow-2xs font-bold'
+            : 'text-slate-500 hover:text-slate-900'
+        }`}
+      >
+        English
+      </button>
+    </div>
+  );
+}

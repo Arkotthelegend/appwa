@@ -1,0 +1,149 @@
+import {
+  CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable,
+  ServiceUnavailableException, SetMetadata, UnauthorizedException, createParamDecorator,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import type { Prisma } from '@prisma/client';
+import type { Request } from 'express';
+import { z } from 'zod';
+import { ENV, firebaseUid, type Environment } from './config';
+import { Database } from './database';
+import type { PermissionCode } from './permissions';
+
+export type Identity = { id: string; displayName?: string };
+type AuthenticatedRequest = Request & { identity?: Identity };
+const firebaseClockSkewSeconds = 5;
+const tokenClaims = z.object({
+  iss: z.string(), aud: z.string(), sub: firebaseUid,
+  exp: z.number().int(), iat: z.number().int(), auth_time: z.number().int(),
+  firebase: z.object({ sign_in_provider: z.literal('password'), tenant: z.never().optional() }),
+});
+const accounts = z.object({ users: z.tuple([z.object({
+  localId: firebaseUid, displayName: z.string().optional(), disabled: z.boolean().optional(),
+  validSince: z.string().regex(/^\d+$/).optional(),
+})]) });
+
+@Injectable()
+export class FirebaseAuth {
+  constructor(@Inject(ENV) private readonly environment: Environment) {}
+
+  async verify(token: string): Promise<{ uid: string; displayName?: string }> {
+    const project = this.environment.FIREBASE_PROJECT_ID;
+    const claims = tokenClaims.safeParse(decodeClaims(token));
+    const now = Math.floor(Date.now() / 1000);
+    // Newly issued tokens can be ahead of this server by a few seconds. Firebase still verifies the token below.
+    const latestAllowedIssuance = now + firebaseClockSkewSeconds;
+    if (!claims.success || claims.data.iss !== 'https://securetoken.google.com/' + project || claims.data.aud !== project ||
+        claims.data.exp <= now || claims.data.iat > latestAllowedIssuance || claims.data.auth_time > latestAllowedIssuance) {
+      throw new UnauthorizedException('Sign in again');
+    }
+
+    // Google validates the ID token before returning the account it belongs to.
+    const url = new URL('https://identitytoolkit.googleapis.com/v1/accounts:lookup');
+    url.searchParams.set('key', this.environment.FIREBASE_API_KEY);
+    let response: globalThis.Response;
+    try {
+      response = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: token }),
+        signal: AbortSignal.timeout(7000),
+        redirect: 'error',
+      });
+    } catch {
+      throw new ServiceUnavailableException('Sign-in service is temporarily unavailable');
+    }
+    if (response.status === 400 || response.status === 401) {
+      const error = await response.json().catch(() => null);
+      const code = error?.error?.message;
+      if (['INVALID_ID_TOKEN', 'TOKEN_EXPIRED', 'USER_NOT_FOUND', 'USER_DISABLED'].includes(code)) {
+        throw new UnauthorizedException('Sign in again');
+      }
+    }
+    if (!response.ok) throw new ServiceUnavailableException('Sign-in service is temporarily unavailable');
+    const result = accounts.safeParse(await response.json().catch(() => null));
+    if (!result.success) throw new UnauthorizedException('An authenticated user account is required');
+    const user = result.data.users[0];
+    if (user.localId !== claims.data.sub || user.disabled || claims.data.auth_time < Number(user.validSince ?? 0)) {
+      throw new UnauthorizedException('Sign in again');
+    }
+    const displayName = user.displayName?.normalize().replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 48);
+    return { uid: user.localId, ...(displayName && !displayName.includes('@') && { displayName }) };
+  }
+}
+
+function decodeClaims(token: string): unknown {
+  try { return JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')); }
+  catch { return null; }
+}
+
+@Injectable()
+export class AuthGuard implements CanActivate {
+  constructor(@Inject(FirebaseAuth) private readonly auth: FirebaseAuth, @Inject(Database) private readonly db: Database,
+    @Inject(ENV) private readonly environment: Environment) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const header = request.headers.authorization;
+    const match = header && header.length <= 8192 && /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i.exec(header);
+    if (!match || !match[1]) throw new UnauthorizedException('Sign in to continue');
+    const { uid, displayName } = await this.auth.verify(match[1]);
+    const firebaseAccount = { firebaseProjectId: this.environment.FIREBASE_PROJECT_ID, firebaseUid: uid };
+    const lookup = { where: { firebaseProjectId_firebaseUid: firebaseAccount }, select: { id: true } };
+    let user = await this.db.appUser.findUnique(lookup);
+    if (!user) {
+      await this.db.appUser.createMany({ data: [firebaseAccount], skipDuplicates: true });
+      user = await this.db.appUser.findUniqueOrThrow(lookup);
+    }
+    request.identity = { id: user.id, displayName };
+    return true;
+  }
+}
+
+const REQUIRED = Symbol('permissions');
+const ANY_REQUIRED = Symbol('any-permissions');
+export const Requires = (...codes: PermissionCode[]) => SetMetadata(REQUIRED, codes);
+export const RequiresAny = (...codes: PermissionCode[]) => SetMetadata(ANY_REQUIRED, codes);
+
+@Injectable()
+export class Access {
+  constructor(@Inject(Database) private readonly db: Database) {}
+
+  codes(userId: string): Promise<string[]> {
+    return codesFor(this.db, userId);
+  }
+}
+
+export async function codesFor(db: Prisma.TransactionClient, userId: string): Promise<string[]> {
+    const assignments = await db.userRole.findMany({
+      where: { userId },
+      select: { role: { select: { permissions: { select: { permissionCode: true } } } } },
+    });
+    return [...new Set(assignments.flatMap(({ role }) => role.permissions.map(({ permissionCode }) => permissionCode)))];
+}
+
+export function requireCode(codes: string[], code: PermissionCode) {
+  if (!codes.includes(code)) throw new ForbiddenException('Permission required');
+}
+
+@Injectable()
+export class PermissionGuard implements CanActivate {
+  constructor(@Inject(Reflector) private readonly reflector: Reflector, @Inject(Access) private readonly access: Pick<Access, 'codes'>) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const scopes = [context.getHandler(), context.getClass()];
+    const required = this.reflector.getAllAndMerge<PermissionCode[]>(REQUIRED, scopes);
+    const any = this.reflector.getAllAndOverride<PermissionCode[]>(ANY_REQUIRED, scopes);
+    const identity = context.switchToHttp().getRequest<AuthenticatedRequest>().identity;
+    if (!identity || (!required?.length && !any?.length)) throw new ForbiddenException('Permission required');
+    const assigned = await this.access.codes(identity.id);
+    if (required?.some((code) => !assigned.includes(code)) || (any?.length && !any.some((code) => assigned.includes(code)))) {
+      throw new ForbiddenException('Permission required');
+    }
+    return true;
+  }
+}
+
+export const CurrentUser = createParamDecorator((_: unknown, context: ExecutionContext): Identity => {
+  const identity = context.switchToHttp().getRequest<AuthenticatedRequest>().identity;
+  if (!identity) throw new UnauthorizedException();
+  return identity;
+});

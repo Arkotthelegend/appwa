@@ -1,0 +1,144 @@
+import { Body, Controller, Delete, Get, Inject, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { AuthGuard, CurrentUser, type Identity } from './auth';
+import { CompetitionRateLimit } from './competition-controller';
+import {
+  activeQuery, BodyContract, bookmarkInput, collectionInput, collectionQuery, countQuery, examAnswerInput,
+  examInput, id, read,
+} from './contracts';
+import { Database } from './database';
+import { available, topics } from './learning-catalog';
+import { LearningProgress } from './learning-progress';
+import { LearningSessions } from './learning-sessions';
+import { Practice } from './practice';
+import { pageQuery } from './workflow-contracts';
+
+@ApiTags('learning')
+@ApiBearerAuth()
+@UseGuards(AuthGuard)
+@Controller('v1')
+export class LearningController {
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Inject(Practice) private readonly practice: Practice,
+    @Inject(LearningSessions) private readonly sessions: LearningSessions,
+    @Inject(LearningProgress) private readonly progress: LearningProgress,
+    @Inject(CompetitionRateLimit) private readonly rate: CompetitionRateLimit,
+  ) {}
+
+  @Get('subjects/:id/topics')
+  topics(@CurrentUser() user: Identity, @Param('id') subjectId: string) { return topics(this.db, user.id, read(id, subjectId)); }
+
+  @Get('questions/available-count')
+  @ApiQuery({ name: 'subjectId', type: String })
+  @ApiQuery({ name: 'topicIds', type: String, required: false, description: 'Comma-separated topic UUIDs' })
+  @ApiQuery({ name: 'difficulties', type: String, required: false, description: 'Comma-separated EASY, MEDIUM, HARD' })
+  async available(@CurrentUser() user: Identity, @Query() query: unknown) {
+    return { count: await available(this.db, user.id, read(countQuery, query)) };
+  }
+
+  @Get('learning/active')
+  @ApiQuery({ name: 'mode', enum: ['PRACTICE', 'EXAM'] })
+  active(@CurrentUser() user: Identity, @Query() query: unknown) {
+    return this.sessions.active(user.id, read(activeQuery, query).mode);
+  }
+
+  @Get('practice/sessions/:id/state')
+  practiceState(@CurrentUser() user: Identity, @Param('id') sessionId: string) {
+    return this.sessions.state(user.id, read(id, sessionId), 'PRACTICE');
+  }
+
+  @Post('practice/sessions/:id/complete')
+  complete(@CurrentUser() user: Identity, @Param('id') sessionId: string) {
+    return this.sessions.completePractice(user.id, read(id, sessionId));
+  }
+
+  @Get('practice/sessions/:id/result')
+  practiceResult(@CurrentUser() user: Identity, @Param('id') sessionId: string) {
+    return this.sessions.result(user.id, read(id, sessionId), 'PRACTICE');
+  }
+
+  @Post('exams')
+  @BodyContract(examInput)
+  @ApiOperation({ summary: 'Start or resume an idempotent timed exam' })
+  startExam(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.sessions.startExam(user.id, read(examInput, body));
+  }
+
+  @Get('exams/:id')
+  examState(@CurrentUser() user: Identity, @Param('id') sessionId: string) {
+    return this.sessions.state(user.id, read(id, sessionId), 'EXAM');
+  }
+
+  @Put('exams/:id/answers/:itemId')
+  @BodyContract(examAnswerInput)
+  @ApiOperation({ summary: 'Save selections and review mark for a session item' })
+  examAnswer(@CurrentUser() user: Identity, @Param('id') sessionId: string, @Param('itemId') itemId: string, @Body() body: unknown) {
+    this.rate.check(user.id, 'exam');
+    return this.sessions.saveExamAnswer(user.id, read(id, sessionId), read(id, itemId), read(examAnswerInput, body));
+  }
+
+  @Post('exams/:id/submit')
+  submitExam(@CurrentUser() user: Identity, @Param('id') sessionId: string) {
+    this.rate.check(user.id, 'exam');
+    return this.sessions.submitExam(user.id, read(id, sessionId));
+  }
+
+  @Get('exams/:id/result')
+  examResult(@CurrentUser() user: Identity, @Param('id') sessionId: string) {
+    return this.sessions.result(user.id, read(id, sessionId), 'EXAM');
+  }
+
+  @Get('progress/summary')
+  summary(@CurrentUser() user: Identity) { return this.progress.summary(user.id); }
+
+  @Get('progress/subjects')
+  subjects(@CurrentUser() user: Identity) { return this.progress.breakdown(user.id, 'subject'); }
+
+  @Get('progress/topics')
+  topicProgress(@CurrentUser() user: Identity) { return this.progress.breakdown(user.id, 'topic'); }
+
+  @Get('progress/history')
+  @ApiQuery({ name: 'after', required: false, type: String })
+  history(@CurrentUser() user: Identity, @Query() query: unknown) {
+    return this.progress.history(user.id, read(pageQuery, query).after);
+  }
+
+  @Get('bookmarks')
+  @ApiQuery({ name: 'subjectId', required: false, type: String })
+  @ApiQuery({ name: 'after', required: false, type: String })
+  bookmarks(@CurrentUser() user: Identity, @Query() query: unknown) {
+    return this.progress.collection(user.id, read(collectionQuery, query), false);
+  }
+
+  @Post('bookmarks')
+  @BodyContract(bookmarkInput)
+  bookmark(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.progress.bookmark(user.id, read(bookmarkInput, body).questionId);
+  }
+
+  @Delete('bookmarks/:id')
+  removeBookmark(@CurrentUser() user: Identity, @Param('id') questionId: string) {
+    return this.progress.removeBookmark(user.id, read(id, questionId));
+  }
+
+  @Post('bookmarks/sessions')
+  @BodyContract(collectionInput)
+  bookmarkSession(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.practice.startConfigured(user.id, read(collectionInput, body), 'BOOKMARKS');
+  }
+
+  @Get('review/wrong-answers')
+  @ApiQuery({ name: 'subjectId', required: false, type: String })
+  @ApiQuery({ name: 'topicId', required: false, type: String })
+  @ApiQuery({ name: 'after', required: false, type: String })
+  wrongAnswers(@CurrentUser() user: Identity, @Query() query: unknown) {
+    return this.progress.collection(user.id, read(collectionQuery, query), true);
+  }
+
+  @Post('review/sessions')
+  @BodyContract(collectionInput)
+  reviewSession(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.practice.startConfigured(user.id, read(collectionInput, body), 'REVIEW');
+  }
+}

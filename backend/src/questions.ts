@@ -1,0 +1,380 @@
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ExplanationStatus, Prisma } from '@prisma/client';
+import { audit } from './audit';
+import { codesFor, requireCode } from './auth';
+import { read } from './contracts';
+import { Database } from './database';
+import { permissions as p, rankedBankAccess } from './permissions';
+import type { z } from 'zod';
+import type { classification as classificationInput } from './payment-contracts';
+import { readableSql } from './entitlements';
+import { questionInput, type QuestionAction, type QuestionInput, type QuestionPatch, type QuestionQuery } from './workflow-contracts';
+
+const asset = { select: { id: true, alt: true, mime: true } } as const;
+export const activeAssignmentStates: ExplanationStatus[] = ['ASSIGNED', 'CHANGES_REQUESTED', 'SUBMITTED'];
+export const revisionDetails = {
+  options: { orderBy: { position: 'asc' } },
+  question: { select: {
+    topicId: true, creatorId: true, publishedRevisionId: true, rankedOnly: true, isPremium: true, premiumPackCode: true,
+    assignments: { where: { status: { in: activeAssignmentStates } }, select: { id: true } },
+  } },
+  image: asset, explanationImage: asset,
+} satisfies Prisma.QuestionRevisionInclude;
+
+export type Revision = Prisma.QuestionRevisionGetPayload<{ include: typeof revisionDetails }>;
+
+const row = {
+  id: true, status: true, prompt: true, number: true, updatedAt: true, version: true, type: true, difficulty: true, tags: true,
+} satisfies Prisma.QuestionRevisionSelect;
+
+function writeContent(input: QuestionInput) {
+  const { options, changeSummary, ...fields } = input;
+  return {
+    ...fields, changeSummary: changeSummary ?? '',
+    options: { create: options.map((choice, position) => ({ ...choice, position })) },
+  };
+}
+
+export function editable(codes: string[], creatorId: string | null, actorId: string) {
+  return codes.includes(p.editAny) || (creatorId === actorId && codes.includes(p.editOwn));
+}
+
+@Injectable()
+export class Questions {
+  constructor(@Inject(Database) private readonly db: Database) {}
+
+  classify(questionId: string, actor: string, classification: z.infer<typeof classificationInput>) {
+    return this.db.serializable(async (tx) => {
+      requireCode(await codesFor(tx, actor), p.publish);
+      const row = await tx.question.findUnique({ where: { id: questionId },
+        select: { rankedOnly: true, isPremium: true, premiumPackCode: true,
+          revisions: { where: { publishedAt: { not: null } }, take: 1, select: { id: true } } } });
+      if (!row) throw new NotFoundException('Question not found');
+      if (row.rankedOnly) throw new ConflictException('Ranked questions use a separate bank');
+      if (row.isPremium === classification.isPremium && row.premiumPackCode === classification.premiumPackCode) return classification;
+      if (row.revisions.length) throw new ConflictException('Set the access scope before first publication');
+      await tx.question.update({ where: { id: questionId }, data: classification });
+      await audit(tx, actor, 'question.access.classify', 'question', questionId, classification);
+      return classification;
+    });
+  }
+
+  async accessCatalog(userId: string) {
+    return this.db.$queryRaw<{ id: string; name: string; lockedCount: number; availableCount: number }[]>`
+      SELECT s.id, s.name,
+        count(*) FILTER (WHERE NOT ${readableSql(userId, Prisma.sql`q`, Prisma.sql`s.id`)})::int AS "lockedCount",
+        count(*) FILTER (WHERE ${readableSql(userId, Prisma.sql`q`, Prisma.sql`s.id`)})::int AS "availableCount"
+      FROM "Question" q JOIN "QuestionRevision" r ON r.id = q."publishedRevisionId"
+      JOIN "Topic" t ON t.id = r."topicId" JOIN "Subject" s ON s.id = t."subjectId"
+      WHERE q."isPremium" AND NOT q."rankedOnly" AND r.status = 'PUBLISHED'
+      GROUP BY s.id, s.name ORDER BY s.name
+    `;
+  }
+
+  catalog() {
+    return this.db.subject.findMany({ orderBy: { name: 'asc' }, include: { topics: { orderBy: { name: 'asc' } } } });
+  }
+
+  async list(query: QuestionQuery, actorId: string) {
+    const { after, q, status, type, difficulty, topicId, subjectId, tag, readiness } = query;
+    const showRanked = rankedBankAccess(await codesFor(this.db, actorId));
+    const activeAssignment = { status: { in: activeAssignmentStates } };
+    const rows = await this.db.question.findMany({
+      orderBy: { id: 'asc' }, take: 51,
+      where: {
+        ...(!showRanked && { rankedOnly: false }),
+        ...(after ? { id: { gt: after } } : {}),
+        ...(readiness && { assignments: readiness === 'assigned' ? { some: activeAssignment } : { none: activeAssignment } }),
+        headRevision: { is: {
+          status, type, difficulty, topicId,
+          ...(readiness === 'ready' && { explanation: { not: '' } }),
+          ...(readiness === 'needs_explanation' && { explanation: '' }),
+          ...(subjectId ? { topic: { subjectId } } : {}),
+          ...(tag ? { tags: { has: tag } } : {}),
+          ...(q ? { OR: [{ prompt: { contains: q, mode: 'insensitive' } }, { tags: { has: q } }] } : {}),
+        } },
+      },
+      select: { id: true, topicId: true, creatorId: true,
+        assignments: { where: activeAssignment, select: { id: true }, take: 1 },
+        headRevision: { select: { ...row, explanation: true } },
+      },
+    });
+    const items = rows.slice(0, 50).flatMap(({ id, topicId, creatorId, assignments, headRevision }) => {
+      if (!headRevision) return [];
+      const { explanation, ...fields } = headRevision;
+      const submissionBlocker = fields.status === 'DRAFT' ? assignments.length ? 'assigned' : !explanation ? 'needs_explanation' : null : null;
+      return [{ ...fields, questionId: id, topicId, creatorId, submissionBlocker }];
+    });
+    return { items, next: rows.length > 50 ? items.at(-1)?.questionId ?? null : null };
+  }
+
+  async duplicates(prompt: string, actorId: string, questionId?: string) {
+    const showRanked = rankedBankAccess(await codesFor(this.db, actorId));
+    return this.db.question.findMany({
+      where: { ...(questionId ? { id: { not: questionId } } : {}),
+        ...(!showRanked && { rankedOnly: false }),
+        headRevision: { prompt: { equals: prompt, mode: 'insensitive' }, status: { not: 'ARCHIVED' } } },
+      take: 10, orderBy: { id: 'asc' }, select: { id: true },
+    });
+  }
+
+  async get(questionId: string, actorId: string) {
+    const latest = await this.head(this.db, questionId);
+    if (latest.question.rankedOnly) this.requireBank(await codesFor(this.db, actorId));
+    return this.withReturnFeedback(this.db, latest);
+  }
+
+  async history(questionId: string, actorId: string, before?: string) {
+    await this.get(questionId, actorId);
+    const cursor = before ? await this.db.questionRevision.findFirst({
+      where: { id: before, questionId }, select: { number: true },
+    }) : null;
+    if (before && !cursor) throw new NotFoundException('Revision not found');
+    const results = await this.db.questionRevision.findMany({
+      where: { questionId, ...(cursor ? { number: { lt: cursor.number } } : {}) },
+      orderBy: { number: 'desc' }, take: 31,
+      select: {
+        ...row, changeSummary: true, createdAt: true, authorId: true, editorId: true,
+        explanationAuthorId: true, reviewerId: true, publisherId: true, approvedAt: true, publishedAt: true,
+      },
+    });
+    const items = results.slice(0, 30);
+    return { items, next: results.length > 30 ? items.at(-1)?.id ?? null : null };
+  }
+
+  async revision(questionId: string, revisionId: string, actorId: string) {
+    const result = await this.db.questionRevision.findFirst({
+      where: { id: revisionId, questionId },
+      include: { ...revisionDetails, decisions: { orderBy: { createdAt: 'asc' } } },
+    });
+    if (!result) throw new NotFoundException('Revision not found');
+    if (result.question.rankedOnly) this.requireBank(await codesFor(this.db, actorId));
+    return result;
+  }
+
+  create(input: QuestionInput, actorId: string, rankedOnly = false) {
+    return this.db.serializable(async (tx) => {
+      const codes = await codesFor(tx, actorId);
+      requireCode(codes, p.create);
+      if (rankedOnly) requireCode(codes, p.competition);
+      await this.validateAttachments(tx, input, actorId);
+      await this.assertTopic(tx, input.topicId);
+      const question = await tx.question.create({ data: { topicId: input.topicId, creatorId: actorId, rankedOnly } });
+      const revision = await tx.questionRevision.create({
+        data: {
+          ...writeContent({ ...input, changeSummary: input.changeSummary ?? 'မေးခွန်းအသစ် ဖန်တီးသည်။' }),
+          questionId: question.id, number: 1, authorId: actorId, editorId: actorId,
+          explanationAuthorId: input.explanation || input.explanationImageId ? actorId : null,
+        },
+      });
+      await tx.question.update({ where: { id: question.id }, data: { headRevisionId: revision.id } });
+      await audit(tx, actorId, 'question.create', 'question', question.id, { revisionId: revision.id, rankedOnly });
+      return this.head(tx, question.id);
+    });
+  }
+
+  save(questionId: string, patch: QuestionPatch, actorId: string) {
+    const { version, ...fields } = patch;
+    return this.db.serializable(async (tx) => {
+      const latest = await this.head(tx, questionId, version);
+      await this.assertEditor(tx, latest, actorId);
+      await this.assertNoAssignment(tx, questionId);
+      if (!['DRAFT', 'CHANGES_REQUESTED'].includes(latest.status)) {
+        throw new ConflictException('Open a draft before changing this revision');
+      }
+      const input = read(questionInput, { ...this.content(latest), ...fields });
+      await this.assertTopic(tx, input.topicId);
+      await this.validateAttachments(tx, input, actorId, latest);
+      return this.snapshot(tx, latest, input, actorId, 'question.edit');
+    });
+  }
+
+  transition(questionId: string, version: number, action: QuestionAction, actorId: string, note?: string) {
+    return this.db.serializable(async (tx) => {
+      const latest = await this.head(tx, questionId, version);
+      return this.withReturnFeedback(tx, await this.transitionIn(tx, latest, action, actorId, note));
+    });
+  }
+
+  batchSubmit(items: { questionId: string; version: number }[], actorId: string) {
+    return this.db.serializable(async (tx) => {
+      for (const item of [...items].sort((a, b) => a.questionId.localeCompare(b.questionId))) {
+        const latest = await this.head(tx, item.questionId, item.version);
+        await this.transitionIn(tx, latest, 'submit', actorId);
+      }
+      return { submitted: items.length };
+    });
+  }
+
+  async head(tx: Prisma.TransactionClient, questionId: string, version?: number): Promise<Revision> {
+    const question = await tx.question.findUnique({
+      where: { id: questionId }, select: { headRevision: { include: revisionDetails } },
+    });
+    if (!question?.headRevision) throw new NotFoundException('Question not found');
+    const latest = question.headRevision;
+    if (version !== undefined && latest.version !== version) {
+      throw new ConflictException('This question changed. Reopen it before editing.');
+    }
+    return latest;
+  }
+
+  async saveExplanation(tx: Prisma.TransactionClient, latest: Revision, actorId: string, explanation: string,
+    explanationImageId: string | null | undefined, summary?: string) {
+    if (!['DRAFT', 'CHANGES_REQUESTED'].includes(latest.status)) throw new ConflictException('Explanation is awaiting review');
+    const input = {
+      ...this.content(latest), explanation,
+      explanationImageId: explanationImageId === undefined ? latest.explanationImageId : explanationImageId,
+      changeSummary: summary ?? 'ရှင်းလင်းချက် ပြင်ဆင်သည်။',
+    };
+    await this.validateAttachments(tx, input, actorId, latest);
+    return this.snapshot(tx, latest, input, actorId, 'question.explanation.edit');
+  }
+
+  async transitionIn(tx: Prisma.TransactionClient, latest: Revision, action: QuestionAction, actorId: string,
+    note?: string, assignmentId?: string): Promise<Revision> {
+    const { questionId } = latest;
+    const codes = await codesFor(tx, actorId);
+    if (latest.question.rankedOnly && !assignmentId) this.requireBank(codes);
+    const assignment = await tx.explanationAssignment.findFirst({
+      where: { questionId, status: { in: activeAssignmentStates } },
+    });
+    if (action === 'submit' && assignmentId) {
+      requireCode(codes, p.explanation);
+      if (assignment?.id !== assignmentId || assignment.assigneeId !== actorId || assignment.workingRevisionId !== latest.id ||
+          !['ASSIGNED', 'CHANGES_REQUESTED'].includes(assignment.status)) throw new ForbiddenException('Assignment required');
+    } else if (action === 'submit' || action === 'revise') {
+      this.checkEditor(codes, latest, actorId);
+      if (assignment) throw new ConflictException('This draft is assigned to an explanation writer');
+    } else {
+      requireCode(codes, action === 'publish' ? p.publish : action === 'archive' ? p.archive : p.review);
+    }
+
+    if (action === 'revise') {
+      if (!['PUBLISHED', 'ARCHIVED'].includes(latest.status)) throw new ConflictException('A working revision already exists');
+      return this.snapshot(tx, latest, { ...this.content(latest), changeSummary: note ?? 'မူကြမ်းအသစ် ဖွင့်သည်။' }, actorId, 'question.revise');
+    }
+    if (action === 'archive') {
+      if (assignment || (latest.status === 'ARCHIVED' && !latest.question.publishedRevisionId)) {
+        throw new ConflictException('Close the active assignment before archiving or refresh this question');
+      }
+      const revisionIds = [latest.id, latest.question.publishedRevisionId].filter((value): value is string => Boolean(value));
+      await tx.question.update({ where: { id: questionId }, data: { publishedRevisionId: null } });
+      await tx.questionRevision.updateMany({ where: { id: { in: revisionIds } }, data: { status: 'ARCHIVED', version: { increment: 1 } } });
+      await audit(tx, actorId, 'question.archive', 'question', questionId, { revisionId: latest.id });
+      return this.head(tx, questionId);
+    }
+
+    const expected = { submit: 'DRAFT', return: 'IN_REVIEW', approve: 'IN_REVIEW', publish: 'APPROVED' } as const;
+    if (latest.status !== expected[action]) throw new ConflictException('This action is unavailable for the current revision');
+    if (action === 'submit' && !latest.explanation) throw new BadRequestException('Add an explanation before submitting for review');
+    if (action === 'approve' && [latest.authorId, latest.editorId, latest.explanationAuthorId].includes(actorId)) {
+      throw new ForbiddenException('A different reviewer must approve this revision');
+    }
+    if (assignment && assignment.workingRevisionId !== latest.id) throw new ConflictException('The assignment is stale');
+    const status = { submit: 'IN_REVIEW', return: 'CHANGES_REQUESTED', approve: 'APPROVED', publish: 'PUBLISHED' } as const;
+    if (action === 'publish') {
+      if (!latest.approvedAt || !latest.reviewerId) throw new ConflictException('Approve this revision before publishing');
+      const duplicate = await tx.$queryRaw<{ id: string }[]>`
+        SELECT r.id FROM "QuestionRevision" r JOIN "Question" q ON q.id = r."questionId"
+        WHERE q."rankedOnly" <> ${latest.question.rankedOnly} AND r."publishedAt" IS NOT NULL
+          AND lower(regexp_replace(trim(r.prompt), '[[:space:]]+', ' ', 'g')) =
+              lower(regexp_replace(trim(${latest.prompt}), '[[:space:]]+', ' ', 'g'))
+        LIMIT 1
+      `;
+      if (duplicate.length) throw new ConflictException('A historically published question in the other bank has the same prompt');
+      if (latest.question.publishedRevisionId) {
+        await tx.questionRevision.update({ where: { id: latest.question.publishedRevisionId }, data: { status: 'ARCHIVED' } });
+      }
+    }
+    await tx.questionRevision.update({
+      where: { id: latest.id }, data: {
+        status: status[action], version: { increment: 1 },
+        ...(action === 'approve' ? { approvedAt: new Date(), reviewerId: actorId } : {}),
+        ...(action === 'publish' ? { publisherId: actorId, publishedAt: new Date() } : {}),
+      },
+    });
+    if (action === 'publish') {
+      await tx.question.update({ where: { id: questionId }, data: { publishedRevisionId: latest.id } });
+    } else {
+      const decision = { submit: 'SUBMITTED', return: 'CHANGES_REQUESTED', approve: 'APPROVED' } as const;
+      await tx.reviewDecision.create({ data: {
+        revisionId: latest.id, actorId, action: decision[action], note: note ?? '', assignmentId: assignment?.id,
+      } });
+      if (assignment) {
+        await tx.explanationAssignment.update({
+          where: { id: assignment.id }, data: { status: decision[action], version: { increment: 1 } },
+        });
+        await audit(tx, actorId, 'explanation.' + action, 'assignment', assignment.id, { revisionId: latest.id });
+      }
+    }
+    await audit(tx, actorId, 'question.' + action, 'question', questionId, { revisionId: latest.id });
+    return this.head(tx, questionId);
+  }
+
+  private content(revision: Revision): QuestionInput {
+    const { topicId, prompt, explanation, type, difficulty, tags, references, imageId, explanationImageId } = revision;
+    return {
+      topicId, prompt, explanation, type, difficulty, tags, references, imageId, explanationImageId,
+      options: revision.options.map(({ text, isCorrect }) => ({ text, isCorrect })),
+    };
+  }
+
+  private async withReturnFeedback(tx: Prisma.TransactionClient, revision: Revision) {
+    if (revision.status !== 'CHANGES_REQUESTED') return revision;
+    const decisions = await tx.reviewDecision.findMany({ where: { revisionId: revision.id, action: 'CHANGES_REQUESTED' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1 });
+    return { ...revision, decisions };
+  }
+
+  private async snapshot(tx: Prisma.TransactionClient, previous: Revision, input: QuestionInput, actorId: string, action: string) {
+    if (previous.status !== 'PUBLISHED' && previous.status !== 'ARCHIVED') {
+      await tx.questionRevision.update({ where: { id: previous.id }, data: { status: 'ARCHIVED' } });
+    }
+    const changedExplanation = previous.explanation !== input.explanation || previous.explanationImageId !== input.explanationImageId;
+    const next = await tx.questionRevision.create({
+      data: {
+        ...writeContent({ ...input, changeSummary: input.changeSummary ?? 'မေးခွန်း ပြင်ဆင်သည်။' }),
+        questionId: previous.questionId, number: previous.number + 1, version: previous.version + 1,
+        authorId: actorId, editorId: actorId,
+        explanationAuthorId: changedExplanation || action === 'question.explanation.edit' ? actorId : previous.explanationAuthorId,
+      },
+    });
+    await tx.question.update({ where: { id: previous.questionId }, data: { headRevisionId: next.id, topicId: input.topicId } });
+    await audit(tx, actorId, action, 'question', previous.questionId, { revisionId: next.id, previousRevisionId: previous.id });
+    return this.head(tx, previous.questionId);
+  }
+
+  private async assertTopic(tx: Prisma.TransactionClient, topicId: string) {
+    if (!(await tx.topic.findUnique({ where: { id: topicId }, select: { id: true } }))) throw new BadRequestException('Choose a valid topic');
+  }
+
+  private async validateAttachments(tx: Prisma.TransactionClient, input: QuestionInput, actorId: string, previous?: Revision) {
+    const ids = [...new Set([
+      input.imageId !== previous?.imageId ? input.imageId : null,
+      input.explanationImageId !== previous?.explanationImageId ? input.explanationImageId : null,
+    ].filter((value): value is string => Boolean(value)))];
+    if (ids.length && await tx.questionAsset.count({ where: { id: { in: ids }, ownerId: actorId } }) !== ids.length) {
+      throw new BadRequestException('Choose an image uploaded by this account');
+    }
+  }
+
+  private async assertEditor(tx: Prisma.TransactionClient, latest: Revision, actorId: string) {
+    const codes = await codesFor(tx, actorId);
+    if (latest.question.rankedOnly) this.requireBank(codes);
+    this.checkEditor(codes, latest, actorId);
+  }
+
+  private requireBank(codes: string[]) {
+    if (!rankedBankAccess(codes)) throw new NotFoundException('Question not found');
+  }
+
+  private checkEditor(codes: string[], latest: Revision, actorId: string) {
+    if (!editable(codes, latest.question.creatorId, actorId)) throw new ForbiddenException('Editing permission required');
+  }
+
+  private async assertNoAssignment(tx: Prisma.TransactionClient, questionId: string) {
+    if (await tx.explanationAssignment.findFirst({ where: { questionId, status: { in: activeAssignmentStates } }, select: { id: true } })) {
+      throw new ConflictException('This draft is assigned to an explanation writer');
+    }
+  }
+}

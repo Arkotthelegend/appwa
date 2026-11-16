@@ -1,0 +1,192 @@
+# Practice and CMS API
+
+The API is versioned under `/v1`. `GET /health` and active product discovery are public. Account and administrative endpoints require `Authorization: Bearer <Firebase ID token>`. The API checks the configured project and verifies the token through Google's account lookup. `GET /v1/me` returns the app account UUID, display name and permissions. PostgreSQL maps the Firebase account to its app UUID and stores admin role assignments.
+
+Set `ENABLE_SWAGGER=true` for the OpenAPI JSON at `/docs/openapi.json`. Request schemas come from the same Zod definitions as runtime validation. Errors use `{ statusCode, code, message, details? }`. Validation details contain `path` and `message` entries.
+
+## Phase 7 payments, access and support
+
+| Method and path | Result |
+| --- | --- |
+| GET `/v1/products`, `/v1/products/:id` | Active package catalog and version |
+| POST `/v1/payments/submissions` | Starts a draft with `productId`, `version`, and UUID `requestId`. Returns the original draft on retry. |
+| GET `/v1/payments/my-submissions`, `/v1/payments/submissions/:id` | Owner history and details |
+| POST `/v1/payments/submissions/:id/evidence` | Multipart `screenshot` and `details` JSON. First upload includes `requestId`, `confirmed`, claimed MMK, payment time and optional receipt fields. An amendment includes `requestId` and `notes`. |
+| GET `/v1/payments/submissions/:id/evidence/:evidenceId` | Owner-only WebP bytes |
+| POST `/v1/payments/submissions/:id/cancel` | Cancels the owner's draft or submitted request |
+| GET `/v1/entitlements/me`, `/status`, `/scopes` | Own grants, status and active scopes |
+| GET `/v1/subjects/premium-access` | Subject counts for available and locked premium questions |
+| PATCH `/v1/admin/questions/:id/access` | Publisher sets classification before first publication |
+| GET `/v1/admin/payments`, `/v1/admin/payments/:id` | Visible queue counts, paginated results and review details |
+| GET `/v1/admin/payments/:id/review-history`, `/evidence/:evidenceId` | Append-only events or an authorized preview |
+| PATCH `/v1/admin/payments/:id/assign` | Claims a payment or assigns an eligible reviewer |
+| POST `/v1/admin/payments/:id/request-info`, `/approve`, `/reject` | Assigned reviewer actions. Approval validates confirmation and verified amount and returns `DUPLICATE_RECEIPT` for a reused identity. |
+| GET, POST `/v1/admin/products`; PATCH `/v1/admin/products/:id` | Product management with optimistic version checking |
+| GET, POST `/v1/admin/payment-recipients` | Configure the active manual payment recipient |
+| GET `/v1/admin/entitlements`, `/v1/admin/users/:id/entitlements` | Admin grant history |
+| POST `/v1/admin/entitlements/:id/revoke`, `/extend` | Confirmation, reason and an idempotent request UUID |
+| GET `/v1/admin/payment-audit`; POST `/v1/admin/payment-evidence/purge` | Super Admin audit and confirmed evidence deletion |
+| GET `/v1/support/context`; GET, POST `/v1/support/tickets` | Own structured review status, ticket history and escalation |
+| GET `/v1/admin/support/tickets`; POST `/v1/admin/support/tickets/:id/reply` | Support queue, limited account status and audited reply |
+
+List endpoints that use `offset` return `items` and a nullable `next` offset. Review and ticket mutations accept UUID request IDs for retries. Dates use ISO 8601 with an explicit offset.
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /v1/me` | User UUID and assigned permissions |
+| `GET /v1/admin/dashboard` | Subject and question counts, and revision totals by status |
+| `GET /v1/admin/catalog` | Subjects and their topics |
+| `POST /v1/admin/subjects` | Create a subject with `{ name }` |
+| `PATCH /v1/admin/subjects/:subjectId` | Rename a subject |
+| `POST /v1/admin/subjects/:subjectId/topics` | Create a topic with `{ name }` |
+| `PATCH /v1/admin/topics/:topicId` | Rename a topic |
+| `GET /v1/admin/questions?after=<UUID>` | Page of up to 50 questions and the next cursor |
+| `GET /v1/admin/questions/:questionId` | Latest revision, including draft options and grading key |
+| `POST /v1/admin/questions` | Create a draft |
+| `PUT /v1/admin/questions/:questionId` | Save full Phase 1 draft fields with its current `version` |
+| `PATCH /v1/admin/questions/:questionId` | Save changed draft fields with its current `version` |
+| `POST /v1/admin/questions/:questionId/transitions` | Apply legacy `{ action, version }` or open a new draft with `revise` |
+| `POST /v1/admin/questions/:questionId/submit-review` | Submit a current draft |
+| `POST /v1/admin/questions/:questionId/approve` | Independently approve a submitted revision |
+| `POST /v1/admin/questions/:questionId/request-changes` | Return a submitted revision with a required note |
+| `POST /v1/admin/questions/:questionId/publish` | Publish an approved revision |
+| `POST /v1/admin/questions/:questionId/archive` | Remove the publication from new practice |
+| `GET /v1/admin/questions/:questionId/revisions` | List revision snapshots and review metadata |
+| `GET /v1/admin/questions/:questionId/revisions/:revisionId` | Exact revision with review decisions |
+| `POST /v1/admin/questions/duplicate-check` | Find up to ten other questions with the same normalized stem |
+| `POST /v1/admin/questions/batch-submit` | Submit up to 20 versioned drafts atomically |
+| `GET/POST /v1/admin/explanation-assignments` | List assigned work or assign the current draft |
+| `PATCH /v1/admin/explanation-assignments/:id` | Save, submit or cancel an assignment with its version |
+| `GET /v1/admin/reports` | Filter and page the report inbox |
+| `GET/PATCH /v1/admin/reports/:id` | Read exact revision and history or change assignment and priority |
+| `POST /v1/admin/reports/:id/resolve` | Close an open report with a resolution |
+| `GET /v1/admin/users` and `/v1/admin/roles` | List registered user UUIDs and role permissions |
+| `POST /v1/admin/users/:id/roles` | Assign another registered user's `roleCode` |
+| `DELETE /v1/admin/users/:id/roles/:roleId` | Revoke a role by its code |
+| `GET /v1/admin/assignees?kind=explanation\|report` | Find eligible assignee UUIDs |
+| `GET /v1/admin/audit-logs` | Read append-only administrative audit events |
+| `POST /v1/admin/assets` | Upload multipart `image` plus `alt` text |
+| `GET /v1/admin/assets/:id` | Read an authorized private diagram |
+| `GET /v1/subjects` | Subjects with published questions |
+| `GET /v1/subjects/:id/topics` | Topics with published questions in the selected subject |
+| `GET /v1/questions/available-count` | Count published questions by subject, topics and difficulty |
+| `POST /v1/practice/sessions` | Start or retry a session using `{ subjectId, requestId }` (both UUIDs) |
+| `PUT /v1/practice/sessions/:sessionId/items/:itemId/answer` | Save and grade `{ optionId }` or `{ optionIds }` |
+| `GET /v1/practice/sessions/:sessionId/items/:itemId/assets/:assetId` | Read a displayed stem diagram or the explanation diagram after answering |
+| `GET /v1/practice/sessions/:sessionId` | Saved aggregate `{ id, completedAt, total, answered, correct }` |
+| `GET /v1/practice/sessions/:id/state` | Restore the ordered practice session and saved feedback |
+| `POST /v1/practice/sessions/:id/complete` | Complete practice, including a partially answered session |
+| `GET /v1/practice/sessions/:id/result` | Detailed completed practice result |
+| `GET /v1/learning/active?mode=PRACTICE\|EXAM` | Most recent unfinished session or `{ session: null }` |
+| `POST /v1/exams` | Start or retry an exam using its request UUID |
+| `GET /v1/exams/:id` | Restore saved choices, flags, timing and status |
+| `PUT /v1/exams/:id/answers/:itemId` | Record a visit, save an answer, or change its review mark |
+| `POST /v1/exams/:id/submit` | Finalize an exam and return the persisted result |
+| `GET /v1/exams/:id/result` | Detailed finalized exam result |
+| `GET /v1/progress` | Cumulative `{ subject, answered, correct }` per subject |
+| `GET /v1/progress/summary` | Totals, distinct questions, last practice, daily goal and streak |
+| `GET /v1/progress/subjects` and `/v1/progress/topics` | Grade counts and accuracy for attempted subjects and topics |
+| `GET /v1/progress/history?after=…` | Session history with cursor pagination |
+| `GET /v1/bookmarks` | Owner's saved questions, optionally filtered by subject |
+| `POST /v1/bookmarks` | Save `{ questionId }` idempotently |
+| `DELETE /v1/bookmarks/:id` | Remove the stable question ID from the owner's bookmarks |
+| `POST /v1/bookmarks/sessions` | Start a practice session from bookmarked questions |
+| `GET /v1/review/wrong-answers` | Owner's previously incorrect questions and mastery status |
+| `POST /v1/review/sessions` | Start an unresolved review batch or retry a specified question |
+| `POST /v1/questions/:id/reports` | Submit an issue for an exact displayed revision |
+| `GET /v1/me/question-reports` | Read the signed-in learner's report statuses and resolution text |
+
+## Questions
+
+A draft takes `topicId`, `prompt` and `options`. Optional fields include `explanation`, `type`, `difficulty`, `tags`, `references`, `imageId`, `explanationImageId` and `changeSummary`. Options contain `text` and `isCorrect`. The API trims and NFC-normalizes user content. `SINGLE_CHOICE` requires exactly one correct choice, `MULTIPLE_CHOICE` at least two, and `TRUE_FALSE` exactly the choices `မှန်` and `မှား` with one correct. Other types accept two to eight distinct options.
+
+Submit a draft with an explanation, approve it as a different reviewer, and publish the approved revision. The legacy `publish` action also requires approval. A change request sends the draft back for a new snapshot. Opening a new draft from a publication keeps the prior version live until its replacement is published. Use the latest `version` for mutations. A stale edit returns HTTP 409.
+
+The register accepts `q`, `status`, `type`, `difficulty`, `subjectId`, `topicId`, `tag` and `after`. The report inbox accepts `status`, `reason`, `priority`, `subjectId`, `questionId`, `from`, `to` and `after`. Date filters take ISO 8601 timestamps. A collection page returns `{ items, next }`.
+
+## Practice and timed exams
+
+A practice start returns `{ id, subjectId, items }`. Each item contains `id`, zero-based `position`, and `revision` with `id`, `prompt`, and `options`. Options contain `id` and `text`. Legacy requests choose up to ten published revisions, newest first. Configured requests add `questionCount` (1–50), optional `topicIds` and optional `difficulties` (`EASY`, `MEDIUM`, `HARD`). Omitted or empty filters include all values. The count endpoint takes the same filters as comma-separated query strings. Configured starts prefer unseen questions and can return fewer items if the pool is smaller. An empty pool returns 404. Both session modes use a client-generated UUID for retrying starts.
+
+Use `GET /v1/subjects?multiple=true` to include subjects that have only multiple-choice questions. Configured starts include all three types by default. Legacy starts opt in with `"allowMultiple": true`. A practice answer returns `{ isCorrect, correctOptionId, correctOptionIds, explanation, explanationImage, remaining }`. Replaying the same set returns the persisted grade. A different selection after saving returns 409. Practice automatically completes after the last unanswered item is graded. Explicit completion also works with unanswered items.
+
+Exam starts use the same configuration fields and require `durationMinutes` (1–120). Exam responses and detailed practice states include `mode`, `status`, `serverNow`, `deadline`, `items` and `result`. Each item has `selectedIds`, `visited`, `marked`, `bookmarked` and nullable `feedback`. Exam answer updates accept `{ optionIds?, marked? }`. An empty JSON object records a visit, an empty `optionIds` array clears a saved selection, and omitted fields retain their values. Use the session item UUID in the route.
+
+Exam status is `ACTIVE`, `COMPLETED` or `EXPIRED`. The first access at or after the deadline finalizes saved answers. Result endpoints return 409 before completion and an exam write at or after expiry returns 410. Foreign sessions and items return 404. Finalized feedback contains the pinned key and explanation. Unanswered feedback has `isCorrect: null`. The `result` includes score, duration, total, answered, correct, incorrect, unanswered and accuracy (0–1). Session accuracy divides correct answers by all questions. Progress accuracy divides correct answers by answered questions.
+
+## History and collections
+
+History, bookmarks and wrong-answer review return `{ items, next }` with pages of up to 20. Pass `next` as `after` to continue. Bookmark and review lists accept `subjectId`. Review also accepts `topicId`. An unavailable question remains in the collection with `available: false` and an empty prompt. Collection sessions accept the configured practice body and an optional `questionId` for single-question retries. An unqualified review batch uses previously wrong questions whose most recent graded answer was still incorrect.
+
+## Offline packs and sync
+
+All routes require the same Firebase ID token. Pack content is for downloadable Normal Practice and includes the public practice answer keys.
+
+| Method and path | Request and response |
+| --- | --- |
+| `GET /v1/offline/packs` | Optional `after`, `q` and `difficulty`. Returns up to 20 catalog entries and `next`. |
+| `GET /v1/offline/packs/:id/manifest` | Returns question count, size, revision and diagram checksums, version, and signed pack cursor. |
+| `GET /v1/offline/packs/:id/content` | Requires `version` and comma-separated `revisions` (1–20 UUIDs). Returns `{ version, items }` with a JSON string payload and checksum per item. Supports gzip. |
+| `GET /v1/offline/packs/:id/assets/:assetId` | Returns checked WebP bytes for a diagram in the current pack. |
+| `GET /v1/offline/changes` | Requires `packId` and `cursor`. Returns `unchanged`, the updated manifest when changed, and `removedRevisionIds`. |
+| `POST /v1/sync/events` | Accepts `{ events }` with up to 20 offline events. Returns `{ results }` with `eventId`, `status` and optional `code` per event. |
+| `GET /v1/sync/status` | Returns the timestamp of the account's last accepted event. |
+| `GET /v1/progress/sync` | Optional `cursor`. Returns the next bookmark page, `cursor`, `more` and the reconciled summary where available. |
+
+HTTP 409 with `PACK_CHANGED` requests a new manifest. HTTP 409 with `SYNC_CURSOR_INVALID` requests a full reconciliation. Fetch the manifest again for content, or omit the progress cursor for bookmarks. Event statuses are `ACCEPTED`, `RETRY` and `REJECTED`. Continue with only the individually acknowledged events removed from the outbox. Offline routes apply per-account request limits and return 429 when throttled. [Pack format and event fields](OFFLINE_SYNC.md)
+
+## Example requests
+
+Request bodies below assume the correct bearer token and the latest version returned by the API.
+
+```http
+PATCH /v1/admin/questions/QUESTION_UUID
+Content-Type: application/json
+
+{"version":3,"explanation":"၂ နှင့် ၄ သည် ကိန်းစုံများဖြစ်သည်။","changeSummary":"ရှင်းလင်းချက် ပြင်ဆင်သည်။"}
+```
+
+```http
+POST /v1/admin/questions/QUESTION_UUID/request-changes
+Content-Type: application/json
+
+{"version":4,"note":"အဖြေမှန်၏ တွက်ချက်ပုံ ထည့်ပါ။"}
+```
+
+```http
+POST /v1/questions/QUESTION_UUID/reports
+Content-Type: application/json
+
+{"revisionId":"DISPLAYED_REVISION_UUID","reason":"TYPO","details":"စာလုံးပေါင်း စစ်ဆေးပေးပါ။"}
+```
+
+Reasons are `WRONG_ANSWER`, `UNCLEAR_QUESTION`, `WRONG_EXPLANATION`, `TYPO`, `DUPLICATE` and `OTHER`. The same learner can report each reason once per displayed revision and submit at most five reports per hour. Resolution requires `{ version, status, note }` and also `duplicateOfId` for `DUPLICATE`. The reporting learner sees the note.
+
+## Ranked competitions
+
+Routes below use the existing `/v1` prefix. They require authentication. Admin routes require `competition.manage`, and ranked question creation also requires `question.create`.
+
+| Method and path | Purpose |
+| --- | --- |
+| GET /competitions, /competitions/active, /competitions/upcoming | List events and read current and upcoming windows |
+| GET /competitions/:id | Event rules, capacity and effective status |
+| POST /competitions/:id/enter | Create or resume one owned timed exam |
+| GET /competitions/:id/my-entry | Own entry or null |
+| POST /competitions/:id/submit | Finalize through the shared grader |
+| GET /competitions/:id/result | Own aggregate grade, daily rank and Elo state |
+| GET /leaderboards/daily, /leaderboards/weekly, /leaderboards/elo | Board page with current-user row |
+| GET /leaderboards/me?type=daily | Own rank for daily, weekly or elo |
+| GET /ratings/me, /competitive-profile/me | Own rating, league, recent changes and awards |
+| GET /ratings/me/history, /competitive-profile/me/history | Paginated own history |
+| GET /ratings/leagues, /ratings/seasons | League rules and available seasons |
+| GET, POST /admin/competitions | List events or create a draft |
+| GET, PATCH /admin/competitions/:id | Preview or edit a draft |
+| POST /admin/competitions/:id/publish, /cancel, /reconcile | Publish, cancel with a reason, or reconcile |
+| GET /admin/competitions/:id/entries, /audit, /matches | Participants, signals, audit and ratings |
+| GET, POST /admin/competitions/seasons | List or create seasons |
+| GET /admin/competitions/candidates?subjectId=… | Select approved, protected revisions |
+| POST /admin/competition-entries/:id/invalidate | Invalidate a verified result with a reason before pairing |
+| POST /admin/questions/ranked | Create a protected draft |
+
+Use the shared exam state and `PUT /v1/exams/:id/answers/:itemId` to resume and save selections. Ranked responses omit question feedback. Boards accept `limit` from 1–100, `offset` from 0–5000 and `near=true`. Daily accepts `eventId` or a Myanmar `day` in YYYY-MM-DD, weekly accepts `day`, and Elo accepts `seasonId`. Histories accept `offset` and optional `seasonId`. See `/docs/openapi.json` in development.
+

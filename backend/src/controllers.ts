@@ -1,0 +1,433 @@
+import {
+  Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Query, ServiceUnavailableException,
+  StreamableFile, UploadedFile, UseGuards, UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import type { Prisma } from '@prisma/client';
+import { z } from 'zod';
+import { Administration } from './administration';
+import { Assets, imageUploadLimits, type UploadedImage } from './assets';
+import { audit } from './audit';
+import { Access, AuthGuard, codesFor, CurrentUser, type Identity, PermissionGuard, requireCode, Requires, RequiresAny } from './auth';
+import { BodyContract, nameInput, practiceSubjectQuery, read, startInput } from './contracts';
+import { Database } from './database';
+import { Explanations } from './explanations';
+import { permissions as p } from './permissions';
+import { Practice } from './practice';
+import { classification } from './payment-contracts';
+import { activeAssignmentStates, Questions } from './questions';
+import { Reports } from './reports';
+import {
+  answerInput, assigneeQuery, assignmentInput, assignReportInput, batchInput, contentText, decisionInput,
+  duplicateInput, explanationInput, id, pageQuery, patchInput, putInput, questionInput, questionQuery,
+  reportInput, reportQuery, resolveReportInput, roleInput, transitionInput, type QuestionAction,
+} from './workflow-contracts';
+
+@Controller()
+export class HealthController {
+  constructor(@Inject(Database) private readonly db: Database) {}
+
+  @Get('health')
+  async health() {
+    try {
+      await this.db.$queryRaw`SELECT 1`;
+      return { status: 'ok' };
+    } catch {
+      throw new ServiceUnavailableException('Database unavailable');
+    }
+  }
+}
+
+@ApiTags('identity')
+@ApiBearerAuth()
+@UseGuards(AuthGuard)
+@Controller('v1')
+export class IdentityController {
+  constructor(@Inject(Access) private readonly access: Access) {}
+
+  @Get('me')
+  async me(@CurrentUser() user: Identity) {
+    return { id: user.id, displayName: user.displayName ?? null, permissions: await this.access.codes(user.id) };
+  }
+}
+
+const requestChanges = decisionInput.required({ note: true });
+const uploadBody = z.strictObject({ alt: contentText(160) });
+const roleCode = z.string().regex(/^[A-Z_]{1,40}$/);
+
+function imageResponse(image: { bytes: Buffer; mime: string }) {
+  return new StreamableFile(image.bytes, { type: image.mime, disposition: 'inline', length: image.bytes.length });
+}
+
+@ApiTags('admin')
+@ApiBearerAuth()
+@UseGuards(AuthGuard, PermissionGuard)
+@Controller('v1/admin')
+export class AdminController {
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Inject(Questions) private readonly questions: Questions,
+    @Inject(Access) private readonly access: Access,
+  ) {}
+
+  @Get('dashboard')
+  @Requires(p.read)
+  async dashboard(@CurrentUser() user: Identity) {
+    const codes = await this.access.codes(user.id);
+    const canRead = codes.includes(p.questionRead);
+    const [subjects, questions, published, drafts, awaitingReview, openReports, recent, assignedExplanations, assignedReports] =
+      await Promise.all([
+        this.db.subject.count(),
+        this.db.question.count(),
+        this.db.question.count({ where: { publishedRevisionId: { not: null } } }),
+        this.db.question.count({ where: { headRevision: { status: { in: ['DRAFT', 'CHANGES_REQUESTED'] } } } }),
+        this.db.question.count({ where: { headRevision: { status: 'IN_REVIEW' } } }),
+        codes.includes(p.readReport) ? this.db.questionReport.count({ where: { status: 'OPEN' } }) : Promise.resolve(null),
+        canRead ? this.db.questionRevision.findMany({
+          where: { headOf: { isNot: null } }, orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], take: 8,
+          select: { questionId: true, prompt: true, status: true, updatedAt: true },
+        }) : Promise.resolve([]),
+        codes.includes(p.explanation) ? this.db.explanationAssignment.count({
+          where: { assigneeId: user.id, status: { in: activeAssignmentStates } },
+        }) : Promise.resolve(0),
+        codes.includes(p.readReport) ? this.db.questionReport.count({ where: { assigneeId: user.id, status: 'OPEN' } }) : Promise.resolve(0),
+      ]);
+    return {
+      subjects, questions, published, drafts, awaitingReview, openReports, recent,
+      assigned: { explanations: assignedExplanations, reports: assignedReports },
+      statuses: { DRAFT: drafts, IN_REVIEW: awaitingReview, PUBLISHED: published },
+    };
+  }
+
+  @Get('catalog')
+  @Requires(p.read)
+  catalog() { return this.questions.catalog(); }
+
+  @Post('subjects')
+  @Requires(p.catalog)
+  @BodyContract(nameInput)
+  createSubject(@CurrentUser() user: Identity, @Body() body: unknown) {
+    const data = read(nameInput, body);
+    return this.catalogChange(user.id, 'subject', 'create', (tx) => tx.subject.create({ data }));
+  }
+
+  @Patch('subjects/:subjectId')
+  @Requires(p.catalog)
+  @BodyContract(nameInput)
+  renameSubject(@CurrentUser() user: Identity, @Param('subjectId') subjectId: string, @Body() body: unknown) {
+    const where = { id: read(id, subjectId) };
+    const data = read(nameInput, body);
+    return this.catalogChange(user.id, 'subject', 'rename', (tx) => tx.subject.update({ where, data }));
+  }
+
+  @Post('subjects/:subjectId/topics')
+  @Requires(p.catalog)
+  @BodyContract(nameInput)
+  createTopic(@CurrentUser() user: Identity, @Param('subjectId') subjectId: string, @Body() body: unknown) {
+    const data = { subjectId: read(id, subjectId), ...read(nameInput, body) };
+    return this.catalogChange(user.id, 'topic', 'create', (tx) => tx.topic.create({ data }));
+  }
+
+  @Patch('topics/:topicId')
+  @Requires(p.catalog)
+  @BodyContract(nameInput)
+  renameTopic(@CurrentUser() user: Identity, @Param('topicId') topicId: string, @Body() body: unknown) {
+    const where = { id: read(id, topicId) };
+    const data = read(nameInput, body);
+    return this.catalogChange(user.id, 'topic', 'rename', (tx) => tx.topic.update({ where, data }));
+  }
+
+  private catalogChange<T extends { id: string }>(actorId: string, entity: string, action: string,
+    work: (tx: Prisma.TransactionClient) => Promise<T>) {
+    return this.db.serializable(async (tx) => {
+      requireCode(await codesFor(tx, actorId), p.catalog);
+      const result = await work(tx);
+      await audit(tx, actorId, entity + '.' + action, entity, result.id);
+      return result;
+    });
+  }
+
+  @Get('questions')
+  @Requires(p.questionRead)
+  list(@CurrentUser() user: Identity, @Query() query: unknown) { return this.questions.list(read(questionQuery, query), user.id); }
+
+  @Post('questions/duplicate-check')
+  @Requires(p.questionRead)
+  @BodyContract(duplicateInput)
+  duplicates(@CurrentUser() user: Identity, @Body() body: unknown) {
+    const { prompt, questionId } = read(duplicateInput, body);
+    return this.questions.duplicates(prompt, user.id, questionId);
+  }
+
+  @Post('questions/batch-submit')
+  @RequiresAny(p.editOwn, p.editAny)
+  @BodyContract(batchInput)
+  batch(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.questions.batchSubmit(read(batchInput, body).items, user.id);
+  }
+
+  @Get('questions/:questionId')
+  @Requires(p.questionRead)
+  get(@CurrentUser() user: Identity, @Param('questionId') questionId: string) { return this.questions.get(read(id, questionId), user.id); }
+
+  @Post('questions')
+  @Requires(p.create)
+  @BodyContract(questionInput)
+  create(@CurrentUser() user: Identity, @Body() body: unknown) { return this.questions.create(read(questionInput, body), user.id); }
+
+  @Post('questions/ranked')
+  @Requires(p.create, p.competition)
+  @BodyContract(questionInput)
+  createRanked(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.questions.create(read(questionInput, body), user.id, true);
+  }
+
+  @Put('questions/:questionId')
+  @RequiresAny(p.editOwn, p.editAny)
+  @BodyContract(putInput)
+  save(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
+    return this.questions.save(read(id, questionId), read(putInput, body), user.id);
+  }
+
+  @Patch('questions/:questionId/access')
+  @Requires(p.publish)
+  @BodyContract(classification)
+  classify(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
+    return this.questions.classify(read(id, questionId), user.id, read(classification, body));
+  }
+
+  @Patch('questions/:questionId')
+  @RequiresAny(p.editOwn, p.editAny)
+  @BodyContract(patchInput)
+  patch(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
+    return this.questions.save(read(id, questionId), read(patchInput, body), user.id);
+  }
+
+  @Post('questions/:questionId/transitions')
+  @Requires(p.questionRead)
+  @BodyContract(transitionInput)
+  legacyTransition(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
+    const { version, action, note } = read(transitionInput, body);
+    return this.questions.transition(read(id, questionId), version, action, user.id, note);
+  }
+
+  @Post('questions/:questionId/submit-review')
+  @RequiresAny(p.editOwn, p.editAny)
+  @BodyContract(decisionInput)
+  submit(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
+    return this.decision(user.id, questionId, 'submit', read(decisionInput, body));
+  }
+
+  @Post('questions/:questionId/approve')
+  @Requires(p.review)
+  @BodyContract(decisionInput)
+  approve(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
+    return this.decision(user.id, questionId, 'approve', read(decisionInput, body));
+  }
+
+  @Post('questions/:questionId/request-changes')
+  @Requires(p.review)
+  @BodyContract(requestChanges)
+  requestChanges(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
+    return this.decision(user.id, questionId, 'return', read(requestChanges, body));
+  }
+
+  @Post('questions/:questionId/publish')
+  @Requires(p.publish)
+  @BodyContract(decisionInput)
+  publish(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
+    return this.decision(user.id, questionId, 'publish', read(decisionInput, body));
+  }
+
+  @Post('questions/:questionId/archive')
+  @Requires(p.archive)
+  @BodyContract(decisionInput)
+  archive(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
+    return this.decision(user.id, questionId, 'archive', read(decisionInput, body));
+  }
+
+  @Get('questions/:questionId/revisions')
+  @Requires(p.questionRead)
+  history(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Query() query: unknown) {
+    return this.questions.history(read(id, questionId), user.id, read(pageQuery, query).after);
+  }
+
+  @Get('questions/:questionId/revisions/:revisionId')
+  @Requires(p.questionRead)
+  revision(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Param('revisionId') revisionId: string) {
+    return this.questions.revision(read(id, questionId), read(id, revisionId), user.id);
+  }
+
+  private decision(actorId: string, questionId: string, action: QuestionAction, input: { version: number; note?: string }) {
+    return this.questions.transition(read(id, questionId), input.version, action, actorId, input.note);
+  }
+}
+
+@ApiTags('admin workflows')
+@ApiBearerAuth()
+@UseGuards(AuthGuard, PermissionGuard)
+@Controller('v1/admin')
+export class WorkflowController {
+  constructor(
+    @Inject(Explanations) private readonly explanations: Explanations,
+    @Inject(Reports) private readonly reports: Reports,
+    @Inject(Administration) private readonly admin: Administration,
+    @Inject(Assets) private readonly assets: Assets,
+  ) {}
+
+  @Get('explanation-assignments')
+  @RequiresAny(p.explanation, p.assignExplanation, p.review)
+  tasks(@CurrentUser() user: Identity, @Query() query: unknown) {
+    return this.explanations.list(user.id, read(pageQuery, query).after);
+  }
+
+  @Post('explanation-assignments')
+  @Requires(p.assignExplanation)
+  @BodyContract(assignmentInput)
+  assignExplanation(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.explanations.assign(read(assignmentInput, body), user.id);
+  }
+
+  @Patch('explanation-assignments/:taskId')
+  @RequiresAny(p.explanation, p.assignExplanation)
+  @BodyContract(explanationInput)
+  changeExplanation(@CurrentUser() user: Identity, @Param('taskId') taskId: string, @Body() body: unknown) {
+    return this.explanations.change(read(id, taskId), read(explanationInput, body), user.id);
+  }
+
+  @Get('reports')
+  @Requires(p.readReport)
+  listReports(@Query() query: unknown) { return this.reports.list(read(reportQuery, query)); }
+
+  @Get('reports/:reportId')
+  @Requires(p.readReport)
+  report(@Param('reportId') reportId: string) { return this.reports.get(read(id, reportId)); }
+
+  @Patch('reports/:reportId')
+  @Requires(p.assignReport)
+  @BodyContract(assignReportInput)
+  assignReport(@CurrentUser() user: Identity, @Param('reportId') reportId: string, @Body() body: unknown) {
+    return this.reports.assign(read(id, reportId), read(assignReportInput, body), user.id);
+  }
+
+  @Post('reports/:reportId/resolve')
+  @Requires(p.resolveReport)
+  @BodyContract(resolveReportInput)
+  resolveReport(@CurrentUser() user: Identity, @Param('reportId') reportId: string, @Body() body: unknown) {
+    return this.reports.resolve(read(id, reportId), read(resolveReportInput, body), user.id);
+  }
+
+  @Get('users')
+  @Requires(p.manageAdmin)
+  users(@Query() query: unknown) { return this.admin.users(read(pageQuery, query).after); }
+
+  @Get('assignees')
+  @RequiresAny(p.assignExplanation, p.assignReport)
+  assignees(@CurrentUser() user: Identity, @Query() query: unknown) {
+    const { kind, after } = read(assigneeQuery, query);
+    return this.admin.assignees(user.id, kind, after);
+  }
+
+  @Get('roles')
+  @Requires(p.manageAdmin)
+  roles() { return this.admin.roles(); }
+
+  @Post('users/:userId/roles')
+  @Requires(p.manageAdmin)
+  @BodyContract(roleInput)
+  grant(@CurrentUser() user: Identity, @Param('userId') userId: string, @Body() body: unknown) {
+    return this.admin.changeRole(user.id, read(id, userId), read(roleInput, body).roleCode, true);
+  }
+
+  @Delete('users/:userId/roles/:roleId')
+  @Requires(p.manageAdmin)
+  revoke(@CurrentUser() user: Identity, @Param('userId') userId: string, @Param('roleId') roleId: string) {
+    return this.admin.changeRole(user.id, read(id, userId), read(roleCode, roleId), false);
+  }
+
+  @Get('audit-logs')
+  @Requires(p.audit)
+  auditLog(@Query() query: unknown) { return this.admin.history(read(pageQuery, query).after); }
+
+  @Post('assets')
+  @RequiresAny(p.create, p.editOwn, p.editAny, p.explanation)
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('image', { limits: imageUploadLimits }))
+  upload(@CurrentUser() user: Identity, @UploadedFile() file: UploadedImage | undefined, @Body() body: unknown) {
+    return this.assets.upload(user.id, file, read(uploadBody, body).alt);
+  }
+
+  @Get('assets/:assetId')
+  @RequiresAny(p.questionRead, p.explanation)
+  async asset(@CurrentUser() user: Identity, @Param('assetId') assetId: string) {
+    return imageResponse(await this.assets.adminRead(user.id, read(id, assetId)));
+  }
+}
+
+@ApiTags('practice')
+@ApiBearerAuth()
+@UseGuards(AuthGuard)
+@Controller('v1')
+export class PracticeController {
+  constructor(
+    @Inject(Practice) private readonly practice: Practice,
+    @Inject(Reports) private readonly reports: Reports,
+    @Inject(Assets) private readonly assets: Assets,
+    @Inject(Questions) private readonly questions: Questions,
+  ) {}
+
+  @Get('subjects')
+  subjects(@CurrentUser() user: Identity, @Query() query: unknown) {
+    return this.practice.subjects(user.id, read(practiceSubjectQuery, query).multiple === 'true');
+  }
+
+  @Get('subjects/premium-access')
+  premiumAccess(@CurrentUser() user: Identity) { return this.questions.accessCatalog(user.id); }
+
+  @Post('practice/sessions')
+  @BodyContract(startInput)
+  start(@CurrentUser() user: Identity, @Body() body: unknown) {
+    const input = read(startInput, body);
+    if (input.questionCount !== undefined || input.topicIds !== undefined || input.difficulties !== undefined) {
+      return this.practice.startConfigured(user.id, input);
+    }
+    return this.practice.start(user.id, input.subjectId, input.requestId, input.allowMultiple);
+  }
+
+  @Put('practice/sessions/:sessionId/items/:itemId/answer')
+  @BodyContract(answerInput)
+  answer(
+    @CurrentUser() user: Identity, @Param('sessionId') sessionId: string,
+    @Param('itemId') itemId: string, @Body() body: unknown,
+  ) {
+    const input = read(answerInput, body);
+    return this.practice.answer(user.id, read(id, sessionId), read(id, itemId),
+      'optionIds' in input ? input.optionIds : [input.optionId]);
+  }
+
+  @Get('practice/sessions/:sessionId/items/:itemId/assets/:assetId')
+  async asset(@CurrentUser() user: Identity, @Param('sessionId') sessionId: string, @Param('itemId') itemId: string,
+    @Param('assetId') assetId: string) {
+    return imageResponse(await this.assets.practiceRead(user.id, read(id, sessionId), read(id, itemId), read(id, assetId)));
+  }
+
+  @Get('practice/sessions/:sessionId')
+  result(@CurrentUser() user: Identity, @Param('sessionId') sessionId: string) {
+    return this.practice.result(user.id, read(id, sessionId));
+  }
+
+  @Get('progress')
+  progress(@CurrentUser() user: Identity) { return this.practice.progress(user.id); }
+
+  @Post('questions/:questionId/reports')
+  @BodyContract(reportInput)
+  report(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
+    return this.reports.submit(user.id, read(id, questionId), read(reportInput, body));
+  }
+
+  @Get('me/question-reports')
+  myReports(@CurrentUser() user: Identity, @Query() query: unknown) {
+    return this.reports.mine(user.id, read(pageQuery, query).after);
+  }
+}

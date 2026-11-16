@@ -1,0 +1,87 @@
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import type { LearningFilters } from './contracts';
+import { readableRevision, readableSql } from './entitlements';
+
+export const catalogLabel = { id: true, name: true } as const;
+export const publicPublication = { status: 'PUBLISHED', publishedFor: { isNot: null }, question: { rankedOnly: false } } as const;
+
+export async function topics(tx: Prisma.TransactionClient, userId: string, subjectId: string) {
+  return tx.topic.findMany({
+    where: { subjectId, revisions: { some: { ...publicPublication, AND: await readableRevision(tx, userId) } } },
+    orderBy: { name: 'asc' },
+    select: catalogLabel,
+  });
+}
+
+async function validateTopics(tx: Prisma.TransactionClient, { subjectId, topicIds }: LearningFilters) {
+  if (topicIds?.length && await tx.topic.count({ where: { subjectId, id: { in: topicIds } } }) !== topicIds.length) {
+    throw new BadRequestException('Choose topics in this subject');
+  }
+}
+
+export async function available(tx: Prisma.TransactionClient, userId: string, filters: LearningFilters) {
+  await validateTopics(tx, filters);
+  return tx.questionRevision.count({
+    where: { ...publicPublication, topic: { subjectId: filters.subjectId }, AND: await readableRevision(tx, userId),
+      ...(filters.topicIds?.length && { topicId: { in: filters.topicIds } }),
+      ...(filters.difficulties?.length && { difficulty: { in: filters.difficulties } }),
+    },
+  });
+}
+
+// Use the finalization time for exams and the answer time for normal practice.
+export const attempts = (userId: string) => Prisma.sql`
+  SELECT r."questionId", r."topicId", s."subjectId", a."itemId", a."isCorrect", a."answeredAt"
+  FROM "PracticeSession" s
+  JOIN "PracticeItem" i ON i."sessionId" = s.id
+  JOIN "Answer" a ON a."itemId" = i.id
+  JOIN "QuestionRevision" r ON r.id = i."revisionId"
+  WHERE s."userId" = ${userId}::uuid AND s."competitionEventId" IS NULL`;
+
+export const reviewAttempts = (userId: string) => Prisma.sql`
+  SELECT DISTINCT ON ("questionId") "questionId", "isCorrect" AS mastered, "answeredAt",
+    "topicId", "subjectId", "itemId"
+  FROM (
+    SELECT *, bool_or(NOT "isCorrect") OVER (PARTITION BY "questionId") AS "wasWrong"
+    FROM (${attempts(userId)}) attempts
+  ) past WHERE "wasWrong"
+  ORDER BY "questionId", "answeredAt" DESC, "itemId" DESC`;
+
+export type QuestionPool = 'CATALOG' | 'BOOKMARKS' | 'REVIEW';
+
+export async function chooseRevisions(
+  tx: Prisma.TransactionClient, userId: string, filters: LearningFilters, count: number,
+  pool: QuestionPool = 'CATALOG', questionId?: string, allowMultiple = true,
+) {
+  await validateTopics(tx, filters);
+  const poolFilter = pool === 'BOOKMARKS'
+    ? Prisma.sql`JOIN "QuestionBookmark" b ON b."questionId" = q.id AND b."userId" = ${userId}::uuid`
+    : pool === 'REVIEW'
+      ? Prisma.sql`JOIN (${reviewAttempts(userId)}) review ON review."questionId" = q.id
+        AND (${Boolean(questionId)} OR NOT review.mastered)`
+      : Prisma.empty;
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    WITH seen AS (
+      SELECT r."questionId", max(s."createdAt") AS "lastSeen"
+      FROM "PracticeSession" s JOIN "PracticeItem" i ON i."sessionId" = s.id
+      JOIN "QuestionRevision" r ON r.id = i."revisionId"
+      WHERE s."userId" = ${userId}::uuid GROUP BY r."questionId"
+    )
+    SELECT r.id FROM "Question" q
+    JOIN "QuestionRevision" r ON q."publishedRevisionId" = r.id
+    JOIN "Topic" t ON r."topicId" = t.id
+    ${poolFilter}
+    LEFT JOIN seen ON seen."questionId" = q.id
+    WHERE r.status = 'PUBLISHED' AND NOT q."rankedOnly" AND t."subjectId" = ${filters.subjectId}::uuid
+      AND ${readableSql(userId, Prisma.sql`q`, Prisma.sql`t."subjectId"`)}
+      ${filters.topicIds?.length ? Prisma.sql`AND t.id IN (${Prisma.join(filters.topicIds.map((id) => Prisma.sql`${id}::uuid`))})` : Prisma.empty}
+      ${filters.difficulties?.length ? Prisma.sql`AND r.difficulty IN (${Prisma.join(filters.difficulties.map((d) => Prisma.sql`${d}::"Difficulty"`))})` : Prisma.empty}
+      ${questionId ? Prisma.sql`AND q.id = ${questionId}::uuid` : Prisma.empty}
+      ${allowMultiple ? Prisma.empty : Prisma.sql`AND r.type <> 'MULTIPLE_CHOICE'`}
+    ORDER BY seen."lastSeen" ASC NULLS FIRST, random(), r.id
+    LIMIT ${count}
+  `;
+  if (!rows.length) throw new NotFoundException('No published questions match these filters');
+  return rows;
+}

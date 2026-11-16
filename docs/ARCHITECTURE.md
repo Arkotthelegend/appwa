@@ -1,0 +1,72 @@
+# Platform architecture
+
+The Kotlin Android app and React admin use the NestJS REST API. Both sign in with Firebase Authentication. The API validates ID tokens with Google's Identity Toolkit and resolves the Firebase project and UID to an app account UUID in PostgreSQL. It checks PostgreSQL role assignments for privileged requests. The Vite admin is a static Cloudflare Pages build. The API is deployable to Render with the included Dockerfile.
+
+## Manual payment and premium access
+
+The separate React payment portal uses the same Firebase identity. NestJS records fixed package terms in PostgreSQL and mediates private Supabase evidence uploads and reads. CMS approval after independent KBZPay verification atomically records the decision and creates the entitlement. The learning API uses that entitlement for catalog, sessions, collections, assets, and pack access. Android's account-access screen shares those server results and the Android client checks expiring authorizations for downloaded Premium content. Support has built-in FAQs, owner-scoped review status, and a ticket queue for staff. [Payments](PAYMENT_SYSTEM.md), [Premium access](PREMIUM_ENTITLEMENTS.md)
+
+## Content and publication
+
+```mermaid
+flowchart LR
+  Draft --> Review["In review"]
+  Review --> Changes["Changes requested"]
+  Changes -->|"Save new revision"| Draft
+  Review -->|"Independent approval"| Approved
+  Approved --> Published
+  Published -->|"Open new draft"| Draft
+  Published --> Archived
+```
+
+A question holds a stable ID, its original creator, a working revision pointer, and an optional published revision pointer. Each draft save adds a snapshot containing the topic, question type, difficulty, options, explanation, tags, references, diagrams and authorship. Moving a question to a new topic changes its catalog placement after publication. Previous publications keep their original topic and keys.
+
+Publication switches the pointer and archives the previous publication in one transaction. Every operation affecting a draft checks its version. A serializable transaction retries database serialization conflicts, then detects stale client versions and returns HTTP 409. Review decisions and administrative audit events are append-only. The database enforces snapshot content immutability, matching pointer ownership and publication state.
+
+## Learning sessions
+
+A practice or exam session stores a stable order of immutable revision IDs. Configured sessions select from the current published pointers and prefer unseen or least recently served questions. A normal practice answer writes one grade and returns feedback immediately. A repeated answer with the same set returns the saved grade. Phase 1 requests can still send a single `optionId` and receive `correctOptionId`.
+
+An exam uses the same session and item tables and stores a UTC start and deadline, duration, visit and review flags, and editable option selections. The database allows one active exam per learner. Exam reads and writes lock the owned session row, then sample PostgreSQL's clock. At or after the deadline the transaction freezes the saved choices, records grades, and completes the session at the deadline. Manual completion uses the same transaction before the deadline. A late write returns 410 after the finalization commits. Access through exam state, active session discovery, history, or progress can finalize an expired exam without a worker.
+
+The active exam response exposes learner selections, prompt, choices and stem diagrams. Grading keys and explanations, including their private diagrams, become available when the exam finishes. Reports retain their original revision association. Historical results use pinned revisions, even after republication or archive.
+
+Compose screens use Navigation Compose, an activity-scoped Hilt ViewModel and a StateFlow. The repository handles Retrofit and preserves the existing Room cache for normal practice. Android derives remaining time from the latest server time and deadline, anchored to `SystemClock.elapsedRealtime()`. Returning to the foreground or polling while active refreshes the anchor. A zero countdown triggers an exam state request and lets the server decide whether to finalize. An encrypted refresh token restores sign-in. Server session discovery and saved item state restore the exam and the visible question.
+
+Learning analytics derive from the existing graded records, including normal answers recorded before session completion. Draft exam answers enter analytics only at finalization. The study day uses Asia/Yangon, and bookmarks point to stable question IDs. Review mastery is based on the latest grade for each question previously answered incorrectly.
+
+## Offline learning
+
+Android reads downloaded Normal Practice from Room and stores checked diagrams in private files. A saved attempt owns a revision snapshot independently of its pack. Practice writes and outbox events commit together. WorkManager uploads bounded account-specific batches and applies bookmarks and progress using a signed cursor. The backend recomputes offline grades and stores them as ordinary unverified practice. Pack manifests detect changes in the published catalog and direct the downloader to the changed content. [Offline architecture and sequence](OFFLINE_SYNC.md)
+
+## Explanation assignments and reports
+
+Assignments pin an initial revision and track a working revision. An assigned explanation writer can save only explanation text or its diagram and must submit that version for independent review. Review notes remain visible on the task across revisions.
+
+A learner report references a revision in that learner's practice history. Reports are deduplicated by learner, revision and reason and limited per learner in PostgreSQL. Reports and review decisions keep timestamped history. The learner can read their own resolution from the Android report screen.
+
+## Image storage and rich text
+
+PNG, JPEG and WebP files are decoded, dimension-limited and re-encoded as static WebP. Images are private rows in the `quiz` PostgreSQL schema and served by authorized API routes. This keeps local and hosted Phase 2 on the same storage path and limits image storage to about 64 MiB of encoded data. Admin previews render Markdown and KaTeX with raw HTML and remote images disabled. Android displays text and attached diagrams using native components. [Sharp input options](https://sharp.pixelplumbing.com/api-constructor/), [React Markdown security](https://github.com/remarkjs/react-markdown#security).
+
+## Ranked competitions
+
+Android uses authenticated REST. Ranked sittings reuse the existing exam state, selection validation, countdown and transactional grader. An event supplies the fixed question set and scoring configuration. The grader verifies an official entry instead of updating learning progress. Offline packs remain on the public question bank.
+
+```mermaid
+sequenceDiagram
+    participant A as Android
+    participant C as Competition API
+    participant E as Shared exam service
+    participant D as PostgreSQL
+    A->>C: Enter daily event
+    C->>D: Lock event and create one entry
+    A->>E: Save selections and submit
+    E->>D: Lock session, grade and verify entry
+    A->>C: Read standings
+    C->>D: Reconcile expired exams and rank verified entries
+    C->>D: Persist pairs, then apply both Elo deltas atomically
+```
+
+Read-triggered reconciliation tolerates a sleeping API. A season lock orders Elo by event date. Event locks order enrollment, grading, cancellation and pairing. [Competition lifecycle](COMPETITIONS.md)
+

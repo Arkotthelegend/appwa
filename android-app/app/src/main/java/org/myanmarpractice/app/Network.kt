@@ -1,0 +1,332 @@
+package org.myanmarpractice.app
+
+import android.os.SystemClock
+import android.util.Log
+import androidx.annotation.StringRes
+import com.google.gson.JsonParser
+import com.google.gson.annotations.SerializedName
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import okhttp3.ResponseBody
+import retrofit2.HttpException
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.Field
+import retrofit2.http.FormUrlEncoded
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+import retrofit2.http.Query
+import retrofit2.http.Streaming
+import javax.inject.Inject
+import javax.inject.Singleton
+
+data class Subject(val id: String, val name: String)
+data class Choice(val id: String, val text: String)
+data class Question(
+    val id: String, val prompt: String, val options: List<Choice>,
+    val questionId: String? = null, val type: String? = null, val image: Diagram? = null,
+)
+data class Diagram(val id: String, val alt: String)
+data class PracticeItem(val id: String, val revision: Question)
+data class PracticeSession(val id: String, val subjectId: String, val items: List<PracticeItem>)
+data class Grade(
+    val isCorrect: Boolean, val correctOptionId: String, val explanation: String, val remaining: Int,
+    val correctOptionIds: List<String>? = null, val explanationImage: Diagram? = null,
+)
+data class PracticeInput(val subjectId: String, val requestId: String, val questionCount: Int,
+    val topicIds: List<String>, val difficulties: List<Difficulty>, val allowMultiple: Boolean = true)
+data class AnswerInput(val optionIds: List<String>)
+data class ReportInput(val revisionId: String, val reason: String, val details: String?)
+data class ReportedRevision(val questionId: String, val prompt: String, val number: Int)
+data class LearnerReport(
+    val id: String, val reasonCode: String, val status: String, val resolution: String?, val revision: ReportedRevision,
+)
+data class ReportPage(val items: List<LearnerReport>, val next: String?)
+data class Credentials(val email: String, val password: String, val returnSecureToken: Boolean = true)
+data class FirebaseLogin(
+    val idToken: String, val refreshToken: String, val expiresIn: Long, val localId: String, val email: String?,
+)
+data class FirebaseRefresh(
+    @SerializedName("id_token") val idToken: String,
+    @SerializedName("refresh_token") val refreshToken: String,
+    @SerializedName("expires_in") val expiresIn: Long,
+    @SerializedName("user_id") val userId: String,
+)
+
+interface PracticeApi {
+    @GET("v1/me")
+    suspend fun account(@Header("Authorization") bearer: String): Account
+
+    @GET("v1/entitlements/me/status")
+    suspend fun access(@Header("Authorization") bearer: String): AccountAccess
+
+    @GET("v1/subjects/premium-access")
+    suspend fun premiumSubjects(@Header("Authorization") bearer: String): List<PremiumSubject>
+
+    @GET("v1/support/context")
+    suspend fun support(@Header("Authorization") bearer: String): SupportContext
+
+    @GET("v1/support/tickets")
+    suspend fun tickets(@Header("Authorization") bearer: String, @Query("offset") offset: Int): TicketPage
+
+    @POST("v1/support/tickets")
+    suspend fun ticket(@Header("Authorization") bearer: String, @Body input: TicketInput): SupportTicket
+
+    @GET("v1/subjects?multiple=true")
+    suspend fun subjects(@Header("Authorization") bearer: String): List<Subject>
+
+    @GET("v1/subjects/{id}/topics")
+    suspend fun topics(@Header("Authorization") bearer: String, @Path("id") id: String): List<Subject>
+
+    @GET("v1/questions/available-count")
+    suspend fun count(@Header("Authorization") bearer: String, @Query("subjectId") subjectId: String,
+        @Query("topicIds") topics: String?, @Query("difficulties") difficulties: String?): Availability
+
+    @POST("v1/practice/sessions")
+    suspend fun start(@Header("Authorization") bearer: String, @Body input: PracticeInput): PracticeSession
+
+    @PUT("v1/practice/sessions/{sessionId}/items/{itemId}/answer")
+    suspend fun answer(
+        @Header("Authorization") bearer: String,
+        @Path("sessionId") sessionId: String,
+        @Path("itemId") itemId: String,
+        @Body input: AnswerInput,
+    ): Grade
+
+    @GET("v1/practice/sessions/{id}/state")
+    suspend fun practiceState(@Header("Authorization") bearer: String, @Path("id") id: String): LearningSession
+
+    @POST("v1/practice/sessions/{id}/complete")
+    suspend fun finishPractice(@Header("Authorization") bearer: String, @Path("id") id: String): LearningSession
+
+    @GET("v1/learning/active")
+    suspend fun active(@Header("Authorization") bearer: String, @Query("mode") mode: Mode): ActiveLearning
+
+    @POST("v1/exams")
+    suspend fun startExam(@Header("Authorization") bearer: String, @Body input: LearningInput): LearningSession
+
+    @GET("v1/exams/{id}")
+    suspend fun examState(@Header("Authorization") bearer: String, @Path("id") id: String): LearningSession
+
+    @PUT("v1/exams/{id}/answers/{itemId}")
+    suspend fun saveExam(@Header("Authorization") bearer: String, @Path("id") id: String, @Path("itemId") itemId: String,
+        @Body input: ExamAnswerInput): LearningSession
+
+    @POST("v1/exams/{id}/submit")
+    suspend fun submitExam(@Header("Authorization") bearer: String, @Path("id") id: String): LearningSession
+
+    @GET("v1/progress/summary")
+    suspend fun summary(@Header("Authorization") bearer: String): LearningSummary
+
+    @GET("v1/progress/subjects")
+    suspend fun subjectProgress(@Header("Authorization") bearer: String): List<Breakdown>
+
+    @GET("v1/progress/topics")
+    suspend fun topicProgress(@Header("Authorization") bearer: String): List<Breakdown>
+
+    @GET("v1/progress/history")
+    suspend fun history(@Header("Authorization") bearer: String, @Query("after") after: String?): LearningPage<SessionRecord>
+
+    @GET("v1/bookmarks")
+    suspend fun bookmarks(@Header("Authorization") bearer: String, @Query("subjectId") subjectId: String?,
+        @Query("after") after: String?): LearningPage<CollectionQuestion>
+
+    @POST("v1/bookmarks")
+    suspend fun bookmark(@Header("Authorization") bearer: String, @Body input: BookmarkInput): BookmarkChange
+
+    @DELETE("v1/bookmarks/{id}")
+    suspend fun removeBookmark(@Header("Authorization") bearer: String, @Path("id") id: String): BookmarkChange
+
+    @POST("v1/bookmarks/sessions")
+    suspend fun startBookmarks(@Header("Authorization") bearer: String, @Body input: LearningInput): PracticeSession
+
+    @GET("v1/review/wrong-answers")
+    suspend fun wrongAnswers(@Header("Authorization") bearer: String, @Query("subjectId") subjectId: String?,
+        @Query("topicId") topicId: String?, @Query("after") after: String?): LearningPage<CollectionQuestion>
+
+    @POST("v1/review/sessions")
+    suspend fun startReview(@Header("Authorization") bearer: String, @Body input: LearningInput): PracticeSession
+
+    @POST("v1/questions/{questionId}/reports")
+    suspend fun report(
+        @Header("Authorization") bearer: String, @Path("questionId") questionId: String, @Body input: ReportInput,
+    ): LearnerReport
+
+    @GET("v1/me/question-reports")
+    suspend fun reports(@Header("Authorization") bearer: String, @Query("after") after: String?): ReportPage
+
+    @Streaming
+    @GET("v1/practice/sessions/{sessionId}/items/{itemId}/assets/{assetId}")
+    suspend fun image(
+        @Header("Authorization") bearer: String, @Path("sessionId") sessionId: String,
+        @Path("itemId") itemId: String, @Path("assetId") assetId: String,
+    ): ResponseBody
+}
+
+interface AuthApi {
+    @POST("v1/accounts:signInWithPassword")
+    suspend fun login(@Query("key") key: String, @Body credentials: Credentials): FirebaseLogin
+
+    @POST("v1/accounts:signUp")
+    suspend fun register(@Query("key") key: String, @Body credentials: Credentials): FirebaseLogin
+
+    @FormUrlEncoded
+    @POST("https://securetoken.googleapis.com/v1/token")
+    suspend fun refresh(@Query("key") key: String, @Field("grant_type") grantType: String,
+        @Field("refresh_token") refreshToken: String): FirebaseRefresh
+}
+
+class SignInRequired : Exception()
+class MissingConfiguration : Exception()
+class SignInRejected(@get:StringRes val messageRes: Int, cause: Exception) : Exception(cause)
+
+@Singleton
+class SessionStore @Inject constructor(
+    private val auth: AuthApi, private val practiceApi: PracticeApi, private val savedSignIn: SavedSignIn,
+) {
+    private data class ActiveSession(val idToken: String, val credentials: SavedCredentials, val refreshAt: Long) {
+        fun header() = "Bearer $idToken"
+    }
+
+    private val lock = Mutex()
+    private var active: ActiveSession? = null
+
+    suspend fun login(email: String, password: String): Account = authenticate(email, password, register = false)
+
+    suspend fun register(email: String, password: String): Account = authenticate(email, password, register = true)
+
+    private suspend fun authenticate(email: String, password: String, register: Boolean): Account = lock.withLock {
+        if (BuildConfig.FIREBASE_API_KEY.isEmpty() || BuildConfig.FIREBASE_PROJECT_ID.isEmpty() ||
+            BuildConfig.API_URL == "https://unconfigured.invalid/") {
+            throw MissingConfiguration()
+        }
+        val credentials = Credentials(email.trim(), password)
+        val login = try {
+            if (register) auth.register(BuildConfig.FIREBASE_API_KEY, credentials)
+            else auth.login(BuildConfig.FIREBASE_API_KEY, credentials)
+        } catch (error: HttpException) {
+            val code = runCatching {
+                error.response()?.errorBody()?.use { body ->
+                    JsonParser.parseReader(body.charStream()).asJsonObject.getAsJsonObject("error")
+                        .get("message").asString.substringBefore(" :").takeIf { it.matches(Regex("[A-Z_]{1,64}")) }
+                }
+            }.getOrNull()
+            if (BuildConfig.DEBUG) Log.i("PracticeSignIn", "Firebase HTTP ${error.code()}, code=${code ?: "unavailable"}")
+            val message = when (code) {
+                "INVALID_EMAIL" -> if (register) R.string.registration_invalid_email else R.string.check_credentials
+                "INVALID_LOGIN_CREDENTIALS", "INVALID_PASSWORD", "EMAIL_NOT_FOUND" -> R.string.check_credentials
+                "EMAIL_EXISTS" -> R.string.registration_account_exists
+                "WEAK_PASSWORD", "PASSWORD_DOES_NOT_MEET_REQUIREMENTS" -> R.string.registration_weak_password
+                "USER_DISABLED" -> R.string.sign_in_account_disabled
+                "TOO_MANY_ATTEMPTS_TRY_LATER" -> R.string.rate_limited
+                else -> when {
+                    error.code() == 429 -> R.string.rate_limited
+                    register -> R.string.registration_service_error
+                    else -> R.string.sign_in_service_error
+                }
+            }
+            throw SignInRejected(message, error)
+        }
+        val account = try {
+            practiceApi.account("Bearer ${login.idToken}")
+        } catch (error: HttpException) {
+            if (BuildConfig.DEBUG) Log.i("PracticeSignIn", "Backend account HTTP ${error.code()}")
+            if (register) throw SignInRejected(R.string.registration_finish_sign_in, error)
+            if (error.code() in listOf(400, 401, 403)) throw SignInRejected(R.string.sign_in_account_verification_error, error)
+            throw error
+        } catch (error: java.io.IOException) {
+            if (register) throw SignInRejected(R.string.registration_finish_sign_in, error)
+            throw error
+        }
+        val displayName = account.displayName ?: login.email?.substringBefore('@')?.take(100)
+        val verifiedAccount = account.copy(displayName = displayName)
+        activate(login.idToken, login.expiresIn, SavedCredentials(login.refreshToken, login.localId, verifiedAccount))
+        verifiedAccount
+    }
+
+    suspend fun restore(): Account? = lock.withLock {
+        active?.let { return@withLock it.credentials.account }
+        val saved = savedSignIn.read() ?: return@withLock null
+        try {
+            refresh(saved).credentials.account
+        } catch (_: SignInRequired) {
+            null
+        }
+    }
+
+    suspend fun clear() = lock.withLock { clearSession() }
+
+    suspend fun localAccount(): Account? = lock.withLock { active?.credentials?.account ?: savedSignIn.read()?.account }
+
+    suspend fun <T> authorized(ownerId: String? = null, request: suspend (String) -> T): T {
+        val session = current(ownerId = ownerId)
+        return try {
+            request(session.header())
+        } catch (error: HttpException) {
+            if (error.code() != 401) throw error
+            val renewed = current(rejectedToken = session.idToken, ownerId = session.credentials.account.id)
+            try {
+                request(renewed.header())
+            } catch (retry: HttpException) {
+                if (retry.code() != 401) throw retry
+                lock.withLock { if (active === renewed) clearSession() }
+                throw SignInRequired()
+            }
+        }
+    }
+
+    private suspend fun current(rejectedToken: String? = null, ownerId: String? = null): ActiveSession = lock.withLock {
+        val session = active
+        if (session == null) {
+            val saved = savedSignIn.read() ?: throw SignInRequired()
+            if (ownerId != null && saved.account.id != ownerId) throw SignInRequired()
+            return@withLock refresh(saved)
+        }
+        if (ownerId != null && session.credentials.account.id != ownerId) throw SignInRequired()
+        if (session.idToken != rejectedToken && SystemClock.elapsedRealtime() < session.refreshAt) {
+            return@withLock session
+        }
+        refresh(session.credentials)
+    }
+
+    private suspend fun refresh(saved: SavedCredentials): ActiveSession {
+        val renewed = try {
+            auth.refresh(BuildConfig.FIREBASE_API_KEY, "refresh_token", saved.refreshToken)
+        } catch (error: HttpException) {
+            if (error.code() !in listOf(400, 401, 403)) throw error
+            clearSession()
+            throw SignInRequired()
+        }
+        if (renewed.userId != saved.firebaseUid) {
+            clearSession()
+            throw SignInRequired()
+        }
+        val account = try {
+            practiceApi.account("Bearer ${renewed.idToken}")
+        } catch (error: HttpException) {
+            if (error.code() != 401) throw error
+            clearSession()
+            throw SignInRequired()
+        }
+        if (account.id != saved.account.id) {
+            clearSession()
+            throw SignInRequired()
+        }
+        val updated = account.copy(displayName = account.displayName ?: saved.account.displayName)
+        return activate(renewed.idToken, renewed.expiresIn, saved.copy(refreshToken = renewed.refreshToken, account = updated))
+    }
+
+    private suspend fun clearSession() {
+        active = null
+        savedSignIn.clear()
+    }
+
+    private suspend fun activate(idToken: String, expiresIn: Long, credentials: SavedCredentials): ActiveSession {
+        savedSignIn.save(credentials)
+        val refreshAt = SystemClock.elapsedRealtime() + (expiresIn - 30).coerceAtLeast(0) * 1000
+        return ActiveSession(idToken, credentials, refreshAt).also { active = it }
+    }
+}

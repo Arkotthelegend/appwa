@@ -1,0 +1,68 @@
+# Learning data and migration
+
+Apply migrations from `backend/` with `DATABASE_URL` and `DIRECT_URL` pointing to the private `quiz` schema.
+
+Phase 7 adds the product, recipient, submission, evidence revision, review event, entitlement, payment audit, and support ticket tables, a Premium flag, and a nullable pack code on questions. Existing questions default to free. The incremental migration adds payment and support permissions, narrowly scoped receipt and fulfillment uniqueness, integer amount and scope constraints, and append-only review and audit records. The draft snapshot and approved submissions are protected from updates. Android Room automatically migrates existing databases to version 3 and retains learning records. Use the separate Supabase bucket setup script for financial files. [Phase 7 migration](../backend/prisma/migrations/20261114000000_phase_seven/migration.sql), [storage setup](DEPLOYMENT.md)
+
+```sh
+npm ci
+npm run build
+npm run db:migrate
+npm run db:seed
+```
+
+Seeding is optional in an existing environment. The Phase 3 migration is `20261110000000_phase_three`.
+
+| Record | Purpose |
+| --- | --- |
+| `PracticeSession` | Owner, subject, mode, start and completion timestamps. Exams also store the fixed duration, deadline and final score. An active-exam partial unique index allows one active exam per learner. |
+| `PracticeItem` | Stable position and revision snapshot, with exam visit and review flags. |
+| `ExamSelection` | Editable option choices keyed by item and option. Composite foreign keys constrain both to the same revision. Finalization moves selections into graded records. |
+| `Answer`, `AnswerSelection` | One immutable grade per answered item and the exact selected option IDs. |
+| `Progression` | Existing per-subject counts kept in sync transactionally for legacy clients. |
+| `QuestionBookmark` | One bookmark per learner and stable question ID, independent of the publication revision. |
+
+An exam result is the finalized session plus its graded items. An unanswered item has no grade row. The completion transaction writes all grades, updates legacy progression, removes drafts, and saves the result state together. The database stores newly generated learning timestamps in UTC. Existing rows retain their timestamps, and existing sessions default to `PRACTICE`.
+
+A study day has at least one graded answer during the Asia/Yangon calendar date. Normal answers use their save time. Exam answers use the manual submission time or the deadline when finalized on expiry. The streak counts consecutive study days ending today or yesterday. The progress API derives counts from graded records, so retries and unsubmitted exam drafts do not add activity.
+
+## Upgrade and recovery
+
+1. Before upgrading, back up the private `quiz` schema and its Prisma migration ledger with a PostgreSQL client compatible with your database. Set `POSTGRES_URL` to the provider connection URI without Prisma query parameters.
+
+   ```sh
+   pg_dump --dbname="$POSTGRES_URL" --format=custom --schema=quiz --file=quiz-before-phase3.dump
+   ```
+
+2. Test the restore on an isolated empty database. Set `RECOVERY_POSTGRES_URL` to that database's PostgreSQL URI.
+
+   ```sh
+   pg_restore --dbname="$RECOVERY_POSTGRES_URL" --no-owner --exit-on-error quiz-before-phase3.dump
+   ```
+
+   Pause writes for the migration, run `npm run db:migrate`, and then start the updated backend. Verify health, a saved Phase 2 result and a new timed exam before reopening write traffic.
+3. If the Phase 3 migration fails, inspect the migration ledger and PostgreSQL log. Once you verify the transaction rolled back, use `npx prisma migrate resolve --rolled-back 20261110000000_phase_three`, correct the cause, and retry.
+4. After a successful migration, prefer a forward fix so you retain exams and new study history. If you must restore the pre-upgrade database, pause writes and restore the backup with the matching Phase 2 application versions. Export any newer records needed for reconciliation before restoring. Keep the original Supabase Auth user IDs.
+
+## Phase 4 additions
+
+Apply `20261110010000_phase_four` using `npm run db:migrate`. It adds `PracticeSession.source`, defaults existing records to `ONLINE`, and constrains `OFFLINE` sessions to practice. `SyncEventReceipt` records accepted event IDs and payload fingerprints per account. `BookmarkSyncState` stores the last state and version for each stable question ID, including removals. A trigger versions existing API writes and offline events alike. The migration backfills existing bookmarks and creates a private signing key for account-scoped cursors.
+
+Before production rollout, take a `quiz` schema backup as above. Use a Phase 4 filename and include the migration ledger. If migration fails, verify rollback before `npx prisma migrate resolve --rolled-back 20261110010000_phase_four`. A restored older snapshot loses records accepted after its backup time. Preserve matching mobile and API versions for restore testing.
+
+The app upgrades Room from 1 to 2 using the checked-in schemas and an additive Room migration. Existing cache and outbox rows are preserved. Pack and session rows have separate lifecycles, and account ownership is part of their primary and foreign keys. [Room and storage behavior](OFFLINE_SYNC.md)
+
+## Phase 5 upgrade
+
+Back up and restore-test the private `quiz` schema. Apply `20261110020000_phase_five` using `npm run db:migrate`. The transactional migration adds a public-by-default bank flag and a nullable competition event reference to existing exam sessions. Existing question, session, progress and sync records keep their IDs.
+
+`CompetitionSeason` defines nonoverlapping periods and versioned rating rules. `CompetitionEvent` holds a fixed ordered `CompetitionQuestion` snapshot and checksum. `CompetitionEntry` binds the user, event and online exam through a composite foreign key. `CompetitionSignal` stores deduplicated observations. `RatedMatch` persists participants and outcome before `RatingEvent` records their immutable changes. `UserRating` is the indexed current projection, `CompetitionAchievement` deduplicates awards, and `CompetitionWeek` records archived periods. The existing `AdminAuditLog` stores sensitive operations.
+
+Validate an existing result and offline sync receipt, verify the role grants, then publish a test event. Prefer a forward repair after new writes. Restoring the previous backup discards subsequent writes.
+
+## Firebase Authentication upgrade
+
+Migration `20261113000000_firebase_auth` adds a unique Firebase project ID and UID pair to `AppUser`. Existing app UUIDs keep their associated roles, history and offline ownership records. Fresh Firebase accounts receive an app UUID on first sign-in.
+
+For an existing Supabase deployment, verify the Firebase project and UID for each legacy account before cutover. While sign-ins are paused, set `firebaseProjectId` and `firebaseUid` on that account's existing `AppUser` row. Use the original app UUID to identify the row and require an independently verified account mapping. Each pair can belong to only one row. Have users sign in again with Firebase after the change.
+

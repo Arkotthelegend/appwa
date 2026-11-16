@@ -1,0 +1,108 @@
+# Deployment
+
+## Firebase Hosting for the admin and payment sites
+
+Firebase Hosting on the Spark plan serves the two Vite sites over HTTPS. Firebase Authentication handles email/password registration and sign-in. Deploy the NestJS API and PostgreSQL separately. Keep payment evidence in the private storage configured below. [Hosting pricing](https://firebase.google.com/pricing) · [Firebase Hosting and dynamic services](https://firebase.google.com/docs/hosting/serverless-overview)
+
+1. In the Firebase project used by the API and APK, enable **Authentication → Sign-in method → Email/Password**. Register or reuse a Firebase Web app for the Vite settings.
+2. Deploy the API at an HTTPS origin and run the database migrations. Restore the intended question content and confirm the published revisions are available to learners. Local PostgreSQL publications are stored in the local database volume.
+3. From the repository root, install the two web apps' dependencies with `npm --prefix admin-web ci` and `npm --prefix payment-web ci`. In each web app, create `.env.firebase.local` using its `.env.example` and set the same four public values for the deployed API and Firebase project. The hosting build requires an HTTPS API origin. Keep database and private storage credentials on the server.
+4. In Firebase Console, create or select two Hosting sites. Sign in with the Firebase CLI and map their actual site IDs to the two targets. Run these examples with your own IDs. [Firebase multisite setup](https://firebase.google.com/docs/hosting/multisites)
+
+   ```sh
+   firebase login
+   firebase target:apply hosting admin YOUR_ADMIN_SITE_ID --project YOUR_PROJECT_ID
+   firebase target:apply hosting payment YOUR_PAYMENT_SITE_ID --project YOUR_PROJECT_ID
+   ```
+
+5. Set the API's `CORS_ORIGINS` to both sites' exact HTTPS origins and add their hostnames to Firebase Auth's authorized domains. From the repository root, run `firebase deploy --only hosting --project YOUR_PROJECT_ID`. The predeploy hooks build both sites with their Firebase-mode settings. Confirm hosted sign-in, practice availability and the payment portal with test accounts.
+
+For Android, the login screen offers **Create account** when Email/Password is enabled. On successful Firebase registration, the app calls `/v1/me` to create the learner profile and opens the home screen. For Google Play, build a signed release AAB using the production HTTPS API origin. In-app signup also requires account-deletion access in the app and on the web before Play release. [Google Play account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111)
+
+## Existing hosted test setup
+
+The original hosted test setup uses a Render Docker service for the API and Cloudflare Pages for the Vite sites. The Firebase Hosting steps above replace the Cloudflare Pages steps when using Firebase for the web frontends. [Render free services](https://render.com/docs/free) · [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/)
+
+The repository contains the deployment configuration. Follow the steps below in accounts you control to bring it online.
+
+## Phase 7 payment portal and private storage
+
+1. Run [payment-evidence.sql](../backend/prisma/supabase/payment-evidence.sql) in the testing Supabase project's SQL Editor. It provisions the private bucket and blocks direct browser access with a restrictive Storage policy. The bucket accepts re-encoded WebP up to 5 MiB. Lower the limit if needed for your deployment. [Private bucket fundamentals](https://supabase.com/docs/guides/storage/buckets/fundamentals), [Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
+2. In Render, set `SUPABASE_STORAGE_URL` to the HTTPS project origin and `SUPABASE_STORAGE_KEY` to a server-only Supabase secret key or legacy service-role key. Do not put this key in Vite variables or Android. Set `PAYMENT_EVIDENCE_MAX_BYTES` and `PAYMENT_EVIDENCE_RETENTION_DAYS` as needed. The API applies pending migrations on startup. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+3. Create a second Cloudflare Pages project with root directory `payment-web`, build command `npm run build`, output directory `dist`, and the same public Vite variables as the CMS. A repo with both sites uses two Pages projects. Register or reuse a Web app from the same Firebase project as Android and allow the applicable testing origins. Set `VITE_API_URL` to the API HTTPS origin. [Cloudflare Pages React deployment](https://developers.cloudflare.com/pages/framework-guides/deploy-a-react-site/)
+4. Add exact CMS and portal Pages origins to `CORS_ORIGINS` on Render, separated by commas. Locally, use `http://localhost:5173,http://localhost:5174` and run `npm run dev` in each app. Point both at the same local API.
+5. In the CMS with a Super Admin account, create the payment and support role assignments, configure an authorized test recipient, and create a test package with integer MMK pricing. Run the [Phase 7 scenarios](TESTING.md) with a simulated transfer ledger and synthetic screenshots. Confirm with a direct anonymous request that the hosted bucket cannot serve evidence publicly.
+6. Choose an operator and schedule for retention cleanup. Run the payment audit tab's cleanup action regularly, repeating until eligible work is exhausted. A targeted deletion requires the evidence UUID and a confirmation. Establish the applicable retention rules before creating real financial records.
+
+The tested deployment configuration uses Firebase Authentication for continuity with existing accounts. Supabase Free currently includes 1 GB of object storage. Watch storage, egress and database usage. Render Free can sleep after 15 idle minutes and usually takes about a minute to wake. Cloudflare Pages applies free-plan limits to builds and assets. Check provider limits before public testing. [Supabase pricing](https://supabase.com/pricing), [Render Free](https://render.com/docs/free), [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/)
+
+## 1. Firebase and PostgreSQL
+
+1. Create a Firebase project, enable **Email/Password**, and create test accounts under **Authentication → Users**. Register a Web app and copy its `projectId`, `apiKey`, and `appId` from **Project settings**. Use the same Firebase project in the API, admin site, and Android build. [Firebase setup for web](https://firebase.google.com/docs/web/setup)
+2. Provision PostgreSQL and copy your provider's runtime connection URI for `DATABASE_URL` and a connection URI that supports migrations for `DIRECT_URL`. Add `schema=quiz` to both URLs and enable TLS according to your provider. Percent-encode any reserved characters in the database password. Keep both URLs in the backend environment.
+
+   ```dotenv
+   DATABASE_URL=postgresql://DB_USER:PERCENT_ENCODED_PASSWORD@DB_HOST:5432/DB_NAME?schema=quiz&sslmode=require&connection_limit=3
+   DIRECT_URL=postgresql://DB_USER:PERCENT_ENCODED_PASSWORD@DB_HOST:5432/DB_NAME?schema=quiz&sslmode=require
+   ```
+
+3. From `backend/` on your workstation, use the test database URLs in your shell or private `.env`. Run `npm ci`, `npm run build`, `npm run db:migrate`, and optionally `npm run db:seed`. Follow the [admin setup](ADMIN_CMS.md#first-super-admin) for the first Super Admin.
+4. The private `quiz` schema stores diagrams, exam sessions and saved selections. The database image limit is 256 assets, each at most 256 KiB after conversion. The backend finalizes expired exams when accessed, including after a cold start.
+
+## 2. Render API
+
+Connect a repository containing these files. Use the root `render.yaml` Blueprint, or create a **Docker** web service with the Free instance type, root directory `backend`, Dockerfile `./Dockerfile`, and health check `/health`. The container runs `prisma migrate deploy` on startup and binds to Render's injected `PORT`. Use a single instance for the test deployment. [Render Blueprint specification](https://render.com/docs/blueprint-spec), [Render monorepos](https://render.com/docs/monorepo-support).
+
+Set `DATABASE_URL`, `DIRECT_URL`, `FIREBASE_PROJECT_ID`, and `FIREBASE_API_KEY`. Use the Firebase Web API key for the project's Identity Toolkit API. Set `CORS_ORIGINS` to the exact Pages origin, such as `https://myanmar-practice-admin.pages.dev`, without a trailing slash. You can update it after Pages assigns its hostname. Leave `ENABLE_SWAGGER=false` for public testing. Verify `https://YOUR-API.onrender.com/health` returns `{"status":"ok"}`.
+
+## 3. Cloudflare Pages admin
+
+Create a Pages project from the same repository with root directory `admin-web`, build command `npm run build`, and build output directory `dist`. Use Node 22 and set these build environment variables. [Cloudflare Pages React guide](https://developers.cloudflare.com/pages/framework-guides/deploy-a-react-site/).
+
+| Variable | Value |
+| --- | --- |
+| `NODE_VERSION` | `22` |
+| `VITE_API_URL` | The Render HTTPS origin |
+| `VITE_FIREBASE_PROJECT_ID` | The Firebase Web app's `projectId` |
+| `VITE_FIREBASE_API_KEY` | The Firebase Web app's `apiKey` |
+| `VITE_FIREBASE_APP_ID` | The Firebase Web app's `appId` |
+
+Vite puts `VITE_*` values in public JavaScript. Keep secrets out of these variables. Redeploy after changing a build variable. Add the resulting origin to Render's CORS allowlist and verify admin login and publishing. Preview domains are separate origins and need their own allowlist entry if used for testing.
+
+## Build an Android test APK
+
+In `android-app/`, pass the public settings to the debug build. Use the deployed **HTTPS** API origin. For Android Studio, the same keys can go in your private `~/.gradle/gradle.properties` or in its process environment.
+
+```sh
+./gradlew :app:assembleDebug \
+  -PPRACTICE_API_DEBUG=https://YOUR-API.onrender.com \
+  -PPRACTICE_FIREBASE_PROJECT_ID=YOUR_PROJECT_ID \
+  -PPRACTICE_FIREBASE_API_KEY=YOUR_WEB_API_KEY
+```
+
+On Windows, invoke `.\gradlew.bat` and put the arguments on one line. Install `app/build/outputs/apk/debug/app-debug.apk` on an Android 8.0+ test device with `adb install -r` or the system installer. Sign in with a Firebase learner account and run the [manual testing checklist](TESTING.md). The local debug build uses `http://10.0.2.2:3000` by default. The release build takes an HTTPS API origin from `PRACTICE_API_RELEASE`.
+
+## Upgrade to Phase 3
+
+Before a hosted rollout, follow the [database backup and migration steps](DATABASE.md). Apply the migration from a workstation or let the Render container run it at startup. After `/health` succeeds, open an existing result and start a timed exam with a confirmed learner. Allow the API to wake if the first request is slow, then retry. Verify the expired result after reopening the app and confirm that the Cloudflare-hosted admin can still publish new content.
+
+## Upgrade to Phase 4
+
+Back up the private `quiz` schema and apply `20261110010000_phase_four` with `npm run db:migrate` or Render startup. The migration creates the private signing key used for sync cursors. Keep the schema and signing key on the server. The existing Android APK flags and Cloudflare Pages settings still apply.
+
+Build the debug APK against the hosted HTTPS API. With a confirmed learner, download a pack, disable connectivity, finish a practice session, then reconnect and verify that history and progress reconcile. Repeat after publishing a changed revision. Hosting sleep can delay downloads and background sync. Device storage, database size and provider transfer quotas also apply. [Offline testing checklist](TESTING.md)
+
+## Upgrade a Phase 1 environment
+
+1. Back up the private `quiz` schema, including its migration ledger, using `pg_dump --format=custom --schema=quiz --file=quiz-before-phase2.dump` with PostgreSQL connection settings. Use the provider's standard connection URI without Prisma-specific parameters such as `schema` or `connection_limit`. Use a PostgreSQL client compatible with the server and test restoring the backup in an isolated environment.
+2. Pause Phase 1 write traffic. Apply `20261108010000_phase_two` with `npm run db:migrate` from `backend/`. It backfills the published and working revision pointers and the original single-answer selections. It preserves existing publications using their recorded publication times and leaves historical reviewer and editor attribution empty where Phase 1 had no record.
+3. Start the Phase 2 API and admin, check `/health`, and verify a published Phase 1 question and an existing result. Then resume writes.
+
+The Phase 2 migration wraps schema and backfill work in a database transaction. If it fails, inspect the migration log and verify the transaction rolled back before running `npx prisma migrate resolve --rolled-back 20261108010000_phase_two` and retrying. After a successful rollout, prefer a forward fix to retain newer revisions and reports. If a full rollback is required, pause writes and restore the pre-upgrade snapshot together with the Phase 1 app versions. Restoring that snapshot discards writes made after it was taken. Preserve the Auth UUID mapping when validating the restore.
+
+## Upgrade to Phase 5
+
+Back up the private schema and apply `20261110020000_phase_five`. Build the Android debug APK with the hosted HTTPS settings. Create learner, competition manager and reviewer accounts. Publish an independently approved protected question and schedule a small event. With two learners, check provisional ranks and both rating changes after Myanmar midnight. The Competition desk can run Reconcile until FINALIZED.
+
+Use one API instance for the current process-local rate limits. Persisted deadlines and pairs allow a sleeping API to catch up on the next relevant request.
+

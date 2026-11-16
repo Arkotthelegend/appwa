@@ -1,0 +1,44 @@
+# Admin CMS
+
+## First Super Admin
+
+Start the API and apply the database migrations as described in the [local setup](../README.md#local-setup). In the same Firebase project, create a separate user for the Super Admin. Register a Firebase Web app and copy its `projectId`, `apiKey`, and `appId` to the matching variables in `admin-web/.env` using `.env.example`. Use `http://localhost:3000` for `VITE_API_URL`.
+
+From `admin-web/`, run `npm ci` and `npm run dev`. Open the [local admin](http://localhost:5173). In the browser's developer tools, open **Network**, then sign in with the intended account. Select the `/v1/me` request and copy the `id` from the response. This is the PostgreSQL account UUID. Use a database-operator shell from `backend/` to run:
+
+```sh
+npm run db:bootstrap -- APP_ACCOUNT_UUID --confirm-first-super-admin
+```
+
+This command works only when the database has no Super Admin. Public sign-up grants no staff roles. After bootstrap, use **စီမံသူများ** to assign or revoke roles on other registered accounts. Multiple roles combine their permissions. A user cannot change their own assignments. The API rechecks assignments on each privileged request.
+
+| Role | Capabilities |
+| --- | --- |
+| Super Admin | Full content and report access, admin role assignment and revocation, audit read |
+| Content Manager | Catalog and any draft, assign explanations and reports, review and publish independently, archive questions |
+| Question Writer | Read question content, create questions, edit and submit own drafts |
+| Explanation Writer | Read assigned work, change explanation text or diagram, submit the assigned draft |
+| Reviewer | Read questions, request changes, independently approve, publish approved revisions, read and resolve reports |
+
+The migration extends Phase 1 `ADMIN`, `EDITOR` and `REVIEWER` assignments. `ADMIN` maps to content management and `EDITOR` retains its prior ability to edit drafts across authors. Neither legacy role grants access to user role management. For new users, assign the Phase 2 roles. Role definitions and mappings live in PostgreSQL and the defaults are tracked in source.
+
+## Questions and approvals
+
+1. Pick a subject and topic, question type and difficulty. Add the Myanmar Unicode stem and answer choices. True/false choices are **မှန်** and **မှား**. Multiple-answer questions require at least two correct options.
+2. Add an explanation, optional tags, HTTPS references and diagrams. Markdown and KaTeX math can be previewed in the browser. Use `$x^2$` for inline math and `$$…$$` for display math. Provide a short alt description for each PNG, JPEG or WebP diagram.
+3. Check for duplicate stems, preview, and save. A draft can omit the explanation. Submit requires one. The register supports search, filters and batch submission of up to 20 current drafts with version checks.
+4. A reviewer can request changes with a note or approve. The revision author, editor and explanation author cannot approve that revision. Publish only after approval. To correct a live question, open a new draft. The current publication stays available until the replacement goes live. Use the revision history to compare the snapshots.
+5. Archive to remove the question from new practice. Existing attempts and reports keep their exact revision.
+
+## Explanation work
+
+Open a draft and assign its revision to a user with the explanation permission. In **ရှင်းလင်းချက်များ**, the assignee can see the question and answer key, save a new explanation snapshot, preview it, and submit. The API rejects stem, option and grading key fields on the assignment route. The assignee can see review notes, address change requests, and resubmit. A content manager may cancel work that has yet to be submitted or was returned for changes.
+
+## Reports
+
+The learner can report the displayed question from Android using a reason and optional detail. The admin inbox filters by status, reason, priority, subject and dates. Open the exact reported revision or the working editor. To see all reports for a question, use its related reports action. A manager can assign an open report to someone with resolution permission and adjust priority. The reviewer can resolve, reject, or mark it as a duplicate of a primary report for the same question, with a reason. The learner sees the outcome and resolution text in **ကျွန်ုပ်၏ တိုင်ကြားချက်များ**.
+
+## Competition management
+
+The `COMPETITION_MANAGER` role can manage seasons and events and create protected drafts. A separate reviewer handles question approval and publication. The Competition desk shows the ordered set, participants, signals, Elo calculations and audit history. [Competition administration](COMPETITIONS.md#administration)
+

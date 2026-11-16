@@ -1,0 +1,1029 @@
+package org.myanmarpractice.app
+
+import androidx.annotation.StringRes
+import android.os.SystemClock
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import retrofit2.HttpException
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.util.UUID
+import javax.inject.Inject
+
+enum class Screen {
+    Login, Home, Subjects, Topics, Setup, Question, Results, Progress, Bookmarks, Review, History, Reports, AccountAccess, Support, AccessLocked,
+    OfflineLibrary, OfflineSetup, OfflineHistory, OfflineReview, OfflineBookmarks,
+    CompetitionHub, CompetitionDetails, CompetitionRules, CompetitionBoard, CompetitionProfile,
+    CompetitionRatings, CompetitionHistory, CompetitionResult,
+}
+
+enum class ReportReason(@get:StringRes val label: Int) {
+    WRONG_ANSWER(R.string.report_wrong_answer),
+    UNCLEAR_QUESTION(R.string.report_unclear_question),
+    WRONG_EXPLANATION(R.string.report_wrong_explanation),
+    TYPO(R.string.report_typo),
+    DUPLICATE(R.string.report_duplicate_question),
+    OTHER(R.string.other),
+}
+
+data class LearningRun(
+    val session: LearningSession,
+    val index: Int = 0,
+    val draft: Set<String> = emptySet(),
+) {
+    val item get() = session.items[index]
+    val isLast get() = index == session.items.lastIndex
+    fun move(to: Int): LearningRun =
+        if (to !in session.items.indices || (session.mode == Mode.PRACTICE && item.feedback == null)) this
+        else copy(index = to, draft = emptySet())
+}
+
+data class PracticeState(
+    val screen: Screen = Screen.Login,
+    val busy: Boolean = false,
+    @get:StringRes val error: Int? = null,
+    val offline: Boolean = false,
+    val canRetry: Boolean = false,
+    val account: Account? = null,
+    val access: AccountAccess? = null,
+    val premiumSubjects: List<PremiumSubject> = emptyList(),
+    val support: SupportContext? = null,
+    val tickets: List<SupportTicket> = emptyList(),
+    val nextTicket: Int? = null,
+    val setup: Setup = Setup(Mode.PRACTICE),
+    val subjects: List<Subject> = emptyList(),
+    val topics: List<Subject> = emptyList(),
+    val run: LearningRun? = null,
+    val countdown: ExamCountdown? = null,
+    val summary: LearningSummary? = null,
+    val activePractice: LearningSession? = null,
+    val activeExam: LearningSession? = null,
+    val subjectStats: List<Breakdown> = emptyList(),
+    val topicStats: List<Breakdown> = emptyList(),
+    val history: List<SessionRecord> = emptyList(),
+    val nextHistory: String? = null,
+    val collection: List<CollectionQuestion> = emptyList(),
+    val collectionSubject: Subject? = null,
+    val collectionTopic: Subject? = null,
+    val nextCollection: String? = null,
+    val reportOpen: Boolean = false,
+    @get:StringRes val reportNotice: Int? = null,
+    val reports: List<LearnerReport> = emptyList(),
+    val nextReport: String? = null,
+    val offlineRun: Boolean = false,
+    val local: OfflineUi = OfflineUi(),
+    val competitive: CompetitionUi = CompetitionUi(),
+)
+
+@HiltViewModel
+class PracticeViewModel @Inject constructor(
+    private val repository: PracticeRepository,
+    private val saved: SavedStateHandle,
+    private val offlinePractice: OfflinePractice,
+    private val downloads: OfflineDownloads,
+    private val offlineWork: OfflineWork,
+    private val offlineSync: OfflineSynchronizer,
+    private val offlineSettings: OfflineSettings,
+    private val competitions: CompetitionRepository,
+) : ViewModel() {
+    private val mutable = MutableStateFlow(PracticeState())
+    val state = mutable.asStateFlow()
+    private var retryWork: (suspend () -> Unit)? = null
+    private var pendingStart: Pair<Screen, LearningInput>? = null
+    private var autoSubmitAttempt: String? = null
+    private var synchronization: Job? = null
+    private var localObservation: Job? = null
+    private var networkObservation: Job? = null
+    private var catalogRequest: Job? = null
+    private var dashboardRequest: Job? = null
+    private var accessRequest: Job? = null
+    private var offlineAccessWatch: Job? = null
+
+    init { restore() }
+
+    private fun restore() = perform {
+        val localAccount = repository.localAccount()
+        if (localAccount != null) {
+            useAccount(localAccount)
+            if (offlineSettings.connected()) refreshDashboard(resumeExam = true)
+            else offlinePractice.active(localAccount.id)?.let(::showOffline)
+            return@perform
+        }
+        if (!offlineSettings.connected()) {
+            mutable.update { it.copy(error = R.string.sign_in_offline_notice) }
+            return@perform
+        }
+        val account = repository.restoreSignIn() ?: return@perform
+        enter(account, resumeExam = true)
+    }
+
+    fun login(email: String, password: String) = perform(retryable = false) {
+        enter(repository.signIn(email, password), resumeExam = true)
+    }
+
+    fun register(email: String, password: String) = perform(retryable = false) {
+        enter(repository.register(email, password), resumeExam = false)
+    }
+
+    fun clearAuthenticationError() {
+        mutable.update { it.copy(error = null) }
+    }
+    private suspend fun enter(account: Account, resumeExam: Boolean) {
+        useAccount(account)
+        dashboard(resumeExam)
+    }
+
+    private suspend fun useAccount(account: Account) {
+        mutable.update { it.copy(account = account, screen = Screen.Home, offline = !offlineSettings.connected(),
+            local = it.local.copy(active = false)) }
+        updateActive(account.id)
+        observeOffline(account.id)
+        offlineWork.enable(account.id)
+        if (offlineSettings.connected()) refreshAccess(account.id)
+    }
+
+    private fun observeOffline(owner: String) {
+        localObservation?.cancel()
+        networkObservation?.cancel()
+        networkObservation = viewModelScope.launch {
+            offlineSettings.connection().collect { connected ->
+                if (mutable.value.account?.id != owner) return@collect
+                if (!connected) mutable.update { it.copy(offline = true) }
+                else {
+                    offlineWork.enqueueSync(owner)
+                    val state = mutable.value
+                    if (state.screen == Screen.Home && state.offline) refreshDashboard()
+                }
+            }
+        }
+        localObservation = viewModelScope.launch {
+            val storage = downloads.packs(owner).map { it to downloads.bytes(owner) }
+            val core = combine(storage, downloads.transfers(owner), offlineSettings.wifiOnly(owner), offlineSync.state(owner),
+                offlineSync.queued(owner)) { (packs, bytes), transfers, wifi, sync, pending ->
+                OfflineUi(packs = packs, bytes = bytes, transfers = transfers, wifiOnly = wifi, sync = sync, pending = pending)
+            }
+            combine(core, offlineSync.conflicts(owner), offlinePractice.answered(owner)) { local, conflicts, answered ->
+                local.copy(conflicts = conflicts, answered = answered)
+            }.collect { local ->
+                if (mutable.value.account?.id != owner) return@collect
+                if ((local.sync?.status == "AUTH_REQUIRED" || local.transfers.any { it.error == "AUTH_REQUIRED" }) &&
+                    repository.localAccount() == null) {
+                    reset()
+                    mutable.update { it.copy(error = R.string.sign_in_again) }
+                    return@collect
+                }
+                mutable.update { state ->
+                    val reconciled = offlineSync.summary(local.sync)
+                    val justSynced = local.sync?.lastSync != null && local.sync.lastSync != state.local.sync?.lastSync
+                    state.copy(offline = if (justSynced && offlineSettings.connected()) false else state.offline,
+                        local = state.local.copy(packs = local.packs, bytes = local.bytes, transfers = local.transfers,
+                        wifiOnly = local.wifiOnly, sync = local.sync, pending = local.pending, conflicts = local.conflicts,
+                        answered = local.answered), summary = reconciled?.takeIf {
+                            state.summary == null || local.sync?.lastSync != state.local.sync?.lastSync && it.answered >= state.summary.answered
+                        } ?: state.summary)
+                }
+            }
+        }
+    }
+
+    private fun refreshDashboard(resumeExam: Boolean = false) {
+        val owner = mutable.value.account?.id ?: return
+        dashboardRequest?.cancel()
+        dashboardRequest = viewModelScope.launch {
+            try {
+                dashboard(resumeExam)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: SignInRequired) {
+                if (mutable.value.account?.id == owner && repository.localAccount() == null) {
+                    reset()
+                    mutable.update { it.copy(error = R.string.sign_in_again) }
+                }
+            } catch (_: Exception) {
+                if (mutable.value.account?.id == owner) mutable.update { it.copy(offline = true) }
+            }
+        }
+    }
+
+    fun signOut() = perform {
+        dashboardRequest?.cancel()
+        mutable.value.account?.let {
+            repository.signOut(it.id)
+            offlineWork.cancelAccount(it.id)
+        }
+        reset()
+    }
+
+    fun home() = perform {
+        mutable.update { it.copy(screen = Screen.Home, run = null, countdown = null, reportOpen = false, reportNotice = null, offlineRun = false) }
+        updateActive(owner())
+        if (offlineSettings.connected()) refreshDashboard()
+    }
+
+    private suspend fun dashboard(resumeExam: Boolean = false) = coroutineScope {
+        val owner = mutable.value.account?.id ?: return@coroutineScope
+        if (!offlineSettings.connected()) {
+            mutable.update { it.copy(offline = true) }
+            return@coroutineScope
+        }
+        // Check the exam first. History and progress can finalize an expired exam as a side effect.
+        val exam = repository.active(Mode.EXAM)
+        if (mutable.value.account?.id != owner) return@coroutineScope
+        mutable.update { it.copy(activeExam = exam, offline = false) }
+        if (resumeExam && exam != null && mutable.value.screen == Screen.Home) {
+            show(exam)
+            return@coroutineScope
+        }
+        val practice = async { repository.active(Mode.PRACTICE) }
+        val summary = async { repository.summary() }
+        val history = async { repository.history(null) }
+        val activePractice = practice.await()
+        val statistics = summary.await()
+        val recent = history.await()
+        if (mutable.value.account?.id == owner && mutable.value.screen == Screen.Home) {
+            mutable.update { it.copy(summary = statistics, history = recent.items, activePractice = activePractice) }
+        }
+    }
+
+    fun resume(mode: Mode) = perform {
+        val previous = if (mode == Mode.EXAM) mutable.value.activeExam else mutable.value.activePractice
+        val session = previous?.let { repository.session(mode, it.id) } ?: repository.active(mode)
+        if (session != null) show(session)
+        else dashboard()
+    }
+
+    fun subjects(mode: Mode) = perform {
+        if (!offlineSettings.connected() && mode == Mode.PRACTICE) {
+            openOfflineLibrary()
+            return@perform
+        }
+        mutable.update { it.copy(screen = Screen.Subjects, setup = Setup(mode), subjects = emptyList(), premiumSubjects = emptyList()) }
+        refreshAccess(owner())
+        val subjects = repository.subjects()
+        mutable.update { it.copy(subjects = subjects) }
+        val premium = repository.premiumSubjects()
+        mutable.update { it.copy(premiumSubjects = premium) }
+    }
+
+    fun topics(subject: Subject) = perform {
+        mutable.update { it.copy(screen = Screen.Topics, setup = Setup(it.setup.mode, subject), topics = emptyList()) }
+        val topics = repository.topics(subject.id)
+        mutable.update { it.copy(topics = topics) }
+    }
+
+    fun toggleTopic(id: String) {
+        if (mutable.value.busy) return
+        mutable.update { it.copy(setup = it.setup.copy(topicIds = it.setup.topicIds.toggle(id), available = null)) }
+        if (mutable.value.screen == Screen.OfflineSetup) perform { refreshOfflineCount() }
+    }
+
+    fun configure() = perform {
+        mutable.update { it.copy(screen = Screen.Setup) }
+        checkAvailability()
+    }
+
+    fun editTopics() {
+        if (!mutable.value.busy) mutable.update { it.copy(screen = Screen.Topics, error = null, canRetry = false) }
+    }
+
+    fun changeMode(mode: Mode) {
+        if (!mutable.value.busy) mutable.update { it.copy(setup = it.setup.copy(mode = mode)) }
+    }
+
+    fun changeLimits(count: Int? = null, minutes: Int? = null) {
+        if (mutable.value.busy) return
+        mutable.update { it.copy(setup = it.setup.copy(count = count ?: it.setup.count, minutes = minutes ?: it.setup.minutes)) }
+    }
+
+    fun toggleDifficulty(value: Difficulty) {
+        if (mutable.value.busy) return
+        mutable.update { it.copy(setup = it.setup.copy(difficulties = it.setup.difficulties.toggle(value), available = null)) }
+        perform {
+            if (mutable.value.screen == Screen.OfflineSetup) refreshOfflineCount() else checkAvailability()
+        }
+    }
+
+    private suspend fun checkAvailability() {
+        val count = repository.count(mutable.value.setup)
+        mutable.update { it.copy(setup = it.setup.copy(available = count)) }
+    }
+
+    fun start() = perform {
+        val setup = mutable.value.setup
+        val subject = requireNotNull(setup.subject)
+        val input = LearningInput(subject.id, "", setup.count, setup.topicIds.toList(), setup.difficulties.toList(),
+            setup.minutes.takeIf { setup.mode == Mode.EXAM })
+        startSession(input, Screen.Setup)
+    }
+
+    fun startCollection(question: CollectionQuestion? = null) = perform {
+        val screen = mutable.value.screen
+        val subjectId = question?.subjectId ?: mutable.value.collectionSubject?.id ?: return@perform
+        val topics = if (question == null) listOfNotNull(mutable.value.collectionTopic?.id) else emptyList()
+        startSession(LearningInput(subjectId, "", if (question == null) 10 else 1, topics, emptyList(),
+            questionId = question?.questionId), screen)
+    }
+
+    private suspend fun startSession(input: LearningInput, source: Screen) {
+        val owner = mutable.value.account ?: throw SignInRequired()
+        val requestId = pendingStart?.takeIf { it.first == source && it.second.copy(requestId = "") == input }?.second?.requestId
+            ?: UUID.randomUUID().toString()
+        val request = input.copy(requestId = requestId)
+        pendingStart = source to request
+        val session = if (request.durationMinutes != null) {
+            try {
+                repository.startExam(request)
+            } catch (error: HttpException) {
+                if (error.code() != 409) throw error
+                repository.active(Mode.EXAM) ?: throw error
+            }
+        } else repository.start(owner.id, request, source)
+        show(session)
+        pendingStart = null
+    }
+
+    fun select(optionId: String) {
+        val run = mutable.value.run ?: return
+        if (mutable.value.busy || run.session.result != null || examTimeUp()) return
+        if (mutable.value.offlineRun) {
+            perform { showOffline(offlinePractice.draft(owner(), run.session.id, run.item.id, run.item.select(optionId, run.draft))) }
+        } else if (run.session.mode == Mode.EXAM) {
+            perform {
+                saveExam(run, ExamAnswerInput(optionIds = run.item.select(optionId, run.item.selectedIds.toSet()).toList()))
+            }
+        } else {
+            mutable.update { it.copy(run = run.copy(draft = run.item.select(optionId, run.draft))) }
+        }
+    }
+
+    fun answer() = perform {
+        val run = mutable.value.run ?: return@perform
+        if (run.session.mode != Mode.PRACTICE || run.item.feedback != null || run.draft.isEmpty()) return@perform
+        if (mutable.value.offlineRun) {
+            localWrite { offlinePractice.answer(it, run.session.id, run.item.id) }
+            return@perform
+        }
+        val grade = repository.answer(run.session.id, run.item.id, run.draft.toList())
+        val item = run.item.copy(visited = true, selectedIds = run.draft.toList(), feedback = Feedback(
+            grade.isCorrect, grade.correctOptionIds ?: listOf(grade.correctOptionId), grade.explanation, grade.explanationImage,
+        ))
+        val items = run.session.items.toMutableList().also { it[run.index] = item }
+        mutable.update { it.copy(run = run.copy(session = run.session.copy(items = items))) }
+    }
+
+    fun advance() {
+        val run = mutable.value.run ?: return
+        if (run.session.mode == Mode.PRACTICE && run.isLast) finish() else jump(run.index + 1)
+    }
+
+    fun jump(index: Int) {
+        if (mutable.value.busy) return
+        val run = mutable.value.run ?: return
+        val updated = run.move(index)
+        if (updated == run) return
+        perform {
+            if (mutable.value.offlineRun) showOffline(offlinePractice.jump(owner(), run.session.id, index))
+            else {
+                remember(updated)
+                mutable.update { it.copy(run = updated, reportNotice = null) }
+                visitExamItem(updated)
+            }
+        }
+    }
+
+    fun mark() = perform {
+        val run = mutable.value.run ?: return@perform
+        if (!examTimeUp()) saveExam(run, ExamAnswerInput(marked = !run.item.marked))
+    }
+
+    private suspend fun visitExamItem(run: LearningRun) {
+        if (run.session.mode == Mode.EXAM && run.session.result == null && !run.item.visited && !examTimeUp()) {
+            saveExam(run, ExamAnswerInput())
+        }
+    }
+
+    private suspend fun saveExam(run: LearningRun, input: ExamAnswerInput) {
+        val session = try {
+            repository.saveExam(run.session.id, run.item.id, input)
+        } catch (error: HttpException) {
+            if (error.code() != 410 && error.code() != 409) throw error
+            val refreshed = repository.session(Mode.EXAM, run.session.id)
+            if (refreshed.result == null) throw error
+            refreshed
+        }
+        display(session)
+    }
+
+    fun finish() = perform {
+        val run = mutable.value.run ?: return@perform
+        if (mutable.value.offlineRun) localWrite { offlinePractice.finish(it, run.session.id) }
+        else display(repository.finish(run.session.mode, run.session.id))
+    }
+
+    fun timeExpired() {
+        val run = mutable.value.run ?: return
+        if (mutable.value.busy || run.session.mode != Mode.EXAM || run.session.result != null ||
+            !examTimeUp() || autoSubmitAttempt == run.session.id) return
+        autoSubmitAttempt = run.session.id
+        refreshExpired()
+    }
+
+    fun refreshExpired() = perform {
+        val run = mutable.value.run ?: return@perform
+        val refreshed = repository.session(Mode.EXAM, run.session.id)
+        if (refreshed.result == null) autoSubmitAttempt = null
+        display(refreshed)
+    }
+
+    fun synchronize() {
+        val current = mutable.value
+        val run = current.run ?: return
+        if (current.screen != Screen.Question || run.session.mode != Mode.EXAM || current.busy || synchronization?.isActive == true) return
+        synchronization = viewModelScope.launch {
+            try {
+                val refreshed = repository.session(Mode.EXAM, run.session.id)
+                val latest = mutable.value
+                if (latest.screen != Screen.Question || latest.busy || latest.run !== run) return@launch
+                if (refreshed.result != null) {
+                    retryWork = null
+                    mutable.update { it.copy(error = null, offline = false, canRetry = false) }
+                    display(refreshed)
+                } else if (latest.canRetry) {
+                    mutable.update { it.copy(countdown = ExamCountdown.from(refreshed, SystemClock.elapsedRealtime()), offline = false) }
+                } else {
+                    display(refreshed)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: SignInRequired) {
+                if (mutable.value.account == current.account) reset()
+            } catch (_: Exception) {
+                // Keep the monotonic countdown and any pending user action during a transient outage.
+            }
+        }
+    }
+
+    private fun examTimeUp() = mutable.value.countdown?.secondsAt(SystemClock.elapsedRealtime()) == 0L
+
+    private suspend fun show(session: LearningSession) {
+        val run = display(session)
+        if (session.items.isNotEmpty()) visitExamItem(run)
+    }
+
+    private fun display(session: LearningSession): LearningRun {
+        val existing = mutable.value.run?.takeIf { it.session.id == session.id }
+        val remembered = saved.get<String>("item").takeIf { saved.get<String>("session") == session.id }
+        val index = session.resumeIndex(existing?.session?.items?.getOrNull(existing.index)?.id ?: remembered)
+        val run = LearningRun(session, index)
+        remember(run)
+        mutable.update {
+            val event = session.competitionEventId
+            it.copy(screen = when {
+                session.items.isEmpty() && session.result == null -> Screen.AccessLocked
+                session.result == null -> Screen.Question
+                event != null -> Screen.CompetitionResult
+                else -> Screen.Results
+            }, run = run,
+                countdown = ExamCountdown.from(session, SystemClock.elapsedRealtime()), reportNotice = null,
+                reportOpen = it.reportOpen && session.result == null, offlineRun = false,
+                competitive = if (event != null && session.result != null) it.competitive.copy(
+                    resultEventId = event, result = null, reconnecting = false,
+                ) else it.competitive)
+        }
+        return run
+    }
+
+    private fun remember(run: LearningRun) {
+        saved["session"] = run.session.id
+        saved["item"] = run.session.items.getOrNull(run.index)?.id
+    }
+
+    fun competitionHub() = perform {
+        mutable.update { it.copy(screen = Screen.CompetitionHub, run = null) }
+        if (!offlineSettings.connected()) return@perform
+        coroutineScope {
+            val active = async { competitions.featured(false) }
+            val upcoming = async { competitions.featured(true) }
+            val profile = async { competitions.profile() }
+            val daily = async { competitions.rank(BoardKind.DAILY) }
+            val weekly = async { competitions.rank(BoardKind.WEEKLY) }
+            val today = active.await()
+            val entry = today?.let { competitions.entry(it.id) }
+            val changes = CompetitionUi(active = today, upcoming = upcoming.await(), entry = entry, profile = profile.await(),
+                daily = daily.await(), weekly = weekly.await())
+            mutable.update { it.copy(competitive = changes, offline = false) }
+        }
+    }
+
+    fun competitionDetails(eventId: String) = perform {
+        mutable.update { it.copy(screen = Screen.CompetitionDetails, competitive = it.competitive.copy(event = null)) }
+        val event = competitions.event(eventId)
+        val entry = competitions.entry(eventId)
+        mutable.update { it.copy(competitive = it.competitive.copy(event = event, entry = entry), offline = false) }
+    }
+
+    fun competitionRules() {
+        if (!mutable.value.busy) mutable.update { it.copy(screen = Screen.CompetitionRules) }
+    }
+
+    fun enterCompetition(eventId: String) = perform { show(competitions.enter(eventId)) }
+
+    fun competitionBoard(request: BoardRequest = BoardRequest(), fromAccount: Boolean = false) {
+        if (mutable.value.busy) return
+        mutable.update {
+            val boardFromAccount = fromAccount || (it.screen == Screen.CompetitionBoard && it.competitive.boardFromAccount)
+            it.copy(screen = Screen.CompetitionBoard, error = null, canRetry = false, competitive = it.competitive.copy(
+                board = null, boardRequest = request, reconnecting = false, boardFromAccount = boardFromAccount,
+            ))
+        }
+    }
+
+    suspend fun pollCompetitionBoard(request: BoardRequest) {
+        val snapshot = mutable.value
+        if (snapshot.screen != Screen.CompetitionBoard || snapshot.competitive.boardRequest != request) return
+        try {
+            val board = competitions.board(request)
+            val seasons = if (request.kind == BoardKind.ELO && snapshot.competitive.seasons == null) competitions.seasons()
+                else snapshot.competitive.seasons
+            mutable.update { current ->
+                if (current.screen != Screen.CompetitionBoard || current.competitive.boardRequest != request) current
+                else current.copy(offline = false, competitive = current.competitive.copy(board = board, reconnecting = false, seasons = seasons))
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: SignInRequired) {
+            if (mutable.value.account == snapshot.account) reset()
+        } catch (_: Exception) {
+            mutable.update { current ->
+                if (current.screen != Screen.CompetitionBoard || current.competitive.boardRequest != request) current
+                else current.copy(competitive = current.competitive.copy(reconnecting = true))
+            }
+        }
+    }
+
+    fun competitionProfile() = perform {
+        mutable.update { it.copy(screen = Screen.CompetitionProfile) }
+        val profile = competitions.profile()
+        mutable.update { it.copy(competitive = it.competitive.copy(profile = profile)) }
+    }
+
+    fun competitionHistory(rating: Boolean, more: Boolean = false) = perform {
+        mutable.update { it.copy(screen = if (rating) Screen.CompetitionRatings else Screen.CompetitionHistory) }
+        val current = mutable.value.competitive
+        if (rating) {
+            val offset = if (more) current.ratings?.next ?: return@perform else 0
+            val page = competitions.ratingHistory(offset)
+            val old = if (more) current.ratings?.items.orEmpty() else emptyList()
+            mutable.update { it.copy(competitive = it.competitive.copy(ratings = page.copy(items = old + page.items))) }
+        } else {
+            val offset = if (more) current.history?.next ?: return@perform else 0
+            val page = competitions.history(offset)
+            val old = if (more) current.history?.items.orEmpty() else emptyList()
+            mutable.update { it.copy(competitive = it.competitive.copy(history = page.copy(items = old + page.items))) }
+        }
+    }
+
+    fun openCompetitionResult(eventId: String) = perform {
+        mutable.update { it.copy(screen = Screen.CompetitionResult, competitive = it.competitive.copy(
+            resultEventId = eventId, result = null, reconnecting = false)) }
+    }
+
+    suspend fun loadCompetitionResult(eventId: String) {
+        val snapshot = mutable.value
+        try {
+            val result = competitions.result(eventId)
+            val profile = competitions.profile(result.event.seasonId)
+            mutable.update { current ->
+                if (current.screen != Screen.CompetitionResult || current.competitive.resultEventId != eventId) current
+                else current.copy(competitive = current.competitive.copy(result = result, profile = profile, reconnecting = false))
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: SignInRequired) {
+            if (mutable.value.account == snapshot.account) reset()
+        } catch (_: Exception) {
+            mutable.update { current ->
+                if (current.screen != Screen.CompetitionResult || current.competitive.resultEventId != eventId) current
+                else current.copy(competitive = current.competitive.copy(reconnecting = true))
+            }
+        }
+    }
+
+    fun bookmark() = perform {
+        val run = mutable.value.run ?: return@perform
+        val questionId = run.item.revision.questionId ?: return@perform
+        if (mutable.value.offlineRun) {
+            localWrite { owner ->
+                offlinePractice.bookmark(owner, questionId, !run.item.bookmarked)
+                offlinePractice.run(owner, run.session.id)
+            }
+            return@perform
+        }
+        val change = repository.setBookmark(questionId, !run.item.bookmarked)
+        offlinePractice.mirrorBookmark(owner(), change)
+        val items = run.session.items.toMutableList().also {
+            it[run.index] = run.item.copy(bookmarked = change.bookmarked)
+        }
+        mutable.update { it.copy(run = run.copy(session = run.session.copy(items = items))) }
+    }
+
+    fun progress() = perform {
+        mutable.update { it.copy(screen = Screen.Progress) }
+        coroutineScope {
+            val summary = async { repository.summary() }
+            val subjects = async { repository.subjectProgress() }
+            val topics = async { repository.topicProgress() }
+            val recent = async { repository.history(null) }
+            val statistics = summary.await()
+            val subjectStats = subjects.await()
+            val topicStats = topics.await()
+            val history = recent.await()
+            mutable.update { it.copy(summary = statistics, subjectStats = subjectStats, topicStats = topicStats, history = history.items) }
+        }
+    }
+
+    fun history(more: Boolean = false) = perform {
+        val after = if (more) mutable.value.nextHistory ?: return@perform else null
+        mutable.update { it.copy(screen = Screen.History) }
+        val page = repository.history(after)
+        mutable.update { it.copy(history = if (more) it.history + page.items else page.items, nextHistory = page.next) }
+    }
+
+    fun openRecord(record: SessionRecord) = perform { show(repository.session(record.mode, record.id)) }
+
+    fun collection(review: Boolean) = perform {
+        mutable.update { it.copy(screen = if (review) Screen.Review else Screen.Bookmarks,
+            collectionSubject = null, collectionTopic = null, collection = emptyList(), nextCollection = null, topics = emptyList()) }
+        val subjects = repository.subjects()
+        mutable.update { it.copy(subjects = subjects) }
+        loadCollection()
+    }
+
+    fun filterSubject(subject: Subject?) = perform {
+        mutable.update { it.copy(collectionSubject = subject, collectionTopic = null, collection = emptyList(), nextCollection = null) }
+        val topics = if (subject != null && mutable.value.screen == Screen.Review) repository.topics(subject.id) else emptyList()
+        mutable.update { it.copy(topics = topics) }
+        loadCollection()
+    }
+
+    fun filterTopic(topic: Subject?) = perform {
+        mutable.update { it.copy(collectionTopic = topic, collection = emptyList(), nextCollection = null) }
+        loadCollection()
+    }
+
+    fun moreCollection() = perform { mutable.value.nextCollection?.let { loadCollection(it) } }
+
+    fun removeBookmark(question: CollectionQuestion) = perform {
+        offlinePractice.mirrorBookmark(owner(), repository.setBookmark(question.questionId, false))
+        loadCollection()
+    }
+
+    private suspend fun loadCollection(after: String? = null) {
+        val current = mutable.value
+        val page = repository.collection(current.screen == Screen.Review, current.collectionSubject?.id, current.collectionTopic?.id, after)
+        mutable.update { it.copy(collection = if (after == null) page.items else it.collection + page.items, nextCollection = page.next) }
+    }
+
+    fun reportDialog(open: Boolean) {
+        if (!mutable.value.busy) mutable.update { it.copy(reportOpen = open, error = null, canRetry = false) }
+    }
+
+    fun submitReport(reason: ReportReason, details: String) = perform(retryable = false) {
+        val question = mutable.value.run?.item?.revision ?: return@perform
+        val questionId = question.questionId ?: return@perform
+        try {
+            repository.report(questionId, question.id, reason, details.trim().takeIf { it.isNotEmpty() })
+            mutable.update { it.copy(reportOpen = false, reportNotice = R.string.report_sent) }
+        } catch (error: HttpException) {
+            if (error.code() != 409) throw error
+            mutable.update { it.copy(error = R.string.report_already_sent) }
+        }
+    }
+
+    fun reports(more: Boolean = false) = perform {
+        val after = if (more) mutable.value.nextReport ?: return@perform else null
+        mutable.update { it.copy(screen = Screen.Reports) }
+        val page = repository.reports(after)
+        mutable.update { it.copy(reports = if (more) it.reports + page.items else page.items, nextReport = page.next) }
+    }
+
+    suspend fun image(sessionId: String, itemId: String, assetId: String) =
+        if (mutable.value.offlineRun) {
+            val owner = owner()
+            offlinePractice.asset(owner, sessionId, itemId, assetId)?.let { downloads.image(owner, it) }
+        } else repository.image(sessionId, itemId, assetId)
+
+    fun onForeground() {
+        val current = mutable.value
+        val owner = current.account?.id ?: return
+        if (offlineSettings.connected()) {
+            refreshAccess(owner)
+            offlineWork.enqueueSync(owner)
+            if (current.screen == Screen.Home && current.offline) refreshDashboard()
+        } else mutable.update { it.copy(offline = true) }
+        if (current.offlineRun) current.run?.let { watchOfflineAccess(owner, it.session.id) }
+    }
+
+    private fun refreshAccess(owner: String) {
+        if (accessRequest?.isActive == true) return
+        accessRequest = viewModelScope.launch {
+            try { updateAccess(owner) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { /* Keep the previous server result and its check time. */ }
+        }
+    }
+
+    private suspend fun updateAccess(owner: String) {
+        val access = repository.access(owner)
+        if (access.access != "PREMIUM") downloads.clearAuthorizations(owner)
+        mutable.update { if (it.account?.id == owner) it.copy(access = access) else it }
+    }
+
+    fun accountAccess() = perform {
+        val owner = owner()
+        mutable.update { it.copy(screen = Screen.AccountAccess) }
+        if (offlineSettings.connected()) {
+            updateAccess(owner)
+            mutable.update { it.copy(offline = false) }
+        }
+    }
+
+    fun support() = perform {
+        val owner = owner()
+        mutable.update { it.copy(screen = Screen.Support) }
+        if (offlineSettings.connected()) {
+            val support = repository.support(owner)
+            val tickets = repository.tickets(owner)
+            mutable.update { it.copy(support = support, tickets = tickets.items, nextTicket = tickets.next, offline = false) }
+            refreshAccess(owner)
+        }
+    }
+
+    fun moreTickets() = perform {
+        val offset = mutable.value.nextTicket ?: return@perform
+        val page = repository.tickets(owner(), offset)
+        mutable.update { it.copy(tickets = (it.tickets + page.items).distinctBy { ticket -> ticket.id }, nextTicket = page.next) }
+    }
+
+    fun sendTicket(input: TicketInput, sent: () -> Unit) = perform(retryable = false) {
+        val ticket = repository.ticket(owner(), input)
+        mutable.update { it.copy(tickets = (listOf(ticket) + it.tickets).distinctBy { row -> row.id }) }
+        sent()
+    }
+
+    fun offlineLibrary() = perform { openOfflineLibrary() }
+
+    private suspend fun openOfflineLibrary() {
+        mutable.update { it.copy(screen = Screen.OfflineLibrary, run = null, offlineRun = false,
+            local = it.local.copy(preview = null, catalogLoading = false)) }
+        val owner = owner()
+        updateActive(owner)
+        val bytes = downloads.bytes(owner)
+        updateLocal(owner) { it.copy(bytes = bytes) }
+        if (offlineSettings.connected()) loadCatalog(mutable.value.local.catalogQuery)
+    }
+
+    fun loadCatalog(query: String, more: Boolean = false, difficulty: Difficulty? = mutable.value.local.catalogDifficulty) {
+        val owner = mutable.value.account?.id ?: return
+        val next = if (more) mutable.value.local.catalogNext ?: return else null
+        val search = query.trim().take(120)
+        catalogRequest?.cancel()
+        mutable.update { it.copy(local = it.local.copy(catalogLoading = true, catalogFailed = false, catalogQuery = search,
+            catalogDifficulty = difficulty, catalog = if (more) it.local.catalog else emptyList(), catalogNext = if (more) next else null)) }
+        catalogRequest = viewModelScope.launch {
+            try {
+                val page = withTimeoutOrNull(15_000) { downloads.catalog(owner, next, search.ifEmpty { null }, difficulty) }
+                    ?: throw OfflineDataError("SYNC_FAILED")
+                updateLocal(owner) {
+                    it.copy(catalog = if (more) it.catalog + page.items else page.items, catalogNext = page.next, catalogLoading = false)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: SignInRequired) {
+                if (mutable.value.account?.id == owner && repository.localAccount() == null) {
+                    reset()
+                    mutable.update { it.copy(error = R.string.sign_in_again) }
+                }
+            } catch (_: Exception) {
+                updateLocal(owner) { it.copy(catalogFailed = true, catalogLoading = false) }
+            }
+        }
+    }
+
+    fun previewPack(id: String) = perform {
+        val owner = owner()
+        if (id.isPremiumPack()) downloads.reauthorize(owner, id)
+        val preview = withTimeoutOrNull(20_000) { downloads.manifest(owner, id) } ?: throw OfflineDataError("SYNC_FAILED")
+        updateLocal(owner) { it.copy(preview = preview) }
+    }
+
+    fun closePreview() {
+        mutable.update { it.copy(local = it.local.copy(preview = null)) }
+    }
+
+    fun downloadPack(id: String, name: String) = perform {
+        offlineWork.download(owner(), id, name)
+        closePreview()
+    }
+
+    fun cancelDownload(id: String) = perform { offlineWork.cancelDownload(owner(), id) }
+
+    fun deletePack(id: String) = perform {
+        val owner = owner()
+        offlineWork.cancelDownload(owner, id)
+        downloads.delete(owner, id)
+    }
+
+    fun wifiOnly(value: Boolean) = perform { offlineWork.setWifiOnly(owner(), value) }
+    fun cleanOfflineStorage() = perform {
+        val owner = owner()
+        downloads.clean(owner)
+        val bytes = downloads.bytes(owner)
+        updateLocal(owner) { it.copy(bytes = bytes) }
+    }
+
+    fun syncNow() = perform { offlineWork.enqueueSync(owner(), manual = true) }
+
+    fun offlineSetup(pack: OfflinePack) = perform {
+        val owner = owner()
+        if (pack.id.isPremiumPack() && offlineSettings.connected()) {
+            try { downloads.reauthorize(owner, pack.id) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: IOException) { /* A valid local authorization can survive a network outage. */ }
+            catch (error: HttpException) { if (error.code() < 500) throw error }
+        }
+        val topics = offlinePractice.topics(owner, pack.id)
+        mutable.update { it.copy(screen = Screen.OfflineSetup, setup = Setup(Mode.PRACTICE, Subject(pack.subjectId, pack.subjectName)),
+            topics = topics, local = it.local.copy(selectedPack = pack)) }
+        refreshOfflineCount()
+    }
+
+    private suspend fun refreshOfflineCount() {
+        val state = mutable.value
+        val pack = state.local.selectedPack ?: return
+        val available = offlinePractice.count(owner(), pack.id, state.setup)
+        mutable.update { it.copy(setup = it.setup.copy(available = available)) }
+    }
+
+    fun startOffline() = perform {
+        val state = mutable.value
+        val pack = state.local.selectedPack ?: return@perform
+        localWrite { offlinePractice.start(it, pack.id, state.setup.topicIds, state.setup.difficulties, state.setup.count) }
+    }
+
+    fun resumeOffline() = perform { offlinePractice.active(owner())?.let(::showOffline) }
+
+    fun offlineHistory(more: Boolean = false) = perform {
+        val after = if (more) mutable.value.local.next ?: return@perform else 0
+        val page = offlinePractice.history(owner(), after)
+        mutable.update { it.copy(screen = Screen.OfflineHistory, history = if (more) it.history + page.items else page.items,
+            local = it.local.copy(next = page.next?.toInt())) }
+    }
+
+    fun openOfflineRecord(record: SessionRecord) = perform { showOffline(offlinePractice.run(owner(), record.id)) }
+
+    fun offlineCollection(review: Boolean, more: Boolean = false) = perform { loadLocalCollection(review, more) }
+
+    private suspend fun loadLocalCollection(review: Boolean, more: Boolean = false) {
+        val after = if (more) mutable.value.local.next ?: return else 0
+        val page = offlinePractice.collection(owner(), review, after)
+        mutable.update { it.copy(screen = if (review) Screen.OfflineReview else Screen.OfflineBookmarks,
+            local = it.local.copy(collection = if (more) it.local.collection + page.items else page.items, next = page.next?.toInt())) }
+    }
+
+    fun retryOfflineQuestion(questionId: String) = perform { localWrite { offlinePractice.startQuestion(it, questionId) } }
+
+    fun removeOfflineBookmark(questionId: String) = perform {
+        val owner = owner()
+        offlinePractice.bookmark(owner, questionId, false)
+        offlineWork.enqueueSync(owner)
+        loadLocalCollection(review = false)
+    }
+
+    private suspend fun localWrite(write: suspend (String) -> OfflineRun) {
+        val owner = owner()
+        showOffline(write(owner))
+        offlineWork.enqueueSync(owner)
+        updateActive(owner)
+    }
+
+    private fun showOffline(run: OfflineRun) {
+        mutable.update { it.copy(screen = if (run.session.result == null) Screen.Question else Screen.Results,
+            run = LearningRun(run.session, run.index, run.draft), countdown = null, reportOpen = false,
+            reportNotice = null, offlineRun = true) }
+        mutable.value.account?.id?.let { watchOfflineAccess(it, run.session.id) }
+    }
+
+    private fun watchOfflineAccess(owner: String, sessionId: String) {
+        offlineAccessWatch?.cancel()
+        offlineAccessWatch = viewModelScope.launch {
+            downloads.packs(owner).collectLatest {
+                val remaining = offlinePractice.currentAccess(owner, sessionId)
+                if (remaining == Long.MAX_VALUE) return@collectLatest
+                delay(remaining)
+                val current = mutable.value
+                if (current.account?.id != owner || !current.offlineRun || current.run?.session?.id != sessionId) return@collectLatest
+                if (current.run.session.result == null) {
+                    mutable.update { it.copy(screen = Screen.AccessLocked, run = null, offlineRun = false,
+                        local = it.local.copy(active = false)) }
+                } else {
+                    val locked = offlinePractice.run(owner, sessionId)
+                    mutable.update { it.copy(run = LearningRun(locked.session)) }
+                }
+            }
+        }
+    }
+
+    private suspend fun updateActive(owner: String) {
+        val active = offlinePractice.hasActive(owner)
+        updateLocal(owner) { it.copy(active = active) }
+    }
+
+    private fun updateLocal(owner: String, update: (OfflineUi) -> OfflineUi) {
+        mutable.update { if (it.account?.id == owner) it.copy(local = update(it.local)) else it }
+    }
+
+    private fun owner() = mutable.value.account?.id ?: throw SignInRequired()
+
+    fun retry() { retryWork?.let { perform(work = it) } }
+
+    private fun reset() {
+        localObservation?.cancel()
+        networkObservation?.cancel()
+        catalogRequest?.cancel()
+        dashboardRequest?.cancel()
+        accessRequest?.cancel()
+        offlineAccessWatch?.cancel()
+        retryWork = null
+        pendingStart = null
+        autoSubmitAttempt = null
+        saved.remove<String>("session")
+        saved.remove<String>("item")
+        mutable.value = PracticeState()
+    }
+
+    private fun perform(retryable: Boolean = true, work: suspend () -> Unit) {
+        if (mutable.value.busy) return
+        synchronization?.cancel()
+        retryWork = null
+        mutable.update { it.copy(busy = true, error = null, canRetry = false) }
+        viewModelScope.launch {
+            try {
+                work()
+                if (!offlineSettings.connected()) mutable.update { it.copy(offline = true) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: SignInRequired) {
+                reset()
+                mutable.update { it.copy(error = R.string.sign_in_again) }
+            } catch (error: Exception) {
+                if (error is HttpException && error.code() == 403 &&
+                    error.response()?.errorBody()?.string()?.contains("PREMIUM_LOCKED") == true) {
+                    mutable.update { it.copy(screen = Screen.AccessLocked, run = null, countdown = null, reportOpen = false) }
+                    return@launch
+                }
+                val retry = retryable && (error is IOException || error is HttpException)
+                if (retry) retryWork = work
+                val message = when (error) {
+                    is MissingConfiguration -> R.string.missing_build_configuration
+                    is SignInRejected -> error.messageRes
+                    is OfflineDataError -> offlineError(error.reason)
+                    is SocketTimeoutException -> R.string.server_timeout
+                    is IOException -> R.string.connection_error
+                    is HttpException -> when (error.code()) {
+                        400, 401 -> R.string.invalid_selection
+                        403 -> R.string.competition_eligibility_error
+                        404 -> R.string.selection_unavailable
+                        409 -> R.string.data_changed
+                        410 -> R.string.exam_expired_error
+                        429 -> R.string.rate_limited
+                        else -> R.string.server_unavailable
+                    }
+                    else -> R.string.data_unavailable
+                }
+                mutable.update { it.copy(error = message, offline = !offlineSettings.connected() ||
+                    error is IOException && error !is SocketTimeoutException && error !is OfflineDataError,
+                    canRetry = retry) }
+            } finally {
+                mutable.update { it.copy(busy = false) }
+            }
+        }
+    }
+}
+
+private fun <T> Set<T>.toggle(value: T) = if (value in this) this - value else this + value

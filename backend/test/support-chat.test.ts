@@ -11,7 +11,10 @@ import { Database } from '../src/database';
 import { loadSupportAiConfig, MockSupportAi, SupportAi, SUPPORT_AI_ENV, SUPPORT_AI_PROVIDER, type RoutingInput } from '../src/support-ai';
 
 describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL and a mock provider', () => {
-  const actors = { staff: randomUUID(), owner: randomUUID(), second: randomUUID(), third: randomUUID(), apkLearner: randomUUID() };
+  const actors = {
+    staff: randomUUID(), owner: randomUUID(), second: randomUUID(), third: randomUUID(),
+    apkLearner: randomUUID(), greetingLearner: randomUUID(),
+  };
   type Actor = keyof typeof actors;
   const auth = (actor: Actor) => ['Authorization', 'Bearer test.' + actors[actor] + '.signature'] as const;
   const project = 'support-chat-fixture';
@@ -170,5 +173,22 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
       where: { userId: { in: [actors.owner, actors.second] } }, data: { createdAt: new Date(Date.now() - 61_000) },
     });
     await expect(routing.route(actors.third, input)).resolves.toEqual({ index: 0 });
+  });
+
+  it('answers standalone greetings in the chat language without invoking AI', async () => {
+    const attempts = choose.mock.calls.length;
+    const conversationId = randomUUID();
+    for (const [message, language, reply] of [
+      ['HEY! 👋', 'my', 'မင်္ဂလာပါ'],
+      ['မင်္ဂလာပါ။', 'en', 'Hi!'],
+    ] as const) {
+      const response = await api().post('/v1/support/chat').set(...auth('greetingLearner')).send({
+        conversationId, requestId: randomUUID(), message, language,
+      }).expect(201);
+      expect(response.body).toMatchObject({ source: 'GREETING', answer: expect.stringContaining(reply) });
+    }
+    const question = await send('greetingLearner', 'Hey, how do I start normal practice?', conversationId).expect(201);
+    expect(question.body).toMatchObject({ source: 'FAQ' });
+    expect(choose).toHaveBeenCalledTimes(attempts);
   });
 });

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { id } from './contracts';
 import { Database } from './database';
 import { SUPPORT_AI_ENV, SupportAi, type SupportAiConfig } from './support-ai';
-import { faqLanguage, reliableFaq, safeSupportCopy, SupportKnowledge, supportIntents, type FaqLanguage } from './support-knowledge';
+import { faqLanguage, normalizeSupport, reliableFaq, safeSupportCopy, SupportKnowledge, supportIntents, type FaqLanguage } from './support-knowledge';
 
 export const chatInput = z.strictObject({
   conversationId: id, requestId: id, message: z.string().trim().min(1).max(1000),
@@ -12,6 +12,7 @@ export const chatInput = z.strictObject({
 
 const copy = {
   en: {
+    greeting: 'Hi! What can I help you with in Reed? You can ask about installing or updating the app, practice, or your account.',
     escalate: 'I couldn’t find an approved answer. You can send a support ticket below.',
     omitted: 'Message omitted for privacy.',
     unsafe: 'Ask about using Reed or checking your existing access. Leave out links, receipts and private details.',
@@ -21,6 +22,7 @@ const copy = {
     free: 'Your account currently has free access. Open Account access for the current details.',
   },
   my: {
+    greeting: 'မင်္ဂလာပါ။ Reed အက်ပ် တင်နည်း၊ update လုပ်နည်း၊ လေ့ကျင့်မှုနဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။ ဘာကူညီပေးရမလဲ။',
     escalate: 'ကိုက်ညီသော အဖြေ မတွေ့ပါ။ အောက်တွင် အကူအညီ တောင်းနိုင်ပါသည်။',
     omitted: 'ကိုယ်ရေးအချက်အလက် ကာကွယ်ရန် မက်ဆေ့ချ်ကို မသိမ်းထားပါ။',
     unsafe: 'Reed အသုံးပြုပုံ သို့မဟုတ် လက်ရှိ အသုံးပြုခွင့်အကြောင်း မေးနိုင်ပါသည်။ လင့်ခ်၊ ငွေလွှဲမှတ်တမ်းနှင့် ကိုယ်ရေးအချက်အလက် မထည့်ပါနှင့်။',
@@ -30,6 +32,12 @@ const copy = {
     free: 'သင့်အကောင့်တွင် လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါသည်။ အသေးစိတ်ကို အကောင့် အသုံးပြုခွင့်တွင် ကြည့်နိုင်ပါသည်။',
   },
 } as const;
+
+const greetings = new Set([
+  'hi', 'hello', 'hey', 'hi there', 'hello there', 'hey there',
+  'good morning', 'good afternoon', 'good evening',
+  'မင်္ဂလာပါ', 'မင်္ဂလာ ပါ', 'ဟယ်လို', 'ဟဲလို', 'ဟေး', 'ဟိုင်း',
+]);
 
 const reviewLabels: Record<string, Record<FaqLanguage, string>> = {
   SUBMITTED: { en: 'submitted', my: 'တင်သွင်းပြီး' },
@@ -44,7 +52,7 @@ function unsupported(text: string) {
 }
 
 export type SupportAccountReader = (userId: string) => Promise<{ access: { access: string }; reviews: { status: string }[] }>;
-type Reply = { answer: string; source: 'FAQ' | 'AI' | 'ACCOUNT' | 'ESCALATE'; notice?: string };
+type Reply = { answer: string; source: 'FAQ' | 'AI' | 'ACCOUNT' | 'GREETING' | 'ESCALATE'; notice?: string };
 const transcript = { id: true, requestId: true, question: true, answer: true, source: true, notice: true, createdAt: true } as const;
 
 @Injectable()
@@ -100,6 +108,7 @@ export class SupportChat {
       const faq = await this.knowledge.selected(faqId, language);
       return faq ? { answer: faq.answer, source: 'FAQ' } : { answer: messages.escalate, source: 'ESCALATE' };
     }
+    if (greetings.has(normalizeSupport(message))) return { answer: messages.greeting, source: 'GREETING' };
     const topics = supportIntents(message);
     if (/\b(?:my payment|my receipt|payment status|receipt status|payment review status)\b|ငွေပေးချေမှု.*အခြေအနေ|ငွေလွှဲ.*စစ်ဆေး/iu.test(message)) {
       const data = await account(userId);

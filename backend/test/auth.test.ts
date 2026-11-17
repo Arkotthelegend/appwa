@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { ForbiddenException, ServiceUnavailableException, UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FirebaseAuth, PermissionGuard, Requires } from '../src/auth';
+import { FirebaseAuth, FirebaseIdTokens, PermissionGuard, Requires } from '../src/auth';
 import type { Environment } from '../src/config';
 import { permissions } from '../src/permissions';
 
@@ -24,10 +24,24 @@ describe('Firebase ID token verification', () => {
     return 'test.' + Buffer.from(JSON.stringify(payload)).toString('base64url') + '.signature';
   }
 
+  function verifier() {
+    return new FirebaseAuth(config, {
+      verify: async (value) => JSON.parse(Buffer.from(value.split('.')[1]!, 'base64url').toString()),
+    } as FirebaseIdTokens);
+  }
+
+  it('rejects malformed tokens with the real Admin SDK before attempting account lookup', async () => {
+    const request = vi.fn();
+    vi.stubGlobal('fetch', request);
+    const auth = new FirebaseAuth(config, new FirebaseIdTokens(config));
+    await expect(auth.verify('invalid')).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(request).not.toHaveBeenCalled();
+  });
+
   it('requires Firebase to confirm the user and returns the verified identity', async () => {
     const request = vi.fn().mockResolvedValue(Response.json({ users: [{ localId: uid, displayName: '  Learner  ' }] }));
     vi.stubGlobal('fetch', request);
-    expect(await new FirebaseAuth(config).verify(token())).toEqual({ uid, displayName: 'Learner' });
+    expect(await verifier().verify(token())).toEqual({ uid, displayName: 'Learner' });
     expect(request).toHaveBeenCalledWith(new URL('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + config.FIREBASE_API_KEY),
       expect.objectContaining({ method: 'POST', redirect: 'error', body: JSON.stringify({ idToken: token() }),
     }));
@@ -37,7 +51,7 @@ describe('Firebase ID token verification', () => {
     const request = vi.fn().mockResolvedValueOnce(Response.json({ error: { message: 'INVALID_ID_TOKEN' } }, { status: 400 }))
       .mockRejectedValueOnce(new Error());
     vi.stubGlobal('fetch', request);
-    const auth = new FirebaseAuth(config);
+    const auth = verifier();
     await expect(auth.verify(token())).rejects.toBeInstanceOf(UnauthorizedException);
     await expect(auth.verify(token())).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
@@ -46,7 +60,7 @@ describe('Firebase ID token verification', () => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(now * 1000);
     const request = vi.fn().mockResolvedValue(Response.json({ users: [{ localId: uid }] }));
     vi.stubGlobal('fetch', request);
-    const auth = new FirebaseAuth(config);
+    const auth = verifier();
     try {
       await expect(auth.verify(token({ iat: now + 5, auth_time: now + 5 }))).resolves.toEqual({ uid });
       await expect(auth.verify(token({ iat: now + 6 }))).rejects.toBeInstanceOf(UnauthorizedException);
@@ -60,7 +74,7 @@ describe('Firebase ID token verification', () => {
   it('rejects other projects, expired credentials, and anonymous sign-in before lookup', async () => {
     const request = vi.fn();
     vi.stubGlobal('fetch', request);
-    const auth = new FirebaseAuth(config);
+    const auth = verifier();
     for (const overrides of [{ aud: 'other-project' }, { exp: now }, { firebase: { sign_in_provider: 'anonymous' } }]) {
       await expect(auth.verify(token(overrides))).rejects.toBeInstanceOf(UnauthorizedException);
     }
@@ -70,7 +84,7 @@ describe('Firebase ID token verification', () => {
   it('rejects mismatched, disabled, and revoked accounts returned by lookup', async () => {
     const request = vi.fn();
     vi.stubGlobal('fetch', request);
-    const auth = new FirebaseAuth(config);
+    const auth = verifier();
     for (const user of [{ localId: 'other' }, { localId: uid, disabled: true }, { localId: uid, validSince: String(now) }]) {
       request.mockResolvedValueOnce(Response.json({ users: [user] }));
       await expect(auth.verify(token())).rejects.toBeInstanceOf(UnauthorizedException);

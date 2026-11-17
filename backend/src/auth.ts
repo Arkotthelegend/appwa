@@ -3,6 +3,8 @@ import {
   ServiceUnavailableException, SetMetadata, UnauthorizedException, createParamDecorator,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { z } from 'zod';
@@ -24,12 +26,38 @@ const accounts = z.object({ users: z.tuple([z.object({
 })]) });
 
 @Injectable()
-export class FirebaseAuth {
+export class FirebaseIdTokens {
   constructor(@Inject(ENV) private readonly environment: Environment) {}
+
+  async verify(token: string): Promise<unknown> {
+    if (process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+      throw new ServiceUnavailableException('Sign-in service is temporarily unavailable');
+    }
+    const projectId = this.environment.FIREBASE_PROJECT_ID;
+    const name = 'reed-token-verifier-' + projectId;
+    const app = getApps().find((existing) => existing.name === name) ?? initializeApp({ projectId }, name);
+    try {
+      return await getAuth(app).verifyIdToken(token);
+    } catch (error) {
+      const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
+      if (code === 'auth/argument-error' || code === 'auth/id-token-expired' || code === 'auth/invalid-id-token') {
+        throw new UnauthorizedException('Sign in again');
+      }
+      throw new ServiceUnavailableException('Sign-in service is temporarily unavailable');
+    }
+  }
+}
+
+@Injectable()
+export class FirebaseAuth {
+  constructor(
+    @Inject(ENV) private readonly environment: Environment,
+    @Inject(FirebaseIdTokens) private readonly tokens: FirebaseIdTokens,
+  ) {}
 
   async verify(token: string): Promise<{ uid: string; displayName?: string }> {
     const project = this.environment.FIREBASE_PROJECT_ID;
-    const claims = tokenClaims.safeParse(decodeClaims(token));
+    const claims = tokenClaims.safeParse(await this.tokens.verify(token));
     const now = Math.floor(Date.now() / 1000);
     // Newly issued tokens can be ahead of this server by a few seconds. Firebase still verifies the token below.
     const latestAllowedIssuance = now + firebaseClockSkewSeconds;
@@ -38,7 +66,7 @@ export class FirebaseAuth {
       throw new UnauthorizedException('Sign in again');
     }
 
-    // Google validates the ID token before returning the account it belongs to.
+    // Keep checking account state for disables and session revocation using the deployed configuration.
     const url = new URL('https://identitytoolkit.googleapis.com/v1/accounts:lookup');
     url.searchParams.set('key', this.environment.FIREBASE_API_KEY);
     let response: globalThis.Response;
@@ -68,11 +96,6 @@ export class FirebaseAuth {
     const displayName = user.displayName?.normalize().replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 48);
     return { uid: user.localId, ...(displayName && !displayName.includes('@') && { displayName }) };
   }
-}
-
-function decodeClaims(token: string): unknown {
-  try { return JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')); }
-  catch { return null; }
 }
 
 @Injectable()

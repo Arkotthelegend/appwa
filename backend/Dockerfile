@@ -18,4 +18,4 @@ COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/prisma ./prisma
 USER node
 EXPOSE 3000
-CMD ["npm", "run", "start:deploy"]
+CMD ["node", "dist/main.js"]

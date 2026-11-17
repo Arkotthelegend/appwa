@@ -28,8 +28,11 @@ import {
 export class HealthController {
   constructor(@Inject(Database) private readonly db: Database) {}
 
-  @Get('health')
-  async health() {
+  @Get('health/live')
+  live() { return { status: 'ok' }; }
+
+  @Get(['health', 'health/ready'])
+  async ready() {
     try {
       await this.db.$queryRaw`SELECT 1`;
       return { status: 'ok' };

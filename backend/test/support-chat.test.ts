@@ -1,0 +1,137 @@
+import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { AppModule, configureApp } from '../src/app';
+import { FirebaseAuth } from '../src/auth';
+import { ENV, loadEnvironment } from '../src/config';
+import { Database } from '../src/database';
+import { loadSupportAiConfig, MockSupportAi, SUPPORT_AI_ENV, SUPPORT_AI_PROVIDER } from '../src/support-ai';
+
+describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL and a mock provider', () => {
+  const actors = { staff: randomUUID(), owner: randomUUID(), second: randomUUID(), third: randomUUID() };
+  type Actor = keyof typeof actors;
+  const auth = (actor: Actor) => ['Authorization', 'Bearer test.' + actors[actor] + '.signature'] as const;
+  const project = 'support-chat-fixture';
+  const choose = vi.fn(new MockSupportAi().choose.bind(new MockSupportAi()));
+  const privateConversation = randomUUID();
+  let app: INestApplication;
+  let db: Database;
+  const api = () => request(app.getHttpServer());
+  const send = (actor: Actor, message: string, conversationId = randomUUID() as string, requestId = randomUUID() as string) =>
+    api().post('/v1/support/chat').set(...auth(actor)).send({ conversationId, requestId, language: 'en', message });
+
+  beforeAll(async () => {
+    vi.stubEnv('FIREBASE_PROJECT_ID', project);
+    vi.stubEnv('FIREBASE_API_KEY', 'firebase_support_fixture_key');
+    const env = loadEnvironment();
+    const ai = loadSupportAiConfig({
+      AI_PROVIDER: 'mock', AI_ENABLED: 'true', AI_FALLBACK_ENABLED: 'true', AI_DAILY_USER_LIMIT: '1', AI_GLOBAL_DAILY_LIMIT: '2',
+    });
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(ENV).useValue(env)
+      .overrideProvider(FirebaseAuth).useValue({ verify: async (token: string) => ({ uid: token.split('.')[1] }) })
+      .overrideProvider(SUPPORT_AI_ENV).useValue(ai)
+      .overrideProvider(SUPPORT_AI_PROVIDER).useValue({ choose }).compile();
+    app = module.createNestApplication();
+    configureApp(app, env);
+    await app.init();
+    db = app.get(Database);
+    await db.appUser.createMany({ data: Object.values(actors).map((id) => ({ id, firebaseUid: id, firebaseProjectId: project })) });
+    await db.userRole.create({ data: { userId: actors.staff, roleCode: 'SUPPORT_AGENT' } });
+  });
+
+  afterAll(async () => {
+    if (db) await db.supportAiConfig.update({ where: { id: 'support' }, data: { enabled: true, cooldownUntil: null } });
+    await app?.close();
+    vi.unstubAllEnvs();
+  });
+
+  it('requires auth, restricts staff and publishes only reviewed FAQ content', async () => {
+    await api().get('/v1/support/faqs').expect(401);
+    await api().get('/v1/admin/support/faqs').set(...auth('owner')).expect(403);
+    const draft = { category: 'APP', language: 'en', question: 'Where is the fixture diagnostics toggle?',
+      answer: 'Open Help and find diagnostics.', keywords: ['fixture diagnostics'], priority: 90 };
+    await api().post('/v1/admin/support/faqs').set(...auth('staff')).send({ ...draft, answer: 'Use https://example.org' }).expect(400);
+    const url = '/v1/admin/support/faqs';
+    const created = await api().post(url).set(...auth('staff')).send(draft).expect(201);
+    const shortcut = '/v1/support/faqs?language=en&q=fixture%20diagnostics';
+    expect((await api().get(shortcut).set(...auth('owner')).expect(200)).body.items).toEqual([]);
+    const endpoint = url + '/' + created.body.id;
+    await api().patch(endpoint).set(...auth('staff')).send({ version: 1, status: 'PUBLISHED' }).expect(409);
+    await api().patch(endpoint).set(...auth('staff')).send({ version: 1, status: 'IN_REVIEW' }).expect(200);
+    await api().patch(endpoint).set(...auth('staff')).send({ version: 2, status: 'APPROVED' }).expect(200);
+    await api().patch(endpoint).set(...auth('staff')).send({ version: 3, status: 'PUBLISHED' }).expect(200);
+    expect((await api().get(shortcut).set(...auth('owner')).expect(200)).body.items).toContainEqual(expect.objectContaining({ answer: draft.answer }));
+    const direct = await send('owner', draft.question, privateConversation).expect(201);
+    expect(direct.body).toMatchObject({ source: 'FAQ', answer: draft.answer });
+    expect(choose).not.toHaveBeenCalled();
+    await api().patch(endpoint).set(...auth('staff')).send({ version: 4, status: 'ARCHIVED' }).expect(200);
+    expect((await api().get(shortcut).set(...auth('owner')).expect(200)).body.items).toEqual([]);
+  });
+
+  it('isolates history and uses mock routing within durable per-user and global quotas', async () => {
+    const privateUrl = '/v1/support/conversations/' + privateConversation;
+    await api().get(privateUrl).set(...auth('second')).expect(404);
+    await api().delete(privateUrl).set(...auth('second')).expect(404);
+    await send('second', 'offline', privateConversation).expect(404);
+    const requestId = randomUUID();
+    const matched = await send('owner', 'offline', privateConversation, requestId).expect(201);
+    expect(matched.body.source).toBe('AI');
+    expect(choose.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ language: 'en', topics: ['downloads'] }));
+    expect(JSON.stringify(choose.mock.calls[0]?.[0])).not.toContain(actors.owner);
+    const replay = await send('owner', 'offline', privateConversation, requestId).expect(201);
+    expect(replay.body).toEqual(matched.body);
+    expect(choose).toHaveBeenCalledTimes(1);
+    const daily = await send('owner', 'offline', privateConversation).expect(201);
+    expect(daily.body).toMatchObject({ source: 'ESCALATE', notice: 'USER_LIMIT' });
+    const contenders = await Promise.all([send('second', 'offline').expect(201), send('third', 'offline').expect(201)]);
+    expect(contenders.filter((result) => result.body.source === 'AI')).toHaveLength(1);
+    expect(contenders.filter((result) => result.body.notice === 'GLOBAL_LIMIT')).toHaveLength(1);
+    expect(choose).toHaveBeenCalledTimes(2);
+    await api().get(privateUrl).set(...auth('owner')).expect(200);
+    await api().delete(privateUrl).set(...auth('owner')).expect(200);
+    await api().get(privateUrl).set(...auth('owner')).expect(404);
+    await send('owner', 'offline', privateConversation, requestId).expect(404);
+    expect(await db.supportMessage.count({ where: { conversationId: privateConversation } })).toBe(0);
+  });
+
+  it('keeps questions with payment links out of history and escalates to a staffed ticket', async () => {
+    const unsafe = await send('owner', 'Use https://checkout.example.org or pay via KPay').expect(201);
+    expect(unsafe.body).toMatchObject({ source: 'ESCALATE', question: 'Message omitted for privacy.' });
+    expect(JSON.stringify(unsafe.body)).not.toContain('checkout.example');
+    const submitted = await api().post('/v1/support/tickets').set(...auth('owner')).send({
+      requestId: randomUUID(), category: 'APP', message: 'အကူအညီ လိုပါသည်။',
+    }).expect(201);
+    const path = '/v1/admin/support/tickets/' + submitted.body.id;
+    const assignment = { version: 1, status: 'IN_PROGRESS', assignedToId: actors.staff };
+    await api().patch(path).set(...auth('second')).send(assignment).expect(403);
+    await api().patch(path).set(...auth('staff')).send({ ...assignment, assignedToId: actors.second }).expect(403);
+    await api().patch(path).set(...auth('staff')).send(assignment).expect(200);
+    await api().post(path + '/reply').set(...auth('staff')).send({ requestId: randomUUID(), response: 'Open Help for more information.' }).expect(201);
+    const own = await api().get('/v1/support/tickets/me').set(...auth('owner')).expect(200);
+    expect(own.body.items).toContainEqual(expect.objectContaining({ status: 'RESOLVED', id: submitted.body.id }));
+    expect(own.body.items[0]).not.toHaveProperty('assignedToId');
+    expect((await api().get('/v1/support/tickets/me').set(...auth('second')).expect(200)).body.items).toEqual([]);
+  });
+
+  it('reports timeouts, records 429 cooldown, and keeps FAQs available with AI disabled', async () => {
+    await db.supportAiUsage.deleteMany({ where: { userId: { in: Object.values(actors) } } });
+    choose.mockResolvedValueOnce({ outcome: 'TIMEOUT' });
+    expect((await send('owner', 'offline').expect(201)).body.notice).toBe('UNAVAILABLE');
+    choose.mockResolvedValueOnce({ outcome: 'RATE_LIMIT', retryAfter: 60 });
+    expect((await send('second', 'offline').expect(201)).body.notice).toBe('PROVIDER_LIMIT');
+    const attempts = choose.mock.calls.length;
+    expect((await send('second', 'offline').expect(201)).body.notice).toBe('PROVIDER_LIMIT');
+    expect(choose).toHaveBeenCalledTimes(attempts);
+    await api().patch('/v1/admin/support/ai-settings').set(...auth('owner')).send({ enabled: false }).expect(403);
+    await api().patch('/v1/admin/support/ai-settings').set(...auth('staff')).send({ enabled: false }).expect(200);
+    expect((await send('third', 'offline').expect(201)).body.notice).toBe('DISABLED');
+    expect((await send('third', 'How do I start Normal Practice?').expect(201)).body.source).toBe('FAQ');
+    const report = await api().get('/v1/admin/support/ai-usage').set(...auth('staff')).expect(200);
+    expect(report.body).toMatchObject({ enabled: false, attempts: { RATE_LIMIT: 1, TIMEOUT: 1 } });
+    expect(report.body.cooldownUntil).toBeTruthy();
+  });
+});

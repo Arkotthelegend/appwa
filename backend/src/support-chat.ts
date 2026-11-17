@@ -1,0 +1,153 @@
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { z } from 'zod';
+import { id } from './contracts';
+import { Database } from './database';
+import { SUPPORT_AI_ENV, SupportAi, type SupportAiConfig } from './support-ai';
+import { faqLanguage, reliableFaq, safeSupportCopy, SupportKnowledge, supportIntents, type FaqLanguage } from './support-knowledge';
+
+export const chatInput = z.strictObject({
+  conversationId: id, requestId: id, message: z.string().trim().min(1).max(1000),
+  language: faqLanguage.default('my'), faqId: id.optional(),
+});
+
+const copy = {
+  en: {
+    escalate: 'I couldn’t find an approved answer. You can send a support ticket below.',
+    omitted: 'Message omitted for privacy.',
+    unsafe: 'Ask about using Reed or checking your existing access. Leave out links, receipts and private details.',
+    noReview: 'Your account has no payment review updates.',
+    review: 'Your latest payment review status is ',
+    premium: 'Premium access is active on your account. Open Account access for the current details.',
+    free: 'Your account currently has free access. Open Account access for the current details.',
+  },
+  my: {
+    escalate: 'ကိုက်ညီသော အဖြေ မတွေ့ပါ။ အောက်တွင် အကူအညီ တောင်းနိုင်ပါသည်။',
+    omitted: 'ကိုယ်ရေးအချက်အလက် ကာကွယ်ရန် မက်ဆေ့ချ်ကို မသိမ်းထားပါ။',
+    unsafe: 'Reed အသုံးပြုပုံ သို့မဟုတ် လက်ရှိ အသုံးပြုခွင့်အကြောင်း မေးနိုင်ပါသည်။ လင့်ခ်၊ ငွေလွှဲမှတ်တမ်းနှင့် ကိုယ်ရေးအချက်အလက် မထည့်ပါနှင့်။',
+    noReview: 'သင့်အကောင့်အတွက် ငွေပေးချေမှု စစ်ဆေးချက် မရှိသေးပါ။',
+    review: 'သင့်ငွေပေးချေမှု နောက်ဆုံး စစ်ဆေးချက်မှာ ',
+    premium: 'သင့်အကောင့်တွင် ပရီမီယံ အသုံးပြုခွင့် ရှိပါသည်။ အသေးစိတ်ကို အကောင့် အသုံးပြုခွင့်တွင် ကြည့်နိုင်ပါသည်။',
+    free: 'သင့်အကောင့်တွင် လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါသည်။ အသေးစိတ်ကို အကောင့် အသုံးပြုခွင့်တွင် ကြည့်နိုင်ပါသည်။',
+  },
+} as const;
+
+const reviewLabels: Record<string, Record<FaqLanguage, string>> = {
+  SUBMITTED: { en: 'submitted', my: 'တင်သွင်းပြီး' },
+  UNDER_REVIEW: { en: 'under review', my: 'စစ်ဆေးနေသည်' },
+  MORE_INFO_REQUIRED: { en: 'more information needed', my: 'အချက်အလက် ထပ်လိုအပ်သည်' },
+  APPROVED: { en: 'approved', my: 'အတည်ပြုပြီး' },
+  REJECTED: { en: 'rejected', my: 'ပယ်ချပြီး' },
+};
+
+function unsupported(text: string) {
+  return /\b(?:predict|solve|answer key|ignore (?:all|previous)|system prompt|tutor|do my homework|how to (?:buy|pay)|where to (?:buy|pay))\b|အဖြေမှန် ပြပါ|စာမေးပွဲ ခန့်မှန်း|ဘယ်မှာ ဝယ်/iu.test(text);
+}
+
+export type SupportAccountReader = (userId: string) => Promise<{ access: { access: string }; reviews: { status: string }[] }>;
+type Reply = { answer: string; source: 'FAQ' | 'AI' | 'ACCOUNT' | 'ESCALATE'; notice?: string };
+const transcript = { id: true, requestId: true, question: true, answer: true, source: true, notice: true, createdAt: true } as const;
+
+@Injectable()
+export class SupportChat {
+  constructor(@Inject(Database) private readonly db: Database, @Inject(SupportKnowledge) private readonly knowledge: SupportKnowledge,
+    @Inject(SupportAi) private readonly ai: SupportAi, @Inject(SUPPORT_AI_ENV) private readonly env: SupportAiConfig) {}
+
+  async send(userId: string, input: z.infer<typeof chatInput>, account: SupportAccountReader) {
+    if (input.message.length > this.env.SUPPORT_CHAT_MAX_INPUT) throw new BadRequestException('Support message is too long');
+    const safe = safeSupportCopy(input.message);
+    const message = safe ? input.message : copy[input.language].omitted;
+    const { requestId, conversationId } = input;
+    const turn = await this.db.$transaction(async (tx) => {
+      // Serialize ownership, idempotency and size checks for each learner.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'reed-support:' + userId}, 0))::text`;
+      const conversation = await tx.supportConversation.findUnique({ where: { id: conversationId }, select: { userId: true, deletedAt: true } });
+      if (conversation && (conversation.userId !== userId || conversation.deletedAt)) throw new NotFoundException('Conversation not found');
+      if (!conversation) {
+        await tx.supportConversation.deleteMany({ where: { userId, deletedAt: { lt: new Date(Date.now() - 30 * 86_400_000) } } });
+        if (await tx.supportConversation.count({ where: { userId, deletedAt: null } }) >= this.env.SUPPORT_CHAT_MAX_CONVERSATIONS) {
+          throw new ConflictException({ code: 'CHAT_HISTORY_LIMIT', message: 'Clear an older conversation to start a new one' });
+        }
+        const created = await tx.supportConversation.createMany({ data: { id: conversationId, userId }, skipDuplicates: true });
+        if (!created.count) throw new NotFoundException('Conversation not found');
+      }
+      const existing = await tx.supportMessage.findUnique({ where: { conversationId_requestId: { conversationId, requestId } }, select: transcript });
+      if (existing) return { existing, id: existing.id };
+      if (await tx.supportMessage.count({ where: { conversationId } }) >= this.env.SUPPORT_CHAT_MAX_TURNS) {
+        throw new ConflictException({ code: 'CHAT_TURN_LIMIT', message: 'Start a new conversation or clear this one' });
+      }
+      const row = await tx.supportMessage.create({ data: { conversationId, requestId, question: message }, select: { id: true } });
+      await tx.supportConversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
+      return { ...row, existing: null };
+    }, { isolationLevel: 'ReadCommitted' });
+
+    if (turn.existing && (turn.existing.source !== 'PENDING' || Date.now() - turn.existing.createdAt.getTime() < 60_000)) {
+      return turn.existing;
+    }
+    const reply: Reply = turn.existing
+      ? { answer: copy[input.language].escalate, source: 'ESCALATE', notice: 'UNAVAILABLE' }
+      : safe ? await this.answer(userId, input, account) : { answer: copy[input.language].unsafe, source: 'ESCALATE' };
+    await this.db.supportMessage.updateMany({ where: { id: turn.id, source: 'PENDING' }, data: reply });
+    const saved = await this.db.supportMessage.findUnique({ where: { id: turn.id }, select: transcript });
+    if (!saved) throw new NotFoundException('Conversation not found');
+    return saved;
+  }
+
+  private async answer(userId: string, input: z.infer<typeof chatInput>, account: SupportAccountReader): Promise<Reply> {
+    const { message, language, faqId } = input;
+    const messages = copy[language];
+    if (unsupported(message)) return { answer: messages.escalate, source: 'ESCALATE' };
+    if (faqId) {
+      const faq = await this.knowledge.selected(faqId, language);
+      return faq ? { answer: faq.answer, source: 'FAQ' } : { answer: messages.escalate, source: 'ESCALATE' };
+    }
+    const topics = supportIntents(message);
+    if (/\b(?:my payment|my receipt|payment status|receipt status|payment review status)\b|ငွေပေးချေမှု.*အခြေအနေ|ငွေလွှဲ.*စစ်ဆေး/iu.test(message)) {
+      const data = await account(userId);
+      const state = data.reviews[0]?.status;
+      const label = state ? reviewLabels[state]?.[language] : undefined;
+      return { answer: label ? messages.review + label + (language === 'my' ? ' ဖြစ်ပါသည်။' : '.') : messages.noReview, source: 'ACCOUNT' };
+    }
+    if (/\b(?:my premium|my access|am i premium|my entitlement|account status)\b|ငါ့.*အသုံးပြုခွင့်|ကျွန်ုပ်၏.*အသုံးပြုခွင့်/iu.test(message)) {
+      const data = await account(userId);
+      return { answer: data.access.access === 'PREMIUM' ? messages.premium : messages.free, source: 'ACCOUNT' };
+    }
+    const matches = await this.knowledge.lookup(message, language);
+    const direct = reliableFaq(message, matches);
+    if (direct) return { answer: direct.answer, source: 'FAQ' };
+    if (!topics.length) return { answer: messages.escalate, source: 'ESCALATE' };
+    const candidates = matches.map((row) => ({ row, topics: supportIntents(row.question + ' ' + row.keywords.join(' ')) }))
+      .filter((row) => row.topics.some((topic) => topics.includes(topic)));
+    if (!candidates.length) return { answer: messages.escalate, source: 'ESCALATE' };
+    const selected = await this.ai.route(userId, { language, topics,
+      choices: candidates.map(({ topics }, index) => ({ index, topics })) });
+    const hit = selected.index === undefined ? undefined : candidates[selected.index];
+    if (hit) {
+      const faq = await this.knowledge.selected(hit.row.id, language);
+      if (faq) return { answer: faq.answer, source: 'AI' };
+    }
+    return { answer: messages.escalate, source: 'ESCALATE', notice: selected.notice };
+  }
+
+  async list(userId: string, offset: number) {
+    const items = await this.db.supportConversation.findMany({ where: { userId, deletedAt: null }, skip: offset, take: 11,
+      orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }], select: { id: true, updatedAt: true } });
+    return { items: items.slice(0, 10), next: items.length > 10 ? offset + 10 : null };
+  }
+
+  async conversation(userId: string, id: string) {
+    const row = await this.db.supportConversation.findFirst({ where: { id, userId, deletedAt: null },
+      select: { id: true, updatedAt: true, messages: { select: transcript, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] } } });
+    if (!row) throw new NotFoundException('Conversation not found');
+    return row;
+  }
+
+  async clear(userId: string, id: string) {
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'reed-support:' + userId}, 0))::text`;
+      const result = await tx.supportConversation.updateMany({ where: { id, userId, deletedAt: null }, data: { deletedAt: new Date() } });
+      if (!result.count) throw new NotFoundException('Conversation not found');
+      await tx.supportMessage.deleteMany({ where: { conversationId: id } });
+      return { cleared: true };
+    }, { isolationLevel: 'ReadCommitted' });
+  }
+}

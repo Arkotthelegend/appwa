@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { loadSupportAiConfig, MockSupportAi, OpenAiSupportAdapter, type RoutingInput } from '../src/support-ai';
+import { normalizeSupport, reliableFaq, safeSupportCopy, supportIntents } from '../src/support-knowledge';
+
+const input: RoutingInput = { language: 'my', topics: ['downloads'], choices: [{ index: 0, topics: ['downloads', 'practice'] }] };
+const config = loadSupportAiConfig({ AI_API_KEY: 'test-fixture', AI_TIMEOUT_MS: 100 });
+
+describe('support knowledge matching', () => {
+  const downloads = { id: 'download', question: 'How do I download for offline practice?', category: 'APP', language: 'en',
+    answer: 'Open Offline Library.', keywords: ['offline', 'download'] };
+  const sync = { ...downloads, id: 'sync', question: 'When does offline progress sync?', keywords: ['offline', 'sync'] };
+
+  it('matches specific questions and avoids guessing on ambiguous keywords', () => {
+    expect(reliableFaq('How do I download for OFFLINE practice?', [downloads, sync])?.id).toBe('download');
+    expect(reliableFaq('offline sync', [downloads, sync])?.id).toBe('sync');
+    expect(reliableFaq('offline', [downloads, sync])).toBeUndefined();
+    expect(supportIntents('အော့ဖ်လိုင်း လေ့ကျင့်ချင်ပါတယ်')).toContain('downloads');
+    expect(normalizeSupport('Elo ＆ Leaderboard?')).toBe('elo leaderboard');
+  });
+
+  it('rejects checkout directions, receipt references and secrets from chat copy', () => {
+    expect(safeSupportCopy('Open Help for your payment review status.')).toBe(true);
+    for (const value of ['Go to HTTPS://example.org', 'Pay 5000 using KPay', 'Scan the QR', 'OTP: 123456', 'လွှဲနံပါတ် ၁၂၃၄၅၆']) {
+      expect(safeSupportCopy(value)).toBe(false);
+    }
+  });
+});
+
+describe('OpenAI-compatible support routing', () => {
+  it('sends only a routing envelope and accepts a listed choice', async () => {
+    const adapter = new OpenAiSupportAdapter(config, async (_url, options) => {
+      const body = JSON.parse(String(options?.body));
+      expect(JSON.parse(body.messages[1].content)).toEqual(input);
+      expect(body.max_completion_tokens).toBe(350);
+      expect(body.reasoning_effort).toBe('none');
+      expect(options?.redirect).toBe('error');
+      return Response.json({ choices: [{ message: { content: '{"choice":0}' } }] });
+    });
+    await expect(adapter.choose(input)).resolves.toEqual({ outcome: 'OK', index: 0 });
+    await expect(new MockSupportAi().choose(input)).resolves.toEqual({ outcome: 'OK', index: 0 });
+  });
+
+  it('classifies cancellation and provider rate limits without retrying 429', async () => {
+    const timeout = new OpenAiSupportAdapter(config, async (_url, options) => {
+      await new Promise<void>((_, reject) => options!.signal!.addEventListener('abort', () => reject(options!.signal!.reason), { once: true }));
+      throw new Error('unreachable');
+    });
+    const rateLimit = new OpenAiSupportAdapter(config, async () => new Response(null, { status: 429, headers: { 'retry-after': '45' } }));
+    await expect(timeout.choose(input)).resolves.toEqual({ outcome: 'TIMEOUT' });
+    await expect(rateLimit.choose(input)).resolves.toEqual({ outcome: 'RATE_LIMIT', retryAfter: 45 });
+  });
+
+  it('rejects fabricated answers and arbitrary choices', async () => {
+    for (const content of ['{"choice":12}', '{"choice":0,"answer":"https://checkout.example.org"}', 'Use this checkout link']) {
+      const adapter = new OpenAiSupportAdapter(config, async () => Response.json({ choices: [{ message: { content } }] }));
+      await expect(adapter.choose(input)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
+    }
+    expect(() => loadSupportAiConfig({ NODE_ENV: 'production', AI_PROVIDER: 'mock' })).toThrow('AI_PROVIDER');
+  });
+});

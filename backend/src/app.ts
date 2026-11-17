@@ -1,8 +1,9 @@
 import { type INestApplication, Module } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
-import { Access, AuthGuard, FirebaseAuth, PermissionGuard } from './auth';
+import { Access, AuthGuard, FirebaseAuth, FirebaseIdTokens, PermissionGuard } from './auth';
 import { ENV, loadEnvironment, type Environment } from './config';
 import { Administration } from './administration';
 import { Assets } from './assets';
@@ -30,6 +31,9 @@ import { PaymentController, PaymentAdminController, PaymentRateLimit, ProductsCo
 import { EvidenceStore } from './payment-evidence';
 import { Payments } from './payments';
 import { Support, SupportAdminController, SupportController } from './support';
+import { loadSupportAiConfig, SUPPORT_AI_ENV, SUPPORT_AI_PROVIDER, SupportAi, supportAiProvider } from './support-ai';
+import { SupportChat } from './support-chat';
+import { SupportKnowledge } from './support-knowledge';
 
 @Module({
   controllers: [HealthController, IdentityController, AdminController, WorkflowController, PracticeController, LearningController,
@@ -37,11 +41,13 @@ import { Support, SupportAdminController, SupportController } from './support';
     PaymentController, PaymentAdminController, ProductsController, EntitlementController, SupportController, SupportAdminController],
   providers: [
     { provide: ENV, useFactory: loadEnvironment },
-    Database, Questions, Practice, Explanations, Reports, Administration, Assets, FirebaseAuth, Access, AuthGuard, PermissionGuard,
+    Database, Questions, Practice, Explanations, Reports, Administration, Assets, FirebaseAuth, FirebaseIdTokens, Access, AuthGuard, PermissionGuard,
     LearningClock, LearningSessions, LearningProgress,
     OfflineRateLimit, OfflineCursors, OfflinePacks, OfflineSync,
     Competitions, CompetitionAdmin, CompetitionRateLimit, CompetitionRankings, CompetitionReconcile,
-    Payments, Entitlements, EvidenceStore, PaymentRateLimit, Support,
+    Payments, Entitlements, EvidenceStore, PaymentRateLimit, Support, SupportKnowledge, SupportChat, SupportAi,
+    { provide: SUPPORT_AI_ENV, useFactory: loadSupportAiConfig },
+    { provide: SUPPORT_AI_PROVIDER, useFactory: supportAiProvider, inject: [SUPPORT_AI_ENV] },
   ],
 })
 export class AppModule {}
@@ -49,6 +55,9 @@ export class AppModule {}
 export function configureApp(app: INestApplication, config: Environment) {
   app.use(helmet());
   app.use((_request: Request, response: Response, next: NextFunction) => {
+    const requestId = randomUUID();
+    response.locals.requestId = requestId;
+    response.setHeader('X-Request-Id', requestId);
     response.setHeader('Cache-Control', 'no-store');
     next();
   });
@@ -56,6 +65,7 @@ export function configureApp(app: INestApplication, config: Environment) {
     origin: config.CORS_ORIGINS,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Authorization', 'Content-Type'],
+    exposedHeaders: ['X-Request-Id'],
   });
   app.useGlobalFilters(new ApiErrors());
   if (config.ENABLE_SWAGGER) {

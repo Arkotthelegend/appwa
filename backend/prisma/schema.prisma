@@ -131,7 +131,10 @@ model AppUser {
   entitlementGrants UserEntitlement[] @relation("EntitlementGrant")
   entitlementRevocations UserEntitlement[] @relation("EntitlementRevoke")
   paymentRecipients PaymentRecipientAccount[]
-  supportTickets SupportTicket[]
+  supportTickets SupportTicket[] @relation("SupportOwner")
+  assignedTickets SupportTicket[] @relation("SupportAssignee")
+  supportConversations SupportConversation[]
+  supportAiUsage SupportAiUsage[]
 
   @@unique([firebaseProjectId, firebaseUid])
 }
@@ -858,8 +861,74 @@ model SupportTicket {
   response  String?
   closedAt  DateTime?
   createdAt DateTime @default(now())
-  user      AppUser @relation(fields: [userId], references: [id], onDelete: Restrict)
+  assignedToId String? @db.Uuid
+  status    String @default("OPEN")
+  version   Int @default(1)
+  user      AppUser @relation("SupportOwner", fields: [userId], references: [id], onDelete: Restrict)
+  assignedTo AppUser? @relation("SupportAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
 
   @@unique([userId, requestId])
   @@index([closedAt, createdAt])
+  @@index([status, createdAt])
+}
+
+model SupportFaq {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  category  String
+  language  String
+  question  String
+  answer    String
+  keywords  String[] @default([])
+  status    String   @default("DRAFT")
+  priority  Int      @default(0)
+  legacyKey String?  @unique
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+
+  @@index([status, language, priority])
+}
+
+model SupportConversation {
+  id        String @id @db.Uuid
+  userId    String @db.Uuid
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  user      AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  SupportMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model SupportMessage {
+  id             String @id @default(uuid()) @db.Uuid
+  conversationId String @db.Uuid
+  requestId      String @db.Uuid
+  question       String
+  answer         String?
+  source         String @default("PENDING")
+  notice         String?
+  createdAt      DateTime @default(now())
+  conversation   SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, requestId])
+  @@index([conversationId, createdAt])
+  @@index([createdAt])
+}
+
+model SupportAiUsage {
+  id        String @id @default(uuid()) @db.Uuid
+  userId    String? @db.Uuid
+  outcome   String @default("PENDING")
+  createdAt DateTime @default(now())
+  user      AppUser? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+model SupportAiConfig {
+  id            String @id
+  enabled       Boolean @default(true)
+  cooldownUntil DateTime?
+  lastPrunedAt  DateTime?
 }

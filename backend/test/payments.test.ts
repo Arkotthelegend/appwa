@@ -311,10 +311,21 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
 
   it('keeps support status scoped and removes evidence with append-only audit events', async () => {
     const context = await api().get('/v1/support/context').set(...auth('learner')).expect(200);
+    expect(context.body.faqs).toContainEqual(expect.objectContaining({ category: 'APP', language: 'en' }));
     expect(context.body.reviews).toEqual(expect.arrayContaining([expect.objectContaining({ id: firstDraft, status: 'APPROVED' })]));
     expect(JSON.stringify(context.body)).not.toContain('customerFeedback');
     const stranger = await api().get('/v1/support/context').set(...auth('stranger')).expect(200);
     expect(stranger.body.reviews.some((row: { id: string }) => row.id === firstDraft)).toBe(false);
+    const question = { conversationId: randomUUID(), requestId: randomUUID(), message: 'What is my payment status?', language: 'en' };
+    const status = await api().post('/v1/support/chat').set(...auth('learner')).send(question).expect(201);
+    expect(status.body.source).toBe('ACCOUNT');
+    expect(status.body.answer).toMatch(/^Your latest payment review status is/);
+    expect(JSON.stringify(status.body)).not.toContain(firstDraft);
+    const otherStatus = await api().post('/v1/support/chat').set(...auth('stranger'))
+      .send({ ...question, conversationId: randomUUID() }).expect(201);
+    expect(stranger.body.reviews[0].status).toBe('REJECTED');
+    expect(otherStatus.body.answer).toBe('Your latest payment review status is rejected.');
+    expect(JSON.stringify(otherStatus.body)).not.toContain(firstDraft);
     const input = { requestId: randomUUID(), category: 'REVIEW', message: 'စစ်ဆေးမှုအကြောင်း သိလိုပါသည်။' };
     const submitted = await api().post('/v1/support/tickets').set(...auth('learner')).send(input).expect(201);
     expect((await api().post('/v1/support/tickets').set(...auth('learner')).send(input).expect(201)).body.id).toBe(submitted.body.id);

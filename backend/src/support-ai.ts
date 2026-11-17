@@ -1,0 +1,220 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { setTimeout as pause } from 'node:timers/promises';
+import { z } from 'zod';
+import { audit } from './audit';
+import { codesFor, requireCode } from './auth';
+import { Database } from './database';
+import { permissions as p } from './permissions';
+import type { FaqLanguage, SupportIntent } from './support-knowledge';
+
+export const SUPPORT_AI_ENV = Symbol('SUPPORT_AI_ENV');
+const flag = z.enum(['true', 'false']).default('false').transform((value) => value === 'true');
+const limit = (minimum: number, maximum: number, initial: number) => z.coerce.number().int().min(minimum).max(maximum).default(initial);
+const configSchema = z.object({
+  AI_PROVIDER: z.enum(['groq', 'openai-compatible', 'mock']).default('groq'),
+  AI_BASE_URL: z.url().refine((value) => {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash;
+  }).default('https://api.groq.com/openai/v1'),
+  AI_API_KEY: z.string().trim().min(1).max(512).optional(),
+  AI_MODEL: z.string().trim().regex(/^[\w.\/-]{1,100}$/).default('qwen/qwen3.8-27b'),
+  AI_ENABLED: flag,
+  AI_FALLBACK_ENABLED: flag,
+  AI_DAILY_USER_LIMIT: limit(1, 100, 10),
+  AI_GLOBAL_DAILY_LIMIT: limit(1, 1000, 150),
+  AI_MAX_OUTPUT_TOKENS: limit(32, 350, 350),
+  AI_TIMEOUT_MS: limit(100, 7000, 3500),
+  AI_MAX_RETRIES: limit(0, 1, 1),
+  AI_RETRY_DELAY_MS: limit(100, 1000, 250),
+  AI_RATE_LIMIT_COOLDOWN_SECONDS: limit(30, 86_400, 900),
+  SUPPORT_CHAT_MAX_INPUT: limit(80, 1000, 500),
+  SUPPORT_CHAT_MAX_TURNS: limit(4, 30, 24),
+  SUPPORT_CHAT_MAX_CONVERSATIONS: limit(1, 10, 5),
+});
+export type SupportAiConfig = z.infer<typeof configSchema>;
+export function loadSupportAiConfig(input: Record<string, unknown> = process.env) {
+  const result = configSchema.safeParse(input);
+  if (!result.success) throw new Error('Invalid environment variables: ' + result.error.issues.map((issue) => issue.path.join('.')).join(', '));
+  if (result.data.AI_PROVIDER === 'groq' && result.data.AI_BASE_URL.replace(/\/$/, '') !== 'https://api.groq.com/openai/v1') {
+    throw new Error('Invalid environment variables: AI_BASE_URL for groq');
+  }
+  if (input.NODE_ENV === 'production' && result.data.AI_PROVIDER === 'mock') throw new Error('Invalid environment variables: AI_PROVIDER');
+  return result.data;
+}
+
+export type RoutingInput = { language: FaqLanguage; topics: SupportIntent[]; choices: { index: number; topics: SupportIntent[] }[] };
+type Outcome = 'OK' | 'NO_MATCH' | 'RATE_LIMIT' | 'TIMEOUT' | 'UPSTREAM_ERROR' | 'BAD_RESPONSE' | 'UNAUTHORIZED';
+type Failure = { outcome: Exclude<Outcome, 'OK' | 'NO_MATCH'>; retryable?: boolean; retryAfter?: number };
+type RoutingResult = { outcome: 'OK'; index: number } | { outcome: 'NO_MATCH' } | Failure;
+export type AiNotice = 'DISABLED' | 'UNAVAILABLE' | 'USER_LIMIT' | 'GLOBAL_LIMIT' | 'PROVIDER_LIMIT';
+
+export interface SupportAiProvider {
+  choose(input: RoutingInput): Promise<RoutingResult>;
+}
+export const SUPPORT_AI_PROVIDER = Symbol('SUPPORT_AI_PROVIDER');
+const envelope = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string().max(2000) }) })).min(1) });
+const choice = z.strictObject({ choice: z.number().int().nonnegative().nullable() });
+const flagData = { id: 'support' };
+const dayMs = 86_400_000;
+const utcDay = (now = new Date()) => new Date(Math.floor(now.getTime() / dayMs) * dayMs);
+
+export class MockSupportAi implements SupportAiProvider {
+  async choose(input: RoutingInput): Promise<RoutingResult> {
+    return input.choices.length ? { outcome: 'OK', index: input.choices[0]!.index } : { outcome: 'NO_MATCH' };
+  }
+}
+
+export class OpenAiSupportAdapter implements SupportAiProvider {
+  constructor(private readonly config: SupportAiConfig, private readonly request = fetch) {}
+
+  async choose(input: RoutingInput): Promise<RoutingResult> {
+    const signal = AbortSignal.timeout(this.config.AI_TIMEOUT_MS);
+    try {
+      const response = await this.request(this.config.AI_BASE_URL.replace(/\/$/, '') + '/chat/completions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + this.config.AI_API_KEY },
+        signal, redirect: 'error',
+        body: JSON.stringify({
+          model: this.config.AI_MODEL, max_completion_tokens: this.config.AI_MAX_OUTPUT_TOKENS,
+          response_format: { type: 'json_object' }, temperature: 0,
+          ...(this.config.AI_PROVIDER === 'groq' && this.config.AI_MODEL === 'qwen/qwen3.8-27b' ? { reasoning_effort: 'none' } : {}),
+          messages: [
+            { role: 'system', content: 'Route a Reed app support question to one approved FAQ. Use only the topic codes and listed choices. Return JSON as {"choice":0} using a listed index or {"choice":null} when unclear. The app displays the chosen approved answer in the requested language. Do not generate answer text.' },
+            { role: 'user', content: JSON.stringify(input) },
+          ],
+        }),
+      });
+      if (!response.ok) {
+        await response.body?.cancel();
+        if (response.status === 429) return { outcome: 'RATE_LIMIT', retryAfter: retrySeconds(response.headers.get('retry-after')) };
+        if ([401, 403].includes(response.status)) return { outcome: 'UNAUTHORIZED' };
+        return { outcome: 'UPSTREAM_ERROR', retryable: [502, 503, 504].includes(response.status) };
+      }
+      const parsed = envelope.safeParse(await readProviderJson(response));
+      if (!parsed.success) return { outcome: 'BAD_RESPONSE' };
+      const selected = choice.safeParse(parseJson(parsed.data.choices[0]!.message.content));
+      if (!selected.success) return { outcome: 'BAD_RESPONSE' };
+      const index = selected.data.choice;
+      if (index === null) return { outcome: 'NO_MATCH' };
+      return input.choices.some((item) => item.index === index) ? { outcome: 'OK', index } : { outcome: 'BAD_RESPONSE' };
+    } catch (error) {
+      return signal.aborted || (error instanceof Error && error.name === 'TimeoutError')
+        ? { outcome: 'TIMEOUT' } : { outcome: 'UPSTREAM_ERROR' };
+    }
+  }
+}
+
+function parseJson(value: string): unknown {
+  try { return JSON.parse(value); } catch { return null; }
+}
+
+async function readProviderJson(response: Response) {
+  const reader = response.body?.getReader();
+  if (!reader) return null;
+  const buffer = new Uint8Array(16_384);
+  let bytes = 0;
+  for (;;) {
+    const item = await reader.read();
+    if (item.done) return parseJson(new TextDecoder().decode(buffer.subarray(0, bytes)));
+    if (bytes + item.value.length > buffer.length) { await reader.cancel(); return null; }
+    buffer.set(item.value, bytes);
+    bytes += item.value.length;
+  }
+}
+
+function retrySeconds(value: string | null) {
+  if (!value) return undefined;
+  const seconds = /^\d+$/.test(value) ? +value : Math.ceil((Date.parse(value) - Date.now()) / 1000);
+  return Number.isFinite(seconds) ? Math.max(30, Math.min(86_400, seconds)) : undefined;
+}
+
+export function supportAiProvider(config: SupportAiConfig): SupportAiProvider {
+  return config.AI_PROVIDER === 'mock' ? new MockSupportAi() : new OpenAiSupportAdapter(config);
+}
+
+@Injectable()
+export class SupportAi {
+  constructor(@Inject(Database) private readonly db: Database,
+    @Inject(SUPPORT_AI_ENV) private readonly env: SupportAiConfig,
+    @Inject(SUPPORT_AI_PROVIDER) private readonly provider: SupportAiProvider) {}
+
+  get configured() {
+    return this.env.AI_ENABLED && this.env.AI_FALLBACK_ENABLED &&
+      (this.env.AI_PROVIDER === 'mock' || Boolean(this.env.AI_API_KEY));
+  }
+
+  private async reserve(userId: string): Promise<{ id: string } | { notice: AiNotice }> {
+    if (!this.env.AI_ENABLED || !this.env.AI_FALLBACK_ENABLED) return { notice: 'DISABLED' };
+    if (!this.configured) return { notice: 'UNAVAILABLE' };
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "SupportAiConfig" WHERE "id" = 'support' FOR UPDATE`;
+      const settings = await tx.supportAiConfig.findUniqueOrThrow({ where: flagData });
+      const now = new Date();
+      if (!settings.enabled) return { notice: 'DISABLED' };
+      if (settings.cooldownUntil && settings.cooldownUntil > now) return { notice: 'PROVIDER_LIMIT' };
+      const day = utcDay(now);
+      const current = { createdAt: { gte: day } };
+      if (await tx.supportAiUsage.count({ where: { ...current, userId } }) >= this.env.AI_DAILY_USER_LIMIT) return { notice: 'USER_LIMIT' };
+      if (await tx.supportAiUsage.count({ where: current }) >= this.env.AI_GLOBAL_DAILY_LIMIT) return { notice: 'GLOBAL_LIMIT' };
+      if (!settings.lastPrunedAt || settings.lastPrunedAt < day) {
+        await tx.supportAiUsage.deleteMany({ where: { createdAt: { lt: new Date(day.getTime() - 30 * dayMs) } } });
+        await tx.supportAiConfig.update({ where: flagData, data: { lastPrunedAt: now } });
+      }
+      return tx.supportAiUsage.create({ data: { userId, createdAt: now }, select: { id: true } });
+    }, { isolationLevel: 'ReadCommitted' });
+  }
+
+  async route(userId: string, input: RoutingInput): Promise<{ index?: number; notice?: AiNotice }> {
+    for (let attempt = 0; ; attempt++) {
+      const slot = await this.reserve(userId);
+      if ('notice' in slot) return slot;
+      const result = await this.provider.choose(input).catch((): Failure => ({ outcome: 'UPSTREAM_ERROR' }));
+      await this.db.$transaction(async (tx) => {
+        await tx.supportAiUsage.updateMany({ where: { id: slot.id }, data: { outcome: result.outcome } });
+        if (result.outcome === 'RATE_LIMIT') {
+          const cooldownUntil = new Date(Date.now() + (result.retryAfter ?? this.env.AI_RATE_LIMIT_COOLDOWN_SECONDS) * 1000);
+          await tx.supportAiConfig.updateMany({ where: { ...flagData, OR: [{ cooldownUntil: null }, { cooldownUntil: { lt: cooldownUntil } }] },
+            data: { cooldownUntil } });
+        }
+      });
+      if (result.outcome === 'OK') return { index: result.index };
+      if (result.outcome === 'NO_MATCH') return {};
+      if (result.outcome === 'RATE_LIMIT') return { notice: 'PROVIDER_LIMIT' };
+      if (!result.retryable || attempt >= this.env.AI_MAX_RETRIES) return { notice: 'UNAVAILABLE' };
+      await pause(this.env.AI_RETRY_DELAY_MS);
+    }
+  }
+
+  async usage(userId: string) {
+    const day = utcDay();
+    const [used, settings] = await Promise.all([
+      this.db.supportAiUsage.count({ where: { userId, createdAt: { gte: day } } }),
+      this.db.supportAiConfig.findUniqueOrThrow({ where: flagData }),
+    ]);
+    return { used, limit: this.env.AI_DAILY_USER_LIMIT, resetsAt: new Date(day.getTime() + dayMs),
+      enabled: settings.enabled && this.configured, maxInput: this.env.SUPPORT_CHAT_MAX_INPUT };
+  }
+
+  async report() {
+    const where = { createdAt: { gte: utcDay() } };
+    const [settings, attempts, messages] = await Promise.all([
+      this.db.supportAiConfig.findUniqueOrThrow({ where: flagData }),
+      this.db.supportAiUsage.groupBy({ by: ['outcome'], where, _count: { _all: true } }),
+      this.db.supportMessage.groupBy({ by: ['source'], where, _count: { _all: true } }),
+    ]);
+    return {
+      enabled: settings.enabled, configured: this.configured, provider: this.env.AI_PROVIDER, model: this.env.AI_MODEL,
+      cooldownUntil: settings.cooldownUntil, dailyLimit: this.env.AI_GLOBAL_DAILY_LIMIT,
+      attempts: Object.fromEntries(attempts.map((row) => [row.outcome, row._count._all])),
+      messages: Object.fromEntries(messages.map((row) => [row.source, row._count._all])),
+    };
+  }
+
+  setEnabled(actor: string, enabled: boolean) {
+    return this.db.serializable(async (tx) => {
+      requireCode(await codesFor(tx, actor), p.support);
+      await tx.supportAiConfig.update({ where: flagData, data: { enabled } });
+      await audit(tx, actor, 'support.ai.settings', 'support.ai', 'support', { enabled });
+      return { enabled };
+    });
+  }
+}

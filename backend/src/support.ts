@@ -1,6 +1,7 @@
-import { Body, ConflictException, Controller, Get, HttpException, Inject, Injectable, NotFoundException, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpException, Inject, Injectable, NotFoundException, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import type { z } from 'zod';
+import { z } from 'zod';
+import { audit } from './audit';
 import { AuthGuard, codesFor, CurrentUser, type Identity, PermissionGuard, requireCode, Requires } from './auth';
 import { BodyContract, id, read } from './contracts';
 import { Database } from './database';
@@ -9,8 +10,19 @@ import { PaymentRateLimit } from './payment-controller';
 import { pages, ticket, ticketReply } from './payment-contracts';
 import { paymentAudit } from './payments';
 import { permissions as p } from './permissions';
+import { SupportAi } from './support-ai';
+import { chatInput, SupportChat } from './support-chat';
+import { faqAdminQuery, faqChange, faqCreate, faqPublicQuery, SupportKnowledge } from './support-knowledge';
 
 const ticketPage = (offset: number) => ({ skip: offset, take: 21, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] } as const);
+const ticketStatus = z.enum(['OPEN', 'IN_PROGRESS', 'RESOLVED']);
+const inboxQuery = pages.extend({ status: ticketStatus.optional() });
+const ticketChange = z.strictObject({ status: ticketStatus, assignedToId: id.nullable(), version: z.number().int().min(1).max(2_147_483_646) });
+const aiSettings = z.strictObject({ enabled: z.boolean() });
+function learnerTicket(row: { id: string; category: string; message: string; response: string | null; createdAt: Date; status: string }) {
+  const { id, category, message, response, createdAt, status } = row;
+  return { id, category, message, response, createdAt, status };
+}
 
 @Injectable()
 export class Support {
@@ -27,12 +39,35 @@ export class Support {
     return { access: { access: access.access, checkedAt: access.checkedAt, active: access.active }, reviews };
   }
 
-  async list(userId: string | undefined, offset: number) {
+  updateTicket(actor: string, id: string, input: z.infer<typeof ticketChange>) {
+    return this.db.serializable(async (tx) => {
+      requireCode(await codesFor(tx, actor), p.support);
+      const row = await tx.supportTicket.findUnique({ where: { id } });
+      if (!row) throw new NotFoundException('Support ticket not found');
+      if (row.version !== input.version) throw new ConflictException('Ticket changed. Reload the inbox.');
+      if (row.response && input.status !== 'RESOLVED') throw new ConflictException('A replied ticket is resolved');
+      if (input.assignedToId) requireCode(await codesFor(tx, input.assignedToId), p.support);
+      const saved = await tx.supportTicket.update({ where: { id }, data: {
+        status: input.status, assignedToId: input.assignedToId, version: { increment: 1 },
+        closedAt: input.status === 'RESOLVED' ? row.closedAt ?? new Date() : null,
+      } });
+      await audit(tx, actor, 'support.ticket.update', 'support.ticket', id, { status: input.status, assignedToId: input.assignedToId });
+      return saved;
+    });
+  }
+
+  staff() {
+    return this.db.appUser.findMany({ where: {
+      roles: { some: { role: { permissions: { some: { permissionCode: p.support } } } } },
+    }, select: { id: true }, orderBy: { id: 'asc' }, take: 100 });
+  }
+
+  async list(userId: string | undefined, offset: number, status?: string) {
     const paging = ticketPage(offset);
-    const rows = await this.db.supportTicket.findMany({ ...paging, orderBy: [...paging.orderBy], where: { userId } });
+    const rows = await this.db.supportTicket.findMany({ ...paging, orderBy: [...paging.orderBy], where: { userId, status } });
     const next = rows.length > 20 ? offset + 20 : null;
     const items = rows.slice(0, 20);
-    if (userId) return { items, next };
+    if (userId) return { items: items.map(learnerTicket), next };
     return { items: await Promise.all(items.map(async (row) => {
       const context = await this.context(row.userId);
       return { ...row, access: context.access.access, reviewStatus: context.reviews[0]?.status ?? null };
@@ -60,7 +95,10 @@ export class Support {
         actorId: actor, action, entityId: id, requestId: input.requestId,
       } } })) return row;
       if (row.closedAt) throw new ConflictException('Support ticket closed');
-      const updated = await tx.supportTicket.update({ where: { id }, data: { response: input.response, closedAt: new Date() } });
+      if (row.assignedToId && row.assignedToId !== actor) throw new ForbiddenException('Ticket is assigned to another support agent');
+      const updated = await tx.supportTicket.update({ where: { id }, data: {
+        response: input.response, closedAt: new Date(), status: 'RESOLVED', assignedToId: actor, version: { increment: 1 },
+      } });
       await paymentAudit(tx, actor, action, id, input.requestId);
       return updated;
     }, true);
@@ -72,12 +110,43 @@ export class Support {
 @UseGuards(AuthGuard, PaymentRateLimit)
 @Controller('v1/support')
 export class SupportController {
-  constructor(@Inject(Support) private readonly support: Support) {}
+  constructor(@Inject(Support) private readonly support: Support, @Inject(SupportKnowledge) private readonly knowledge: SupportKnowledge,
+    @Inject(SupportChat) private readonly chat: SupportChat, @Inject(SupportAi) private readonly ai: SupportAi) {}
 
   @Get('context')
-  context(@CurrentUser() user: Identity) { return this.support.context(user.id); }
+  async context(@CurrentUser() user: Identity) {
+    const [context, faqs] = await Promise.all([this.support.context(user.id), this.knowledge.legacyList()]);
+    return { ...context, faqs };
+  }
 
-  @Get('tickets')
+  @Get('faqs')
+  faqs(@Query() query: unknown) { return this.knowledge.learnerList(read(faqPublicQuery, query)); }
+
+  @Post('chat')
+  @BodyContract(chatInput)
+  send(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.chat.send(user.id, read(chatInput, body), (owner) => this.support.context(owner));
+  }
+
+  @Get('conversations')
+  conversations(@CurrentUser() user: Identity, @Query() query: unknown) {
+    return this.chat.list(user.id, read(pages, query).offset);
+  }
+
+  @Get('conversations/:id')
+  conversation(@CurrentUser() user: Identity, @Param('id') conversationId: string) {
+    return this.chat.conversation(user.id, read(id, conversationId));
+  }
+
+  @Delete('conversations/:id')
+  clear(@CurrentUser() user: Identity, @Param('id') conversationId: string) {
+    return this.chat.clear(user.id, read(id, conversationId));
+  }
+
+  @Get('usage')
+  usage(@CurrentUser() user: Identity) { return this.ai.usage(user.id); }
+
+  @Get(['tickets', 'tickets/me'])
   @ApiQuery({ name: 'offset', type: Number, required: false })
   list(@CurrentUser() user: Identity, @Query() query: unknown) {
     return this.support.list(user.id, read(pages, query).offset);
@@ -85,24 +154,63 @@ export class SupportController {
 
   @Post('tickets')
   @BodyContract(ticket)
-  create(@CurrentUser() user: Identity, @Body() body: unknown) { return this.support.create(user.id, read(ticket, body)); }
+  async create(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return learnerTicket(await this.support.create(user.id, read(ticket, body)));
+  }
 }
 
 @ApiTags('admin support')
 @ApiBearerAuth()
 @UseGuards(AuthGuard, PermissionGuard, PaymentRateLimit)
 @Requires(p.support)
-@Controller('v1/admin/support/tickets')
+@Controller('v1/admin/support')
 export class SupportAdminController {
-  constructor(@Inject(Support) private readonly support: Support) {}
+  constructor(@Inject(Support) private readonly support: Support, @Inject(SupportKnowledge) private readonly knowledge: SupportKnowledge,
+    @Inject(SupportAi) private readonly ai: SupportAi) {}
 
-  @Get()
+  @Get('tickets')
   @ApiQuery({ name: 'offset', type: Number, required: false })
-  list(@Query() query: unknown) { return this.support.list(undefined, read(pages, query).offset); }
+  list(@Query() query: unknown) {
+    const { offset, status } = read(inboxQuery, query);
+    return this.support.list(undefined, offset, status);
+  }
 
-  @Post(':id/reply')
+  @Get('staff')
+  staff() { return this.support.staff(); }
+
+  @Patch('tickets/:id')
+  @BodyContract(ticketChange)
+  updateTicket(@CurrentUser() user: Identity, @Param('id') ticketId: string, @Body() body: unknown) {
+    return this.support.updateTicket(user.id, read(id, ticketId), read(ticketChange, body));
+  }
+
+  @Post('tickets/:id/reply')
   @BodyContract(ticketReply)
   reply(@CurrentUser() user: Identity, @Param('id') ticketId: string, @Body() body: unknown) {
     return this.support.reply(user.id, read(id, ticketId), read(ticketReply, body));
+  }
+
+  @Get('faqs')
+  faqs(@Query() query: unknown) { return this.knowledge.adminList(read(faqAdminQuery, query)); }
+
+  @Post('faqs')
+  @BodyContract(faqCreate)
+  createFaq(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.knowledge.create(user.id, read(faqCreate, body));
+  }
+
+  @Patch('faqs/:id')
+  @BodyContract(faqChange)
+  changeFaq(@CurrentUser() user: Identity, @Param('id') faqId: string, @Body() body: unknown) {
+    return this.knowledge.change(user.id, read(id, faqId), read(faqChange, body));
+  }
+
+  @Get('ai-usage')
+  report() { return this.ai.report(); }
+
+  @Patch('ai-settings')
+  @BodyContract(aiSettings)
+  settings(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.ai.setEnabled(user.id, read(aiSettings, body).enabled);
   }
 }

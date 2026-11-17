@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { seedRoles } from '../prisma/roles';
 import { AppModule, configureApp } from '../src/app';
+import { FirebaseIdTokens } from '../src/auth';
 import { ENV, loadEnvironment } from '../src/config';
 import { Database } from '../src/database';
 import { LearningClock } from '../src/learning-sessions';
@@ -47,7 +48,11 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     vi.stubEnv('CORS_ORIGINS', 'https://test-admin.pages.dev');
     vi.stubEnv('ENABLE_SWAGGER', 'true');
     const config = loadEnvironment();
-    const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(ENV).useValue(config).compile();
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(ENV).useValue(config)
+      .overrideProvider(FirebaseIdTokens).useValue({
+        verify: async (token: string) => JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString()),
+      }).compile();
     app = module.createNestApplication();
     configureApp(app, config);
     await app.init();
@@ -88,6 +93,19 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
   it('exposes health and the OpenAPI document and applies the CORS allowlist', async () => {
     const api = request(app!.getHttpServer());
     await api.get('/health').expect(200, { status: 'ok' });
+    const live = await api.get('/health/live').expect(200, { status: 'ok' });
+    const ready = await api.get('/health/ready').expect(200, { status: 'ok' });
+    expect(live.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+    expect(ready.headers['x-request-id']).not.toBe(live.headers['x-request-id']);
+    const unavailable = vi.spyOn(db, '$queryRaw').mockRejectedValueOnce(new Error('private connection details'));
+    try {
+      await api.get('/health/live').expect(200, { status: 'ok' });
+      await api.get('/health/ready').expect(503, {
+        statusCode: 503, code: 'HTTP_503', message: 'Database unavailable',
+      });
+    } finally {
+      unavailable.mockRestore();
+    }
     const spec = await api.get('/docs/openapi.json').expect(200);
     expect(spec.body.paths['/v1/practice/sessions']).toBeDefined();
     const allowed = await api.options('/v1/subjects').set('Origin', 'https://test-admin.pages.dev')

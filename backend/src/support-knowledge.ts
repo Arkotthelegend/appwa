@@ -59,15 +59,18 @@ const sort = [{ priority: 'desc' }, { updatedAt: 'desc' }, { id: 'asc' }] as con
 
 export const intentWords = {
   signin: ['sign in', 'login', 'log in', 'register', 'account', 'password', 'အကောင့်', 'စကားဝှက်'],
-  practice: ['practice', 'subject', 'topic', 'လေ့ကျင့်', 'ဘာသာရပ်'],
+  practice: ['practice', 'subject', 'topic', 'difficulty', 'လေ့ကျင့်', 'ဘာသာရပ်', 'ခက်ခဲ'],
   exams: ['exam', 'timed', 'timer', 'deadline', 'စာမေးပွဲ', 'အချိန်ကန့်သတ်'],
-  downloads: ['offline', 'download', 'question pack', 'အော့ဖ်လိုင်း', 'ဒေါင်းလုဒ်', 'မေးခွန်းအစု'],
+  downloads: ['offline', 'download', 'question pack', 'storage', 'အော့ဖ်လိုင်း', 'ဒေါင်းလုဒ်', 'မေးခွန်းအစု', 'နေရာလွတ်'],
   apk: ['apk', 'install', 'app version', 'app update', 'အက်ပ်တင်', 'အပ်ဒိတ်', 'ဗားရှင်း'],
   sync: ['sync', 'synchronization', 'progress', 'ချိန်ကိုက်', 'တိုးတက်မှု'],
-  ranks: ['elo', 'leaderboard', 'rank', 'competition', 'အဆင့်ဇယား', 'ပြိုင်ပွဲ'],
+  ranks: ['elo', 'leaderboard', 'rank', 'ranked', 'competition', 'အဆင့်ဇယား', 'ပြိုင်ပွဲ'],
   access: ['premium', 'access', 'entitlement', 'expiry', 'ပရီမီယံ', 'သက်တမ်း'],
   review: ['review status', 'payment review', 'payment status', 'receipt status', 'စစ်ဆေးမှု', 'ငွေပေးချေမှု'],
-  technical: ['slow', 'loading', 'connection', 'timeout', 'error', 'လိုင်း', 'ချိတ်ဆက်မှု', 'ကြာ'],
+  progress: ['history', 'bookmark', 'bookmarks', 'progress', 'wrong answers', 'streak', 'မှတ်တမ်း', 'မှတ်သား', 'အဖြေမှား'],
+  settings: ['language', 'theme', 'font', 'dark mode', 'settings', 'ဘာသာစကား', 'စာလုံး', 'အမှောင်'],
+  support: ['support', 'ticket', 'chat', 'report', 'feedback', 'အကူအညီ', 'စကားပြော', 'တိုင်ကြား'],
+  technical: ['slow', 'loading', 'connection', 'timeout', 'error', 'crash', 'လိုင်း', 'ချိတ်ဆက်မှု', 'ကြာ'],
 } as const;
 export type SupportIntent = keyof typeof intentWords;
 
@@ -86,6 +89,8 @@ export function reliableFaq(question: string, matches: Match[]) {
   if (!normalized) return undefined;
   const exact = matches.filter((item) => normalizeSupport(item.question) === normalized);
   if (exact.length === 1) return exact[0];
+  const alias = matches.filter((item) => item.keywords.includes(normalized));
+  if (alias.length === 1) return alias[0];
   const ranked = matches.map((item) => {
     const hits = item.keywords.filter((word) => phrase(normalized, word));
     return {
@@ -95,7 +100,12 @@ export function reliableFaq(question: string, matches: Match[]) {
     };
   }).sort((a, b) => b.score - a.score || b.specificity - a.specificity);
   const [top, runnerUp] = ranked;
-  if (!top || top.score < 2) return undefined;
+  if (!top || top.score < 2) {
+    const words = new Set(normalized.split(' '));
+    const loose = matches.filter((item) => item.keywords.some((keyword) =>
+      keyword.includes(' ') && keyword.split(' ').every((word) => words.has(word))));
+    return loose.length === 1 ? loose[0] : undefined;
+  }
   if (runnerUp && top.score === runnerUp.score && top.specificity === runnerUp.specificity) return undefined;
   return top.item;
 }
@@ -135,16 +145,19 @@ export class SupportKnowledge {
     const rows = await this.db.$queryRaw<Match[]>`
       SELECT f."id", f."category", f."language", f."question", f."answer", f."keywords"
       FROM "SupportFaq" f
+      CROSS JOIN LATERAL (
+        SELECT count(*) FILTER (WHERE strpos(' ' || ${query} || ' ', ' ' || k.word || ' ') > 0
+                     OR (k.word ~ '[က-႟]' AND strpos(${query}, k.word) > 0)) AS phrases,
+               count(*) FILTER (WHERE strpos(k.word, ' ') > 0
+                     AND string_to_array(k.word, ' ') <@ string_to_array(${query}, ' ')) AS loose
+        FROM unnest(f."keywords") AS k(word)
+      ) hits
       WHERE f."status" = 'PUBLISHED' AND f."language" = ${language}
         AND (
           to_tsvector('simple', f."question" || ' ' || f."answer") @@ plainto_tsquery('simple', ${query})
-          OR EXISTS (SELECT 1 FROM unnest(f."keywords") AS k(word)
-                     WHERE strpos(' ' || ${query} || ' ', ' ' || k.word || ' ') > 0
-                        OR (k.word ~ '[က-႟]' AND strpos(${query}, k.word) > 0))
+          OR hits.phrases > 0 OR hits.loose > 0
         )
-      ORDER BY (SELECT count(*) FROM unnest(f."keywords") AS k(word)
-                WHERE strpos(' ' || ${query} || ' ', ' ' || k.word || ' ') > 0
-                   OR (k.word ~ '[က-႟]' AND strpos(${query}, k.word) > 0)) DESC,
+      ORDER BY hits.phrases DESC, hits.loose DESC,
         ts_rank(to_tsvector('simple', f."question" || ' ' || f."answer"), plainto_tsquery('simple', ${query})) DESC,
         f."priority" DESC, f."id"
       OFFSET ${offset} LIMIT ${limit}

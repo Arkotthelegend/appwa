@@ -13,7 +13,7 @@ import { loadSupportAiConfig, MockSupportAi, SupportAi, SUPPORT_AI_ENV, SUPPORT_
 describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL and a mock provider', () => {
   const actors = {
     staff: randomUUID(), owner: randomUUID(), second: randomUUID(), third: randomUUID(),
-    apkLearner: randomUUID(), greetingLearner: randomUUID(),
+    apkLearner: randomUUID(), greetingLearner: randomUUID(), libraryLearner: randomUUID(),
   };
   type Actor = keyof typeof actors;
   const auth = (actor: Actor) => ['Authorization', 'Bearer test.' + actors[actor] + '.signature'] as const;
@@ -190,5 +190,74 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     const question = await send('greetingLearner', 'Hey, how do I start normal practice?', conversationId).expect(201);
     expect(question.body).toMatchObject({ source: 'FAQ' });
     expect(choose).toHaveBeenCalledTimes(attempts);
+  });
+
+  it('answers Reed feature questions through complete aliases in either language without Groq', async () => {
+    const attempts = choose.mock.calls.length;
+    const conversationId = randomUUID();
+    for (const [message, language, expected] of [
+      ['Where can I reset my password?', 'en', 'account recovery'],
+      ['bookmarks', 'my', 'မှတ်သား'],
+      ['အဖြေမှားတွေ ဘယ်လိုပြန်လေ့ကျင့်ရလဲ', 'en', 'retry'],
+      ['Can I remove a downloaded pack?', 'en', 'preserves saved answers'],
+      ['Premium pack needs internet', 'my', '၂၄ နာရီ'],
+      ['Where are the ranked answer keys?', 'en', 'kept private'],
+    ] as const) {
+      const response = await api().post('/v1/support/chat').set(...auth('libraryLearner')).send({
+        conversationId, requestId: randomUUID(), message, language,
+      }).expect(201);
+      expect(response.body, message).toMatchObject({ source: 'FAQ', answer: expect.stringContaining(expected) });
+    }
+    expect(choose).toHaveBeenCalledTimes(attempts);
+  });
+
+  it('describes current formats, difficulties and topics from only readable practice questions', async () => {
+    const tag = randomUUID().replace(/[^a-f]/g, '');
+    const subject = await db.subject.create({ data: { name: 'Support catalog fixture (စမ်းသပ်ဘာသာရပ်) ' + tag } });
+    const topic = await db.topic.create({ data: { name: 'Visible sample topic', subjectId: subject.id } });
+    const restricted = await db.topic.create({ data: { name: 'Restricted sample topic', subjectId: subject.id } });
+    try {
+      for (const sample of [
+        { type: 'SINGLE_CHOICE', difficulty: 'EASY', topicId: topic.id },
+        { type: 'MULTIPLE_CHOICE', difficulty: 'MEDIUM', topicId: topic.id },
+        { type: 'TRUE_FALSE', difficulty: 'HARD', topicId: topic.id },
+        { type: 'SINGLE_CHOICE', difficulty: 'HARD', topicId: restricted.id, isPremium: true },
+        { type: 'SINGLE_CHOICE', difficulty: 'HARD', topicId: restricted.id, rankedOnly: true },
+        { type: 'SINGLE_CHOICE', difficulty: 'HARD', topicId: restricted.id, status: 'DRAFT' },
+      ] as const) {
+        const question = await db.question.create({ data: {
+          topicId: sample.topicId,
+          isPremium: 'isPremium' in sample,
+          rankedOnly: 'rankedOnly' in sample,
+        } });
+        const published = !('status' in sample);
+        const revision = await db.questionRevision.create({ data: {
+          questionId: question.id, topicId: sample.topicId, type: sample.type, difficulty: sample.difficulty, number: 1,
+          status: published ? 'PUBLISHED' : 'DRAFT',
+          ...(published && { approvedAt: new Date(), publishedAt: new Date() }),
+          prompt: 'Private fixture question text', explanation: 'Private fixture answer',
+        } });
+        if (revision.status === 'PUBLISHED') {
+          await db.question.update({ where: { id: question.id }, data: { publishedRevisionId: revision.id } });
+        }
+      }
+      const attempts = choose.mock.calls.length;
+      const conversationId = randomUUID();
+      const en = await send('libraryLearner', 'What topics and question types are in Support catalog fixture?', conversationId).expect(201);
+      expect(en.body.source).toBe('CATALOG');
+      expect(en.body.answer).toContain('available to your account: 3');
+      for (const item of ['Visible sample topic (3)', 'Single choice (1)', 'Multiple answers (1)', 'True or false (1)', 'Hard (1)']) {
+        expect(en.body.answer).toContain(item);
+      }
+      expect(en.body.answer).not.toMatch(/Restricted sample topic|Private fixture/);
+      const my = await api().post('/v1/support/chat').set(...auth('libraryLearner')).send({
+        conversationId, requestId: randomUUID(), language: 'my', message: 'စမ်းသပ်ဘာသာရပ် မေးခွန်းအမျိုးအစား overview',
+      }).expect(201);
+      expect(my.body).toMatchObject({ source: 'CATALOG', answer: expect.stringContaining('မေးခွန်းပုံစံ') });
+      expect(choose).toHaveBeenCalledTimes(attempts);
+    } finally {
+      const where = { topicId: { in: [topic.id, restricted.id] } };
+      await db.question.updateMany({ where, data: { publishedRevisionId: null } });
+    }
   });
 });

@@ -1,0 +1,83 @@
+import { Prisma, type Difficulty, type QuestionType } from '@prisma/client';
+import type { Database } from './database';
+import { readableSql } from './entitlements';
+import { normalizeSupport, safeSupportCopy, type FaqLanguage } from './support-knowledge';
+
+const copy = {
+  en: {
+    overview: 'Published practice questions available to your account',
+    empty: 'No published practice questions are available to your account yet.',
+    subjects: 'Subjects', topics: 'Topics', types: 'Question formats', levels: 'Difficulty',
+    moreSubjects: 'Open Normal Practice to see all available subjects.',
+    moreTopics: 'Open this subject in Normal Practice to see all available topics.',
+    type: { SINGLE_CHOICE: 'Single choice', MULTIPLE_CHOICE: 'Multiple answers', TRUE_FALSE: 'True or false' },
+    difficulty: { EASY: 'Easy', MEDIUM: 'Medium', HARD: 'Hard' },
+  },
+  my: {
+    overview: 'သင့်အကောင့်နဲ့ လေ့ကျင့်နိုင်တဲ့ ထုတ်ဝေပြီး မေးခွန်းများ',
+    empty: 'သင့်အကောင့်နဲ့ လေ့ကျင့်နိုင်တဲ့ ထုတ်ဝေပြီး မေးခွန်း မရှိသေးပါ။',
+    subjects: 'ဘာသာရပ်များ', topics: 'ခေါင်းစဉ်များ', types: 'မေးခွန်းပုံစံ', levels: 'အခက်အခဲအဆင့်',
+    moreSubjects: 'ဘာသာရပ်အားလုံးကို ပုံမှန်လေ့ကျင့်မှုမှာ ကြည့်နိုင်ပါတယ်။',
+    moreTopics: 'ခေါင်းစဉ်အားလုံးကို ပုံမှန်လေ့ကျင့်မှုမှာ ဒီဘာသာရပ်ကို ဖွင့်ပြီး ကြည့်နိုင်ပါတယ်။',
+    type: { SINGLE_CHOICE: 'အဖြေတစ်ခုရွေး', MULTIPLE_CHOICE: 'အဖြေများစွာရွေး', TRUE_FALSE: 'မှန် / မှား' },
+    difficulty: { EASY: 'လွယ်', MEDIUM: 'အလယ်အလတ်', HARD: 'ခက်' },
+  },
+} as const;
+
+export function asksAboutQuestionCatalog(text: string) {
+  const query = normalizeSupport(text);
+  if (/\b(?:ranked|competition)\b|ပြိုင်ပွဲ/u.test(query)) return false;
+  return /\b(?:question (?:bank|catalog(?:ue)?|overview|types?|formats?|categories)|(?:types?|categories|overview) of (?:the )?questions?|what kind of questions|what questions (?:are|can)|(?:what|which|list|available) (?:practice )?(?:subjects|topics)|(?:subjects|topics|difficulty levels) (?:are available|overview|list)|how many\b.{0,80}\bquestions? (?:are available|are there|are in|do you have|in reed))\b/u.test(query) ||
+    /^(?:how many questions|subjects|topics)$|မေးခွန်း.*(?:အမျိုးအစား|ပုံစံ.*ဘာ|စုစုပေါင်း.*ရှိ|ဘယ်နှ.*ရှိ|overview|စာရင်း)|(?:ဘာသာရပ်|ခေါင်းစဉ်).*(?:ဘာတွေ|ဘယ်.*ရှိ|စာရင်း|overview)/u.test(query);
+}
+
+type CatalogRow = {
+  name: string | null;
+  type: QuestionType | null;
+  difficulty: Difficulty | null;
+  count: number;
+};
+
+function counts(db: Database, userId: string, subject?: string) {
+  const name = subject ? Prisma.sql`t.name` : Prisma.sql`s.name`;
+  return db.$queryRaw<CatalogRow[]>`
+    SELECT ${name} AS name, r.type, r.difficulty, count(*)::int AS count
+    FROM "Question" q
+    JOIN "QuestionRevision" r ON q."publishedRevisionId" = r.id
+    JOIN "Topic" t ON r."topicId" = t.id
+    JOIN "Subject" s ON t."subjectId" = s.id
+    WHERE r.status = 'PUBLISHED' AND NOT q."rankedOnly"
+      AND ${readableSql(userId, Prisma.sql`q`, Prisma.sql`s.id`)}
+      ${subject ? Prisma.sql`AND s.name = ${subject}` : Prisma.empty}
+    GROUP BY GROUPING SETS ((), (${name}), (r.type), (r.difficulty))
+    ORDER BY count DESC, name ASC, r.type, r.difficulty
+  `;
+}
+
+export async function supportCatalogOverview(db: Database, userId: string, text: string, language: FaqLanguage) {
+  const labels = copy[language];
+  const all = await counts(db, userId);
+  const normalized = normalizeSupport(text);
+  const subjects = all.flatMap((row) => row.name && safeSupportCopy(row.name) ? [row.name] : []);
+  const matching = subjects.filter((name) => {
+    const variants = [name, ...name.split(/[()（）]/u)].map(normalizeSupport).filter((part) => part.length > 1);
+    return variants.some((part) => /\p{Script=Myanmar}/u.test(part)
+      ? normalized.includes(part) : (' ' + normalized + ' ').includes(' ' + part + ' '));
+  });
+  const subject = matching.length === 1 ? matching[0] : undefined;
+  const rows = subject ? await counts(db, userId, subject) : all;
+  const total = rows.find((row) => row.name === null && row.type === null && row.difficulty === null)?.count ?? 0;
+  if (!total) return labels.empty;
+
+  const format = new Intl.NumberFormat(language);
+  const numeric = (label: string, count: number) => `${label} (${format.format(count)})`;
+  const sections = [`${subject ? subject + ' · ' : ''}${labels.overview}: ${format.format(total)}`];
+  const names = rows.flatMap((row) => row.name && safeSupportCopy(row.name) ? [numeric(row.name, row.count)] : []);
+  if (names.length) sections.push(`${subject ? labels.topics : labels.subjects}: ${names.slice(0, 8).join(' · ')}`);
+  sections.push(
+    `${labels.types}: ${rows.flatMap((row) => row.type ? [numeric(labels.type[row.type], row.count)] : []).join(' · ')}`,
+    `${labels.levels}: ${rows.flatMap((row) => row.difficulty ? [numeric(labels.difficulty[row.difficulty], row.count)] : []).join(' · ')}`,
+  );
+  if (names.length > 8) sections.push(subject ? labels.moreTopics : labels.moreSubjects);
+  return sections.join('\n');
+}

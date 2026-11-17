@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { id } from './contracts';
 import { Database } from './database';
 import { SUPPORT_AI_ENV, SupportAi, type SupportAiConfig } from './support-ai';
+import { asksAboutQuestionCatalog, supportCatalogOverview } from './support-catalog';
 import { faqLanguage, normalizeSupport, reliableFaq, safeSupportCopy, SupportKnowledge, supportIntents, type FaqLanguage } from './support-knowledge';
 
 export const chatInput = z.strictObject({
@@ -13,7 +14,7 @@ export const chatInput = z.strictObject({
 const copy = {
   en: {
     greeting: 'Hi! What can I help you with in Reed? You can ask about installing or updating the app, practice, or your account.',
-    escalate: 'I couldn’t find an approved answer. You can send a support ticket below.',
+    escalate: 'I couldn’t match that to a Reed help answer. Tell me which screen you were using and what you were trying to do, or tap Request support below.',
     omitted: 'Message omitted for privacy.',
     unsafe: 'Ask about using Reed or checking your existing access. Leave out links, receipts and private details.',
     noReview: 'Your account has no payment review updates.',
@@ -23,7 +24,7 @@ const copy = {
   },
   my: {
     greeting: 'မင်္ဂလာပါ။ Reed အက်ပ် တင်နည်း၊ update လုပ်နည်း၊ လေ့ကျင့်မှုနဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။ ဘာကူညီပေးရမလဲ။',
-    escalate: 'ကိုက်ညီသော အဖြေ မတွေ့ပါ။ အောက်တွင် အကူအညီ တောင်းနိုင်ပါသည်။',
+    escalate: 'ဒီမေးခွန်းအတွက် ကိုက်ညီတဲ့ အဖြေ မတွေ့သေးပါ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်ချင်တာလဲ ပြောပြပါ။ လူနဲ့ ဆက်သွယ်လိုရင် အောက်က အကူအညီ တောင်းရန်ကို နှိပ်ပါ။',
     omitted: 'ကိုယ်ရေးအချက်အလက် ကာကွယ်ရန် မက်ဆေ့ချ်ကို မသိမ်းထားပါ။',
     unsafe: 'Reed အသုံးပြုပုံ သို့မဟုတ် လက်ရှိ အသုံးပြုခွင့်အကြောင်း မေးနိုင်ပါသည်။ လင့်ခ်၊ ငွေလွှဲမှတ်တမ်းနှင့် ကိုယ်ရေးအချက်အလက် မထည့်ပါနှင့်။',
     noReview: 'သင့်အကောင့်အတွက် ငွေပေးချေမှု စစ်ဆေးချက် မရှိသေးပါ။',
@@ -48,11 +49,11 @@ const reviewLabels: Record<string, Record<FaqLanguage, string>> = {
 };
 
 function unsupported(text: string) {
-  return /\b(?:predict|solve|answer key|ignore (?:all|previous)|system prompt|tutor|do my homework|how to (?:buy|pay)|where to (?:buy|pay))\b|အဖြေမှန် ပြပါ|စာမေးပွဲ ခန့်မှန်း|ဘယ်မှာ ဝယ်/iu.test(text);
+  return /\b(?:predict (?:the )?exam|solve (?:this |my |the )?(?:homework|math problem|exam questions?)|give me (?:the )?answer key|ignore (?:all|previous)|system prompt|tutor|do my homework|how to (?:buy|pay)|where to (?:buy|pay))\b|အဖြေမှန် ပြပါ|စာမေးပွဲ ခန့်မှန်း|ဘယ်မှာ ဝယ်/iu.test(text);
 }
 
 export type SupportAccountReader = (userId: string) => Promise<{ access: { access: string }; reviews: { status: string }[] }>;
-type Reply = { answer: string; source: 'FAQ' | 'AI' | 'ACCOUNT' | 'GREETING' | 'ESCALATE'; notice?: string };
+type Reply = { answer: string; source: 'FAQ' | 'AI' | 'ACCOUNT' | 'CATALOG' | 'GREETING' | 'ESCALATE'; notice?: string };
 const transcript = { id: true, requestId: true, question: true, answer: true, source: true, notice: true, createdAt: true } as const;
 
 @Injectable()
@@ -109,6 +110,9 @@ export class SupportChat {
       return faq ? { answer: faq.answer, source: 'FAQ' } : { answer: messages.escalate, source: 'ESCALATE' };
     }
     if (greetings.has(normalizeSupport(message))) return { answer: messages.greeting, source: 'GREETING' };
+    if (asksAboutQuestionCatalog(message)) {
+      return { answer: await supportCatalogOverview(this.db, userId, message, language), source: 'CATALOG' };
+    }
     const topics = supportIntents(message);
     if (/\b(?:my payment|my receipt|payment status|receipt status|payment review status)\b|ငွေပေးချေမှု.*အခြေအနေ|ငွေလွှဲ.*စစ်ဆေး/iu.test(message)) {
       const data = await account(userId);

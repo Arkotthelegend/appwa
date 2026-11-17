@@ -31,7 +31,7 @@ describe('OpenAI-compatible support routing', () => {
     const adapter = new OpenAiSupportAdapter(config, async (_url, options) => {
       const body = JSON.parse(String(options?.body));
       expect(JSON.parse(body.messages[1].content)).toEqual(input);
-      expect(body.max_completion_tokens).toBe(350);
+      expect(body.max_completion_tokens).toBe(64);
       expect(body.reasoning_effort).toBe('none');
       expect(options?.redirect).toBe('error');
       return Response.json({ choices: [{ message: { content: '{"choice":0}' } }] });

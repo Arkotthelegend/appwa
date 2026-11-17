@@ -8,10 +8,10 @@ import { AppModule, configureApp } from '../src/app';
 import { FirebaseAuth } from '../src/auth';
 import { ENV, loadEnvironment } from '../src/config';
 import { Database } from '../src/database';
-import { loadSupportAiConfig, MockSupportAi, SUPPORT_AI_ENV, SUPPORT_AI_PROVIDER } from '../src/support-ai';
+import { loadSupportAiConfig, MockSupportAi, SupportAi, SUPPORT_AI_ENV, SUPPORT_AI_PROVIDER, type RoutingInput } from '../src/support-ai';
 
 describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL and a mock provider', () => {
-  const actors = { staff: randomUUID(), owner: randomUUID(), second: randomUUID(), third: randomUUID() };
+  const actors = { staff: randomUUID(), owner: randomUUID(), second: randomUUID(), third: randomUUID(), apkLearner: randomUUID() };
   type Actor = keyof typeof actors;
   const auth = (actor: Actor) => ['Authorization', 'Bearer test.' + actors[actor] + '.signature'] as const;
   const project = 'support-chat-fixture';
@@ -133,5 +133,42 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     const report = await api().get('/v1/admin/support/ai-usage').set(...auth('staff')).expect(200);
     expect(report.body).toMatchObject({ enabled: false, attempts: { RATE_LIMIT: 1, TIMEOUT: 1 } });
     expect(report.body.cooldownUntil).toBeTruthy();
+  });
+
+  it('answers APK installation, updates and errors from published FAQs with AI disabled', async () => {
+    await db.supportAiConfig.update({ where: { id: 'support' }, data: { enabled: false } });
+    const attempts = choose.mock.calls.length;
+    await expect(send('apkLearner', 'How do I update the APK without losing my progress?').expect(201)).resolves.toMatchObject({
+      body: { source: 'FAQ', answer: expect.stringContaining('pending practice can sync') },
+    });
+    await expect(send('apkLearner', 'Where can I download the latest APK?').expect(201)).resolves.toMatchObject({
+      body: { source: 'FAQ', answer: expect.stringContaining('tester invitation') },
+    });
+    for (const [message, expected] of [
+      ['APK ဘယ်လိုတင်မလဲ', 'Install ကို နှိပ်ပါ'],
+      ['APK တင်မရဘူး', 'နေရာလွတ်'],
+      ['APK ဗားရှင်း ဘယ်မှာကြည့်မလဲ', 'App info'],
+    ] as const) {
+      const reply = await api().post('/v1/support/chat').set(...auth('apkLearner')).send({
+        conversationId: randomUUID(), requestId: randomUUID(), message, language: 'my',
+      }).expect(201);
+      expect(reply.body).toMatchObject({ source: 'FAQ', answer: expect.stringContaining(expected) });
+    }
+    expect(choose).toHaveBeenCalledTimes(attempts);
+  });
+
+  it('enforces a shared rolling minute budget across simultaneous requests', async () => {
+    await db.supportAiUsage.deleteMany({ where: { userId: { in: Object.values(actors) } } });
+    await db.supportAiConfig.update({ where: { id: 'support' }, data: { enabled: true, cooldownUntil: null } });
+    const config = loadSupportAiConfig({ AI_PROVIDER: 'mock', AI_ENABLED: 'true', AI_FALLBACK_ENABLED: 'true', AI_GLOBAL_MINUTE_LIMIT: 1 });
+    const provider = new MockSupportAi();
+    const routing = new SupportAi(db, config, provider);
+    const input: RoutingInput = { language: 'en', topics: ['apk'], choices: [{ index: 0, topics: ['apk'] }] };
+    const results = await Promise.all([routing.route(actors.owner, input), routing.route(actors.second, input)]);
+    expect(results).toEqual(expect.arrayContaining([{ index: 0 }, { notice: 'PROVIDER_LIMIT' }]));
+    await db.supportAiUsage.updateMany({
+      where: { userId: { in: [actors.owner, actors.second] } }, data: { createdAt: new Date(Date.now() - 61_000) },
+    });
+    await expect(routing.route(actors.third, input)).resolves.toEqual({ index: 0 });
   });
 });

@@ -62,6 +62,7 @@ export const intentWords = {
   practice: ['practice', 'subject', 'topic', 'လေ့ကျင့်', 'ဘာသာရပ်'],
   exams: ['exam', 'timed', 'timer', 'deadline', 'စာမေးပွဲ', 'အချိန်ကန့်သတ်'],
   downloads: ['offline', 'download', 'question pack', 'အော့ဖ်လိုင်း', 'ဒေါင်းလုဒ်', 'မေးခွန်းအစု'],
+  apk: ['apk', 'install', 'app version', 'app update', 'အက်ပ်တင်', 'အပ်ဒိတ်', 'ဗားရှင်း'],
   sync: ['sync', 'synchronization', 'progress', 'ချိန်ကိုက်', 'တိုးတက်မှု'],
   ranks: ['elo', 'leaderboard', 'rank', 'competition', 'အဆင့်ဇယား', 'ပြိုင်ပွဲ'],
   access: ['premium', 'access', 'entitlement', 'expiry', 'ပရီမီယံ', 'သက်တမ်း'],
@@ -85,10 +86,18 @@ export function reliableFaq(question: string, matches: Match[]) {
   if (!normalized) return undefined;
   const exact = matches.filter((item) => normalizeSupport(item.question) === normalized);
   if (exact.length === 1) return exact[0];
-  const ranked = matches.map((item) => ({ item, score: item.keywords.filter((word) => phrase(normalized, word))
-    .reduce((score, word) => score + (word.includes(' ') ? 2 : 1), 0) })).sort((a, b) => b.score - a.score);
-  const top = ranked[0];
-  return top && top.score >= 2 && top.score > (ranked[1]?.score ?? 0) ? top.item : undefined;
+  const ranked = matches.map((item) => {
+    const hits = item.keywords.filter((word) => phrase(normalized, word));
+    return {
+      item,
+      score: hits.reduce((score, word) => score + (word.includes(' ') ? 2 : 1), 0),
+      specificity: Math.max(0, ...hits.filter((word) => word.includes(' ')).map((word) => word.length)),
+    };
+  }).sort((a, b) => b.score - a.score || b.specificity - a.specificity);
+  const [top, runnerUp] = ranked;
+  if (!top || top.score < 2) return undefined;
+  if (runnerUp && top.score === runnerUp.score && top.specificity === runnerUp.specificity) return undefined;
+  return top.item;
 }
 
 @Injectable()

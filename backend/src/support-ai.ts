@@ -22,9 +22,10 @@ const configSchema = z.object({
   AI_FALLBACK_ENABLED: flag,
   AI_DAILY_USER_LIMIT: limit(1, 100, 10),
   AI_GLOBAL_DAILY_LIMIT: limit(1, 1000, 150),
-  AI_MAX_OUTPUT_TOKENS: limit(32, 350, 350),
+  AI_GLOBAL_MINUTE_LIMIT: limit(1, 30, 10),
+  AI_MAX_OUTPUT_TOKENS: limit(32, 350, 64),
   AI_TIMEOUT_MS: limit(100, 7000, 3500),
-  AI_MAX_RETRIES: limit(0, 1, 1),
+  AI_MAX_RETRIES: limit(0, 1, 0),
   AI_RETRY_DELAY_MS: limit(100, 1000, 250),
   AI_RATE_LIMIT_COOLDOWN_SECONDS: limit(30, 86_400, 900),
   SUPPORT_CHAT_MAX_INPUT: limit(80, 1000, 500),
@@ -155,6 +156,10 @@ export class SupportAi {
       const current = { createdAt: { gte: day } };
       if (await tx.supportAiUsage.count({ where: { ...current, userId } }) >= this.env.AI_DAILY_USER_LIMIT) return { notice: 'USER_LIMIT' };
       if (await tx.supportAiUsage.count({ where: current }) >= this.env.AI_GLOBAL_DAILY_LIMIT) return { notice: 'GLOBAL_LIMIT' };
+      const lastMinute = new Date(now.getTime() - 60_000);
+      if (await tx.supportAiUsage.count({ where: { createdAt: { gt: lastMinute } } }) >= this.env.AI_GLOBAL_MINUTE_LIMIT) {
+        return { notice: 'PROVIDER_LIMIT' };
+      }
       if (!settings.lastPrunedAt || settings.lastPrunedAt < day) {
         await tx.supportAiUsage.deleteMany({ where: { createdAt: { lt: new Date(day.getTime() - 30 * dayMs) } } });
         await tx.supportAiConfig.update({ where: flagData, data: { lastPrunedAt: now } });

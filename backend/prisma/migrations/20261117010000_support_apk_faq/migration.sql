@@ -1,0 +1,35 @@
+BEGIN;
+
+INSERT INTO "SupportFaq" ("category", "language", "question", "answer", "keywords", "status", "priority", "updatedAt") VALUES
+ ('APP', 'en', 'Where can I download the Reed APK?',
+  'Use the latest download or tester invitation shared by the Reed team. If you have not received one, use Request support in Help to ask for the current download for your build.',
+  ARRAY['download apk', 'apk download', 'download latest apk', 'download the latest apk', 'download reed apk', 'where can i get the apk', 'reed download', 'tester invitation'], 'PUBLISHED', 77, CURRENT_TIMESTAMP),
+ ('APP', 'my', 'Reed APK ကို ဘယ်မှာ ဒေါင်းလုဒ်လုပ်ရမလဲ။',
+  'Reed အဖွဲ့က ပေးထားသော နောက်ဆုံး download သို့မဟုတ် tester ဖိတ်စာကို သုံးပါ။ မရသေးပါက အကူအညီ တောင်းရန်ကို နှိပ်ပြီး သင့် build အတွက် လက်ရှိ download ကို တောင်းနိုင်ပါသည်။',
+  ARRAY['apk ဒေါင်းလုဒ်', 'apk ဘယ်မှာ', 'apk အကြောင်း', 'download apk', 'apk download', 'apk ရယူ'], 'PUBLISHED', 77, CURRENT_TIMESTAMP),
+ ('APP', 'en', 'How do I install the Reed APK on Android?',
+  'Open the APK shared by the Reed team from Downloads and tap Install. If Android asks, allow installs from the app that opened the file, then return and finish installing Reed. You can turn that permission off afterward. Reed runs on Android 8 or newer.',
+  ARRAY['install apk', 'install the reed apk', 'apk install', 'install reed', 'allow from this source', 'unknown apps', 'android 8'], 'PUBLISHED', 87, CURRENT_TIMESTAMP),
+ ('APP', 'my', 'Android ဖုန်းမှာ Reed APK ဘယ်လိုတင်ရမလဲ။',
+  'Reed အဖွဲ့က ပေးထားသော APK ကို Downloads ထဲမှ ဖွင့်ပြီး Install ကို နှိပ်ပါ။ Android က ခွင့်ပြုချက်တောင်းလျှင် APK ဖွင့်သည့် app အတွက် ထည့်သွင်းခွင့်ပြုပြီး ပြန်တင်ပါ။ တင်ပြီးပါက ထိုခွင့်ပြုချက်ကို ပြန်ပိတ်နိုင်ပါသည်။ Reed သည် Android 8 နှင့်အထက်တွင် အသုံးပြုနိုင်ပါသည်။',
+  ARRAY['apk တင်', 'apk ဘယ်လိုတင်', 'အက်ပ်တင်နည်း', 'install apk', 'apk install', 'android 8'], 'PUBLISHED', 87, CURRENT_TIMESTAMP),
+ ('APP', 'en', 'How do I update Reed without losing my progress?',
+  'Open Reed while connected so pending practice can sync. Download the newer APK from the Reed team for the same build, open it and choose Update. An in-place update keeps local app data. If Android only offers a fresh install or asks you to uninstall first, stop and ask support. Uninstalling can remove unsynced practice and downloads.',
+  ARRAY['update apk', 'apk update', 'update reed', 'update the apk', 'without losing progress', 'app update'], 'PUBLISHED', 86, CURRENT_TIMESTAMP),
+ ('APP', 'my', 'လေ့ကျင့်မှု မှတ်တမ်းမပျောက်ဘဲ Reed ကို ဘယ်လို update လုပ်ရမလဲ။',
+  'အင်တာနက်ချိတ်ပြီး Reed ကို ဖွင့်ကာ မပို့ရသေးသော လေ့ကျင့်မှုများ ချိန်ကိုက်ပြီးသည်အထိ စောင့်ပါ။ Reed အဖွဲ့ထံမှ သင့် build အမျိုးအစားနှင့် တူသော APK အသစ်ကို ဖွင့်ပြီး Update ကို နှိပ်ပါ။ အရင် app ကို ဖျက်ရန် တောင်းပါက အကူအညီ တောင်းပါ။ ဖျက်လိုက်လျှင် မချိန်ကိုက်ရသေးသော မှတ်တမ်းနှင့် ဒေါင်းလုဒ်များ ပျောက်နိုင်ပါသည်။',
+  ARRAY['apk update', 'update apk', 'apk အပ်ဒိတ်', 'reed ကို ဘယ်လို update', 'မှတ်တမ်းမပျောက်ဘဲ', 'ဖျက်စရာမလိုဘဲ'], 'PUBLISHED', 86, CURRENT_TIMESTAMP),
+ ('APP', 'en', 'What can I do if Android says App not installed?',
+  'Download the APK again from the Reed team and check that your device has enough storage. For an update, use a newer APK for the same Reed build. If Android still rejects it, keep your existing app and ask support with the Android version and exact error message.',
+  ARRAY['app not installed', 'install failed', 'cannot install apk', 'package conflict', 'problem parsing package', 'invalid package'], 'PUBLISHED', 78, CURRENT_TIMESTAMP),
+ ('APP', 'my', 'Reed APK တင်မရရင် ဘာလုပ်ရမလဲ။',
+  'Reed အဖွဲ့က ပေးထားသော APK ကို ပြန်ဒေါင်းလုဒ်လုပ်ပြီး ဖုန်းတွင် နေရာလွတ် ရှိမရှိ စစ်ပါ။ Update လုပ်နေပါက လက်ရှိ Reed build အမျိုးအစားအတိုင်း ပိုအသစ်သော APK ကို သုံးပါ။ ဆက်တင်မရပါက မူလ app ကို မဖျက်ဘဲ Android ဗားရှင်းနှင့် ပြသည့် error စာသားကို ဖော်ပြ၍ အကူအညီ တောင်းပါ။',
+  ARRAY['apk တင်မရ', 'apk သွင်းမရ', 'app not installed', 'install failed', 'package conflict', 'တင်လို့မရ'], 'PUBLISHED', 78, CURRENT_TIMESTAMP),
+ ('APP', 'en', 'How can I check my Reed app version?',
+  'Open Android Settings, choose Apps, then Reed. Your app version is usually at the bottom of App info. Compare it with the version in your latest Reed release notice or ask support to confirm the latest available build.',
+  ARRAY['app version', 'reed version', 'apk version', 'latest apk', 'latest version', 'version number'], 'PUBLISHED', 76, CURRENT_TIMESTAMP),
+ ('APP', 'my', 'Reed app ဗားရှင်းကို ဘယ်လိုစစ်ရမလဲ။',
+  'Android Settings ထဲမှ Apps ကို ဖွင့်ပြီး Reed ကို ရွေးပါ။ App info အောက်ဘက်တွင် ဗားရှင်းကို ကြည့်နိုင်ပါသည်။ Reed အဖွဲ့၏ နောက်ဆုံး ဖြန့်ချိမှု ကြေညာချက်နှင့် တိုက်စစ်ပါ၊ သို့မဟုတ် လက်ရှိ build ကို အကူအညီ တောင်းရန်မှ မေးနိုင်ပါသည်။',
+  ARRAY['app version', 'apk version', 'reed ဗားရှင်း', 'apk ဗားရှင်း', 'နောက်ဆုံး ဗားရှင်း', 'latest version', 'latest apk'], 'PUBLISHED', 76, CURRENT_TIMESTAMP);
+
+COMMIT;

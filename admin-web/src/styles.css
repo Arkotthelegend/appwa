@@ -743,9 +743,13 @@ label :where(input, textarea, select) {
   gap: 1.5rem;
 }
 
-.question-desk.with-editor {
-  grid-template-columns: minmax(18rem, 1fr) minmax(0, 1.6fr);
-}
+.question-desk.with-editor > .register { display: none; }
+.question-desk.with-editor { max-width: 64rem; margin-inline: auto; }
+.question-queue-select { display: none; }
+.question-select-target { flex: none; display: grid; place-items: center; width: 2.75rem; min-height: 2.75rem; cursor: pointer; }
+.register-row:has(input:checked) { background: var(--color-blue-50); box-shadow: inset 3px 0 var(--color-primary); }
+.filter-count { color: var(--color-primary); font-variant-numeric: tabular-nums; }
+
 
 .register-row {
   display: flex;
@@ -1154,8 +1158,8 @@ code {
   padding-block-end: .7rem;
 }
 .question-queues button[aria-pressed='true'] {
-  background: #dbeafe;
-  color: #1e3a8a;
+  background: var(--color-primary);
+  color: white;
 }
 .question-more-filters summary { cursor: pointer; font-weight: 600; color: #334155; }
 .question-more-filters[open] summary, .review-fields[open] summary { margin-block-end: .75rem; }
@@ -1216,6 +1220,11 @@ code {
   border-top: 1px solid var(--color-line);
   background: white;
   padding-block: .65rem;
+}
+@media (max-width: 44rem) {
+  .question-queue-select { display: grid; }
+  .question-queues { display: none; }
+  .question-workflow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-height: 35rem) and (max-width: 44rem) {
   .question-editor-actions { position: static; }

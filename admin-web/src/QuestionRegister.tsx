@@ -49,6 +49,7 @@ export function QuestionRegister({
   const initialFilters: Record<string, string> = initialStatus ? { status: initialStatus } : {};
   const [draftFilters, setDraftFilters] = useState<Record<string, string>>(initialFilters);
   const [filters, setFilters] = useState<Record<string, string>>(initialFilters);
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const [list, setList] = useState<QuestionList>({ items: [], next: null });
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(true);
@@ -79,6 +80,7 @@ export function QuestionRegister({
 
   function filter(event: FormEvent) {
     event.preventDefault();
+    setNotice('');
     setFilters(Object.fromEntries(Object.entries(draftFilters).map(([key, value]) => [key, value.trim()])));
   }
 
@@ -90,12 +92,23 @@ export function QuestionRegister({
     const selectQueue = (previous: Record<string, string>) => ({
       ...previous, status, ...(status !== 'DRAFT' && { readiness: '' }),
     });
+    setNotice('');
     setDraftFilters(selectQueue);
     setFilters(selectQueue);
   }
 
+  function clearFilters() {
+    setDraftFilters({});
+    setFilters({});
+    setNotice('');
+  }
+
+  const advancedCount = ['subjectId', 'topicId', 'type', 'difficulty', 'tag'].filter(key => filters[key]).length;
+  const hasFilters = Object.values(filters).some(Boolean);
+
   async function more() {
-    if (!list.next) return;
+    if (!list.next || busy) return;
+    setError('');
     setBusy(true);
     try {
       const result = await api<QuestionList>(query('/admin/questions', { ...filters, after: list.next }));
@@ -142,12 +155,13 @@ export function QuestionRegister({
       <div className="section-head">
         <div className="flex items-center gap-2">
           <HelpCircle className="w-5 h-5 text-blue-600" />
-          <h2 id="register-title">{t('questionRegisterTitle')}</h2>
+          <h2 id="register-title" tabIndex={-1}>{t('questionRegisterTitle')}</h2>
         </div>
         {can('question.create') && (
           <Button
             size="sm"
             disabled={locked || !Object.keys(topics).length}
+            id="register-new-question"
             onClick={onNew}
             className="gap-1.5 shadow-sm"
           >
@@ -157,6 +171,14 @@ export function QuestionRegister({
         )}
       </div>
 
+      <label className="question-queue-select">
+        {t('questionQueues')}
+        <select value={filters.status ?? ''} disabled={locked || busy} onChange={event => openQueue(event.target.value as Status | '')}>
+          {(['', ...queues] as const).map(status => <option key={status} value={status}>
+            {status ? statusText[status] : t('allOption')}
+          </option>)}
+        </select>
+      </label>
       <div className="question-queues" role="group" aria-label={t('questionQueues')}>
         {(['', ...queues] as const).map((status) => (
           <Button key={status} size="sm" variant="ghost" aria-pressed={(filters.status ?? '') === status}
@@ -180,6 +202,17 @@ export function QuestionRegister({
             </div>
           </label>
 
+          {filters.status === 'DRAFT' && <label><span>{t('draftReadiness')}</span>
+            <select value={draftFilters.readiness ?? ''} onChange={(event) => edit('readiness', event.target.value)}>
+              <option value="">{t('allOption')}</option>
+              {Object.entries(readinessLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>}
+        </fieldset>
+
+        <details className="question-more-filters" open={moreFiltersOpen} onToggle={event => setMoreFiltersOpen(event.currentTarget.open)}>
+          <summary>{t('moreQuestionFilters')}{advancedCount > 0 && <span className="filter-count"> ({advancedCount})</span>}</summary>
+          <fieldset className="filter-grid" disabled={locked || busy}>
           <label><span>{t('subjectLabel')}</span>
             <select value={draftFilters.subjectId ?? ''} onChange={(event) => edit('subjectId', event.target.value)}>
               <option value="">{t('allOption')}</option>
@@ -192,17 +225,6 @@ export function QuestionRegister({
               {subjectTopics.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
             </select>
           </label>}
-          {filters.status === 'DRAFT' && <label><span>{t('draftReadiness')}</span>
-            <select value={draftFilters.readiness ?? ''} onChange={(event) => edit('readiness', event.target.value)}>
-              <option value="">{t('allOption')}</option>
-              {Object.entries(readinessLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>}
-        </fieldset>
-
-        <details className="question-more-filters" open={filters.type || filters.difficulty || filters.tag ? true : undefined}>
-          <summary>{t('moreQuestionFilters')}</summary>
-          <fieldset className="filter-grid" disabled={locked || busy}>
           {selects.map(([key, label, options]) => (
             <label key={key}>
               <span>{label}</span>
@@ -241,12 +263,9 @@ export function QuestionRegister({
             type="button"
             size="sm"
             variant="ghost"
-            disabled={locked || busy}
+            disabled={locked || busy || (!hasFilters && !Object.values(draftFilters).some(Boolean))}
             className="gap-1.5 text-slate-500"
-            onClick={() => {
-              setDraftFilters({});
-              setFilters({});
-            }}
+            onClick={clearFilters}
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>{t('clearFilterBtn')}</span>
@@ -290,7 +309,7 @@ export function QuestionRegister({
 
       {/* Question List */}
       {busy && list.items.length === 0 ? (
-        <div className="grid gap-2">
+        <div className="grid gap-2" role="status" aria-label={t('loading')}>
           <div className="h-16 rounded-lg skeleton" />
           <div className="h-16 rounded-lg skeleton" />
           <div className="h-16 rounded-lg skeleton" />
@@ -299,6 +318,7 @@ export function QuestionRegister({
         <div className="text-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-200">
           <HelpCircle className="w-8 h-8 text-slate-300 mx-auto mb-2" />
           <p className="muted font-medium">{t('noQuestionsFound')}</p>
+          {hasFilters && <Button variant="outline" size="sm" className="mt-3" onClick={clearFilters}>{t('clearFilterBtn')}</Button>}
         </div>
       ) : (
         <ul className="question-list">
@@ -308,9 +328,9 @@ export function QuestionRegister({
             return (
               <li key={item.questionId} className="register-row group">
                 {batchable && (
-                  <input
+                  <label className="question-select-target"><input
                     type="checkbox"
-                    aria-label={item.prompt + ' select'}
+                    aria-label={t('selectQuestion', { prompt: item.prompt })}
                     checked={selected.includes(item.questionId)}
                     disabled={locked || busy || (selected.length >= 20 && !selected.includes(item.questionId))}
                     onChange={(event) =>
@@ -320,10 +340,11 @@ export function QuestionRegister({
                           : ids.filter((id) => id !== item.questionId)
                       )
                     }
-                  />
+                  /></label>
                 )}
                 <button
                   type="button"
+                  id={'register-question-' + item.questionId}
                   className="question-row"
                   disabled={locked || busy}
                   aria-current={selectedId === item.questionId ? 'true' : undefined}

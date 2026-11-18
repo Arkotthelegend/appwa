@@ -275,7 +275,7 @@ test('admin mobile navigation closes on selection and the overview opens the rev
   const reviewRequest = page.waitForRequest((request) => new URL(request.url()).searchParams.get('status') === 'IN_REVIEW');
   await page.getByRole('button', { name: 'စစ်ဆေးရန် စာရင်းဖွင့်မည်' }).click();
   await reviewRequest;
-  await expect(page.getByRole('button', { name: 'စစ်ဆေးဆဲ', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('combobox', { name: 'မေးခွန်း အခြေအနေများ' })).toHaveValue('IN_REVIEW');
   await expect(page.getByRole('heading', { name: 'မေးခွန်းများ', level: 1 })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
@@ -396,6 +396,7 @@ test('review opens on the answer preview and returned feedback is visible in the
   await page.getByRole('button', { name: 'Open Review Queue', exact: true }).click();
   await page.getByRole('button', { name: /Which number is even/ }).click();
   const editor = page.locator('.editor');
+  await expect(page.locator('.question-desk > .register')).toBeHidden();
   await expect(editor.locator('.question-workflow [aria-current=step]')).toHaveText('In Review');
   await expect(editor.getByRole('region', { name: 'Preview', exact: true })
     .getByText('Two is divisible by two.', { exact: true })).toBeVisible();
@@ -407,7 +408,8 @@ test('review opens on the answer preview and returned feedback is visible in the
   await expect(editor.getByText(note, { exact: true })).toBeVisible();
   expect(decision).toEqual({ version: 7, note });
   await editor.getByRole('button', { name: 'Close', exact: true }).click();
-  await page.getByRole('button', { name: 'Changes Requested', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Which number is even/ })).toBeFocused();
+  await page.getByRole('combobox', { name: 'Question queues' }).selectOption('CHANGES_REQUESTED');
   await page.getByRole('button', { name: /Which number is even/ }).click();
   await expect(editor.getByText(note, { exact: true })).toBeVisible();
 });

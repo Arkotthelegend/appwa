@@ -79,6 +79,7 @@ export interface Translations {
   loadMoreBtn: string;
   batchSubmittedNotice: string;
   questionQueues: string;
+  selectQuestion: string;
   draftReadiness: string;
   readyDrafts: string;
   missingExplanation: string;
@@ -266,6 +267,7 @@ const translations: Record<Language, Translations> = {
     loadMoreBtn: 'နောက်ထပ် ဖော်ပြရန်',
     batchSubmittedNotice: 'မေးခွန်း {count} ခု စစ်ဆေးရန် ပို့ပြီးပါပြီ။',
 
+    selectQuestion: 'ရွေးရန် — {prompt}',
     questionQueues: 'မေးခွန်း အခြေအနေများ',
     draftReadiness: 'မူကြမ်း အဆင်သင့်ဖြစ်မှု',
     readyDrafts: 'ပို့ရန် အဆင်သင့်',
@@ -453,6 +455,7 @@ const translations: Record<Language, Translations> = {
     noQuestionsFound: 'No matching questions found.',
     loadMoreBtn: 'Load More',
     batchSubmittedNotice: '{count} questions submitted for review.',
+    selectQuestion: 'Select {prompt}',
     questionQueues: 'Question queues',
     draftReadiness: 'Draft readiness',
     readyDrafts: 'Ready to submit',

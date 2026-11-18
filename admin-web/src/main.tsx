@@ -194,6 +194,7 @@ function Workspace({ email }: { email: string | null }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ text: string; warning: boolean }>();
   const menuTrigger = useRef<HTMLButtonElement>(null);
+  const registerOrigin = useRef('register-title');
   const heading = useRef<HTMLHeadingElement>(null);
   const can = (permission: string) => account?.permissions.includes(permission) ?? false;
 
@@ -222,6 +223,7 @@ function Workspace({ email }: { email: string | null }) {
   }, [refresh]);
 
   async function open(id: string) {
+    registerOrigin.current = 'register-question-' + id;
     setOpening(true);
     setError('');
     setNotice(undefined);
@@ -364,6 +366,7 @@ function Workspace({ email }: { email: string | null }) {
               disabled={opening || !catalog.some((subject) => subject.topics.length > 0)}
               onClick={() => {
                 showPage('questions');
+                registerOrigin.current = 'register-new-question';
                 setEditor(null);
               }}
               className="gap-1.5 shadow-sm"
@@ -437,7 +440,7 @@ function Workspace({ email }: { email: string | null }) {
                 locked={editor !== undefined || opening}
                 selectedId={editor?.questionId}
                 revisionKey={revisionKey}
-                onNew={() => { setNotice(undefined); setEditor(null); }}
+                onNew={() => { registerOrigin.current = 'register-new-question'; setNotice(undefined); setEditor(null); }}
                 onOpen={(id) => void open(id)}
                 onBatch={afterChange}
               />
@@ -449,7 +452,15 @@ function Workspace({ email }: { email: string | null }) {
                 userId={account.id}
                 onSaved={saved}
                 onReports={(id) => { setEditor(undefined); showPage('reports'); setQuestionId(id); }}
-                onClose={() => { setEditor(undefined); setNotice(undefined); }}
+                onClose={() => {
+                  setEditor(undefined);
+                  setNotice(undefined);
+                  requestAnimationFrame(() => {
+                    const origin = document.getElementById(registerOrigin.current);
+                    const target = origin && !origin.matches(':disabled') ? origin : document.getElementById('register-title');
+                    target?.focus();
+                  });
+                }}
               />}
             </div>}
             {activePage === 'reports' && <ReportInbox can={can} catalog={catalog} questionId={questionId}

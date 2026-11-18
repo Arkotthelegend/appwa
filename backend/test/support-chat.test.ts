@@ -15,6 +15,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     staff: randomUUID(), owner: randomUUID(), second: randomUUID(), third: randomUUID(),
     apkLearner: randomUUID(), greetingLearner: randomUUID(), libraryLearner: randomUUID(),
     evaluationLearner: randomUUID(), evaluationSecond: randomUUID(), evaluationFollowUp: randomUUID(),
+    shortQuestions: randomUUID(), shortQuestionsMyanmar: randomUUID(),
   };
   type Actor = keyof typeof actors;
   const auth = (actor: Actor) => ['Authorization', 'Bearer test.' + actors[actor] + '.signature'] as const;
@@ -88,16 +89,16 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     await api().delete(privateUrl).set(...auth('second')).expect(404);
     await send('second', 'offline', privateConversation).expect(404);
     const requestId = randomUUID();
-    const matched = await send('owner', 'offline', privateConversation, requestId).expect(201);
+    const matched = await send('owner', 'offline options', privateConversation, requestId).expect(201);
     expect(matched.body.source).toBe('AI');
     expect(choose.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ language: 'en', topics: ['downloads'] }));
     expect(JSON.stringify(choose.mock.calls[0]?.[0])).not.toContain(actors.owner);
-    const replay = await send('owner', 'offline', privateConversation, requestId).expect(201);
+    const replay = await send('owner', 'offline options', privateConversation, requestId).expect(201);
     expect(replay.body).toEqual(matched.body);
     expect(choose).toHaveBeenCalledTimes(1);
-    const daily = await send('owner', 'offline', privateConversation).expect(201);
+    const daily = await send('owner', 'offline options', privateConversation).expect(201);
     expect(daily.body).toMatchObject({ source: 'ESCALATE', notice: 'USER_LIMIT' });
-    const contenders = await Promise.all([send('second', 'offline').expect(201), send('third', 'offline').expect(201)]);
+    const contenders = await Promise.all([send('second', 'offline options').expect(201), send('third', 'offline options').expect(201)]);
     expect(contenders.filter((result) => result.body.source === 'AI')).toHaveLength(1);
     expect(contenders.filter((result) => result.body.notice === 'GLOBAL_LIMIT')).toHaveLength(1);
     expect(choose).toHaveBeenCalledTimes(2);
@@ -130,15 +131,15 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
   it('reports timeouts, records 429 cooldown, and keeps FAQs available with AI disabled', async () => {
     await db.supportAiUsage.deleteMany({ where: { userId: { in: Object.values(actors) } } });
     choose.mockResolvedValueOnce({ outcome: 'TIMEOUT' });
-    expect((await send('owner', 'offline').expect(201)).body.notice).toBe('UNAVAILABLE');
+    expect((await send('owner', 'offline options').expect(201)).body.notice).toBe('UNAVAILABLE');
     choose.mockResolvedValueOnce({ outcome: 'RATE_LIMIT', retryAfter: 60 });
-    expect((await send('second', 'offline').expect(201)).body.notice).toBe('PROVIDER_LIMIT');
+    expect((await send('second', 'offline options').expect(201)).body.notice).toBe('PROVIDER_LIMIT');
     const attempts = choose.mock.calls.length;
-    expect((await send('second', 'offline').expect(201)).body.notice).toBe('PROVIDER_LIMIT');
+    expect((await send('second', 'offline options').expect(201)).body.notice).toBe('PROVIDER_LIMIT');
     expect(choose).toHaveBeenCalledTimes(attempts);
     await api().patch('/v1/admin/support/ai-settings').set(...auth('owner')).send({ enabled: false }).expect(403);
     await api().patch('/v1/admin/support/ai-settings').set(...auth('staff')).send({ enabled: false }).expect(200);
-    expect((await send('third', 'offline').expect(201)).body.notice).toBe('DISABLED');
+    expect((await send('third', 'offline options').expect(201)).body.notice).toBe('DISABLED');
     expect((await send('third', 'How do I start Normal Practice?').expect(201)).body.source).toMatch(/FAQ|GUIDE/);
     const report = await api().get('/v1/admin/support/ai-usage').set(...auth('staff')).expect(200);
     expect(report.body).toMatchObject({ enabled: false, attempts: { RATE_LIMIT: 1, TIMEOUT: 1 } });
@@ -373,5 +374,39 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     expect(response.body.source).toBe('AI');
     expect(response.body.answer).toMatch(/Today.*Start practice.*Today.*Timed exam.*Start exam/s);
     expect(choose).toHaveBeenCalledTimes(calls + 1);
+  });
+
+  const shortQuestions = [
+    ['en', 'what is reed', 'GUIDE', /Android study app/],
+    ['my', 'what is reed', 'GUIDE', /Android လေ့ကျင့်ရေးအက်ပ်/],
+    ['my', 'Reed ဆိုတာဘာလဲ', 'GUIDE', /Android/],
+    ['en', 'How to improve?', 'GUIDE', /Your progress.*Review wrong answers/s],
+    ['my', 'အမှတ်တိုးချင်တယ်', 'GUIDE', /အဖြေမှားများ ပြန်လေ့ကျင့်ရန်/],
+    ['en', 'What are the questions?', 'CATALOG', /available to your account/],
+    ['my', 'မေးခွန်းတွေ', 'CATALOG', /မေးခွန်းများ/],
+    ['en', 'quiz', 'GUIDE', /Today.*Start practice/s],
+    ['my', 'timed exam', 'GUIDE', /အချိန်ကန့်သတ် စာမေးပွဲ/],
+    ['en', 'offline', 'GUIDE', /Available packs/],
+    ['en', 'sign up', 'GUIDE', /Create account/],
+    ['my', 'ပရီမီယံ', 'GUIDE', /အခမဲ့/],
+    ['en', 'download', 'CLARIFY', /app or a question pack/],
+    ['en', 'apk', 'FAQ', /tester invitation/],
+    ['my', 'update', 'FAQ', /update|အပ်ဒိတ်/i],
+    ['my', 'language', 'FAQ', /English|ဘာသာစကား/],
+    ['en', 'not working', 'CLARIFY', /What stopped working/],
+    ['en', 'tell me about bookmarks in Reed', 'FAQ', /bookmark/i],
+    ['en', 'what is Reed API key', 'ESCALATE', /couldn’t match/],
+    ['my', 'payment status', 'ACCOUNT', /စစ်ဆေးချက်/],
+  ] as const;
+  const shortConversations = { en: randomUUID(), my: randomUUID() };
+
+  it.each(shortQuestions)('answers short %s prompt %s', async (language, message, source, answer) => {
+    const attempts = choose.mock.calls.length;
+    const actor = language === 'en' ? 'shortQuestions' : 'shortQuestionsMyanmar';
+    const response = await api().post('/v1/support/chat').set(...auth(actor)).send({
+      language, message, conversationId: shortConversations[language], requestId: randomUUID(),
+    }).expect(201);
+    expect(response.body).toMatchObject({ source, answer: expect.stringMatching(answer) });
+    expect(choose).toHaveBeenCalledTimes(attempts);
   });
 });

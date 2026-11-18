@@ -121,6 +121,28 @@ export function supportIntents(text: string): SupportIntent[] {
 }
 
 type Match = Pick<SupportFaq, 'id' | 'question' | 'answer' | 'keywords' | 'category' | 'language'>;
+
+// Strip common conversational framing only for matching approved help topics.
+export function supportTopicText(normalized: string) {
+  return normalized
+    .replace(/^(?:(?:hi|hey|hello) )?(?:please )?/u, '')
+    .replace(/^(?:tell me about|can you explain|explain|what (?:is|are)|whats|what s|how (?:do i|can i|to)) /u, '')
+    .replace(/ (?:in reed|on reed|in the reed app|on the reed app|please)$/u, '');
+}
+
+const faqShortcuts = new Map([
+  ['apk', 'download apk'], ['app', 'download apk'], ['download the app', 'download apk'], ['download reed', 'download apk'],
+  ['install', 'install apk'], ['update', 'update apk'], ['upgrade', 'update apk'], ['version', 'app version'],
+  ['language', 'change language'], ['lang', 'change language'], ['change to english', 'change language'],
+  ['sync', 'sync now'], ['reset my password', 'forgot my password'],
+  ['အက်ပ်', 'download apk'], ['အက်ပ်တင်', 'install apk'], ['အပ်ဒိတ်', 'update apk'], ['ဗားရှင်း', 'app version'],
+  ['ဘာသာစကား', 'change language'], ['ချိန်ကိုက်', 'sync now'],
+]);
+
+export function supportFaqQuery(normalized: string) {
+  return faqShortcuts.get(supportTopicText(normalized)) ?? normalized;
+}
+
 export function faqEvidence(normalizedQuery: string, item: Match) {
   const hits = [...new Set(item.keywords.map(normalizeSupport))].filter((word) => phrase(normalizedQuery, word));
   return {
@@ -134,8 +156,12 @@ export function reliableFaq(question: string, matches: Match[]) {
   if (!normalized) return undefined;
   const exact = matches.filter((item) => normalizeSupport(item.question) === normalized);
   if (exact.length === 1) return exact[0];
-  const alias = matches.filter((item) => item.keywords.some((keyword) => normalizeSupport(keyword) === normalized));
-  if (alias.length === 1) return alias[0];
+  const topic = supportTopicText(normalized);
+  for (const query of new Set([normalized, topic])) {
+    if (!query) continue;
+    const alias = matches.filter((item) => item.keywords.some((keyword) => normalizeSupport(keyword) === query));
+    if (alias.length === 1) return alias[0];
+  }
   const ranked = matches.map((item) => ({ item, ...faqEvidence(normalized, item) }))
     .sort((a, b) => b.score - a.score || b.specificity - a.specificity);
   const [top, runnerUp] = ranked;
@@ -194,6 +220,7 @@ export class SupportKnowledge {
   async lookup(text: string, language: FaqLanguage, offset = 0, limit = 8): Promise<Match[]> {
     const query = normalizeSupport(text);
     if (!query) return [];
+    const topic = supportTopicText(query);
     const rows = await this.db.$queryRaw<Match[]>`
       SELECT f."id", f."category", f."language", f."question", f."answer", f."keywords"
       FROM "SupportFaq" f
@@ -208,6 +235,7 @@ export class SupportKnowledge {
       WHERE f."status" = 'PUBLISHED' AND f."language" = ${language}
         AND (
           to_tsvector('simple', f."question" || ' ' || f."answer") @@ plainto_tsquery('simple', ${query})
+          OR to_tsvector('simple', f."question") @@ plainto_tsquery('simple', ${topic})
           OR hits.phrases > 0 OR hits.loose > 0
         )
       ORDER BY hits.phrases DESC, hits.loose DESC,

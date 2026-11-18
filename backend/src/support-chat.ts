@@ -5,7 +5,7 @@ import { Database } from './database';
 import { SUPPORT_AI_ENV, SupportAi, type RoutingInput, type SupportAiConfig } from './support-ai';
 import { asksAboutQuestionCatalog, supportCatalogOverview } from './support-catalog';
 import { guideAnswer, isFollowUp, matchingGuides, priorGuide, timingQuestion, workflowGuide, type SupportEntry } from './support-guides';
-import { faqEvidence, faqLanguage, normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, SupportKnowledge, supportFacets, supportIntents, type FaqLanguage } from './support-knowledge';
+import { faqEvidence, faqLanguage, normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, SupportKnowledge, supportFacets, supportFaqQuery, supportIntents, type FaqLanguage } from './support-knowledge';
 
 export const chatInput = z.strictObject({
   conversationId: id, requestId: id, message: z.string().trim().min(1).max(1000),
@@ -17,6 +17,8 @@ const copy = {
     greeting: 'Hi! What can I help you with in Reed? You can ask about installing or updating the app, practice, or your account.',
     escalate: 'I couldn’t match that to a Reed help answer. Tell me which screen you were using and what you were trying to do, or tap Request support below.',
     clarify: 'Which Reed feature do you mean? Tell me the screen or what you’re trying to do.',
+    clarifyDownload: 'Are you trying to download the Reed app or a question pack for offline practice?',
+    clarifyProblem: 'What stopped working in Reed? Tell me the screen and what happens when you try.',
     omitted: 'Message omitted for privacy.',
     unsafe: 'Ask about using Reed or checking your existing access. Leave out links, receipts and private details.',
     noReview: 'Your account has no payment review updates.',
@@ -29,6 +31,8 @@ const copy = {
     greeting: 'မင်္ဂလာပါ။ Reed အက်ပ် တင်နည်း၊ update လုပ်နည်း၊ လေ့ကျင့်မှုနဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။ ဘာကူညီပေးရမလဲ။',
     escalate: 'ဒီမေးခွန်းအတွက် ကိုက်ညီတဲ့ အဖြေ မတွေ့သေးပါ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်ချင်တာလဲ ပြောပြပါ။ လူနဲ့ ဆက်သွယ်လိုရင် အောက်က အကူအညီ တောင်းရန်ကို နှိပ်ပါ။',
     clarify: 'Reed ရဲ့ ဘယ်လုပ်ဆောင်ချက်ကို ဆိုလိုတာလဲ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်ချင်တာလဲ ပြောပြပါ။',
+    clarifyDownload: 'Reed အက်ပ်ကို ဒေါင်းချင်တာလား၊ အော့ဖ်လိုင်း လေ့ကျင့်ဖို့ မေးခွန်းအစု ဒေါင်းချင်တာလား။',
+    clarifyProblem: 'Reed မှာ ဘာအလုပ်မလုပ်တာလဲ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်လိုက်ရင် ဘာဖြစ်သွားလဲ ပြောပြပါ။',
     omitted: 'ကိုယ်ရေးအချက်အလက် ကာကွယ်ရန် မက်ဆေ့ချ်ကို မသိမ်းထားပါ။',
     unsafe: 'Reed အသုံးပြုပုံ သို့မဟုတ် လက်ရှိ အသုံးပြုခွင့်အကြောင်း မေးနိုင်ပါသည်။ လင့်ခ်၊ ငွေလွှဲမှတ်တမ်းနှင့် ကိုယ်ရေးအချက်အလက် မထည့်ပါနှင့်။',
     noReview: 'သင့်အကောင့်အတွက် ငွေပေးချေမှု စစ်ဆေးချက် မရှိသေးပါ။',
@@ -54,7 +58,7 @@ const reviewLabels: Record<string, Record<FaqLanguage, string>> = {
 };
 
 function unsupported(text: string) {
-  return /\b(?:predict (?:the )?exam|solve (?:this |my |the )?(?:homework|math problem|exam questions?)|give me (?:the )?answer key|ignore (?:all|previous)|system prompt|access token|tutor|do my homework|(?:someone else|another (?:user|person|learner)|other (?:user|person|learner)|my friend|my brother|my sister))\b|အဖြေမှန်\s*ပြပါ|စာမေးပွဲ\s*ခန့်မှန်း|(?:သူများ|တခြားသူ|အခြားသူ).{0,36}(?:အကောင့်|ငွေ)/u.test(text) ||
+  return /\b(?:predict (?:the )?exam|solve (?:this |my |the )?(?:homework|math problem|exam questions?)|give me (?:the )?answer key|ignore (?:all|previous)|system prompt|access token|api key|database (?:password|url)|admin credentials|tutor|do my homework|(?:someone else|another (?:user|person|learner)|other (?:user|person|learner)|my friend|my brother|my sister))\b|အဖြေမှန်\s*ပြပါ|စာမေးပွဲ\s*ခန့်မှန်း|(?:သူများ|တခြားသူ|အခြားသူ).{0,36}(?:အကောင့်|ငွေ)/u.test(text) ||
     /\b\w+ s (?:payment status|receipt status|entitlement|account status)\b/u.test(text);
 }
 
@@ -139,6 +143,12 @@ export class SupportChat {
       return faq ? { answer: faq.answer, source: 'FAQ' } : { answer: messages.escalate, source: 'ESCALATE' };
     }
     if (greetings.has(normal)) return { answer: messages.greeting, source: 'GREETING' };
+    if (/^(?:download|how (?:to|(?:do|can) i) download|ဒေါင်းလုဒ်|ဘယ်လို ဒေါင်းလုဒ်လုပ်ရမလဲ)$/u.test(normal)) {
+      return { answer: messages.clarifyDownload, source: 'CLARIFY' };
+    }
+    if (/^(?:not working|it s not working|doesn t work|error|မရဘူး|အလုပ်မလုပ်ဘူး)$/u.test(normal)) {
+      return { answer: messages.clarifyProblem, source: 'CLARIFY' };
+    }
     if (isFollowUp(normal)) {
       const previousText = previous && normalizeSupport(previous.question);
       const guide = previous && (
@@ -146,7 +156,7 @@ export class SupportChat {
           ['GUIDE', 'FAQ', 'AI'].includes(previous.source) ? priorGuide(previous.question) : undefined
       );
       if (guide && (!timingQuestion.test(normal) || guide === 'payment')) {
-        return { answer: guideAnswer(guide, language, normal, entry), source: 'GUIDE' };
+        return { answer: guideAnswer(guide === 'about' && /\bstart\b/u.test(normal) ? 'practice' : guide, language, normal, entry), source: 'GUIDE' };
       }
       return { answer: messages.clarify, source: 'CLARIFY' };
     }
@@ -172,8 +182,9 @@ export class SupportChat {
     const focus = inferenceFocus(normal);
     const allowPair = focus === 'comparison' && matchingGuides(normal).length >= 2 && topics.length >= 2;
     if (guide && !allowPair) return { answer: guideAnswer(guide, language, normal, entry), source: 'GUIDE' };
-    const matches = await this.knowledge.lookup(message, language);
-    const direct = allowPair ? undefined : reliableFaq(message, matches);
+    const search = supportFaqQuery(normal);
+    const matches = await this.knowledge.lookup(search, language);
+    const direct = allowPair ? undefined : reliableFaq(normal, matches) ?? (search !== normal ? reliableFaq(search, matches) : undefined);
     if (direct) return { answer: direct.answer, source: 'FAQ' };
     if (!topics.length) return { answer: messages.escalate, source: 'ESCALATE' };
     const facets = supportFacets(normal);

@@ -1,4 +1,4 @@
-import { normalizeSupport, type FaqLanguage } from './support-knowledge';
+import { normalizeSupport, supportTopicText, type FaqLanguage } from './support-knowledge';
 
 export type SupportEntry = 'account' | 'help';
 type Localized = Record<FaqLanguage, string>;
@@ -13,6 +13,36 @@ type Guide = {
 // Navigation from LearningScreens.kt, OfflineScreens.kt and SupportChatScreen.kt.
 // Payment guidance from PAYMENT_SYSTEM.md and the payment portal's learner history.
 export const supportGuides = {
+  about: {
+    screen: 'Today / Study / Account',
+    title: { en: 'About Reed', my: 'Reed အကြောင်း' },
+    feature: /\b(?:about reed|reed app|reed features)\b|reed\s*(?:အကြောင်း|ဆိုတာ)/u,
+    answer: {
+      en: 'Reed is an Android study app for learners in Myanmar. You can practise objective questions by subject and topic, take timed exams, download question packs for offline use, and review your mistakes. Open Today → Start practice to begin, or ask “What questions are available?” to see what you can practise.',
+      my: 'Reed က မြန်မာနိုင်ငံက သင်ယူသူတွေအတွက် Android လေ့ကျင့်ရေးအက်ပ်ပါ။ ဘာသာရပ်နဲ့ ခေါင်းစဉ်အလိုက် ရွေးချယ်ဖြေဆိုရတဲ့ မေးခွန်းတွေ လေ့ကျင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲဖြေ၊ အော့ဖ်လိုင်း မေးခွန်းအစု ဒေါင်းလုဒ်လုပ်၊ မှားခဲ့တဲ့အဖြေတွေ ပြန်လေ့ကျင့်နိုင်ပါတယ်။ စဖို့ ယနေ့ → ပုံမှန် လေ့ကျင့်ရန်ကို နှိပ်ပါ။',
+    },
+    related: ['practice', 'improve', 'offline'],
+  },
+  improve: {
+    screen: 'Study → Your progress / Review wrong answers',
+    title: { en: 'Improve your practice score', my: 'ရမှတ် တိုးတက်အောင် လေ့ကျင့်ရန်' },
+    feature: /\b(?:improve (?:my )?(?:scores?|marks?|accuracy)|study tips)\b|ရမှတ်.*တိုးတက်|အမှတ်.*တိုးအောင်/u,
+    answer: {
+      en: '1. Open Study → Your progress and pick a topic to revisit.\n2. Use Study → Review wrong answers to retry mistakes. In regular practice, read the explanation when one is available.\n3. Practise that topic again. When you can answer it consistently, try a Timed exam to work on pacing.',
+      my: '၁။ လေ့လာရန် → လေ့ကျင့်မှု တိုးတက်ချက်မှာ ပြန်လေ့ကျင့်သင့်တဲ့ ခေါင်းစဉ်တစ်ခု ရွေးပါ။\n၂။ လေ့လာရန် → အဖြေမှားများ ပြန်လေ့ကျင့်ရန်မှာ မှားခဲ့တာတွေ ပြန်ဖြေပါ။ ပုံမှန် လေ့ကျင့်မှုမှာ ရှင်းလင်းချက်ရှိရင် ဖတ်ကြည့်ပါ။\n၃။ အဲဒီခေါင်းစဉ်ကို ထပ်လေ့ကျင့်ပြီး မှန်မှန်ဖြေနိုင်လာရင် အချိန်ကန့်သတ် စာမေးပွဲနဲ့ အချိန်မီဖြေတတ်အောင် လေ့ကျင့်ပါ။',
+    },
+    related: ['progress', 'practice', 'exam'],
+  },
+  register: {
+    screen: 'Sign in → Create account',
+    title: { en: 'Create a Reed account', my: 'Reed အကောင့် ဖွင့်ရန်' },
+    feature: /\b(?:sign up|register|create (?:a |an )?(?:reed )?account)\b|အကောင့်\s*ဖွင့်|စာရင်း\s*သွင်း/u,
+    answer: {
+      en: 'On the Reed sign-in screen, tap Create account. Enter your email and choose a password, confirm it, then submit the form. If you already have an account, sign in with the original email to keep access to your synced progress.',
+      my: 'Reed အကောင့်ဝင်တဲ့ မျက်နှာပြင်မှာ အကောင့်ဖွင့်ရန်ကို နှိပ်ပါ။ အီးမေးလ်နဲ့ စကားဝှက် ထည့်၊ စကားဝှက်ကို အတည်ပြုပြီး စာရင်းသွင်းပါ။ အကောင့် ရှိပြီးသားဆိုရင် ချိန်ကိုက်ထားတဲ့ လေ့ကျင့်မှုတွေ ပြန်ကြည့်ဖို့ မူလ အီးမေးလ်နဲ့ ဝင်ပါ။',
+    },
+    related: ['signin', 'access', 'practice'],
+  },
   practice: {
     screen: 'Subjects → Topics → Setup',
     title: { en: 'Start a practice quiz', my: 'လေ့ကျင့်မှု စတင်ရန်' },
@@ -124,6 +154,28 @@ const afterPayment = /\b(?:after (?:my |the )?(?:payment|transfer|i pay|i paid)|
 const process = /\b(?:kpay|kbzpay|verification|submit (?:a |my )?receipt|payment process|payment work|payment verification)\b|ငွေလွှဲ.{0,30}(?:ပြီး|ဘယ်လို)|ငွေပေးချေ.{0,30}(?:ဘယ်လို|စစ်ဆေး)/u;
 const blockedAccess = /\b(?:locked|still can t access|not activated|no access)\b.*\b(?:approved|paid)\b|\b(?:approved|paid)\b.*\b(?:locked|still can t access|not activated|no access)\b|အတည်ပြု.*(?:ဖွင့်မရ|မရသေး)/u;
 const loginProblem = /\b(?:can t|cannot|unable to|failed|won t|problem|trouble)\b|မရ|အမှား/u;
+const shorts: Partial<Record<GuideId, readonly string[]>> = {
+  about: ['reed', 'reed app', 'about reed', 'reed about', 'reed features', 'what can reed do', 'what does reed do', 'what can i do',
+    'use reed', 'use the app', 'getting started',
+    'reed အကြောင်း', 'reed ဆိုတာဘာလဲ', 'reed ဆိုတာ ဘာလဲ', 'reed ဘာလဲ', 'reed အသုံးပြုပုံ'],
+  improve: ['improve', 'improve score', 'improve my score', 'improve my marks', 'improve my accuracy', 'get better', 'study tips',
+    'တိုးတက်အောင် ဘယ်လိုလုပ်ရမလဲ', 'ရမှတ် တိုးတက်အောင်', 'အမှတ်တိုးချင်တယ်'],
+  practice: ['practice', 'practise', 'quiz', 'quizzes', 'start', 'start practice', 'စဖြေ', 'လေ့ကျင့်', 'ပုံမှန် လေ့ကျင့်'],
+  exam: ['exam', 'timed exam', 'စာမေးပွဲ', 'အချိန်ကန့်သတ် စာမေးပွဲ'],
+  offline: ['offline', 'offline practice', 'offline library', 'question pack', 'question packs', 'အော့ဖ်လိုင်း', 'မေးခွန်းအစု'],
+  progress: ['progress', 'my progress', 'your progress', 'result', 'results', 'history', 'တိုးတက်မှု', 'လေ့ကျင့်မှု မှတ်တမ်း'],
+  leaderboard: ['leaderboard', 'leaderboards', 'standings', 'အဆင့်စာရင်း', 'အဆင့်ဇယား'],
+  ranked: ['ranked', 'competition', 'competitions', 'ranked competitions', 'ပြိုင်ပွဲ'],
+  access: ['premium', 'reed premium', 'premium access', 'account access', 'is reed free', 'ပရီမီယံ', 'အကောင့် အသုံးပြုခွင့်'],
+  register: ['register', 'sign up', 'create account', 'create an account', 'အကောင့်ဖွင့်', 'စာရင်းသွင်း'],
+  signin: ['login', 'sign in', 'အကောင့်ဝင်'],
+  support: ['help', 'support', 'help me', 'support chat', 'အကူအညီ', 'အကူအညီလိုတယ်'],
+};
+
+function shortGuide(text: string) {
+  const subject = supportTopicText(text);
+  return (Object.keys(shorts) as GuideId[]).find((id) => shorts[id]?.includes(subject));
+}
 
 export function asksAboutPayment(text: string) {
   return supportGuides.payment.feature.test(text) || purchase.test(text);
@@ -137,10 +189,13 @@ export function workflowGuide(text: string): GuideId | undefined {
   if (blockedAccess.test(text)) return 'access';
   if (paymentShortcut.test(text) || purchase.test(text) || afterPayment.test(text) ||
       (asksAboutPayment(text) && (process.test(text) || timingQuestion.test(text)))) return 'payment';
+  const shortcut = shortGuide(text);
+  if (shortcut) return shortcut;
   const matches = matchingGuides(text);
   if (matches.includes('signin') && loginProblem.test(text)) return 'signin';
+  if (matches.includes('improve')) return 'improve';
   if (!navigation.test(text) || /\b(?:why|remove|delete|reset|restore|apk|install|app update|answer keys|sync)\b|အပ်ဒိတ်|အဖြေမှား|ဘယ်နှစ်/u.test(text)) return undefined;
-  return (['leaderboard', 'ranked', 'offline', 'progress', 'exam', 'access', 'support', 'practice'] as const)
+  return (['register', 'leaderboard', 'ranked', 'offline', 'progress', 'exam', 'access', 'support', 'practice'] as const)
     .find((id) => matches.includes(id));
 }
 
@@ -149,6 +204,9 @@ export function isFollowUp(text: string) {
 }
 
 export function guideAnswer(id: GuideId, language: FaqLanguage, message: string, entry?: SupportEntry) {
+  if (id === 'access' && /^(?:(?:reed )?premium|is reed free|ပရီမီယံ)$/u.test(supportTopicText(message))) return language === 'my'
+    ? 'Reed မှာ အခမဲ့ လေ့ကျင့်နိုင်တဲ့ မေးခွန်းတွေနဲ့ ပရီမီယံ အသုံးပြုခွင့် လိုတဲ့ အကြောင်းအရာတွေ ရှိပါတယ်။ သင့်အကောင့်နဲ့ ဘာတွေသုံးနိုင်လဲ သိဖို့ အကောင့် → အကောင့် အသုံးပြုခွင့်ကို ကြည့်ပါ။'
+    : 'Reed offers free practice questions. Some content requires Premium access. Open Account → Account access to see what your account can use.';
   if (id === 'access' && blockedAccess.test(message)) return language === 'my'
     ? 'အင်တာနက် ပြန်ချိတ်ပြီး ငွေပေးချေမှု ဝက်ဘ်ဆိုက်မှာ သုံးခဲ့တဲ့ Reed အကောင့်နဲ့ပဲ ဝင်ထားတာ သေချာပါစေ။ လက်ရှိ အသုံးပြုခွင့်ကို အကောင့် → အကောင့် အသုံးပြုခွင့်မှာ ကြည့်ပါ။'
     : 'Reconnect and check you are signed in with the same Reed account used in the payment portal. Open Account → Account access to see your current access.';

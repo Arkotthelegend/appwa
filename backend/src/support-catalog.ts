@@ -1,7 +1,7 @@
 import { Prisma, type Difficulty, type QuestionType } from '@prisma/client';
 import type { Database } from './database';
 import { readableSql } from './entitlements';
-import { normalizeSupport, safeSupportCopy, type FaqLanguage } from './support-knowledge';
+import { normalizeSupport, safeSupportCopy, supportTopicText, type FaqLanguage } from './support-knowledge';
 
 const copy = {
   en: {
@@ -27,8 +27,10 @@ const copy = {
 export function asksAboutQuestionCatalog(text: string) {
   const query = normalizeSupport(text);
   if (/\b(?:ranked|competition)\b|ပြိုင်ပွဲ/u.test(query)) return false;
+  if (/^(?:(?:the |practice |available )?(?:questions?|subjects|topics|chapters)|what can i study|what can i practi[cs]e|မေးခွန်း(?:တွေ|များ)?|ဘာသာရပ်(?:တွေ|များ)?|ခေါင်းစဉ်(?:တွေ|များ)?)$/u
+    .test(supportTopicText(query))) return true;
   return /\b(?:question (?:bank|catalog(?:ue)?|overview|types?|formats?|categories)|(?:types?|categories|overview) of (?:the )?questions?|what kind of questions|what questions (?:are|can)|(?:what|which|list|available) (?:(?:are |the |practice )+)?(?:subjects|topics|chapters)|(?:subjects|topics|chapters|difficulty levels) (?:are available|overview|list)|how many\b.{0,80}\bquestions? (?:are available|are there|are in|do you have|in reed))\b/u.test(query) ||
-    /^(?:how many questions|subjects|topics|chapters)$|မေးခွန်း.*(?:အမျိုးအစား|ပုံစံ.*ဘာ|စုစုပေါင်း.*ရှိ|ဘယ်နှ.*ရှိ|overview|စာရင်း)|(?:ဘာသာရပ်|ခေါင်းစဉ်|အခန်း).*(?:ဘာတွေ|ဘယ်.*ရှိ|စာရင်း|overview)/u.test(query);
+    /^(?:how many questions)$|မေးခွန်း.*(?:အမျိုးအစား|ပုံစံ.*ဘာ|စုစုပေါင်း.*ရှိ|ဘယ်နှ.*ရှိ|overview|စာရင်း|(?:တွေ|များ)\s*(?:ဘာ.*)?ရှိ)|(?:ဘာသာရပ်|ခေါင်းစဉ်|အခန်း).*(?:ဘာတွေ|ဘယ်.*ရှိ|စာရင်း|overview)/u.test(query);
 }
 
 type CatalogRow = {
@@ -58,11 +60,14 @@ export async function supportCatalogOverview(db: Database, userId: string, text:
   const labels = copy[language];
   const all = await counts(db, userId);
   const subjects = all.flatMap((row) => row.name && safeSupportCopy(row.name) ? [row.name] : []);
-  const findSubjects = (normalized: string) => subjects.filter((name) => {
-    const variants = [name, ...name.split(/[()（）]/u)].map(normalizeSupport).filter((part) => part.length > 1);
-    return variants.some((part) => /\p{Script=Myanmar}/u.test(part)
+  const findSubjects = (normalized: string) => {
+    const mentions = (part: string) => part.length > 1 && (/\p{Script=Myanmar}/u.test(part)
       ? normalized.includes(part) : (' ' + normalized + ' ').includes(' ' + part + ' '));
-  });
+    const exact = subjects.filter((name) => mentions(normalizeSupport(name)));
+    if (exact.length) return exact;
+    return subjects.filter((name) => name.split(/[·()（）]/u).map(normalizeSupport)
+      .some((part) => !/^grade \d+$/u.test(part) && mentions(part)));
+  };
   const current = findSubjects(normalizeSupport(text));
   const matching = current.length || !earlier ? current : findSubjects(normalizeSupport(earlier));
   const subject = matching.length === 1 ? matching[0] : undefined;

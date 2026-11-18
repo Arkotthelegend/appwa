@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadSupportAiConfig, MockSupportAi, OpenAiSupportAdapter, type RoutingInput } from '../src/support-ai';
+import { workflowGuide } from '../src/support-guides';
 import { normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, supportIntents } from '../src/support-knowledge';
 
 const input: RoutingInput = { language: 'my', topics: ['downloads'], choices: [{ index: 0, topics: ['downloads', 'practice'] }] };
@@ -16,6 +17,16 @@ describe('support knowledge matching', () => {
     expect(reliableFaq('offline', [downloads, sync])).toBeUndefined();
     expect(supportIntents('အော့ဖ်လိုင်း လေ့ကျင့်ချင်ပါတယ်')).toContain('downloads');
     expect(normalizeSupport('Elo ＆ Leaderboard?')).toBe('elo leaderboard');
+  });
+
+  it.each(['pay', 'PAY!', 'payment', 'how to pay', 'How do I pay?', 'KPay', 'ငွေပေးချေမှု', 'ငွေလွှဲ'])(
+    'routes short payment questions (%s) to the payment guide', (message) => {
+      expect(workflowGuide(normalizeSupport(message))).toBe('payment');
+    },
+  );
+
+  it('leaves a personal payment status question for the account lookup', () => {
+    expect(workflowGuide(normalizeSupport('What is my payment status?'))).toBeUndefined();
   });
 
   it('rejects checkout directions, receipt references and secrets from chat copy', () => {

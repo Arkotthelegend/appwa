@@ -119,6 +119,7 @@ export type GuideId = keyof typeof supportGuides;
 export const timingQuestion = /\b(?:how long|when (?:will|does)|how many (?:days|hours)|eta)\b|ဘယ်လောက်\s*ကြာ|ဘယ်တော့|ဘယ်နှစ်\s*ရက်/u;
 const navigation = /\b(?:where|start|begin|navigate|how (?:do|can|to)|find)\b|ဘယ်မှာ|ဘယ်က|ဘယ်နေရာ|ဘယ်လို|စရမလဲ|စဖြေရမလဲ/u;
 const purchase = /\b(?:buy|purchase|pay for|pay with)\b.{0,40}\b(?:reed|subject|premium|kpay|kbzpay)\b|(?:ဘာသာရပ်|ပရီမီယံ).{0,35}ဝယ်/u;
+const paymentShortcut = /^(?:pay|payment|kpay|kbzpay|how (?:to|(?:do|can) i) pay|ငွေပေးချေ(?:မှု)?|ငွေလွှဲ|ငွေ\s*ဘယ်လို\s*ပေးရမလဲ|ဘယ်လို\s*ငွေပေးချေရမလဲ)$/u;
 const afterPayment = /\b(?:after (?:my |the )?(?:payment|transfer|i pay|i paid)|i (?:already )?paid)\b|ငွေ(?:လွှဲ|ပေးချေ).{0,24}ပြီး/u;
 const process = /\b(?:kpay|kbzpay|verification|submit (?:a |my )?receipt|payment process|payment work|payment verification)\b|ငွေလွှဲ.{0,30}(?:ပြီး|ဘယ်လို)|ငွေပေးချေ.{0,30}(?:ဘယ်လို|စစ်ဆေး)/u;
 const blockedAccess = /\b(?:locked|still can t access|not activated|no access)\b.*\b(?:approved|paid)\b|\b(?:approved|paid)\b.*\b(?:locked|still can t access|not activated|no access)\b|အတည်ပြု.*(?:ဖွင့်မရ|မရသေး)/u;
@@ -134,7 +135,8 @@ export function matchingGuides(text: string): GuideId[] {
 
 export function workflowGuide(text: string): GuideId | undefined {
   if (blockedAccess.test(text)) return 'access';
-  if (purchase.test(text) || afterPayment.test(text) || (asksAboutPayment(text) && (process.test(text) || timingQuestion.test(text)))) return 'payment';
+  if (paymentShortcut.test(text) || purchase.test(text) || afterPayment.test(text) ||
+      (asksAboutPayment(text) && (process.test(text) || timingQuestion.test(text)))) return 'payment';
   const matches = matchingGuides(text);
   if (matches.includes('signin') && loginProblem.test(text)) return 'signin';
   if (!navigation.test(text) || /\b(?:why|remove|delete|reset|restore|apk|install|app update|answer keys|sync)\b|အပ်ဒိတ်|အဖြေမှား|ဘယ်နှစ်/u.test(text)) return undefined;

@@ -53,6 +53,8 @@ export function QuestionRegister({
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [notice, setNotice] = useState('');
   const filterPath = query('/admin/questions', filters);
   const topics = Object.fromEntries(catalog.flatMap((subject) => subject.topics.map((topic) => [topic.id, topic.name])));
@@ -62,16 +64,18 @@ export function QuestionRegister({
     setBusy(true);
     setError('');
     setSelected([]);
+    setLoadFailed(false);
+    setList({ items: [], next: null });
     api<QuestionList>(filterPath, { signal: request.signal })
       .then((result) => { if (!request.signal.aborted) setList(result); })
       .catch((failure) => {
-        if (!request.signal.aborted) setError(message(failure));
+        if (!request.signal.aborted) { setLoadFailed(true); setError(message(failure)); }
       })
       .finally(() => {
         if (!request.signal.aborted) setBusy(false);
       });
     return () => request.abort();
-  }, [filterPath, revisionKey]);
+  }, [filterPath, revisionKey, retry]);
 
   function filter(event: FormEvent) {
     event.preventDefault();
@@ -261,6 +265,7 @@ export function QuestionRegister({
         <div className="banner flex items-center gap-2" role="alert">
           <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{error}</span>
+          {loadFailed && <Button variant="outline" size="sm" onClick={() => setRetry(value => value + 1)}>{t('retry')}</Button>}
         </div>
       )}
 
@@ -290,7 +295,7 @@ export function QuestionRegister({
           <div className="h-16 rounded-lg skeleton" />
           <div className="h-16 rounded-lg skeleton" />
         </div>
-      ) : !busy && !list.items.length ? (
+      ) : !busy && !loadFailed && !list.items.length ? (
         <div className="text-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-200">
           <HelpCircle className="w-8 h-8 text-slate-300 mx-auto mb-2" />
           <p className="muted font-medium">{t('noQuestionsFound')}</p>

@@ -39,7 +39,7 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
   const [event, setEvent] = useState<Event>();
   const [draft, setDraft] = useState<Draft>(empty);
   const [candidateOffset, setCandidateOffset] = useState(0);
-  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [candidates, setCandidates] = useState<Candidate[]>();
   const [selected, setSelected] = useState<Candidate[]>([]);
   const [entryOffset, setEntryOffset] = useState(0);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -65,6 +65,7 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
   useEffect(() => {
     if (!draft.subjectId || (event && event.status !== 'DRAFT')) { setCandidates([]); return; }
     const request = new AbortController();
+    setCandidates(undefined);
     api<Candidate[]>(path + '/candidates?' + new URLSearchParams({ subjectId: draft.subjectId, offset: String(candidateOffset) }),
       { signal: request.signal }).then((rows) => {
       if (!request.signal.aborted) setCandidates(rows);
@@ -73,7 +74,8 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
   }, [draft.subjectId, candidateOffset, event?.status, revision, event]);
 
   useEffect(() => {
-    if (!event) { setEntries([]); setLogs([]); setMatches([]); return; }
+    setEntries([]); setLogs([]); setMatches([]);
+    if (!event) return;
     const request = new AbortController();
     const scope = path + '/' + event.id;
     Promise.all([
@@ -157,6 +159,8 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
     setSelected(next);
   }
 
+  const selectedIds = new Set(selected.map(item => item.id));
+  const additions = candidates?.filter(item => !selectedIds.has(item.id)).slice(0, Math.min(20, 50 - selected.length)) ?? [];
   const editable = !event || event.status === 'DRAFT';
   const canVoid = !!event && !event.pairedAt && !['DRAFT', 'FINALIZED', 'CANCELLED'].includes(event.status);
   return <section className="editor stack" aria-labelledby="competition-admin">
@@ -224,12 +228,13 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
         </div>
         {editable && draft.subjectId && <>
           <h4>အတည်ပြုပြီး Ranked မေးခွန်းများ</h4>
-          {candidates.length === 0 && <p>ရွေးနိုင်သော မေးခွန်း မရှိသေးပါ။</p>}
+          {!candidates && !error && <p role="status">ဖွင့်နေသည်…</p>}
+          {candidates?.length === 0 && <p>ရွေးနိုင်သော မေးခွန်း မရှိသေးပါ။</p>}
           <div className="actions">
-            <Button variant="outline" disabled={!candidates.length} onClick={() => setSelected(candidates.slice(0, 20))}>ဤစာမျက်နှာမှ ပထမ ၂၀ ခု ရွေးရန်</Button>
+            <Button variant="outline" disabled={!additions.length} onClick={() => setSelected([...selected, ...additions])}>ဤစာမျက်နှာမှ မေးခွန်း {additions.length} ခု ထပ်ရွေးရန်</Button>
             <Button variant="outline" disabled={!selected.length} onClick={() => setSelected([])}>ရွေးထားသည်များ ဖယ်ရန်</Button>
           </div>
-          {candidates.map((candidate) => {
+          {candidates?.map((candidate) => {
             const checked = selected.some((item) => item.id === candidate.id);
             return <label key={candidate.id} className="check">
               <input type="checkbox" checked={checked} disabled={!checked && selected.length >= 50} onChange={() => setSelected(
@@ -237,7 +242,7 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
               )} /> {candidate.prompt}
             </label>;
           })}
-          <Paging offset={candidateOffset} size={50} more={candidates.length === 50} change={setCandidateOffset} />
+          <Paging offset={candidateOffset} size={50} more={candidates?.length === 50} change={setCandidateOffset} />
         </>}
         {editable && <Button type="submit" disabled={selected.length === 0}>မူကြမ်း သိမ်းရန်</Button>}
       </fieldset>

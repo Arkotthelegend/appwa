@@ -14,6 +14,7 @@ import {
 import { api, message } from './api';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
+import { SupportAiDesk, SupportKnowledgeDesk, ticketStates, useSupportLabels, type TicketState } from './SupportKnowledgeDesk';
 
 type Ticket = {
   id: string;
@@ -24,27 +25,79 @@ type Ticket = {
   createdAt: string;
   access: string;
   reviewStatus: string | null;
+  assignedToId: string | null;
+  status: TicketState;
+  version: number;
 };
 type Page = { items: Ticket[]; next: number | null };
 
+function TicketControls({ row, agents, busy, save }: {
+  row: Ticket; agents: { id: string }[]; busy: boolean; save: (status: TicketState, assignedToId: string | null) => void;
+}) {
+  const labels = useSupportLabels();
+  const [assigned, setAssigned] = useState(row.assignedToId ?? '');
+  const [status, setStatus] = useState(row.status);
+  return <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
+    event.preventDefault();
+    save(status, assigned || null);
+  }}>
+    <label>{labels.ticketStatus} <select value={status} disabled={busy || Boolean(row.response)}
+      onChange={(event) => setStatus(event.target.value as TicketState)}>
+      {ticketStates.map((option) => <option key={option} value={option}>{labels.states[option]}</option>)}
+    </select></label>
+    <label className="min-w-0">{labels.assignee} <select value={assigned} disabled={busy} onChange={(event) => setAssigned(event.target.value)}>
+      <option value="">{labels.unassigned}</option>
+      {assigned && !agents.some((agent) => agent.id === assigned) && <option value={assigned}>{assigned}</option>}
+      {agents.map((agent) => <option key={agent.id} value={agent.id}>{agent.id}</option>)}
+    </select></label>
+    <Button type="submit" size="sm" variant="outline"
+      disabled={busy || (status === row.status && assigned === (row.assignedToId ?? ''))}>{labels.update}</Button>
+  </form>;
+}
+
 export function SupportDesk() {
   const { t, formatDate } = useI18n();
+  const labels = useSupportLabels();
   const [data, setData] = useState<Page>();
   const [offset, setOffset] = useState(0);
   const [revision, setRevision] = useState(0);
   const [reply, setReply] = useState<{ id: string; requestId: string }>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState<TicketState | ''>('');
+  const [agents, setAgents] = useState<{ id: string }[]>([]);
 
   useEffect(() => {
     const controller = new AbortController();
-    void api<Page>('/admin/support/tickets?offset=' + offset, { signal: controller.signal })
+    void api<Page>('/admin/support/tickets?offset=' + offset + (filter ? '&status=' + filter : ''), { signal: controller.signal })
       .then(setData)
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setError(message(error));
       });
     return () => controller.abort();
-  }, [offset, revision]);
+  }, [offset, revision, filter]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void api<{ id: string }[]>('/admin/support/staff', { signal: controller.signal })
+      .then(setAgents).catch((failure: unknown) => {
+        if (!controller.signal.aborted) setError(message(failure));
+      });
+    return () => controller.abort();
+  }, []);
+
+  async function updateTicket(row: Ticket, status: TicketState, assignedToId: string | null) {
+    setBusy(true);
+    setError('');
+    try {
+      await api('/admin/support/tickets/' + row.id, { method: 'PATCH', body: { status, assignedToId, version: row.version } });
+      setRevision((value) => value + 1);
+    } catch (failure) {
+      setError(message(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <section className="register stack" aria-labelledby="support-title">
@@ -53,6 +106,18 @@ export function SupportDesk() {
           <LifeBuoy className="w-5 h-5 text-blue-600" />
           <h2 id="support-title">{t('supportTitle')}</h2>
         </div>
+      </div>
+
+      <SupportKnowledgeDesk />
+      <SupportAiDesk />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h3>{labels.inbox}</h3>
+        <label>{labels.ticketStatus} <select value={filter} onChange={(event) => {
+          setOffset(0); setFilter(event.target.value as TicketState | '');
+        }}>
+          <option value="">{labels.all}</option>
+          {ticketStates.map((status) => <option key={status} value={status}>{labels.states[status]}</option>)}
+        </select></label>
       </div>
 
       {error && (
@@ -109,6 +174,9 @@ export function SupportDesk() {
               )}
             </div>
 
+            <TicketControls key={row.version} row={row} agents={agents} busy={busy}
+              save={(status, assignedToId) => void updateTicket(row, status, assignedToId)} />
+
             {row.response ? (
               <div className="mt-2 p-3 rounded-lg bg-emerald-50/70 border border-emerald-200/80 text-emerald-900 text-sm flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -119,7 +187,7 @@ export function SupportDesk() {
                   <p className="whitespace-pre-wrap leading-relaxed">{row.response}</p>
                 </div>
               </div>
-            ) : reply?.id === row.id ? (
+            ) : row.status === 'RESOLVED' ? null : reply?.id === row.id ? (
               <form
                 className="stack mt-2 p-3 bg-slate-50 rounded-lg border border-slate-200"
                 onSubmit={async (event) => {

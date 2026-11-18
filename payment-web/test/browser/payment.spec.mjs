@@ -48,6 +48,61 @@ async function login(page, port, label = 'အကောင့်ဝင်ရန�
   await page.getByRole('button', { name: label, exact: true }).click();
 }
 
+test('support staff publish a FAQ and disable AI routing from the existing admin desk', async ({ page }) => {
+  let faq;
+  let enabled = true;
+  await firebase(page);
+  await api(page, (url, request) => {
+    const { pathname } = url;
+    if (pathname === '/v1/me') return { json: { id: reviewerId, permissions: ['admin:read', 'support.manage'] } };
+    if (pathname === '/v1/admin/catalog') return { json: [] };
+    if (pathname === '/v1/admin/dashboard') return { json: { published: 0, drafts: 0, awaitingReview: 0,
+      recent: [], openReports: null, assigned: { explanations: 0, reports: 0 } } };
+    if (pathname === '/v1/admin/support/tickets') return { json: { items: [], next: null } };
+    if (pathname === '/v1/admin/support/staff') return { json: [{ id: reviewerId }] };
+    if (pathname === '/v1/admin/support/faqs' && request.method() === 'POST') {
+      faq = { ...request.postDataJSON(), id, version: 1, status: 'DRAFT', legacyKey: null, updatedAt: createdAt };
+      return { status: 201, json: faq };
+    }
+    if (pathname === '/v1/admin/support/faqs') return { json: { items: faq ? [faq] : [], next: null } };
+    if (pathname === '/v1/admin/support/faqs/' + id) {
+      const body = request.postDataJSON();
+      expect(body.version).toBe(faq.version);
+      faq = { ...faq, ...body, version: faq.version + 1 };
+      return { json: faq };
+    }
+    if (pathname === '/v1/admin/support/ai-usage') return { json: {
+      enabled, configured: true, provider: 'mock', model: 'fixture', cooldownUntil: null,
+      dailyLimit: 150, attempts: { TIMEOUT: 1 }, messages: { FAQ: 2 },
+    } };
+    if (pathname === '/v1/admin/support/ai-settings') {
+      enabled = request.postDataJSON().enabled;
+      return { json: { enabled } };
+    }
+    return { status: 404, json: {} };
+  });
+  await login(page, 5173);
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Support Desk', exact: true }).click();
+  await page.getByText('Knowledge base', { exact: true }).click();
+  await page.getByRole('button', { name: 'New FAQ' }).click();
+  await page.getByLabel('Question', { exact: true }).fill('How do I open the offline library?');
+  await page.getByLabel('Answer', { exact: true }).fill('Open Offline Library in Reed.');
+  await page.getByLabel('Keywords (comma separated)').fill('offline, library');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  for (const status of ['In review', 'Approved', 'Published']) {
+    await page.getByRole('button', { name: status, exact: true }).click();
+  }
+  await expect(page.getByText('Published', { exact: false }).last()).toBeVisible();
+  expect(faq).toMatchObject({ status: 'PUBLISHED', language: 'en', keywords: ['offline', 'library'] });
+  await page.getByText('AI routing and usage', { exact: true }).click();
+  await page.getByRole('button', { name: 'Load statistics' }).click();
+  await expect(page.getByText('TIMEOUT', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Disable AI routing' }).click();
+  await expect(page.getByRole('button', { name: 'Enable AI routing' })).toBeVisible();
+  expect(enabled).toBe(false);
+});
+
 test('payment portal requires sign-in, keeps a failed evidence upload retryable, and renders history in Myanmar', async ({ page }) => {
   let payment = { ...submission };
   let draftAttempts = 0;
@@ -355,4 +410,32 @@ test('review opens on the answer preview and returned feedback is visible in the
   await page.getByRole('button', { name: 'Changes Requested', exact: true }).click();
   await page.getByRole('button', { name: /Which number is even/ }).click();
   await expect(editor.getByText(note, { exact: true })).toBeVisible();
+});
+
+
+test('ranked draft keeps earlier picks when staff add questions from another page', async ({ page }) => {
+  await firebase(page);
+  await api(page, url => {
+    const path = url.pathname;
+    if (path === '/v1/me') return { json: { id: reviewerId, permissions: ['admin:read', 'competition.manage'] } };
+    if (path === '/v1/admin/catalog') return { json: [{ id: productId, name: 'Math', topics: [] }] };
+    if (path === '/v1/admin/dashboard') return { json: { published: 0, drafts: 0, awaitingReview: 0, recent: [],
+      assigned: { explanations: 0, reports: 0 }, openReports: null } };
+    if (path.endsWith('/candidates')) {
+      const offset = Number(url.searchParams.get('offset'));
+      return { json: Array.from({ length: 50 }, (_, i) => ({ id: String(offset + i), prompt: 'Problem ' + (offset + i), type: 'TRUE_FALSE' })) };
+    }
+    return { json: [] };
+  });
+  await login(page, 5173);
+  await page.getByRole('navigation').getByRole('button', { name: 'ပြိုင်ပွဲများ' }).click();
+  await page.getByRole('combobox', { name: 'ဘာသာရပ်', exact: true }).selectOption(productId);
+  await page.getByLabel('Problem 0', { exact: true }).check();
+  await page.getByRole('button', { name: 'နောက်စာမျက်နှာ' }).click();
+  await page.getByLabel('Problem 50', { exact: true }).waitFor();
+  await page.getByRole('button', { name: /၂၀ ခု ထပ်ရွေးရန်|20 ခု ထပ်ရွေးရန်/ }).click();
+  const sequence = page.locator('ol.answer-preview li');
+  await expect(sequence).toHaveCount(21);
+  await expect(sequence.first()).toContainText('Problem 0');
+  await expect(sequence.nth(1)).toContainText('Problem 50');
 });

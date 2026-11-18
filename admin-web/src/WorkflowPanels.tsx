@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, message, priorityText, query, reportReason, reportStatus, type ExplanationTask, type ImageAsset,
   type Page, type ReportRow, type Revision, type Role, type Subject, type UserRow } from './api';
 import { AssetPreview, RichText, UploadField } from './ContentPreview';
@@ -12,8 +12,10 @@ function usePage<T>(path: string) {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [key, setKey] = useState(0);
+  const currentRequest = useRef<AbortController | null>(null);
   useEffect(() => {
     const abort = new AbortController();
+    currentRequest.current = abort;
     setBusy(true);
     setData(undefined);
     setError('');
@@ -24,13 +26,16 @@ function usePage<T>(path: string) {
   }, [path, key]);
 
   async function more() {
-    if (!data?.next || busy) return;
+    const signal = currentRequest.current?.signal;
+    if (!data?.next || busy || !signal || signal.aborted) return;
+    setError('');
     setBusy(true);
     try {
-      const result = await api<Page<T>>(path + (path.includes('?') ? '&' : '?') + 'after=' + encodeURIComponent(data.next));
+      const result = await api<Page<T>>(path + (path.includes('?') ? '&' : '?') + 'after=' + encodeURIComponent(data.next), { signal });
+      if (signal.aborted) return;
       setData((previous) => ({ items: [...(previous?.items ?? []), ...result.items], next: result.next }));
-    } catch (failure) { setError(message(failure)); }
-    finally { setBusy(false); }
+    } catch (failure) { if (!signal.aborted) setError(message(failure)); }
+    finally { if (!signal.aborted) setBusy(false); }
   }
   return { data, busy, error, more, refresh: () => setKey((value) => value + 1) };
 }

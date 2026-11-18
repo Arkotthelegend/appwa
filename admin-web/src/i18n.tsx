@@ -169,6 +169,14 @@ export interface Translations {
 
   // Support
   supportTitle: string;
+  supportFaqTitle: string;
+  supportFaqHelp: string;
+  supportFaqLoad: string;
+  supportFaqCategory: string;
+  supportFaqLanguage: string;
+  supportFaqAnswer: string;
+  supportFaqSave: string;
+  supportFaqSaved: string;
   noTickets: string;
   accessLevel: string;
   responseLabel: string;
@@ -350,6 +358,14 @@ const translations: Record<Language, Translations> = {
 
     // Support
     supportTitle: 'အကူအညီ တောင်းဆိုမှုများ (Support Desk)',
+    supportFaqTitle: 'အကူအညီ အဖြေများ ပြင်ဆင်ရန်',
+    supportFaqHelp: 'အက်ပ်အတွင်းရှိ အကြောင်းအရာများကိုသာ ညွှန်းပါ။ ငွေပေးချေမှု လင့်ခ်များ မထည့်ပါနှင့်။',
+    supportFaqLoad: 'အဖြေများ ရယူရန်',
+    supportFaqCategory: 'အကြောင်းအရာ',
+    supportFaqLanguage: 'ဘာသာစကား',
+    supportFaqAnswer: 'အဖြေ',
+    supportFaqSave: 'အဖြေ သိမ်းရန်',
+    supportFaqSaved: 'အဖြေ သိမ်းပြီးပါပြီ။',
     noTickets: 'လက်ရှိတွင် အကူအညီတောင်းဆိုမှု မရှိသေးပါ',
     accessLevel: 'အသုံးပြုခွင့်',
     responseLabel: 'အကြောင်းပြန်ချက်',
@@ -528,6 +544,14 @@ const translations: Record<Language, Translations> = {
 
     // Support
     supportTitle: 'Support Desk Tickets',
+    supportFaqTitle: 'Edit Help answers',
+    supportFaqHelp: 'Refer learners to the relevant screen in the app. Leave out payment links.',
+    supportFaqLoad: 'Load answers',
+    supportFaqCategory: 'Topic',
+    supportFaqLanguage: 'Language',
+    supportFaqAnswer: 'Answer',
+    supportFaqSave: 'Save answer',
+    supportFaqSaved: 'Answer saved.',
     noTickets: 'No support requests found.',
     accessLevel: 'Access Level',
     responseLabel: 'Response',

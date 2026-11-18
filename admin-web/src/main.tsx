@@ -193,6 +193,7 @@ function Workspace({ email }: { email: string | null }) {
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ text: string; warning: boolean }>();
+  const menuTrigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const can = (permission: string) => account?.permissions.includes(permission) ?? false;
 
@@ -312,9 +313,15 @@ function Workspace({ email }: { email: string | null }) {
     </header>
 
     <div className={hasWorkspace ? 'workspace-shell' : undefined}>
-      {hasWorkspace && <aside className="admin-rail">
+      {hasWorkspace && <aside className="admin-rail" onKeyDown={(event) => {
+        if (event.key === 'Escape' && navOpen) {
+          setNavOpen(false);
+          menuTrigger.current?.focus();
+        }
+      }}>
         <Button
           variant="outline"
+          ref={menuTrigger}
           className="nav-trigger"
           aria-expanded={navOpen}
           aria-controls="admin-nav"
@@ -391,7 +398,7 @@ function Workspace({ email }: { email: string | null }) {
         )}
 
         {loading ? (
-          <div className="grid gap-4 mt-6">
+          <div className="grid gap-4 mt-6" role="status" aria-label={t('loading')}>
             <div className="h-32 rounded-xl skeleton" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="h-64 rounded-xl skeleton" />
@@ -418,7 +425,7 @@ function Workspace({ email }: { email: string | null }) {
             />
           )}
 
-          <Suspense fallback={<div className="h-64 rounded-xl skeleton mt-6" />}>
+          <Suspense fallback={<div role="status" aria-label={t('loading')} className="h-64 rounded-xl skeleton mt-6" />}>
             {activePage === 'catalog' && <Catalog catalog={catalog} writable={can('catalog:write')} reload={() => refresh()} />}
             {activePage === 'questions' && <div className={editor === undefined ? 'question-desk' : 'question-desk with-editor'}>
               <QuestionRegister

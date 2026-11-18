@@ -63,8 +63,10 @@ async function request(path: string, options: { method?: string; body?: unknown;
   if (!token) throw new ApiError(401, 'အကောင့် ပြန်ဝင်ပါ။');
   const data = options.body;
   const multipart = data instanceof globalThis.FormData;
+  const deadline = AbortSignal.timeout(85_000);
+  const signal = options.signal ? AbortSignal.any([options.signal, deadline]) : deadline;
   const response = await fetch(apiUrl + '/v1' + path, {
-    method: options.method ?? 'GET', signal: options.signal,
+    method: options.method ?? 'GET', signal, cache: 'no-store',
     headers: { Authorization: 'Bearer ' + token, ...(data === undefined || multipart ? {} : { 'Content-Type': 'application/json' }) },
     ...(data === undefined ? {} : { body: multipart ? data : JSON.stringify(data) }),
   });
@@ -74,6 +76,9 @@ async function request(path: string, options: { method?: string; body?: unknown;
     throw new ApiError(response.status, ({
       401: 'အကောင့် ပြန်ဝင်ပါ။', 403: 'ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။',
       409: 'မှတ်တမ်း ထပ်နေသည် သို့မဟုတ် ပြောင်းလဲသွားသည်။ စာရင်းကို ပြန်ဖွင့်ပါ။',
+      502: 'ဆာဗာ စတင်နေပါသည်။ ခဏစောင့်ပြီး ပြန်ကြိုးစားပါ။',
+      503: 'ဝန်ဆောင်မှု ခေတ္တ မရနိုင်ပါ။ ခဏစောင့်ပြီး ပြန်ကြိုးစားပါ။',
+      504: 'ဆာဗာ တုံ့ပြန်မှု ကြာနေပါသည်။ ထပ်မံ ကြိုးစားပါ။',
     } as Record<number, string>)[response.status] ?? detail ?? error?.message ?? 'ထပ်မံ ကြိုးစားကြည့်ပါ။', error?.code);
   }
   return response;

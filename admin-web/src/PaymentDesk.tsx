@@ -155,6 +155,7 @@ function PaymentQueue({ can, actor }: { can: (code: string) => boolean; actor: s
   useEffect(() => {
     const controller = new AbortController();
     setError('');
+    setData(undefined);
     void api<Queue>(query('/admin/payments', { ...filters, offset: String(offset) }), { signal: controller.signal }).then(setData)
       .catch((error: unknown) => { if (!controller.signal.aborted) setError(message(error)); });
     return () => controller.abort();
@@ -177,26 +178,37 @@ function PaymentQueue({ can, actor }: { can: (code: string) => boolean; actor: s
         if (text) values[key] = (key.endsWith('From') || key.endsWith('To')) ?
           timestamp(text, key.endsWith('To') ? ':59' : ':00') : text;
       }
+      setPicked(undefined); setPayment(undefined);
       setOffset(0); setFilters(values);
     }}>
       <div className="payment-detail">
         <label>အခြေအနေ<select name="status"><option value="">အားလုံး</option>
           {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         <label>ရှာရန်<input name="q" placeholder="အစီအစဉ်၊ အမှတ်စဉ်၊ UUID" /></label>
+      </div>
+      <details className="question-more-filters">
+        <summary>အသေးစိတ် စစ်ထုတ်ရန်</summary>
+        <div className="payment-detail">
         <label>အစီအစဉ် UUID<input name="productId" /></label><label>အသုံးပြုသူ UUID<input name="userId" /></label>
         <label>စစ်ဆေးသူ UUID<input name="reviewerId" /></label><label>ငွေလွှဲ အမှတ်စဉ်<input name="reference" /></label>
         <label>လွှဲထားသည့် ငွေပမာဏ<input type="number" min={1} name="amount" /></label>
         {[['paymentFrom', 'လွှဲသည့် အစချိန်'], ['paymentTo', 'လွှဲသည့် အဆုံးချိန်'],
           ['submittedFrom', 'တင်သည့် အစချိန်'], ['submittedTo', 'တင်သည့် အဆုံးချိန်']].map(([key, label]) =>
           <label key={key}>{label} (မြန်မာစံတော်ချိန်)<input type="datetime-local" name={key} /></label>)}
-      </div><Button type="submit">ရှာရန်</Button>
+              </div>
+      </details>
+      <div className="actions"><Button type="submit">ရှာရန်</Button>
+        <Button type="reset" variant="ghost" onClick={() => {
+          setPicked(undefined); setPayment(undefined); setOffset(0); setFilters({});
+        }}>စစ်ထုတ်မှု ရှင်းရန်</Button></div>
     </form>
     {error && <p role="alert" className="error">{error}</p>}
     {picked && payment?.id === picked && <Review key={picked} row={payment} can={can} actor={actor}
       close={() => { setPicked(undefined); setPayment(undefined); }} changed={() => setRevision((key) => key + 1)} />}
     <section className="register stack"><h3>ငွေလွှဲ မှတ်တမ်းများ</h3>
+      {!data && !error && <p role="status">ဖွင့်နေသည်…</p>}
       {data?.items.length === 0 && <p>မှတ်တမ်း မတွေ့ပါ။</p>}
-      {data?.items.map((row) => <button key={row.id} className="question-row" onClick={() => setPicked(row.id)}>
+      {data?.items.map((row) => <button key={row.id} className="question-row" aria-current={picked === row.id || undefined} onClick={() => setPicked(row.id)}>
         <strong>{row.productSnapshot.name}</strong><span>{statuses[row.status]} · {mmk(row.amountClaimedMmk)} · {row.submittedAt && displayDate(row.submittedAt)}</span>
         <span className="muted">{row.claimedReference ?? row.id}</span>
       </button>)}

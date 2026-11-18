@@ -5,7 +5,7 @@ import { audit } from './audit';
 import { codesFor, requireCode } from './auth';
 import { Database } from './database';
 import { permissions as p } from './permissions';
-import type { FaqLanguage, SupportIntent } from './support-knowledge';
+import type { FaqLanguage, SupportFacet, SupportIntent } from './support-knowledge';
 
 export const SUPPORT_AI_ENV = Symbol('SUPPORT_AI_ENV');
 const flag = z.enum(['true', 'false']).default('false').transform((value) => value === 'true');
@@ -43,10 +43,17 @@ export function loadSupportAiConfig(input: Record<string, unknown> = process.env
   return result.data;
 }
 
-export type RoutingInput = { language: FaqLanguage; topics: SupportIntent[]; choices: { index: number; topics: SupportIntent[] }[] };
+export type RoutingInput = {
+  language: FaqLanguage;
+  topics: SupportIntent[];
+  facets?: SupportFacet[];
+  focus?: 'navigation' | 'troubleshooting' | 'comparison' | 'explanation';
+  allowPair?: boolean;
+  choices: { index: number; topics: SupportIntent[]; facets?: SupportFacet[]; keywordScore?: number; phraseLength?: number }[];
+};
 type Outcome = 'OK' | 'NO_MATCH' | 'RATE_LIMIT' | 'TIMEOUT' | 'UPSTREAM_ERROR' | 'BAD_RESPONSE' | 'UNAUTHORIZED';
 type Failure = { outcome: Exclude<Outcome, 'OK' | 'NO_MATCH'>; retryable?: boolean; retryAfter?: number };
-type RoutingResult = { outcome: 'OK'; index: number } | { outcome: 'NO_MATCH' } | Failure;
+type RoutingResult = { outcome: 'OK'; index: number; also?: number } | { outcome: 'NO_MATCH' } | Failure;
 export type AiNotice = 'DISABLED' | 'UNAVAILABLE' | 'USER_LIMIT' | 'GLOBAL_LIMIT' | 'PROVIDER_LIMIT';
 
 export interface SupportAiProvider {
@@ -54,7 +61,19 @@ export interface SupportAiProvider {
 }
 export const SUPPORT_AI_PROVIDER = Symbol('SUPPORT_AI_PROVIDER');
 const envelope = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string().max(2000) }) })).min(1) });
-const choice = z.strictObject({ choice: z.number().int().nonnegative().nullable() });
+const indexValue = z.number().int().nonnegative();
+const choice = z.union([
+  z.strictObject({ choice: indexValue.nullable() }),
+  z.strictObject({ choices: z.tuple([indexValue, indexValue]) }),
+]);
+const supportSystemPrompt = [
+  'You select approved help passages for the Reed study app. The server renders those passages in the requested language.',
+  'Match learner topics, focus and facets (such as download versus sync) to the candidates. Use keyword score and matched phrase length as relevance signals.',
+  'Choose only listed indices and never invent Reed features, navigation, policies, or account details.',
+  'Return JSON {"choice":0} for a supported match, or {"choice":null} when relevance is unclear.',
+  'If allowPair is true and two passages cover distinct requested topics, return {"choices":[0,1]} with distinct listed indices in reading order.',
+  'Return no prose or personal information.',
+].join(' ');
 const flagData = { id: 'support' };
 const dayMs = 86_400_000;
 const utcDay = (now = new Date()) => new Date(Math.floor(now.getTime() / dayMs) * dayMs);
@@ -79,7 +98,7 @@ export class OpenAiSupportAdapter implements SupportAiProvider {
           response_format: { type: 'json_object' }, temperature: 0,
           ...(this.config.AI_PROVIDER === 'groq' && this.config.AI_MODEL === 'qwen/qwen3.8-27b' ? { reasoning_effort: 'none' } : {}),
           messages: [
-            { role: 'system', content: 'Route a Reed app support question to one approved FAQ. Use only the topic codes and listed choices. Return JSON as {"choice":0} using a listed index or {"choice":null} when unclear. The app displays the chosen approved answer in the requested language. Do not generate answer text.' },
+            { role: 'system', content: supportSystemPrompt },
             { role: 'user', content: JSON.stringify(input) },
           ],
         }),
@@ -94,9 +113,15 @@ export class OpenAiSupportAdapter implements SupportAiProvider {
       if (!parsed.success) return { outcome: 'BAD_RESPONSE' };
       const selected = choice.safeParse(parseJson(parsed.data.choices[0]!.message.content));
       if (!selected.success) return { outcome: 'BAD_RESPONSE' };
+      const listed = (index: number) => input.choices.some((item) => item.index === index);
+      if ('choices' in selected.data) {
+        const [index, also] = selected.data.choices;
+        return input.allowPair && index !== also && listed(index) && listed(also)
+          ? { outcome: 'OK', index, also } : { outcome: 'BAD_RESPONSE' };
+      }
       const index = selected.data.choice;
       if (index === null) return { outcome: 'NO_MATCH' };
-      return input.choices.some((item) => item.index === index) ? { outcome: 'OK', index } : { outcome: 'BAD_RESPONSE' };
+      return listed(index) ? { outcome: 'OK', index } : { outcome: 'BAD_RESPONSE' };
     } catch (error) {
       return signal.aborted || (error instanceof Error && error.name === 'TimeoutError')
         ? { outcome: 'TIMEOUT' } : { outcome: 'UPSTREAM_ERROR' };
@@ -168,7 +193,7 @@ export class SupportAi {
     }, { isolationLevel: 'ReadCommitted' });
   }
 
-  async route(userId: string, input: RoutingInput): Promise<{ index?: number; notice?: AiNotice }> {
+  async route(userId: string, input: RoutingInput): Promise<{ index?: number; also?: number; notice?: AiNotice }> {
     for (let attempt = 0; ; attempt++) {
       const slot = await this.reserve(userId);
       if ('notice' in slot) return slot;
@@ -181,7 +206,7 @@ export class SupportAi {
             data: { cooldownUntil } });
         }
       });
-      if (result.outcome === 'OK') return { index: result.index };
+      if (result.outcome === 'OK') return result.also === undefined ? { index: result.index } : { index: result.index, also: result.also };
       if (result.outcome === 'NO_MATCH') return {};
       if (result.outcome === 'RATE_LIMIT') return { notice: 'PROVIDER_LIMIT' };
       if (!result.retryable || attempt >= this.env.AI_MAX_RETRIES) return { notice: 'UNAVAILABLE' };

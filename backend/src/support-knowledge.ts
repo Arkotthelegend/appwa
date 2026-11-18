@@ -14,7 +14,16 @@ export const faqStatus = z.enum(['DRAFT', 'IN_REVIEW', 'APPROVED', 'PUBLISHED', 
 const version = z.number().int().min(1).max(2_147_483_646);
 
 export function normalizeSupport(value: string) {
-  return value.normalize('NFKC').toLowerCase().replace(/[\p{Cf}]/gu, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+  return value.normalize('NFKC').toLowerCase().replace(/[\p{Cf}]/gu, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()
+    .replace(/\b(?:offine|off line)\b/g, 'offline')
+    .replace(/\b(?:downlod|down load|downloads|downloading)\b/g, 'download')
+    .replace(/\b(?:logn|loging|log in)\b/g, 'login')
+    .replace(/\b(?:sig in|signin)\b/g, 'sign in')
+    .replace(/\bpremuim\b/g, 'premium')
+    .replace(/\b(k|kbz) pay\b/g, '$1pay')
+    .replace(/\b(?:leadrboard|leader board)\b/g, 'leaderboard')
+    .replace(/အော့\s*ဖ်\s*လိုင်း/gu, 'အော့ဖ်လိုင်း')
+    .replace(/ဒေါင်း\s*လု(?:ဒ်|ပ်)|ဒေါင်း\s*လုပ်/gu, 'ဒေါင်းလုဒ်');
 }
 
 export function hasSensitiveSupportText(value: string) {
@@ -30,6 +39,15 @@ export function containsPurchaseDirections(value: string) {
 export function safeSupportCopy(value: string) {
   return !hasSensitiveSupportText(value) && !containsPurchaseDirections(value) &&
     !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value);
+}
+
+export function safeSupportQuestion(value: string) {
+  if (safeSupportCopy(value)) return true;
+  // Learners can ask about KPay. Keep the original copy policy for answers and non-questions.
+  const question = /^(?:how|where|when|can|what|do|will)\s|ဘယ်လို|ဘယ်မှာ|ဘယ်လောက်|ရမလဲ/iu;
+  return question.test(value.trim()) &&
+    /\b(?:kbzpay|kpay)\b/iu.test(value) &&
+    safeSupportCopy(value.replace(/\b(?:kbzpay|kpay)\b(?!\s*:)/giu, 'payment'));
 }
 
 const supportText = (max: number) => z.string().trim().min(1).max(max).refine(safeSupportCopy,
@@ -59,20 +77,39 @@ const sort = [{ priority: 'desc' }, { updatedAt: 'desc' }, { id: 'asc' }] as con
 
 export const intentWords = {
   signin: ['sign in', 'login', 'log in', 'register', 'account', 'password', 'အကောင့်', 'စကားဝှက်'],
-  practice: ['practice', 'subject', 'topic', 'difficulty', 'လေ့ကျင့်', 'ဘာသာရပ်', 'ခက်ခဲ'],
+  practice: ['practice', 'quiz', 'subject', 'topic', 'chapter', 'difficulty', 'လေ့ကျင့်', 'ဘာသာရပ်', 'ခေါင်းစဉ်', 'ခက်ခဲ'],
   exams: ['exam', 'timed', 'timer', 'deadline', 'စာမေးပွဲ', 'အချိန်ကန့်သတ်'],
   downloads: ['offline', 'download', 'question pack', 'storage', 'အော့ဖ်လိုင်း', 'ဒေါင်းလုဒ်', 'မေးခွန်းအစု', 'နေရာလွတ်'],
   apk: ['apk', 'install', 'app version', 'app update', 'အက်ပ်တင်', 'အပ်ဒိတ်', 'ဗားရှင်း'],
   sync: ['sync', 'synchronization', 'progress', 'ချိန်ကိုက်', 'တိုးတက်မှု'],
   ranks: ['elo', 'leaderboard', 'rank', 'ranked', 'competition', 'အဆင့်ဇယား', 'ပြိုင်ပွဲ'],
   access: ['premium', 'access', 'entitlement', 'expiry', 'ပရီမီယံ', 'သက်တမ်း'],
-  review: ['review status', 'payment review', 'payment status', 'receipt status', 'စစ်ဆေးမှု', 'ငွေပေးချေမှု'],
+  review: ['review status', 'payment review', 'payment status', 'receipt status', 'payment', 'kpay', 'kbzpay', 'စစ်ဆေးမှု', 'ငွေပေးချေမှု', 'ငွေလွှဲ'],
   progress: ['history', 'bookmark', 'bookmarks', 'progress', 'wrong answers', 'streak', 'မှတ်တမ်း', 'မှတ်သား', 'အဖြေမှား'],
   settings: ['language', 'theme', 'font', 'dark mode', 'settings', 'ဘာသာစကား', 'စာလုံး', 'အမှောင်'],
   support: ['support', 'ticket', 'chat', 'report', 'feedback', 'အကူအညီ', 'စကားပြော', 'တိုင်ကြား'],
-  technical: ['slow', 'loading', 'connection', 'timeout', 'error', 'crash', 'လိုင်း', 'ချိတ်ဆက်မှု', 'ကြာ'],
+  technical: ['slow', 'loading', 'connection', 'timeout', 'error', 'crash', 'လိုင်းမရ', 'ချိတ်ဆက်မှု', 'ဖွင့်မရ'],
 } as const;
 export type SupportIntent = keyof typeof intentWords;
+
+const facets = {
+  download: /\b(?:download|question pack|available packs)\b|ဒေါင်းလုဒ်|မေးခွန်းအစု/u,
+  sync: /\b(?:sync|synchronization)\b|ချိန်ကိုက်/u,
+  storage: /\b(?:storage|free space|remove pack)\b|နေရာလွတ်|ဖျက်/u,
+  start: /\b(?:start|begin|set up|setup)\b|စတင်|စဖြေ/u,
+  timer: /\b(?:timer|countdown|time limit|expires)\b|အချိန်ကန့်သတ်|အချိန်ကုန်/u,
+  results: /\b(?:result|results|score|scores|history)\b|ရလဒ်|ရမှတ်|မှတ်တမ်း/u,
+  recovery: /\b(?:password|reset|recover|recovery)\b|စကားဝှက်|ပြန်ရယူ/u,
+  registration: /\b(?:register|registration|create an account)\b|စာရင်းသွင်း|အကောင့်ဖွင့်/u,
+  expiry: /\b(?:expire|expiry|renew|renewal)\b|သက်တမ်း/u,
+  install: /\b(?:install|installation|apk)\b|အက်ပ်တင်/u,
+  update: /\b(?:update|upgrade|latest version)\b|အပ်ဒိတ်|ဗားရှင်း/u,
+} as const;
+export type SupportFacet = keyof typeof facets;
+
+export function supportFacets(normalized: string): SupportFacet[] {
+  return (Object.keys(facets) as SupportFacet[]).filter((facet) => facets[facet].test(normalized)).slice(0, 3);
+}
 
 function phrase(text: string, word: string) {
   return /\p{Script=Myanmar}/u.test(word) ? text.includes(word) : (' ' + text + ' ').includes(' ' + word + ' ');
@@ -84,25 +121,27 @@ export function supportIntents(text: string): SupportIntent[] {
 }
 
 type Match = Pick<SupportFaq, 'id' | 'question' | 'answer' | 'keywords' | 'category' | 'language'>;
+export function faqEvidence(normalizedQuery: string, item: Match) {
+  const hits = [...new Set(item.keywords.map(normalizeSupport))].filter((word) => phrase(normalizedQuery, word));
+  return {
+    score: hits.reduce((score, word) => score + (word.includes(' ') ? 2 : 1), 0),
+    specificity: Math.max(0, ...hits.filter((word) => word.includes(' ')).map((word) => word.length)),
+  };
+}
+
 export function reliableFaq(question: string, matches: Match[]) {
   const normalized = normalizeSupport(question);
   if (!normalized) return undefined;
   const exact = matches.filter((item) => normalizeSupport(item.question) === normalized);
   if (exact.length === 1) return exact[0];
-  const alias = matches.filter((item) => item.keywords.includes(normalized));
+  const alias = matches.filter((item) => item.keywords.some((keyword) => normalizeSupport(keyword) === normalized));
   if (alias.length === 1) return alias[0];
-  const ranked = matches.map((item) => {
-    const hits = item.keywords.filter((word) => phrase(normalized, word));
-    return {
-      item,
-      score: hits.reduce((score, word) => score + (word.includes(' ') ? 2 : 1), 0),
-      specificity: Math.max(0, ...hits.filter((word) => word.includes(' ')).map((word) => word.length)),
-    };
-  }).sort((a, b) => b.score - a.score || b.specificity - a.specificity);
+  const ranked = matches.map((item) => ({ item, ...faqEvidence(normalized, item) }))
+    .sort((a, b) => b.score - a.score || b.specificity - a.specificity);
   const [top, runnerUp] = ranked;
   if (!top || top.score < 2) {
     const words = new Set(normalized.split(' '));
-    const loose = matches.filter((item) => item.keywords.some((keyword) =>
+    const loose = matches.filter((item) => item.keywords.map(normalizeSupport).some((keyword) =>
       keyword.includes(' ') && keyword.split(' ').every((word) => words.has(word))));
     return loose.length === 1 ? loose[0] : undefined;
   }
@@ -110,8 +149,14 @@ export function reliableFaq(question: string, matches: Match[]) {
   return top.item;
 }
 
+type PublicFaq = Pick<SupportFaq, keyof typeof publicView>;
+type FaqPage = { items: PublicFaq[]; next: number | null };
+
 @Injectable()
 export class SupportKnowledge {
+  private readonly frontPages = new Map<FaqLanguage, { expiresAt: number; page: FaqPage }>();
+  private publicationVersion = 0;
+
   constructor(@Inject(Database) private readonly db: Database) {}
 
   async learnerList(query: z.infer<typeof faqPublicQuery>) {
@@ -120,10 +165,17 @@ export class SupportKnowledge {
       const rows = await this.lookup(query.q, query.language, query.offset, 21);
       return { items: rows.slice(0, 20), next: rows.length > 20 ? query.offset + 20 : null };
     }
+    const cached = query.offset === 0 ? this.frontPages.get(query.language) : undefined;
+    if (cached && cached.expiresAt > Date.now()) return cached.page;
+    const publicationVersion = this.publicationVersion;
     const rows = await this.db.supportFaq.findMany({
       where: { language: query.language, status: 'PUBLISHED' }, orderBy: [...sort], skip: query.offset, take: 21, select: publicView,
     });
-    return { items: rows.slice(0, 20).filter(isPublic), next: rows.length > 20 ? query.offset + 20 : null };
+    const page = { items: rows.slice(0, 20).filter(isPublic), next: rows.length > 20 ? query.offset + 20 : null };
+    if (query.offset === 0 && publicationVersion === this.publicationVersion) {
+      this.frontPages.set(query.language, { page, expiresAt: Date.now() + 30_000 });
+    }
+    return page;
   }
 
   async legacyList() {
@@ -150,7 +202,8 @@ export class SupportKnowledge {
                      OR (k.word ~ '[က-႟]' AND strpos(${query}, k.word) > 0)) AS phrases,
                count(*) FILTER (WHERE strpos(k.word, ' ') > 0
                      AND string_to_array(k.word, ' ') <@ string_to_array(${query}, ' ')) AS loose
-        FROM unnest(f."keywords") AS k(word)
+        FROM unnest(f."keywords") AS kw(word)
+        CROSS JOIN LATERAL (SELECT CASE kw.word WHEN 'log in' THEN 'login' ELSE kw.word END AS word) k
       ) hits
       WHERE f."status" = 'PUBLISHED' AND f."language" = ${language}
         AND (
@@ -185,8 +238,8 @@ export class SupportKnowledge {
     });
   }
 
-  change(actor: string, id: string, input: z.infer<typeof faqChange>) {
-    return this.db.serializable(async (tx) => {
+  async change(actor: string, id: string, input: z.infer<typeof faqChange>) {
+    const saved = await this.db.serializable(async (tx) => {
       requireCode(await codesFor(tx, actor), p.support);
       const old = await tx.supportFaq.findUnique({ where: { id } });
       if (!old) throw new NotFoundException('FAQ not found');
@@ -201,6 +254,11 @@ export class SupportKnowledge {
       await audit(tx, actor, 'support.faq.change', 'support.faq', id, { status: faq.status, version: faq.version });
       return faq;
     });
+    if ('status' in input && (input.status === 'PUBLISHED' || input.status === 'ARCHIVED')) {
+      this.publicationVersion++;
+      this.frontPages.clear();
+    }
+    return saved;
   }
 }
 

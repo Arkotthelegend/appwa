@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadSupportAiConfig, MockSupportAi, OpenAiSupportAdapter, type RoutingInput } from '../src/support-ai';
-import { normalizeSupport, reliableFaq, safeSupportCopy, supportIntents } from '../src/support-knowledge';
+import { normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, supportIntents } from '../src/support-knowledge';
 
 const input: RoutingInput = { language: 'my', topics: ['downloads'], choices: [{ index: 0, topics: ['downloads', 'practice'] }] };
 const config = loadSupportAiConfig({ AI_API_KEY: 'test-fixture', AI_TIMEOUT_MS: 100 });
@@ -23,6 +23,9 @@ describe('support knowledge matching', () => {
     for (const value of ['Go to HTTPS://example.org', 'Pay 5000 using KPay', 'Scan the QR', 'OTP: 123456', 'လွှဲနံပါတ် ၁၂၃၄၅၆']) {
       expect(safeSupportCopy(value)).toBe(false);
     }
+    expect(safeSupportQuestion('How do I pay with KPay?')).toBe(true);
+    expect(safeSupportQuestion('How do I pay with KPay: example?')).toBe(false);
+    expect(safeSupportQuestion('How do I pay with KPay? My reference is 123456.')).toBe(false);
   });
 });
 
@@ -56,5 +59,21 @@ describe('OpenAI-compatible support routing', () => {
       await expect(adapter.choose(input)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
     }
     expect(() => loadSupportAiConfig({ NODE_ENV: 'production', AI_PROVIDER: 'mock' })).toThrow('AI_PROVIDER');
+  });
+
+  it('allows two distinct listed passages only for an approved comparison', async () => {
+    const pair: RoutingInput = {
+      ...input, focus: 'comparison', allowPair: true, facets: ['start', 'timer'],
+      choices: [{ index: 0, topics: ['practice'], facets: ['start'] }, { index: 1, topics: ['exams'], facets: ['timer'] }],
+    };
+    const respond = (content: string) => new OpenAiSupportAdapter(config, async (_url, options) => {
+      const { messages } = JSON.parse(String(options?.body));
+      expect(messages.map((message: { content: string }) => message.content).join('').length).toBeLessThan(2000);
+      return Response.json({ choices: [{ message: { content } }] });
+    });
+    await expect(respond('{"choices":[1,0]}').choose(pair)).resolves.toEqual({ outcome: 'OK', index: 1, also: 0 });
+    await expect(respond('{"choices":[0,1]}').choose(input)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
+    await expect(respond('{"choices":[0,0]}').choose(pair)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
+    await expect(respond('{"choices":[0,7]}').choose(pair)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
   });
 });

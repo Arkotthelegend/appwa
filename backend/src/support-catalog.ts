@@ -8,8 +8,8 @@ const copy = {
     overview: 'Published practice questions available to your account',
     empty: 'No published practice questions are available to your account yet.',
     subjects: 'Subjects', topics: 'Topics', types: 'Question formats', levels: 'Difficulty',
-    moreSubjects: 'Open Normal Practice to see all available subjects.',
-    moreTopics: 'Open this subject in Normal Practice to see all available topics.',
+    moreSubjects: 'On Today, tap Start practice to see all available subjects.',
+    moreTopics: 'On Today, tap Start practice, then choose this subject to see all available topics.',
     type: { SINGLE_CHOICE: 'Single choice', MULTIPLE_CHOICE: 'Multiple answers', TRUE_FALSE: 'True or false' },
     difficulty: { EASY: 'Easy', MEDIUM: 'Medium', HARD: 'Hard' },
   },
@@ -17,8 +17,8 @@ const copy = {
     overview: 'သင့်အကောင့်နဲ့ လေ့ကျင့်နိုင်တဲ့ ထုတ်ဝေပြီး မေးခွန်းများ',
     empty: 'သင့်အကောင့်နဲ့ လေ့ကျင့်နိုင်တဲ့ ထုတ်ဝေပြီး မေးခွန်း မရှိသေးပါ။',
     subjects: 'ဘာသာရပ်များ', topics: 'ခေါင်းစဉ်များ', types: 'မေးခွန်းပုံစံ', levels: 'အခက်အခဲအဆင့်',
-    moreSubjects: 'ဘာသာရပ်အားလုံးကို ပုံမှန်လေ့ကျင့်မှုမှာ ကြည့်နိုင်ပါတယ်။',
-    moreTopics: 'ခေါင်းစဉ်အားလုံးကို ပုံမှန်လေ့ကျင့်မှုမှာ ဒီဘာသာရပ်ကို ဖွင့်ပြီး ကြည့်နိုင်ပါတယ်။',
+    moreSubjects: 'ဘာသာရပ်အားလုံးကို ကြည့်ဖို့ ယနေ့မှာ ပုံမှန် လေ့ကျင့်ရန်ကို နှိပ်ပါ။',
+    moreTopics: 'ခေါင်းစဉ်အားလုံးကို ကြည့်ဖို့ ယနေ့မှာ ပုံမှန် လေ့ကျင့်ရန်ကို နှိပ်ပြီး ဒီဘာသာရပ်ကို ရွေးပါ။',
     type: { SINGLE_CHOICE: 'အဖြေတစ်ခုရွေး', MULTIPLE_CHOICE: 'အဖြေများစွာရွေး', TRUE_FALSE: 'မှန် / မှား' },
     difficulty: { EASY: 'လွယ်', MEDIUM: 'အလယ်အလတ်', HARD: 'ခက်' },
   },
@@ -27,8 +27,8 @@ const copy = {
 export function asksAboutQuestionCatalog(text: string) {
   const query = normalizeSupport(text);
   if (/\b(?:ranked|competition)\b|ပြိုင်ပွဲ/u.test(query)) return false;
-  return /\b(?:question (?:bank|catalog(?:ue)?|overview|types?|formats?|categories)|(?:types?|categories|overview) of (?:the )?questions?|what kind of questions|what questions (?:are|can)|(?:what|which|list|available) (?:practice )?(?:subjects|topics)|(?:subjects|topics|difficulty levels) (?:are available|overview|list)|how many\b.{0,80}\bquestions? (?:are available|are there|are in|do you have|in reed))\b/u.test(query) ||
-    /^(?:how many questions|subjects|topics)$|မေးခွန်း.*(?:အမျိုးအစား|ပုံစံ.*ဘာ|စုစုပေါင်း.*ရှိ|ဘယ်နှ.*ရှိ|overview|စာရင်း)|(?:ဘာသာရပ်|ခေါင်းစဉ်).*(?:ဘာတွေ|ဘယ်.*ရှိ|စာရင်း|overview)/u.test(query);
+  return /\b(?:question (?:bank|catalog(?:ue)?|overview|types?|formats?|categories)|(?:types?|categories|overview) of (?:the )?questions?|what kind of questions|what questions (?:are|can)|(?:what|which|list|available) (?:(?:are |the |practice )+)?(?:subjects|topics|chapters)|(?:subjects|topics|chapters|difficulty levels) (?:are available|overview|list)|how many\b.{0,80}\bquestions? (?:are available|are there|are in|do you have|in reed))\b/u.test(query) ||
+    /^(?:how many questions|subjects|topics|chapters)$|မေးခွန်း.*(?:အမျိုးအစား|ပုံစံ.*ဘာ|စုစုပေါင်း.*ရှိ|ဘယ်နှ.*ရှိ|overview|စာရင်း)|(?:ဘာသာရပ်|ခေါင်းစဉ်|အခန်း).*(?:ဘာတွေ|ဘယ်.*ရှိ|စာရင်း|overview)/u.test(query);
 }
 
 type CatalogRow = {
@@ -54,16 +54,17 @@ function counts(db: Database, userId: string, subject?: string) {
   `;
 }
 
-export async function supportCatalogOverview(db: Database, userId: string, text: string, language: FaqLanguage) {
+export async function supportCatalogOverview(db: Database, userId: string, text: string, language: FaqLanguage, earlier?: string) {
   const labels = copy[language];
   const all = await counts(db, userId);
-  const normalized = normalizeSupport(text);
   const subjects = all.flatMap((row) => row.name && safeSupportCopy(row.name) ? [row.name] : []);
-  const matching = subjects.filter((name) => {
+  const findSubjects = (normalized: string) => subjects.filter((name) => {
     const variants = [name, ...name.split(/[()（）]/u)].map(normalizeSupport).filter((part) => part.length > 1);
     return variants.some((part) => /\p{Script=Myanmar}/u.test(part)
       ? normalized.includes(part) : (' ' + normalized + ' ').includes(' ' + part + ' '));
   });
+  const current = findSubjects(normalizeSupport(text));
+  const matching = current.length || !earlier ? current : findSubjects(normalizeSupport(earlier));
   const subject = matching.length === 1 ? matching[0] : undefined;
   const rows = subject ? await counts(db, userId, subject) : all;
   const total = rows.find((row) => row.name === null && row.type === null && row.difficulty === null)?.count ?? 0;

@@ -1,4 +1,4 @@
-import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpException, Inject, Injectable, NotFoundException, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, Headers, HttpException, Inject, Injectable, NotFoundException, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { audit } from './audit';
@@ -124,8 +124,9 @@ export class SupportController {
 
   @Post('chat')
   @BodyContract(chatInput)
-  send(@CurrentUser() user: Identity, @Body() body: unknown) {
-    return this.chat.send(user.id, read(chatInput, body), (owner) => this.support.context(owner));
+  send(@CurrentUser() user: Identity, @Body() body: unknown, @Headers('x-reed-support-entry') entry?: string) {
+    const origin = entry === 'account' || entry === 'help' ? entry : undefined;
+    return this.chat.send(user.id, read(chatInput, body), (owner) => this.support.context(owner), origin);
   }
 
   @Get('conversations')

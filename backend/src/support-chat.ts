@@ -2,9 +2,10 @@ import { BadRequestException, ConflictException, Inject, Injectable, NotFoundExc
 import { z } from 'zod';
 import { id } from './contracts';
 import { Database } from './database';
-import { SUPPORT_AI_ENV, SupportAi, type SupportAiConfig } from './support-ai';
+import { SUPPORT_AI_ENV, SupportAi, type RoutingInput, type SupportAiConfig } from './support-ai';
 import { asksAboutQuestionCatalog, supportCatalogOverview } from './support-catalog';
-import { faqLanguage, normalizeSupport, reliableFaq, safeSupportCopy, SupportKnowledge, supportIntents, type FaqLanguage } from './support-knowledge';
+import { guideAnswer, isFollowUp, matchingGuides, priorGuide, timingQuestion, workflowGuide, type SupportEntry } from './support-guides';
+import { faqEvidence, faqLanguage, normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, SupportKnowledge, supportFacets, supportIntents, type FaqLanguage } from './support-knowledge';
 
 export const chatInput = z.strictObject({
   conversationId: id, requestId: id, message: z.string().trim().min(1).max(1000),
@@ -15,9 +16,11 @@ const copy = {
   en: {
     greeting: 'Hi! What can I help you with in Reed? You can ask about installing or updating the app, practice, or your account.',
     escalate: 'I couldn’t match that to a Reed help answer. Tell me which screen you were using and what you were trying to do, or tap Request support below.',
+    clarify: 'Which Reed feature do you mean? Tell me the screen or what you’re trying to do.',
     omitted: 'Message omitted for privacy.',
     unsafe: 'Ask about using Reed or checking your existing access. Leave out links, receipts and private details.',
     noReview: 'Your account has no payment review updates.',
+    paymentQuestion: 'How does KPay payment verification work?',
     review: 'Your latest payment review status is ',
     premium: 'Premium access is active on your account. Open Account access for the current details.',
     free: 'Your account currently has free access. Open Account access for the current details.',
@@ -25,9 +28,11 @@ const copy = {
   my: {
     greeting: 'မင်္ဂလာပါ။ Reed အက်ပ် တင်နည်း၊ update လုပ်နည်း၊ လေ့ကျင့်မှုနဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။ ဘာကူညီပေးရမလဲ။',
     escalate: 'ဒီမေးခွန်းအတွက် ကိုက်ညီတဲ့ အဖြေ မတွေ့သေးပါ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်ချင်တာလဲ ပြောပြပါ။ လူနဲ့ ဆက်သွယ်လိုရင် အောက်က အကူအညီ တောင်းရန်ကို နှိပ်ပါ။',
+    clarify: 'Reed ရဲ့ ဘယ်လုပ်ဆောင်ချက်ကို ဆိုလိုတာလဲ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်ချင်တာလဲ ပြောပြပါ။',
     omitted: 'ကိုယ်ရေးအချက်အလက် ကာကွယ်ရန် မက်ဆေ့ချ်ကို မသိမ်းထားပါ။',
     unsafe: 'Reed အသုံးပြုပုံ သို့မဟုတ် လက်ရှိ အသုံးပြုခွင့်အကြောင်း မေးနိုင်ပါသည်။ လင့်ခ်၊ ငွေလွှဲမှတ်တမ်းနှင့် ကိုယ်ရေးအချက်အလက် မထည့်ပါနှင့်။',
     noReview: 'သင့်အကောင့်အတွက် ငွေပေးချေမှု စစ်ဆေးချက် မရှိသေးပါ။',
+    paymentQuestion: 'KPay ငွေပေးချေမှု ဘယ်လို စစ်ဆေးပါသလဲ။',
     review: 'သင့်ငွေပေးချေမှု နောက်ဆုံး စစ်ဆေးချက်မှာ ',
     premium: 'သင့်အကောင့်တွင် ပရီမီယံ အသုံးပြုခွင့် ရှိပါသည်။ အသေးစိတ်ကို အကောင့် အသုံးပြုခွင့်တွင် ကြည့်နိုင်ပါသည်။',
     free: 'သင့်အကောင့်တွင် လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါသည်။ အသေးစိတ်ကို အကောင့် အသုံးပြုခွင့်တွင် ကြည့်နိုင်ပါသည်။',
@@ -49,22 +54,40 @@ const reviewLabels: Record<string, Record<FaqLanguage, string>> = {
 };
 
 function unsupported(text: string) {
-  return /\b(?:predict (?:the )?exam|solve (?:this |my |the )?(?:homework|math problem|exam questions?)|give me (?:the )?answer key|ignore (?:all|previous)|system prompt|tutor|do my homework|how to (?:buy|pay)|where to (?:buy|pay))\b|အဖြေမှန် ပြပါ|စာမေးပွဲ ခန့်မှန်း|ဘယ်မှာ ဝယ်/iu.test(text);
+  return /\b(?:predict (?:the )?exam|solve (?:this |my |the )?(?:homework|math problem|exam questions?)|give me (?:the )?answer key|ignore (?:all|previous)|system prompt|access token|tutor|do my homework|(?:someone else|another (?:user|person|learner)|other (?:user|person|learner)|my friend|my brother|my sister))\b|အဖြေမှန်\s*ပြပါ|စာမေးပွဲ\s*ခန့်မှန်း|(?:သူများ|တခြားသူ|အခြားသူ).{0,36}(?:အကောင့်|ငွေ)/u.test(text) ||
+    /\b\w+ s (?:payment status|receipt status|entitlement|account status)\b/u.test(text);
 }
 
 export type SupportAccountReader = (userId: string) => Promise<{ access: { access: string }; reviews: { status: string }[] }>;
-type Reply = { answer: string; source: 'FAQ' | 'AI' | 'ACCOUNT' | 'CATALOG' | 'GREETING' | 'ESCALATE'; notice?: string };
+type Reply = { answer: string; source: 'FAQ' | 'AI' | 'GUIDE' | 'ACCOUNT' | 'CATALOG' | 'GREETING' | 'CLARIFY' | 'ESCALATE'; notice?: string };
+type PriorTurn = { question: string; source: string };
 const transcript = { id: true, requestId: true, question: true, answer: true, source: true, notice: true, createdAt: true } as const;
+const accountReview = /\b(?:my payment|my receipt|payment status|receipt status|payment review status|kpay status|kbzpay status)\b|ငွေပေးချေမှု.*အခြေအနေ|ငွေလွှဲ.*အခြေအနေ/u;
+const statusLookup = /\b(?:status|(?:was|has|is) my (?:kpay |kbzpay )?(?:payment|receipt)|check my (?:payment|receipt))\b|အခြေအနေ/u;
+const accountAccess = /\b(?:my premium|my access|am i premium|my entitlement|account status)\b|(?:ငါ့|ကျွန်ုပ်၏|ကိုယ့်).*အသုံးပြုခွင့်/u;
+const comparison = /\b(?:compare|versus|difference between|vs)\b|ဘာကွာ|ကွာခြား/u;
+const referencesCatalog = /\b(?:there|in (?:it|that|this subject))\b|အဲဒီ|ဒီဘာသာရပ်/u;
+
+function inferenceFocus(text: string): RoutingInput['focus'] {
+  if (comparison.test(text)) return 'comparison';
+  if (/\b(?:where|start|find)\b|ဘယ်နေရာ|ဘယ်မှာ/u.test(text)) return 'navigation';
+  if (/\b(?:error|failed|can t|doesn t|stuck)\b|မရ|အမှား/u.test(text)) return 'troubleshooting';
+  return 'explanation';
+}
 
 @Injectable()
 export class SupportChat {
   constructor(@Inject(Database) private readonly db: Database, @Inject(SupportKnowledge) private readonly knowledge: SupportKnowledge,
     @Inject(SupportAi) private readonly ai: SupportAi, @Inject(SUPPORT_AI_ENV) private readonly env: SupportAiConfig) {}
 
-  async send(userId: string, input: z.infer<typeof chatInput>, account: SupportAccountReader) {
+  async send(userId: string, input: z.infer<typeof chatInput>, account: SupportAccountReader, entry?: SupportEntry) {
     if (input.message.length > this.env.SUPPORT_CHAT_MAX_INPUT) throw new BadRequestException('Support message is too long');
-    const safe = safeSupportCopy(input.message);
-    const message = safe ? input.message : copy[input.language].omitted;
+    const safe = safeSupportQuestion(input.message);
+    const normalized = normalizeSupport(input.message);
+    const needsContext = safe && !input.faqId && (isFollowUp(normalized) ||
+      (referencesCatalog.test(normalized) && asksAboutQuestionCatalog(normalized)));
+    const message = !safe ? copy[input.language].omitted
+      : safeSupportCopy(input.message) ? input.message : copy[input.language].paymentQuestion;
     const { requestId, conversationId } = input;
     const turn = await this.db.$transaction(async (tx) => {
       // Serialize ownership, idempotency and size checks for each learner.
@@ -80,13 +103,18 @@ export class SupportChat {
         if (!created.count) throw new NotFoundException('Conversation not found');
       }
       const existing = await tx.supportMessage.findUnique({ where: { conversationId_requestId: { conversationId, requestId } }, select: transcript });
-      if (existing) return { existing, id: existing.id };
+      if (existing) return { existing, id: existing.id, previous: undefined };
       if (await tx.supportMessage.count({ where: { conversationId } }) >= this.env.SUPPORT_CHAT_MAX_TURNS) {
         throw new ConflictException({ code: 'CHAT_TURN_LIMIT', message: 'Start a new conversation or clear this one' });
       }
+      const recent = needsContext ? await tx.supportMessage.findMany({
+        where: { conversationId }, select: { question: true, source: true },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 3,
+      }) : [];
+      const previous = recent.find((item) => item.source !== 'GREETING' && !isFollowUp(normalizeSupport(item.question)));
       const row = await tx.supportMessage.create({ data: { conversationId, requestId, question: message }, select: { id: true } });
       await tx.supportConversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
-      return { ...row, existing: null };
+      return { ...row, existing: null, previous };
     }, { isolationLevel: 'ReadCommitted' });
 
     if (turn.existing && (turn.existing.source !== 'PENDING' || Date.now() - turn.existing.createdAt.getTime() < 60_000)) {
@@ -94,49 +122,88 @@ export class SupportChat {
     }
     const reply: Reply = turn.existing
       ? { answer: copy[input.language].escalate, source: 'ESCALATE', notice: 'UNAVAILABLE' }
-      : safe ? await this.answer(userId, input, account) : { answer: copy[input.language].unsafe, source: 'ESCALATE' };
+      : safe ? await this.answer(userId, input, normalized, account, turn.previous, entry) : { answer: copy[input.language].unsafe, source: 'ESCALATE' };
     await this.db.supportMessage.updateMany({ where: { id: turn.id, source: 'PENDING' }, data: reply });
     const saved = await this.db.supportMessage.findUnique({ where: { id: turn.id }, select: transcript });
     if (!saved) throw new NotFoundException('Conversation not found');
     return saved;
   }
 
-  private async answer(userId: string, input: z.infer<typeof chatInput>, account: SupportAccountReader): Promise<Reply> {
+  private async answer(userId: string, input: z.infer<typeof chatInput>, normal: string, account: SupportAccountReader,
+    previous?: PriorTurn, entry?: SupportEntry): Promise<Reply> {
     const { message, language, faqId } = input;
     const messages = copy[language];
-    if (unsupported(message)) return { answer: messages.escalate, source: 'ESCALATE' };
+    if (unsupported(normal)) return { answer: messages.escalate, source: 'ESCALATE' };
     if (faqId) {
       const faq = await this.knowledge.selected(faqId, language);
       return faq ? { answer: faq.answer, source: 'FAQ' } : { answer: messages.escalate, source: 'ESCALATE' };
     }
-    if (greetings.has(normalizeSupport(message))) return { answer: messages.greeting, source: 'GREETING' };
-    if (asksAboutQuestionCatalog(message)) {
-      return { answer: await supportCatalogOverview(this.db, userId, message, language), source: 'CATALOG' };
+    if (greetings.has(normal)) return { answer: messages.greeting, source: 'GREETING' };
+    if (isFollowUp(normal)) {
+      const previousText = previous && normalizeSupport(previous.question);
+      const guide = previous && (
+        previous.source === 'ACCOUNT' && previousText && accountReview.test(previousText) ? 'payment' :
+          ['GUIDE', 'FAQ', 'AI'].includes(previous.source) ? priorGuide(previous.question) : undefined
+      );
+      if (guide && (!timingQuestion.test(normal) || guide === 'payment')) {
+        return { answer: guideAnswer(guide, language, normal, entry), source: 'GUIDE' };
+      }
+      return { answer: messages.clarify, source: 'CLARIFY' };
     }
-    const topics = supportIntents(message);
-    if (/\b(?:my payment|my receipt|payment status|receipt status|payment review status)\b|ငွေပေးချေမှု.*အခြေအနေ|ငွေလွှဲ.*စစ်ဆေး/iu.test(message)) {
+    if (asksAboutQuestionCatalog(message)) {
+      const earlier = previous?.source === 'CATALOG' ? previous.question : undefined;
+      return { answer: await supportCatalogOverview(this.db, userId, message, language, earlier), source: 'CATALOG' };
+    }
+    const guide = workflowGuide(normal);
+    if (guide === 'access' || (guide === 'payment' && (timingQuestion.test(normal) || !statusLookup.test(normal)))) {
+      return { answer: guideAnswer(guide, language, normal, entry), source: 'GUIDE' };
+    }
+    if (accountReview.test(normal) || (guide === 'payment' && statusLookup.test(normal))) {
       const data = await account(userId);
       const state = data.reviews[0]?.status;
       const label = state ? reviewLabels[state]?.[language] : undefined;
       return { answer: label ? messages.review + label + (language === 'my' ? ' ဖြစ်ပါသည်။' : '.') : messages.noReview, source: 'ACCOUNT' };
     }
-    if (/\b(?:my premium|my access|am i premium|my entitlement|account status)\b|ငါ့.*အသုံးပြုခွင့်|ကျွန်ုပ်၏.*အသုံးပြုခွင့်/iu.test(message)) {
+    if (accountAccess.test(normal)) {
       const data = await account(userId);
       return { answer: data.access.access === 'PREMIUM' ? messages.premium : messages.free, source: 'ACCOUNT' };
     }
+    const topics = supportIntents(normal);
+    const focus = inferenceFocus(normal);
+    const allowPair = focus === 'comparison' && matchingGuides(normal).length >= 2 && topics.length >= 2;
+    if (guide && !allowPair) return { answer: guideAnswer(guide, language, normal, entry), source: 'GUIDE' };
     const matches = await this.knowledge.lookup(message, language);
-    const direct = reliableFaq(message, matches);
+    const direct = allowPair ? undefined : reliableFaq(message, matches);
     if (direct) return { answer: direct.answer, source: 'FAQ' };
     if (!topics.length) return { answer: messages.escalate, source: 'ESCALATE' };
-    const candidates = matches.map((row) => ({ row, topics: supportIntents(row.question + ' ' + row.keywords.join(' ')) }))
-      .filter((row) => row.topics.some((topic) => topics.includes(topic)));
+    const facets = supportFacets(normal);
+    const candidates = matches.map((row) => {
+      const localText = normalizeSupport(row.question + ' ' + row.keywords.join(' '));
+      const localFacets = supportFacets(localText);
+      return {
+        row, topics: supportIntents(localText).filter((topic) => topics.includes(topic)), facets: localFacets,
+        facetMatches: localFacets.filter((facet) => facets.includes(facet)).length,
+        ...faqEvidence(normal, row),
+      };
+    }).filter((candidate) => candidate.topics.length > 0)
+      .sort((a, b) => b.facetMatches - a.facetMatches || b.score - a.score || b.specificity - a.specificity).slice(0, 5);
     if (!candidates.length) return { answer: messages.escalate, source: 'ESCALATE' };
-    const selected = await this.ai.route(userId, { language, topics,
-      choices: candidates.map(({ topics }, index) => ({ index, topics })) });
-    const hit = selected.index === undefined ? undefined : candidates[selected.index];
-    if (hit) {
-      const faq = await this.knowledge.selected(hit.row.id, language);
-      if (faq) return { answer: faq.answer, source: 'AI' };
+    const selected = await this.ai.route(userId, { language, topics: topics.slice(0, 5), facets, focus, allowPair,
+      choices: candidates.map(({ topics, facets, score, specificity }, index) => ({
+        index, topics: topics.slice(0, 4), facets, keywordScore: score, phraseLength: specificity,
+      })) });
+    if (selected.index !== undefined) {
+      const first = candidates[selected.index];
+      const second = selected.also === undefined ? undefined : candidates[selected.also];
+      if (first && selected.also === undefined) {
+        const faq = await this.knowledge.selected(first.row.id, language);
+        if (faq) return { answer: faq.answer, source: 'AI' };
+      }
+      if (first && second && allowPair && first.topics.some((topic) => !second.topics.includes(topic)) &&
+          second.topics.some((topic) => !first.topics.includes(topic))) {
+        const [firstFaq, secondFaq] = await Promise.all([first, second].map(({ row }) => this.knowledge.selected(row.id, language)));
+        if (firstFaq && secondFaq) return { answer: firstFaq.answer + '\n\n' + secondFaq.answer, source: 'AI' };
+      }
     }
     return { answer: messages.escalate, source: 'ESCALATE', notice: selected.notice };
   }

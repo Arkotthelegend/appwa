@@ -64,7 +64,7 @@ export function configureApp(app: INestApplication, config: Environment) {
   app.enableCors({
     origin: config.CORS_ORIGINS,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Authorization', 'Content-Type'],
+    allowedHeaders: ['Authorization', 'Content-Type', 'X-Reed-Support-Entry'],
     exposedHeaders: ['X-Request-Id'],
   });
   app.useGlobalFilters(new ApiErrors());

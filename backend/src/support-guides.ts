@@ -1,0 +1,172 @@
+import { normalizeSupport, type FaqLanguage } from './support-knowledge';
+
+export type SupportEntry = 'account' | 'help';
+type Localized = Record<FaqLanguage, string>;
+type Guide = {
+  screen: string;
+  title: Localized;
+  answer: Localized;
+  feature: RegExp;
+  related: readonly string[];
+};
+
+// Navigation from LearningScreens.kt, OfflineScreens.kt and SupportChatScreen.kt.
+// Payment guidance from PAYMENT_SYSTEM.md and the payment portal's learner history.
+export const supportGuides = {
+  practice: {
+    screen: 'Subjects → Topics → Setup',
+    title: { en: 'Start a practice quiz', my: 'လေ့ကျင့်မှု စတင်ရန်' },
+    feature: /\b(?:quiz|normal practice|regular practice|practice|practise)\b|ပုံမှန်\s*လေ့ကျင့်|စ\s*ဖြေ/u,
+    answer: {
+      en: '1. On Today, tap Start practice.\n2. Choose a subject and the topics you want to practise. Leave topics blank to include all of them.\n3. Set up the session, then tap Start practice.',
+      my: '၁။ ယနေ့မှာ ပုံမှန် လေ့ကျင့်ရန်ကို နှိပ်ပါ။\n၂။ ဘာသာရပ်နဲ့ ဖြေချင်တဲ့ ခေါင်းစဉ်တွေ ရွေးပါ။ မရွေးရင် ခေါင်းစဉ်အားလုံး ပါဝင်ပါမယ်။\n၃။ လေ့ကျင့်မှုအတွက် သတ်မှတ်ချက်တွေ ရွေးပြီး လေ့ကျင့်မှု စတင်ရန်ကို နှိပ်ပါ။',
+    },
+    related: ['exam', 'offline', 'progress'],
+  },
+  exam: {
+    screen: 'Subjects → Topics → Setup → Result',
+    title: { en: 'Timed exam', my: 'အချိန်ကန့်သတ် စာမေးပွဲ' },
+    feature: /\b(?:timed exam|exam|countdown)\b|စာမေးပွဲ|အချိန်ကန့်သတ်/u,
+    answer: {
+      en: '1. Connect to the internet. On Today, tap Timed exam.\n2. Choose a subject and topics, then set up the exam and tap Start exam.\n3. Open the completed result after submitting or when time expires.',
+      my: '၁။ အင်တာနက် ချိတ်ပြီး ယနေ့မှာ အချိန်ကန့်သတ် စာမေးပွဲကို နှိပ်ပါ။\n၂။ ဘာသာရပ်၊ ခေါင်းစဉ်နဲ့ သတ်မှတ်ချက်တွေ ရွေးပြီး စာမေးပွဲ စတင်ရန်ကို နှိပ်ပါ။\n၃။ တင်ပြီးရင် ဒါမှမဟုတ် အချိန်ကုန်ရင် ရလဒ်ကို ဖွင့်ကြည့်ပါ။',
+    },
+    related: ['practice', 'progress'],
+  },
+  offline: {
+    screen: 'OfflineLibrary',
+    title: { en: 'Download offline questions', my: 'အော့ဖ်လိုင်း မေးခွန်းများ' },
+    feature: /\b(?:download|offline|question pack)\b|အော့ဖ်လိုင်း|ဒေါင်းလုဒ်|မေးခွန်းအစု/u,
+    answer: {
+      en: '1. While online, open Study → Offline library.\n2. Under Available packs, open a question pack and tap Download.\n3. Once it finishes, open the pack under Downloaded packs to practise offline.',
+      my: '၁။ အင်တာနက် ချိတ်ထားချိန်မှာ လေ့လာရန် → အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပါ။\n၂။ ဒေါင်းလုဒ်ရနိုင်သော အစုများထဲက အစုတစ်ခုကို ဖွင့်ပြီး ဒေါင်းလုဒ်လုပ်ရန်ကို နှိပ်ပါ။\n၃။ ပြီးရင် ဒေါင်းလုဒ်လုပ်ထားသော အစုများထဲက အဲဒီအစုကို ဖွင့်ပြီး အင်တာနက်မရှိဘဲ ဖြေနိုင်ပါတယ်။',
+    },
+    related: ['practice', 'progress'],
+  },
+  progress: {
+    screen: 'Progress / History',
+    title: { en: 'Your progress', my: 'လေ့ကျင့်မှု တိုးတက်ချက်' },
+    feature: /\b(?:progress|practice history|past results)\b|တိုးတက်(?:မှု|ချက်)|လေ့ကျင့်မှု\s*မှတ်တမ်း/u,
+    answer: {
+      en: 'Open Study → Your progress. To open an individual practice result, go to Today, then tap View all in the recent practice section.',
+      my: 'လေ့လာရန် → လေ့ကျင့်မှု တိုးတက်ချက်ကို ဖွင့်ပါ။ ဖြေခဲ့တဲ့ လေ့ကျင့်မှုတစ်ခုရဲ့ ရလဒ်ကို ကြည့်ချင်ရင် ယနေ့မှာ မကြာသေးခင် လေ့ကျင့်မှုအောက်က အားလုံးကြည့်ရန်ကို နှိပ်ပါ။',
+    },
+    related: ['practice', 'exam'],
+  },
+  leaderboard: {
+    screen: 'Leaderboard',
+    title: { en: 'Leaderboard', my: 'အဆင့်စာရင်း' },
+    feature: /\b(?:leaderboard|standings)\b|အဆင့်စာရင်း|အဆင့်ဇယား/u,
+    answer: {
+      en: 'Open Account → Leaderboard. You can also open Leaderboard from Study → Ranked competitions.',
+      my: 'အကောင့် → အဆင့်စာရင်းကို ဖွင့်ပါ။ လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများထဲကနေလည်း အဆင့်စာရင်းကို ဖွင့်နိုင်ပါတယ်။',
+    },
+    related: ['ranked'],
+  },
+  ranked: {
+    screen: 'CompetitionHub',
+    title: { en: 'Ranked competitions', my: 'အဆင့်သတ်မှတ် ပြိုင်ပွဲများ' },
+    feature: /\b(?:ranked|competition|competitions)\b|ပြိုင်ပွဲ/u,
+    answer: {
+      en: 'Open Study → Ranked competitions while connected to the internet. Choose a listed event to see its schedule and entry requirements.',
+      my: 'အင်တာနက် ချိတ်ပြီး လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများကို ဖွင့်ပါ။ စာရင်းထဲက ပြိုင်ပွဲတစ်ခုကို ရွေးပြီး အချိန်နဲ့ ပါဝင်နိုင်မယ့် သတ်မှတ်ချက်တွေကို ကြည့်ပါ။',
+    },
+    related: ['leaderboard', 'exam'],
+  },
+  access: {
+    screen: 'AccountAccess',
+    title: { en: 'Account access', my: 'အကောင့် အသုံးပြုခွင့်' },
+    feature: /\b(?:account access|premium access|subscription|entitlement)\b|အကောင့်\s*အသုံးပြုခွင့်|ပရီမီယံ\s*အသုံးပြုခွင့်/u,
+    answer: {
+      en: 'Open Account → Account access to see your current access.',
+      my: 'လက်ရှိ အသုံးပြုခွင့်ကို အကောင့် → အကောင့် အသုံးပြုခွင့်မှာ ကြည့်ပါ။',
+    },
+    related: ['payment', 'signin', 'support'],
+  },
+  signin: {
+    screen: 'Login',
+    title: { en: 'Sign in to Reed', my: 'Reed အကောင့်ဝင်ရန်' },
+    feature: /\b(?:log in|sign in|login|signing in)\b|အကောင့်\s*ဝင်/u,
+    answer: {
+      en: 'Check the connection and use the email you registered with. Check your password, then try Sign in again. If you still cannot sign in, contact the Reed team for account recovery. Keep your password and verification codes private.',
+      my: 'အင်တာနက် ချိတ်ဆက်မှုကို စစ်ပြီး စာရင်းသွင်းခဲ့တဲ့ အီးမေးလ်ကို သုံးပါ။ စကားဝှက် စစ်ပြီး အကောင့်ဝင်ရန်ကို ပြန်နှိပ်ပါ။ ဝင်မရသေးရင် အကောင့် ပြန်ရယူဖို့ Reed အဖွဲ့ကို ဆက်သွယ်ပါ။ စကားဝှက်နဲ့ အတည်ပြုကုဒ်တွေကို သိမ်းထားပါ။',
+    },
+    related: ['access', 'support'],
+  },
+  payment: {
+    screen: 'Payment portal → history',
+    title: { en: 'KPay payment review', my: 'KPay ငွေပေးချေမှု စစ်ဆေးခြင်း' },
+    feature: /\b(?:kpay|kbzpay|payment|receipt|verification)\b|ငွေပေးချေ|ငွေလွှဲ|ငွေ\s*စစ်ဆေး/u,
+    answer: {
+      en: 'Reed’s separate payment portal shows available packages under the same account you use in Reed. After a KPay transfer, the portal collects the amount, transfer time, reference if available, and a screenshot. A staff reviewer checks the transfer independently before activating access. You can see updates in the portal’s payment history (ငွေလွှဲမှတ်တမ်း).',
+      my: 'Reed ရဲ့ ငွေပေးချေမှု ဝက်ဘ်ဆိုက်မှာ Reed အကောင့်နဲ့ ဝင်တဲ့အခါ ရနိုင်တဲ့ အစီအစဉ်တွေကို ကြည့်နိုင်ပါတယ်။ KPay နဲ့ လွှဲပြီးနောက် ပမာဏ၊ လွှဲခဲ့တဲ့အချိန်၊ ရှိရင် ငွေလွှဲအမှတ်နဲ့ screenshot ကို အဲဒီဝက်ဘ်ဆိုက်မှာ တင်ရပါတယ်။ တင်ပြီးရင် ငွေလွှဲမှတ်တမ်းမှာ အခြေအနေကြည့်နိုင်ပါတယ်။ တာဝန်ရှိသူက ငွေလွှဲဝင်တာကို သီးခြား စစ်ဆေးအတည်ပြုပြီးမှ အသုံးပြုခွင့် ရပါမယ်။',
+    },
+    related: ['access', 'support'],
+  },
+  support: {
+    screen: 'Support → SupportChat / Request support',
+    title: { en: 'Help and support', my: 'အကူအညီ' },
+    feature: /\b(?:help|support|support chat|support ticket|contact reed)\b|အကူအညီ|ဆက်သွယ်/u,
+    answer: {
+      en: 'Open Account → Help. Use the Request support section to send the Reed team a message. If Request support appears below a chat reply, tap it to open Help.',
+      my: 'အကောင့် → အကူအညီကို ဖွင့်ပါ။ အကူအညီ တောင်းရန် အပိုင်းမှာ Reed အဖွဲ့ထံ စာပို့နိုင်ပါတယ်။ စကားပြောခန်း အဖြေအောက်မှာ အကူအညီ တောင်းရန် ပေါ်လာရင် နှိပ်ပြီး အကူအညီ စာမျက်နှာကို ဖွင့်နိုင်ပါတယ်။',
+    },
+    related: ['signin', 'access'],
+  },
+} satisfies Record<string, Guide>;
+
+export type GuideId = keyof typeof supportGuides;
+export const timingQuestion = /\b(?:how long|when (?:will|does)|how many (?:days|hours)|eta)\b|ဘယ်လောက်\s*ကြာ|ဘယ်တော့|ဘယ်နှစ်\s*ရက်/u;
+const navigation = /\b(?:where|start|begin|navigate|how (?:do|can|to)|find)\b|ဘယ်မှာ|ဘယ်က|ဘယ်နေရာ|ဘယ်လို|စရမလဲ|စဖြေရမလဲ/u;
+const purchase = /\b(?:buy|purchase|pay for|pay with)\b.{0,40}\b(?:reed|subject|premium|kpay|kbzpay)\b|(?:ဘာသာရပ်|ပရီမီယံ).{0,35}ဝယ်/u;
+const afterPayment = /\b(?:after (?:my |the )?(?:payment|transfer|i pay|i paid)|i (?:already )?paid)\b|ငွေ(?:လွှဲ|ပေးချေ).{0,24}ပြီး/u;
+const process = /\b(?:kpay|kbzpay|verification|submit (?:a |my )?receipt|payment process|payment work|payment verification)\b|ငွေလွှဲ.{0,30}(?:ပြီး|ဘယ်လို)|ငွေပေးချေ.{0,30}(?:ဘယ်လို|စစ်ဆေး)/u;
+const blockedAccess = /\b(?:locked|still can t access|not activated|no access)\b.*\b(?:approved|paid)\b|\b(?:approved|paid)\b.*\b(?:locked|still can t access|not activated|no access)\b|အတည်ပြု.*(?:ဖွင့်မရ|မရသေး)/u;
+const loginProblem = /\b(?:can t|cannot|unable to|failed|won t|problem|trouble)\b|မရ|အမှား/u;
+
+export function asksAboutPayment(text: string) {
+  return supportGuides.payment.feature.test(text) || purchase.test(text);
+}
+
+export function matchingGuides(text: string): GuideId[] {
+  return (Object.keys(supportGuides) as GuideId[]).filter((id) => supportGuides[id].feature.test(text));
+}
+
+export function workflowGuide(text: string): GuideId | undefined {
+  if (blockedAccess.test(text)) return 'access';
+  if (purchase.test(text) || afterPayment.test(text) || (asksAboutPayment(text) && (process.test(text) || timingQuestion.test(text)))) return 'payment';
+  const matches = matchingGuides(text);
+  if (matches.includes('signin') && loginProblem.test(text)) return 'signin';
+  if (!navigation.test(text) || /\b(?:why|remove|delete|reset|restore|apk|install|app update|answer keys|sync)\b|အပ်ဒိတ်|အဖြေမှား|ဘယ်နှစ်/u.test(text)) return undefined;
+  return (['leaderboard', 'ranked', 'offline', 'progress', 'exam', 'access', 'support', 'practice'] as const)
+    .find((id) => matches.includes(id));
+}
+
+export function isFollowUp(text: string) {
+  return /^(?:(?:and|so) )?(?:how long(?: does (?:it|approval|review) take| (?:before|until) approval)?|when will it (?:be ready|finish|be approved)|where(?: is it| (?:do|can) i (?:find|open|check) it)|how (?:do|can) i (?:start|do|open|check) (?:it|that)|what (?:is next|next|do i do next)|(?:အတည်ပြု.{0,14})?ဘယ်လောက်\s*ကြာ(?:မလဲ|လဲ)?|ဘယ်မှာ(?:\s*ကြည့်ရမလဲ)?|ဘာဆက်လုပ်ရမလဲ)$/u.test(text);
+}
+
+export function guideAnswer(id: GuideId, language: FaqLanguage, message: string, entry?: SupportEntry) {
+  if (id === 'access' && blockedAccess.test(message)) return language === 'my'
+    ? 'အင်တာနက် ပြန်ချိတ်ပြီး ငွေပေးချေမှု ဝက်ဘ်ဆိုက်မှာ သုံးခဲ့တဲ့ Reed အကောင့်နဲ့ပဲ ဝင်ထားတာ သေချာပါစေ။ လက်ရှိ အသုံးပြုခွင့်ကို အကောင့် → အကောင့် အသုံးပြုခွင့်မှာ ကြည့်ပါ။'
+    : 'Reconnect and check you are signed in with the same Reed account used in the payment portal. Open Account → Account access to see your current access.';
+  if (id === 'payment' && timingQuestion.test(message)) return language === 'my'
+    ? 'Reed မှာ ငွေပေးချေမှု စစ်ဆေးကြာချိန်ကို ထုတ်ပြန်ထားတာ မရှိသေးပါ။ တာဝန်ရှိသူက ငွေလွှဲဝင်တာကို စစ်ဆေးပါတယ်။ လက်ရှိ အခြေအနေကို ငွေပေးချေမှု ဝက်ဘ်ဆိုက်ရဲ့ ငွေလွှဲမှတ်တမ်းမှာ ကြည့်ပါ။'
+    : 'Reed has no published review time. A staff reviewer checks the transfer. See the latest status in the payment portal’s payment history (ငွေလွှဲမှတ်တမ်း).';
+  if (id === 'payment' && afterPayment.test(message)) return language === 'my'
+    ? 'ငွေပေးချေမှု ဝက်ဘ်ဆိုက်မှာ ပမာဏ၊ လွှဲခဲ့တဲ့အချိန်၊ ရှိရင် ငွေလွှဲအမှတ်နဲ့ screenshot ကို တင်ပါ။ တင်ပြီးရင် ငွေလွှဲမှတ်တမ်းမှာ အခြေအနေကြည့်ပါ။ တာဝန်ရှိသူက ငွေလွှဲဝင်တာကို သီးခြား စစ်ဆေးပါတယ်။ အချက်အလက် ထပ်လိုရင် ငွေလွှဲမှတ်တမ်းမှာ တောင်းထားတာကို ဖြည့်ပေးပါ။'
+    : 'In the payment portal, submit the transfer amount, time, reference if available, and a screenshot. A staff reviewer checks that the money arrived. Open payment history (ငွေလွှဲမှတ်တမ်း) to see the status and provide more information if requested.';
+  if (id === 'payment' && /\bwhere\b|ဘယ်မှာ/u.test(message) && isFollowUp(message)) return language === 'my'
+    ? 'Reed အကောင့်နဲ့ ငွေပေးချေမှု ဝက်ဘ်ဆိုက်မှာ ဝင်ပြီး ငွေလွှဲမှတ်တမ်းကို ဖွင့်ပါ။ အဲဒီမှာ လက်ရှိ စစ်ဆေးမှု အခြေအနေကို ကြည့်နိုင်ပါတယ်။'
+    : 'Sign in to the payment portal with your Reed account. Open payment history (ငွေလွှဲမှတ်တမ်း) to see the review status.';
+  if (id === 'support' && entry === 'help') return language === 'my'
+    ? 'အကူအညီ စာမျက်နှာရဲ့ အကူအညီ တောင်းရန် အပိုင်းမှာ Reed အဖွဲ့ထံ စာပို့နိုင်ပါတယ်။'
+    : 'On Help, use the Request support section to send the Reed team a message.';
+  return supportGuides[id].answer[language];
+}
+
+export function priorGuide(question: string): GuideId | undefined {
+  const text = normalizeSupport(question);
+  const matches = matchingGuides(text);
+  return workflowGuide(text) ?? (matches.length === 1 ? matches[0] : undefined);
+}

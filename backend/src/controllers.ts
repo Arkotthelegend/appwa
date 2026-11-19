@@ -58,6 +58,7 @@ export class IdentityController {
 const requestChanges = decisionInput.required({ note: true });
 const uploadBody = z.strictObject({ alt: contentText(160) });
 const roleCode = z.string().regex(/^[A-Z_]{1,40}$/);
+const userDirectoryQuery = pageQuery.extend({ admins: z.literal('true').optional() });
 
 function imageResponse(image: { bytes: Buffer; mime: string }) {
   return new StreamableFile(image.bytes, { type: image.mime, disposition: 'inline', length: image.bytes.length });
@@ -72,6 +73,7 @@ export class AdminController {
     @Inject(Database) private readonly db: Database,
     @Inject(Questions) private readonly questions: Questions,
     @Inject(Access) private readonly access: Access,
+    @Inject(Administration) private readonly admin: Administration,
   ) {}
 
   @Get('dashboard')
@@ -79,7 +81,7 @@ export class AdminController {
   async dashboard(@CurrentUser() user: Identity) {
     const codes = await this.access.codes(user.id);
     const canRead = codes.includes(p.questionRead);
-    const [subjects, questions, published, drafts, awaitingReview, openReports, recent, assignedExplanations, assignedReports] =
+    const [subjects, questions, published, drafts, awaitingReview, openReports, recent, assignedExplanations, assignedReports, accountActivity] =
       await Promise.all([
         this.db.subject.count(),
         this.db.question.count(),
@@ -95,9 +97,10 @@ export class AdminController {
           where: { assigneeId: user.id, status: { in: activeAssignmentStates } },
         }) : Promise.resolve(0),
         codes.includes(p.readReport) ? this.db.questionReport.count({ where: { assigneeId: user.id, status: 'OPEN' } }) : Promise.resolve(0),
+        this.admin.accountActivity(),
       ]);
     return {
-      subjects, questions, published, drafts, awaitingReview, openReports, recent,
+      subjects, questions, published, drafts, awaitingReview, openReports, recent, accountActivity,
       assigned: { explanations: assignedExplanations, reports: assignedReports },
       statuses: { DRAFT: drafts, IN_REVIEW: awaitingReview, PUBLISHED: published },
     };
@@ -324,7 +327,10 @@ export class WorkflowController {
 
   @Get('users')
   @Requires(p.manageAdmin)
-  users(@Query() query: unknown) { return this.admin.users(read(pageQuery, query).after); }
+  users(@Query() query: unknown) {
+    const { after, admins } = read(userDirectoryQuery, query);
+    return this.admin.users(after, admins === 'true');
+  }
 
   @Get('assignees')
   @RequiresAny(p.assignExplanation, p.assignReport)

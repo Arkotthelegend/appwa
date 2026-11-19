@@ -96,6 +96,9 @@ model AppUser {
   createdAt   DateTime          @default(now())
   firebaseProjectId String?
   firebaseUid String?
+  displayName String?
+  email String?
+  lastActiveDay DateTime? @db.Date
   roles       UserRole[]
   sessions    PracticeSession[]
   progression Progression[]
@@ -137,6 +140,7 @@ model AppUser {
   supportAiUsage SupportAiUsage[]
 
   @@unique([firebaseProjectId, firebaseUid])
+  @@index([lastActiveDay])
 }
 
 model AdminRole {

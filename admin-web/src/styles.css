@@ -581,6 +581,73 @@ label :where(input, textarea, select) {
   justify-content: space-between;
 }
 
+.account-activity-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.8rem 1.35rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.account-activity-header h2 {
+  padding: 0;
+  border: 0;
+}
+
+.account-activity-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+.account-activity-stats > div {
+  padding: 0.9rem 1.35rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.account-activity-stats dt {
+  color: #475569;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.account-activity-stats dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.account-activity-today {
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.account-activity-note {
+  margin: 0;
+  padding: 0.65rem 1.35rem;
+}
+
+.account-identity {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .account-activity-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .account-activity-today {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+}
+
 .register, .editor, .catalog-entry {
   padding: clamp(1rem, 2.2vw, 1.6rem);
 }

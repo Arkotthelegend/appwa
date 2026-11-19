@@ -23,6 +23,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
   };
   const project = 'practice-integration';
   const key = 'firebase_integration_fixture';
+  const profiles = new Map<string, { displayName: string; email: string }>();
   function authHeaders(account: keyof typeof accounts | 'fresh') {
     const now = Math.floor(Date.now() / 1000);
     const payload = { iss: 'https://securetoken.google.com/' + project, aud: project, sub: account,
@@ -40,7 +41,9 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       expect(url.searchParams.get('key')).toBe(key);
       const token = JSON.parse(String(init?.body)).idToken as string;
       const account = JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString()).sub as string;
-      if (account === 'fresh' || Object.hasOwn(accounts, account)) return Response.json({ users: [{ localId: account }] });
+      if (account === 'fresh' || Object.hasOwn(accounts, account)) {
+        return Response.json({ users: [{ localId: account, ...profiles.get(account) }] });
+      }
       return Response.json({ error: { message: 'INVALID_ID_TOKEN' } }, { status: 400 });
     });
     vi.stubEnv('FIREBASE_PROJECT_ID', project);
@@ -88,6 +91,55 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     expect(id).toMatch(/^[a-f0-9-]{36}$/);
     expect(users.map(({ body }) => body)).toEqual(Array(3).fill({ id, displayName: null, permissions: [] }));
     expect(await db.appUser.count({ where: { firebaseProjectId: project, firebaseUid: 'fresh' } })).toBe(1);
+  });
+
+  it('counts unique online accounts by Myanmar day and restricts directory profiles', async () => {
+    const api = request(app!.getHttpServer());
+    const overview = '/v1/admin/dashboard';
+    const directory = '/v1/admin/users';
+    const profile = { displayName: 'Test Manager', email: 'manager@example.invalid' };
+    profiles.set('manager', profile);
+    await db.userRole.create({ data: { userId: accounts.manager, roleCode: 'REVIEWER' } });
+    try {
+      vi.setSystemTime(new Date('2025-08-15T17:29:59Z'));
+      const initial = (await api.get(overview).set(...authHeaders('root')).expect(200)).body.accountActivity;
+      expect(initial).toMatchObject({ day: '2025-08-15', dailyOnlineUsers: 1 });
+      expect(initial.totalUsers).toBeGreaterThanOrEqual(Object.keys(accounts).length);
+      expect(initial.totalAdmins).toBeGreaterThanOrEqual(6);
+
+      await Promise.all(Array.from({ length: 3 }, () => api.get('/v1/me').set(...authHeaders('manager')).expect(200)));
+      const summary = (await api.get(overview).set(...authHeaders('manager')).expect(200)).body.accountActivity;
+      expect(summary).toMatchObject({ day: '2025-08-15', dailyOnlineUsers: 2 });
+      expect(summary).not.toHaveProperty('email');
+
+      await api.get(directory).expect(401);
+      await api.get(directory).set(...authHeaders('manager')).expect(403);
+      const { body: admins } = await api.get(directory + '?admins=true').set(...authHeaders('root')).expect(200);
+      expect(admins.items.filter(({ id }: { id: string }) => id === accounts.manager)).toEqual([
+        expect.objectContaining({ ...profile, roles: [{ roleCode: 'CONTENT_MANAGER' }, { roleCode: 'REVIEWER' }] }),
+      ]);
+      expect(admins.items.every((item: { roles: unknown[] }) => item.roles.length > 0)).toBe(true);
+      const { body: all } = await api.get(directory).set(...authHeaders('root')).expect(200);
+      expect(all.items).toContainEqual(expect.objectContaining({ id: accounts.learner, displayName: null, email: null, roles: [] }));
+      const { body: assignees } = await api.get('/v1/admin/assignees?kind=report').set(...authHeaders('manager')).expect(200);
+      const assignee = assignees.items.find(({ id }: { id: string }) => id === accounts.manager);
+      expect(assignee).toBeDefined();
+      expect(assignee).not.toHaveProperty('email');
+      expect(assignee).not.toHaveProperty('displayName');
+
+      profiles.set('manager', { ...profile, email: 'updated@example.invalid' });
+      await api.get('/v1/me').set(...authHeaders('manager')).expect(200);
+      expect(await db.appUser.findUnique({ where: { id: accounts.manager }, select: { email: true } }))
+        .toEqual({ email: 'updated@example.invalid' });
+
+      vi.setSystemTime(new Date('2025-08-15T17:30:00Z'));
+      const next = (await api.get(overview).set(...authHeaders('root')).expect(200)).body.accountActivity;
+      expect(next).toMatchObject({ day: '2025-08-16', dailyOnlineUsers: 1 });
+    } finally {
+      vi.useRealTimers();
+      profiles.delete('manager');
+      await db.userRole.delete({ where: { userId_roleCode: { userId: accounts.manager, roleCode: 'REVIEWER' } } });
+    }
   });
 
   it('exposes health and the OpenAPI document and applies the CORS allowlist', async () => {

@@ -34,7 +34,7 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | Method and path | Purpose |
 | --- | --- |
 | `GET /v1/me` | User UUID and assigned permissions |
-| `GET /v1/admin/dashboard` | Subject and question counts, and revision totals by status |
+| `GET /v1/admin/dashboard` | Subject and question counts, revision totals by status, and account activity |
 | `GET /v1/admin/catalog` | Subjects and their topics |
 | `POST /v1/admin/subjects` | Create a subject with `{ name }` |
 | `PATCH /v1/admin/subjects/:subjectId` | Rename a subject |
@@ -60,7 +60,8 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `GET /v1/admin/reports` | Filter and page the report inbox. Use `mine=true` for the caller's assignments and `status=OPEN` for open reports. |
 | `GET/PATCH /v1/admin/reports/:id` | Read exact revision and history or change assignment and priority |
 | `POST /v1/admin/reports/:id/resolve` | Close an open report with a resolution |
-| `GET /v1/admin/users` and `/v1/admin/roles` | List registered user UUIDs and role permissions |
+| `GET /v1/admin/users?admins=true&after=<UUID>` | Account directory with optional administrators-only filter and cursor |
+| `GET /v1/admin/roles` | List roles and their permissions |
 | `POST /v1/admin/users/:id/roles` | Assign another registered user's `roleCode` |
 | `DELETE /v1/admin/users/:id/roles/:roleId` | Revoke a role by its code |
 | `GET /v1/admin/assignees?kind=explanation\|report` | Find eligible assignee UUIDs |
@@ -95,6 +96,12 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `POST /v1/review/sessions` | Start an unresolved review batch or retry a specified question |
 | `POST /v1/questions/:id/reports` | Submit an issue for an exact displayed revision |
 | `GET /v1/me/question-reports` | Read the signed-in learner's report statuses and resolution text |
+
+## Admin account activity
+
+The dashboard requires `admin:read` and returns `accountActivity` with `{ totalUsers, totalAdmins, dailyOnlineUsers, day }`. `totalUsers` includes all internal accounts, and `totalAdmins` counts accounts with any staff role. `dailyOnlineUsers` counts the distinct authenticated accounts that made an API request on `day`. The day is a `YYYY-MM-DD` date in `Asia/Yangon`.
+
+The directory requires `admin.manage` and returns `{ items, next }` with up to 50 accounts sorted by UUID. Each item has `id`, `createdAt`, `roles`, and nullable `displayName` and `email`. Omit `admins` to include all accounts, or pass `admins=true` for accounts with staff roles. Use `next` as `after` to continue with the same filter. Assignee endpoints continue to return account IDs, creation dates and roles.
 
 ## Questions
 

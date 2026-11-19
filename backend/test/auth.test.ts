@@ -39,9 +39,9 @@ describe('Firebase ID token verification', () => {
   });
 
   it('requires Firebase to confirm the user and returns the verified identity', async () => {
-    const request = vi.fn().mockResolvedValue(Response.json({ users: [{ localId: uid, displayName: '  Learner  ' }] }));
+    const request = vi.fn().mockResolvedValue(Response.json({ users: [{ localId: uid, displayName: '  Learner  ', email: 'learner@example.invalid' }] }));
     vi.stubGlobal('fetch', request);
-    expect(await verifier().verify(token())).toEqual({ uid, displayName: 'Learner' });
+    expect(await verifier().verify(token())).toEqual({ uid, displayName: 'Learner', email: 'learner@example.invalid' });
     expect(request).toHaveBeenCalledWith(new URL('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + config.FIREBASE_API_KEY),
       expect.objectContaining({ method: 'POST', redirect: 'error', body: JSON.stringify({ idToken: token() }),
     }));

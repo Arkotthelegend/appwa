@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { ENV, firebaseUid, type Environment } from './config';
 import { Database } from './database';
 import type { PermissionCode } from './permissions';
+import { yangonDay } from './yangon-day';
 
 export type Identity = { id: string; displayName?: string };
 type AuthenticatedRequest = Request & { identity?: Identity };
@@ -21,7 +22,7 @@ const tokenClaims = z.object({
   firebase: z.object({ sign_in_provider: z.literal('password'), tenant: z.never().optional() }),
 });
 const accounts = z.object({ users: z.tuple([z.object({
-  localId: firebaseUid, displayName: z.string().optional(), disabled: z.boolean().optional(),
+  localId: firebaseUid, displayName: z.string().optional(), email: z.string().optional(), disabled: z.boolean().optional(),
   validSince: z.string().regex(/^\d+$/).optional(),
 })]) });
 
@@ -55,7 +56,7 @@ export class FirebaseAuth {
     @Inject(FirebaseIdTokens) private readonly tokens: FirebaseIdTokens,
   ) {}
 
-  async verify(token: string): Promise<{ uid: string; displayName?: string }> {
+  async verify(token: string): Promise<{ uid: string; displayName?: string; email?: string }> {
     const project = this.environment.FIREBASE_PROJECT_ID;
     const claims = tokenClaims.safeParse(await this.tokens.verify(token));
     const now = Math.floor(Date.now() / 1000);
@@ -94,7 +95,8 @@ export class FirebaseAuth {
       throw new UnauthorizedException('Sign in again');
     }
     const displayName = user.displayName?.normalize().replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 48);
-    return { uid: user.localId, ...(displayName && !displayName.includes('@') && { displayName }) };
+    const email = user.email?.trim();
+    return { uid: user.localId, ...(displayName && !displayName.includes('@') && { displayName }), ...(email && { email }) };
   }
 }
 
@@ -108,13 +110,31 @@ export class AuthGuard implements CanActivate {
     const header = request.headers.authorization;
     const match = header && header.length <= 8192 && /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i.exec(header);
     if (!match || !match[1]) throw new UnauthorizedException('Sign in to continue');
-    const { uid, displayName } = await this.auth.verify(match[1]);
+    const { uid, displayName, email } = await this.auth.verify(match[1]);
     const firebaseAccount = { firebaseProjectId: this.environment.FIREBASE_PROJECT_ID, firebaseUid: uid };
-    const lookup = { where: { firebaseProjectId_firebaseUid: firebaseAccount }, select: { id: true } };
+    // Prisma represents a PostgreSQL DATE as midnight UTC on the named calendar day.
+    const lastActiveDay = new Date(yangonDay(new Date()) + 'T00:00:00Z');
+    const profile = { displayName: displayName ?? null, email: email ?? null };
+    const data = { ...profile, lastActiveDay };
+    const lookup = {
+      where: { firebaseProjectId_firebaseUid: firebaseAccount },
+      select: { id: true, displayName: true, email: true, lastActiveDay: true },
+    } as const;
     let user = await this.db.appUser.findUnique(lookup);
     if (!user) {
-      await this.db.appUser.createMany({ data: [firebaseAccount], skipDuplicates: true });
+      await this.db.appUser.createMany({ data: [{ ...firebaseAccount, ...data }], skipDuplicates: true });
       user = await this.db.appUser.findUniqueOrThrow(lookup);
+    }
+    const profileChanged = user.displayName !== profile.displayName || user.email !== profile.email;
+    const savedDay = user.lastActiveDay?.getTime() ?? 0;
+    if (savedDay < lastActiveDay.getTime() || (savedDay === lastActiveDay.getTime() && profileChanged)) {
+      await this.db.appUser.updateMany({
+        where: { id: user.id, OR: [
+          { lastActiveDay: null }, { lastActiveDay: { lt: lastActiveDay } },
+          ...(profileChanged ? [{ lastActiveDay, displayName: user.displayName, email: user.email }] : []),
+        ] },
+        data,
+      });
     }
     request.identity = { id: user.id, displayName };
     return true;

@@ -484,6 +484,7 @@ function Workspace({ email }: { email: string | null }) {
               onReview={canReadQuestions ? () => showPage('questions', { status: 'IN_REVIEW' }) : undefined}
               onExplanations={canOpenExplanations ? () => showPage('explanations', { mine: 'true' }) : undefined}
               onReports={canReadReports ? () => showPage('reports', { mine: 'true', status: 'OPEN' }) : undefined}
+              onAccounts={can('admin.manage') ? () => showPage('people') : undefined}
             />
           )}
 
@@ -525,7 +526,7 @@ function Workspace({ email }: { email: string | null }) {
             </div>}
             {activePage === 'reports' && <ReportInbox {...queueLocation} can={can} catalog={catalog} onEdit={open} />}
             {activePage === 'explanations' && <ExplanationDesk {...queueLocation} can={can} userId={account.id} onEdit={open} />}
-            {activePage === 'people' && <People userId={account.id} />}
+            {activePage === 'people' && <People {...queueLocation} userId={account.id} />}
             {activePage === 'audit' && <AuditLog />}
             {activePage === 'competitions' && <CompetitionDesk subjects={catalog} />}
             {activePage === 'payments' && <PaymentDesk {...queueLocation} can={can} actor={account.id} subjects={catalog} />}

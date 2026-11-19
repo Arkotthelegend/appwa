@@ -10,7 +10,7 @@ From `admin-web/`, run `npm ci` and `npm run dev`. Open the [local admin](http:/
 npm run db:bootstrap -- APP_ACCOUNT_UUID --confirm-first-super-admin
 ```
 
-This command works only when the database has no Super Admin. Public sign-up grants no staff roles. After bootstrap, use **စီမံသူများ** to assign or revoke roles on other registered accounts. Multiple roles combine their permissions. A user cannot change their own assignments. The API rechecks assignments on each privileged request.
+This command works only when the database has no Super Admin. Public sign-up grants no staff roles. After bootstrap, use **Accounts** (**အကောင့်များ**) to assign or revoke roles on other registered accounts. Multiple roles combine their permissions. A user cannot change their own assignments. The API rechecks assignments on each privileged request.
 
 | Role | Capabilities |
 | --- | --- |
@@ -27,6 +27,12 @@ The migration extends Phase 1 `ADMIN`, `EDITOR` and `REVIEWER` assignments. `ADM
 **My Assigned Tasks** appears above the catalog counts. Open the review queue to see revisions awaiting review, **Explanations** for your active assignments, and **User Reports** for your assigned open reports. The navigation also opens the broader queues allowed by your role.
 
 Copy the browser URL to reopen a desk later or share it with another authorized staff member. Question and report filters and their open records are included in the link, along with the support inbox view, filters and open ticket. Payment queue links include the status, product, page and open submission. The remaining payment filters stay local to the current queue session. An **Assigned to me** link uses the account of the person who opens it.
+
+## Account activity and directory
+
+On **Dashboard**, **Account activity** shows three counts. **Total accounts** includes all accounts registered with the Reed API. **Total administrators** counts each account with at least one staff role once. **Online today** counts each learner or staff account that made an authenticated request to Reed today, using Myanmar time. The count starts again at local midnight. Offline activity contributes when the app next connects and makes an authenticated request.
+
+Super Admins can use **View accounts** or **Accounts** in the sidebar to see account names, emails, UUIDs and roles. Choose **Administrators only** to see staff accounts. Use **Load More** to continue through a long directory. Reed fills in saved Firebase profile details after an account connects to the updated API. Names and emails appear when Firebase supplies them.
 
 ## Questions and approvals
 

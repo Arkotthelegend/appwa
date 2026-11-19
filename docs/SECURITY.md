@@ -18,3 +18,6 @@ The system cannot fully prevent screenshots, collaboration, multiple accounts, o
 
 See [payment verification](PAYMENT_VERIFICATION.md), [deployment](DEPLOYMENT.md), and [entitlement enforcement](PREMIUM_ENTITLEMENTS.md).
 
+## Admin account activity
+
+The API records the available name and email from Firebase after authenticating the account. The account directory requires `admin.manage` and uses `Cache-Control: no-store`. The dashboard shows aggregate counts to staff with `admin:read`. [Admin account API](API.md#admin-account-activity)

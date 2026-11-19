@@ -94,3 +94,7 @@ Hosted acceptance requires the Firebase, Supabase, Render, and Cloudflare Pages 
 On November 19, 2026, the Windows worktree based on `8b447bc` added the ticket inbox and detail pane, assignment filters, shareable queue links, and Overview shortcuts to assigned work. The learner-facing support API keeps its existing response shape. [CMS guide](ADMIN_CMS.md) · [Admin API](API.md)
 
 The Admin Firebase-mode build and TypeScript checks passed. All 11 Playwright tests passed in local Chrome using simulated Firebase and API responses. They covered inbox loading and assignment, mobile focus, reload and Back for queue links, Overview shortcuts, and existing question, support and payment workflows. Four payment unit tests and 41 non-database backend tests passed. The 71 PostgreSQL cases were skipped because the local Docker service was unavailable. Hosted staff acceptance remains pending.
+
+## Admin account activity verification
+
+On November 19, 2026, the isolated Windows release based on `77ef3c7` passed the backend build and TypeScript checks, the Admin Firebase-mode build, all 113 backend tests with PostgreSQL 17.11 and all 12 Chrome tests with simulated Firebase and API responses. The migration passed on a populated Phase 1 fixture. The tests covered daily deduplication, Myanmar midnight, profile access, account filtering and pagination. Hosted rollout is pending. [CMS guide](ADMIN_CMS.md#account-activity-and-directory)

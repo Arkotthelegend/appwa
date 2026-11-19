@@ -66,3 +66,7 @@ Migration `20261113000000_firebase_auth` adds a unique Firebase project ID and U
 
 For an existing Supabase deployment, verify the Firebase project and UID for each legacy account before cutover. While sign-ins are paused, set `firebaseProjectId` and `firebaseUid` on that account's existing `AppUser` row. Use the original app UUID to identify the row and require an independently verified account mapping. Each pair can belong to only one row. Have users sign in again with Firebase after the change.
 
+## Admin account activity migration
+
+Migration `20261119000000_account_activity` adds nullable `displayName`, `email` and `lastActiveDay` to `AppUser`, with an index on `lastActiveDay`. Apply it before starting the updated API. Existing internal account IDs and roles stay in place. The API fills these fields when an account next authenticates. The activity field stores the most recent `Asia/Yangon` calendar date per account. The dashboard derives the current day's count from that date. [Deployment](DEPLOYMENT.md#render-admin-update)
+

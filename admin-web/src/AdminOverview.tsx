@@ -11,6 +11,7 @@ import {
   FolderOpen
 } from 'lucide-react';
 import type { Dashboard } from './api';
+import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
 
 function TaskRow({
@@ -52,6 +53,7 @@ export function AdminOverview({
   onQuestion,
   onExplanations,
   onReports,
+  onAccounts,
 }: {
   dashboard: Dashboard;
   opening: boolean;
@@ -59,6 +61,7 @@ export function AdminOverview({
   onQuestion?: (id: string) => void;
   onExplanations?: () => void;
   onReports?: () => void;
+  onAccounts?: () => void;
 }) {
   const { t, statusText, formatDate } = useI18n();
 
@@ -80,6 +83,7 @@ export function AdminOverview({
           </p>}
         </section>
       )}
+      {dashboard.accountActivity && <AccountActivity summary={dashboard.accountActivity} onAccounts={onAccounts} />}
       <div className="overview-metrics-grid">
         {/* Published Metric */}
         <div className="metric-card">
@@ -175,4 +179,27 @@ export function AdminOverview({
       )}
     </div>
   );
+}
+
+function AccountActivity({ summary, onAccounts }: {
+  summary: NonNullable<Dashboard['accountActivity']>;
+  onAccounts?: () => void;
+}) {
+  const { t, lang } = useI18n();
+  const locale = lang === 'my' ? 'my-MM' : 'en-US';
+  const number = new Intl.NumberFormat(locale);
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' })
+    .format(new Date(summary.day + 'T00:00:00Z'));
+  return <section className="overview-panel" aria-labelledby="account-activity-heading">
+    <div className="account-activity-header">
+      <h2 id="account-activity-heading">{t('accountActivity')}</h2>
+      {onAccounts && <Button variant="outline" size="sm" onClick={onAccounts}>{t('viewAccounts')}</Button>}
+    </div>
+    <dl className="account-activity-stats">
+      <div><dt>{t('totalAccounts')}</dt><dd>{number.format(summary.totalUsers)}</dd></div>
+      <div><dt>{t('totalAdmins')}</dt><dd>{number.format(summary.totalAdmins)}</dd></div>
+      <div className="account-activity-today"><dt>{t('onlineToday')}</dt><dd>{number.format(summary.dailyOnlineUsers)}</dd></div>
+    </dl>
+    <p className="account-activity-note muted">{t('onlineTodayDetail', { date })}</p>
+  </section>;
 }

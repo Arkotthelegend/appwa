@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { api, message, priorityText, query, reportReason, reportStatus, type ExplanationTask, type ImageAsset,
+import { api, message, priorityText, query, reportReason, reportStatus, type DirectoryUser, type ExplanationTask, type ImageAsset,
   type Page, type ReportRow, type Revision, type Role, type Subject, type UserRow } from './api';
 import { AssetPreview, RichText, UploadField } from './ContentPreview';
 import { displayDate, RevisionSnapshot } from './RevisionHistory';
 import { Button } from './components/ui/button';
 import { pickSearch, type QueueLocation } from './adminLocation';
+import { useI18n } from './i18n';
 import { useSupportLabels } from './SupportKnowledgeDesk';
 
 type Can = (permission: string) => boolean;
@@ -42,12 +43,13 @@ function usePage<T>(path: string) {
   return { data, busy, error, more, refresh: () => setKey((value) => value + 1) };
 }
 
-function PageControls({ page }: { page: ReturnType<typeof usePage> }) {
+function PageControls({ page, emptyText }: { page: ReturnType<typeof usePage>; emptyText?: string }) {
+  const { t } = useI18n();
   return <div className="actions">
-    {page.busy && <span role="status">ဖွင့်နေသည်…</span>}
-    {page.error && <><p role="alert" className="error">{page.error}</p><Button variant="outline" onClick={page.refresh}>ပြန်ဖွင့်ရန်</Button></>}
-    {page.data?.next && <Button variant="outline" disabled={page.busy} onClick={() => void page.more()}>နောက်ထပ် ဖော်ပြရန်</Button>}
-    {!page.busy && page.data?.items.length === 0 && <p className="muted">မှတ်တမ်း မရှိသေးပါ။</p>}
+    {page.busy && <span role="status">{t('loading')}</span>}
+    {page.error && <><p role="alert" className="error">{page.error}</p><Button variant="outline" onClick={page.refresh}>{t('retry')}</Button></>}
+    {page.data?.next && <Button variant="outline" disabled={page.busy} onClick={() => void page.more()}>{t('loadMoreBtn')}</Button>}
+    {!page.busy && page.data?.items.length === 0 && <p className="muted">{emptyText ?? t('noRecords')}</p>}
   </div>;
 }
 
@@ -286,8 +288,9 @@ function TaskCard({ task, userId, can, onEdit, onSaved }: {
 
 const grantable = ['SUPER_ADMIN', 'CONTENT_MANAGER', 'QUESTION_WRITER', 'EXPLANATION_WRITER', 'REVIEWER', 'COMPETITION_MANAGER',
   'PAYMENT_REVIEWER', 'SUPPORT_AGENT'];
-export function People({ userId }: { userId: string }) {
-  const page = usePage<UserRow>('/admin/users');
+export function People({ userId, search, updateSearch }: QueueLocation & { userId: string }) {
+  const { t } = useI18n();
+  const adminsOnly = search.get('admins') === 'true';
   const [roles, setRoles] = useState<Role[]>([]);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -297,18 +300,33 @@ export function People({ userId }: { userId: string }) {
     return () => abort.abort();
   }, []);
   return <section className="stack">
-    <h2>စီမံသူများနှင့် ခွင့်ပြုချက်</h2>
     {error && <p className="error" role="alert">{error}</p>}
-    <details className="inline-box"><summary>ရာထူးအလိုက် ခွင့်ပြုချက်များ</summary>
+    <details className="inline-box"><summary>{t('rolePermissions')}</summary>
       <dl className="metadata">{roles.map((role) => <div key={role.code}><dt>{role.code}</dt>
         <dd>{role.permissions.map((permission) => permission.permissionCode).join(', ')}</dd></div>)}</dl>
     </details>
-    {page.data?.items.map((user) => <UserRoles key={user.id} user={user} self={user.id === userId} />)}
-    <PageControls page={page} />
+    <div className="actions" role="group" aria-label={t('accountFilter')}>
+      <Button variant={adminsOnly ? 'outline' : 'subtle'} aria-pressed={!adminsOnly}
+        onClick={() => updateSearch({ admins: undefined })}>{t('allAccounts')}</Button>
+      <Button variant={adminsOnly ? 'subtle' : 'outline'} aria-pressed={adminsOnly}
+        onClick={() => updateSearch({ admins: 'true' })}>{t('adminsOnly')}</Button>
+    </div>
+    <AccountDirectory key={String(adminsOnly)} adminsOnly={adminsOnly} userId={userId} />
   </section>;
 }
 
-function UserRoles({ user, self }: { user: UserRow; self: boolean }) {
+function AccountDirectory({ adminsOnly, userId }: { adminsOnly: boolean; userId: string }) {
+  const { t } = useI18n();
+  const page = usePage<DirectoryUser>(adminsOnly ? '/admin/users?admins=true' : '/admin/users');
+  return <>
+    {page.data?.items.map((user) => <UserRoles key={user.id} user={user} self={user.id === userId}
+      onRemoved={adminsOnly ? page.refresh : undefined} />)}
+    <PageControls page={page} emptyText={t('noAccounts')} />
+  </>;
+}
+
+function UserRoles({ user, self, onRemoved }: { user: DirectoryUser; self: boolean; onRemoved?: () => void }) {
+  const { t, formatDate } = useI18n();
   const [assigned, setAssigned] = useState(user.roles);
   const [role, setRole] = useState('');
   const [busy, setBusy] = useState(false);
@@ -323,20 +341,25 @@ function UserRoles({ user, self }: { user: UserRow; self: boolean }) {
       });
       setAssigned(result.roles);
       setRole('');
+      if (!result.roles.length) onRemoved?.();
     } catch (failure) { setError(message(failure)); }
     finally { setBusy(false); }
   }
   return <article className="register stack">
-    <div><code>{user.id}</code> <span className="muted">{displayDate(user.createdAt)}</span></div>
+    <div className="account-identity">
+      <h2 className="font-semibold">{user.displayName ?? t('noAccountName')}</h2>
+      <p>{user.email ?? <span className="muted">{t('noAccountEmail')}</span>}</p>
+      <p className="muted"><code>{user.id}</code> · <time dateTime={user.createdAt}>{formatDate(user.createdAt)}</time></p>
+    </div>
     <div className="actions">{assigned.map(({ roleCode }) => self ? <span className="status" key={roleCode}>{roleCode}</span>
       : <Button variant="outline" disabled={busy} key={roleCode} onClick={() => {
-        if (window.confirm(roleCode + ' ခွင့်ပြုချက်ကို ရုပ်သိမ်းမည်လား။')) void change(false, roleCode);
-      }}>{roleCode} ရုပ်သိမ်းရန်</Button>)}</div>
+        if (window.confirm(t('confirmRevokeRole', { role: roleCode }))) void change(false, roleCode);
+      }}>{t('revokeRole', { role: roleCode })}</Button>)}</div>
     {!self && <form className="actions" onSubmit={(event: FormEvent) => { event.preventDefault(); if (role) void change(true, role); }}>
-      <label>ရာထူးအသစ်<select value={role} onChange={(event) => setRole(event.target.value)}>
-        <option value="">ရွေးပါ</option>{grantable.filter((code) => !assigned.some(({ roleCode }) => roleCode === code))
+      <label>{t('newRole')}<select value={role} onChange={(event) => setRole(event.target.value)}>
+        <option value="">{t('chooseRole')}</option>{grantable.filter((code) => !assigned.some(({ roleCode }) => roleCode === code))
           .map((code) => <option key={code}>{code}</option>)}
-      </select></label><Button type="submit" disabled={busy || !role}>ခွင့်ပြုရန်</Button>
+      </select></label><Button type="submit" disabled={busy || !role}>{t('grantRole')}</Button>
     </form>}
     {error && <p className="error" role="alert">{error}</p>}
   </article>;

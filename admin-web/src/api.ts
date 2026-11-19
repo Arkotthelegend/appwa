@@ -52,6 +52,7 @@ export type Dashboard = {
   subjects: number; questions: number; published: number; drafts: number; awaitingReview: number; openReports: number | null;
   recent: { questionId: string; prompt: string; status: Status; updatedAt: string }[];
   assigned: { explanations: number; reports: number };
+  accountActivity?: { totalUsers: number; totalAdmins: number; dailyOnlineUsers: number; day: string };
 };
 
 export class ApiError extends Error {
@@ -117,6 +118,7 @@ export const difficultyText: Record<Difficulty, string> = { EASY: 'လွယ်'
 
 export type Page<T> = { items: T[]; next: string | null };
 export type UserRow = { id: string; createdAt: string; roles: { roleCode: string }[] };
+export type DirectoryUser = UserRow & { displayName: string | null; email: string | null };
 export type Role = { code: string; permissions: { permissionCode: string }[] };
 export type ExplanationTask = {
   id: string; questionId: string; sourceRevisionId: string; workingRevision: Revision; assigneeId: string;

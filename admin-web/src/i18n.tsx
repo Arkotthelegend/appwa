@@ -58,6 +58,27 @@ export interface Translations {
   taskExplanations: string;
   taskReports: string;
   totalOpenReports: string;
+  accountActivity: string;
+  totalAccounts: string;
+  totalAdmins: string;
+  onlineToday: string;
+  onlineTodayDetail: string;
+  viewAccounts: string;
+
+  // Accounts
+  accountFilter: string;
+  allAccounts: string;
+  adminsOnly: string;
+  noAccounts: string;
+  noAccountName: string;
+  noAccountEmail: string;
+  rolePermissions: string;
+  newRole: string;
+  chooseRole: string;
+  grantRole: string;
+  revokeRole: string;
+  confirmRevokeRole: string;
+  noRecords: string;
 
   // Register & Filters
   questionRegisterTitle: string;
@@ -214,7 +235,7 @@ const translations: Record<Language, Translations> = {
     navCompetitions: 'ပြိုင်ပွဲများ',
     navPayments: 'ငွေပေးချေမှု',
     navSupport: 'အကူအညီ',
-    navPeople: 'စီမံသူများ',
+    navPeople: 'အကောင့်များ',
     navAudit: 'စီမံမှု မှတ်တမ်း',
 
     // Login
@@ -246,6 +267,25 @@ const translations: Record<Language, Translations> = {
     taskExplanations: 'ရှင်းလင်းချက်များ',
     taskReports: 'တိုင်ကြားချက်များ',
     totalOpenReports: 'ဖွင့်ထားသော တိုင်ကြားချက် စုစုပေါင်း',
+    accountActivity: 'အကောင့် အသုံးပြုမှု',
+    totalAccounts: 'အကောင့် စုစုပေါင်း',
+    totalAdmins: 'စီမံသူ စုစုပေါင်း',
+    onlineToday: 'ယနေ့ အွန်လိုင်း အသုံးပြုသူများ',
+    onlineTodayDetail: '{date} တွင် အကောင့်ဝင်၍ အွန်လိုင်း အသုံးပြုခဲ့သူများကို တစ်ဦးလျှင် တစ်ကြိမ် ရေတွက်ထားသည် (မြန်မာစံတော်ချိန်)။',
+    viewAccounts: 'အကောင့်များ ကြည့်ရန်',
+    accountFilter: 'အကောင့် အမျိုးအစား',
+    allAccounts: 'အကောင့်အားလုံး',
+    adminsOnly: 'စီမံသူများသာ',
+    noAccounts: 'ဤစာရင်းတွင် အကောင့် မရှိသေးပါ။',
+    noAccountName: 'အမည် မရှိသေးပါ',
+    noAccountEmail: 'အီးမေးလ် မရှိသေးပါ',
+    rolePermissions: 'ရာထူးအလိုက် ခွင့်ပြုချက်များ',
+    newRole: 'ရာထူးအသစ်',
+    chooseRole: 'ရွေးပါ',
+    grantRole: 'ခွင့်ပြုရန်',
+    revokeRole: '{role} ရုပ်သိမ်းရန်',
+    confirmRevokeRole: '{role} ခွင့်ပြုချက်ကို ရုပ်သိမ်းမည်လား။',
+    noRecords: 'မှတ်တမ်း မရှိသေးပါ။',
 
     // Register & Filters
     questionRegisterTitle: 'မေးခွန်းစာရင်း',
@@ -403,7 +443,7 @@ const translations: Record<Language, Translations> = {
     navCompetitions: 'Competitions',
     navPayments: 'Payments',
     navSupport: 'Support Desk',
-    navPeople: 'Administrators',
+    navPeople: 'Accounts',
     navAudit: 'Audit Log',
 
     // Login
@@ -435,6 +475,25 @@ const translations: Record<Language, Translations> = {
     taskExplanations: 'Explanations',
     taskReports: 'User Reports',
     totalOpenReports: 'Total Open Reports',
+    accountActivity: 'Account activity',
+    totalAccounts: 'Total accounts',
+    totalAdmins: 'Total administrators',
+    onlineToday: 'Online today',
+    onlineTodayDetail: 'Counts each signed-in account that used Reed online on {date}, Myanmar time.',
+    viewAccounts: 'View accounts',
+    accountFilter: 'Account type',
+    allAccounts: 'All accounts',
+    adminsOnly: 'Administrators only',
+    noAccounts: 'No accounts in this list yet.',
+    noAccountName: 'No name available',
+    noAccountEmail: 'No email available',
+    rolePermissions: 'Permissions by role',
+    newRole: 'New role',
+    chooseRole: 'Choose a role',
+    grantRole: 'Grant role',
+    revokeRole: 'Revoke {role}',
+    confirmRevokeRole: 'Revoke the {role} role from this account?',
+    noRecords: 'No records yet.',
 
     // Register & Filters
     questionRegisterTitle: 'Question Register',

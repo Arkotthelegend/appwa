@@ -23,6 +23,8 @@ For Android, the login screen offers **Create account** when Email/Password is e
 
 The existing Render targets are [Reed API](https://reed-v0z7.onrender.com) and [Reed Admin](https://reed-admin.onrender.com). Verify migration status against the hosted database, then deploy the API before the Admin CMS. The Admin build uses the ticket-detail route and updated queue filters. Verify the new API responds before deploying Admin. [Admin API](API.md)
 
+For the account activity release, verify a hosted database backup and apply `20261119000000_account_activity` through Prisma before deploying the API and then Render Admin. The current Docker image starts the API directly. Confirm the counts and directory access with designated staff and learner accounts. [Account activity guide](ADMIN_CMS.md#account-activity-and-directory)
+
 ## Existing hosted test setup
 
 The original hosted test setup uses a Render Docker service for the API and Cloudflare Pages for the Vite sites. The Firebase Hosting steps above replace the Cloudflare Pages steps when using Firebase for the web frontends. [Render free services](https://render.com/docs/free) · [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/)
@@ -32,7 +34,7 @@ The repository contains the deployment configuration. Follow the steps below in 
 ## Phase 7 payment portal and private storage
 
 1. Run [payment-evidence.sql](../backend/prisma/supabase/payment-evidence.sql) in the testing Supabase project's SQL Editor. It provisions the private bucket and blocks direct browser access with a restrictive Storage policy. The bucket accepts re-encoded WebP up to 5 MiB. Lower the limit if needed for your deployment. [Private bucket fundamentals](https://supabase.com/docs/guides/storage/buckets/fundamentals), [Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
-2. In Render, set `SUPABASE_STORAGE_URL` to the HTTPS project origin and `SUPABASE_STORAGE_KEY` to a server-only Supabase secret key or legacy service-role key. Do not put this key in Vite variables or Android. Set `PAYMENT_EVIDENCE_MAX_BYTES` and `PAYMENT_EVIDENCE_RETENTION_DAYS` as needed. The API applies pending migrations on startup. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+2. In Render, set `SUPABASE_STORAGE_URL` to the HTTPS project origin and `SUPABASE_STORAGE_KEY` to a server-only Supabase secret key or legacy service-role key. Do not put this key in Vite variables or Android. Set `PAYMENT_EVIDENCE_MAX_BYTES` and `PAYMENT_EVIDENCE_RETENTION_DAYS` as needed. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 3. Create a second Cloudflare Pages project with root directory `payment-web`, build command `npm run build`, output directory `dist`, and the same public Vite variables as the CMS. A repo with both sites uses two Pages projects. Register or reuse a Web app from the same Firebase project as Android and allow the applicable testing origins. Set `VITE_API_URL` to the API HTTPS origin. [Cloudflare Pages React deployment](https://developers.cloudflare.com/pages/framework-guides/deploy-a-react-site/)
 4. Add exact CMS and portal Pages origins to `CORS_ORIGINS` on Render, separated by commas. Locally, use `http://localhost:5173,http://localhost:5174` and run `npm run dev` in each app. Point both at the same local API.
 5. In the CMS with a Super Admin account, create the payment and support role assignments, configure an authorized test recipient, and create a test package with integer MMK pricing. Run the [Phase 7 scenarios](TESTING.md) with a simulated transfer ledger and synthetic screenshots. Confirm with a direct anonymous request that the hosted bucket cannot serve evidence publicly.
@@ -55,7 +57,7 @@ The tested deployment configuration uses Firebase Authentication for continuity 
 
 ## 2. Render API
 
-Connect a repository containing these files. Use the root `render.yaml` Blueprint, or create a **Docker** web service with the Free instance type, root directory `backend`, Dockerfile `./Dockerfile`, and health check `/health`. The container runs `prisma migrate deploy` on startup and binds to Render's injected `PORT`. Use a single instance for the test deployment. [Render Blueprint specification](https://render.com/docs/blueprint-spec), [Render monorepos](https://render.com/docs/monorepo-support).
+Connect a repository containing these files. Use the root `render.yaml` Blueprint, or create a **Docker** web service with the Free instance type, root directory `backend`, Dockerfile `./Dockerfile`, and health check `/health`. Apply migrations before rollout. The container binds to Render's injected `PORT`. Use a single instance for the test deployment. [Render Blueprint specification](https://render.com/docs/blueprint-spec), [Render monorepos](https://render.com/docs/monorepo-support).
 
 Set `DATABASE_URL`, `DIRECT_URL`, `FIREBASE_PROJECT_ID`, and `FIREBASE_API_KEY`. Use the Firebase Web API key for the project's Identity Toolkit API. Set `CORS_ORIGINS` to the exact Pages origin, such as `https://myanmar-practice-admin.pages.dev`, without a trailing slash. You can update it after Pages assigns its hostname. Leave `ENABLE_SWAGGER=false` for public testing. Verify `https://YOUR-API.onrender.com/health` returns `{"status":"ok"}`.
 

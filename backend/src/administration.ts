@@ -3,6 +3,14 @@ import { audit } from './audit';
 import { codesFor, requireCode } from './auth';
 import { Database } from './database';
 import { assignableRoles, permissions as p } from './permissions';
+import { yangonDay } from './yangon-day';
+
+const pageSize = 50;
+const userSelect = { id: true, createdAt: true, roles: { select: { roleCode: true }, orderBy: { roleCode: 'asc' } } } as const;
+
+function userPage<T extends { id: string }>(rows: T[]) {
+  return { items: rows.slice(0, pageSize), next: rows.length > pageSize ? rows[pageSize - 1]!.id : null };
+}
 
 @Injectable()
 export class Administration {
@@ -14,21 +22,39 @@ export class Administration {
     });
   }
 
-  async users(after?: string, eligible?: string) {
+  async accountActivity() {
+    const day = yangonDay(new Date());
+    const [totalUsers, totalAdmins, dailyOnlineUsers] = await this.db.$transaction([
+      this.db.appUser.count(),
+      this.db.appUser.count({ where: { roles: { some: {} } } }),
+      this.db.appUser.count({ where: { lastActiveDay: new Date(day + 'T00:00:00Z') } }),
+    ], { isolationLevel: 'RepeatableRead' });
+    return { totalUsers, totalAdmins, dailyOnlineUsers, day };
+  }
+
+  async users(after?: string, adminsOnly = false) {
     const rows = await this.db.appUser.findMany({
       where: {
         ...(after ? { id: { gt: after } } : {}),
-        ...(eligible ? { roles: { some: { role: { permissions: { some: { permissionCode: eligible } } } } } } : {}),
+        ...(adminsOnly ? { roles: { some: {} } } : {}),
       },
-      orderBy: { id: 'asc' }, take: 51,
-      select: { id: true, createdAt: true, roles: { select: { roleCode: true }, orderBy: { roleCode: 'asc' } } },
+      orderBy: { id: 'asc' }, take: pageSize + 1,
+      select: { ...userSelect, displayName: true, email: true },
     });
-    return { items: rows.slice(0, 50), next: rows.length > 50 ? rows[49]?.id : null };
+    return userPage(rows);
   }
 
   async assignees(actorId: string, kind: 'explanation' | 'report', after?: string) {
     requireCode(await codesFor(this.db, actorId), kind === 'explanation' ? p.assignExplanation : p.assignReport);
-    return this.users(after, kind === 'explanation' ? p.explanation : p.resolveReport);
+    const eligible = kind === 'explanation' ? p.explanation : p.resolveReport;
+    const rows = await this.db.appUser.findMany({
+      where: {
+        ...(after ? { id: { gt: after } } : {}),
+        roles: { some: { role: { permissions: { some: { permissionCode: eligible } } } } },
+      },
+      orderBy: { id: 'asc' }, take: pageSize + 1, select: userSelect,
+    });
+    return userPage(rows);
   }
 
   changeRole(actorId: string, userId: string, roleCode: string, grant: boolean) {

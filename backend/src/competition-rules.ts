@@ -2,8 +2,7 @@ import { z } from 'zod';
 import { contentText, id } from './workflow-contracts';
 
 export const dayMs = 86_400_000;
-const yangon = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Yangon', year: 'numeric', month: '2-digit', day: '2-digit' });
-export const yangonDay = (time: Date) => yangon.format(time);
+export { yangonDay } from './yangon-day';
 export const midnight = (day: string) => new Date(day + 'T00:00:00+06:30');
 export function weekStart(day: string) {
   const weekday = new Date(day + 'T00:00:00Z').getUTCDay();

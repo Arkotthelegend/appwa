@@ -48,6 +48,49 @@ async function login(page, port, label = 'အကောင့်ဝင်ရန�
   await page.getByRole('button', { name: label, exact: true }).click();
 }
 
+test('admin overview shows account totals and opens a filterable account directory', async ({ page }) => {
+  const admin = { id: reviewerId, createdAt, displayName: 'Test Administrator',
+    email: 'administrator@example.invalid', roles: [{ roleCode: 'SUPER_ADMIN' }] };
+  const learner = { id, createdAt, displayName: 'Test Learner', email: 'learner@example.invalid', roles: [] };
+  await firebase(page);
+  await api(page, (url) => {
+    if (url.pathname === '/v1/me') return { json: { id: reviewerId, permissions: ['admin:read', 'admin.manage'] } };
+    if (url.pathname === '/v1/admin/catalog' || url.pathname === '/v1/admin/roles') return { json: [] };
+    if (url.pathname === '/v1/admin/dashboard') return { json: { published: 0, drafts: 0, awaitingReview: 0,
+      recent: [], openReports: null, assigned: { explanations: 0, reports: 0 },
+      accountActivity: { totalUsers: 52, totalAdmins: 1, dailyOnlineUsers: 12, day: '2026-11-19' } } };
+    if (url.pathname === '/v1/admin/users') {
+      if (url.searchParams.get('admins') === 'true' || url.searchParams.get('after') === id) {
+        return { json: { items: [admin], next: null } };
+      }
+      return { json: { items: [learner], next: id } };
+    }
+    return { status: 404, json: {} };
+  });
+  await login(page, 5173);
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  const summary = page.getByRole('region', { name: 'Account activity' });
+  await expect(summary.locator('dt')).toHaveText(['Total accounts', 'Total administrators', 'Online today']);
+  await expect(summary.locator('dd')).toHaveText(['52', '1', '12']);
+  await expect(summary.getByText('Nov 19, 2026', { exact: false })).toBeVisible();
+  await summary.getByRole('button', { name: 'View accounts' }).click();
+  await expect(page.getByText(learner.email)).toBeVisible();
+  await page.getByRole('button', { name: 'Load More' }).click();
+  await expect(page.getByText(admin.email)).toBeVisible();
+  const filter = page.getByRole('button', { name: 'Administrators only' });
+  await filter.click();
+  await expect(page).toHaveURL(/desk=people&admins=true$/);
+  await expect(page.getByRole('heading', { name: admin.displayName })).toBeVisible();
+  await expect(page.getByText(learner.email)).toHaveCount(0);
+  await page.reload();
+  await expect(filter).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(admin.email)).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.goBack();
+  await expect(page.getByText(learner.email)).toBeVisible();
+});
+
 test('support staff publish a FAQ and disable AI routing from the existing admin desk', async ({ page }) => {
   let faq;
   let enabled = true;
@@ -57,7 +100,8 @@ test('support staff publish a FAQ and disable AI routing from the existing admin
     if (pathname === '/v1/me') return { json: { id: reviewerId, permissions: ['admin:read', 'support.manage'] } };
     if (pathname === '/v1/admin/catalog') return { json: [] };
     if (pathname === '/v1/admin/dashboard') return { json: { published: 0, drafts: 0, awaitingReview: 0,
-      recent: [], openReports: null, assigned: { explanations: 0, reports: 0 } } };
+      recent: [], openReports: null, assigned: { explanations: 0, reports: 0 },
+      accountActivity: { totalUsers: 52, totalAdmins: 1, dailyOnlineUsers: 12, day: '2026-11-19' } } };
     if (pathname === '/v1/admin/support/tickets') return { json: { items: [], next: null } };
     if (pathname === '/v1/admin/support/staff') return { json: [{ id: reviewerId }] };
     if (pathname === '/v1/admin/support/faqs' && request.method() === 'POST') {
@@ -83,6 +127,8 @@ test('support staff publish a FAQ and disable AI routing from the existing admin
   });
   await login(page, 5173);
   await page.getByRole('button', { name: 'English', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Account activity' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'View accounts' })).toHaveCount(0);
   await page.getByRole('navigation').getByRole('button', { name: 'Support Desk', exact: true }).click();
   await page.getByRole('button', { name: 'Knowledge base', exact: true }).click();
   await page.getByRole('button', { name: 'New FAQ' }).click();

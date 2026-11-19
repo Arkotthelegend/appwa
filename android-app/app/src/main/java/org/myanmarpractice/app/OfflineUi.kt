@@ -1,5 +1,7 @@
 package org.myanmarpractice.app
 
+internal enum class OfflineResultSyncStatus { WAITING, SYNCED, NEEDS_REVIEW }
+
 data class OfflineUi(
     val packs: List<OfflinePack> = emptyList(),
     val transfers: List<OfflineTransfer> = emptyList(),

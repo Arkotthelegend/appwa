@@ -61,9 +61,9 @@ class CompetitionFlowTest {
         waitFor(hasText("Elo အတည်ပြုရန် စောင့်ဆိုင်းနေသည်။"))
         waitFor(hasText("အတည်ပြုအမှတ်", substring = true))
         tap("ဤပြိုင်ပွဲ အဆင့်စာရင်း")
-        waitFor(hasText("ကျွန်ုပ်၏ အဆင့် #1"))
+        waitFor(hasText("သင့်အဆင့် #1"))
         tap("ပြန်ဖွင့်ရန်")
-        waitFor(hasText("ကျွန်ုပ်၏ အဆင့် #1"))
+        waitFor(hasText("သင့်အဆင့် #1"))
     }
 
     private fun tap(text: String, scroll: Boolean = true) {

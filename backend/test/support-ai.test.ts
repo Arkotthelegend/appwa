@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loadSupportAiConfig, MockSupportAi, OpenAiSupportAdapter, type RoutingInput } from '../src/support-ai';
-import { workflowGuide } from '../src/support-guides';
+import { loadSupportAiConfig, MockSupportAi, OpenAiSupportAdapter, type ConversationInput, type RoutingInput } from '../src/support-ai';
+import { detailedGuide, workflowGuide } from '../src/support-guides';
 import { normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, supportIntents } from '../src/support-knowledge';
 
 const input: RoutingInput = { language: 'my', topics: ['downloads'], choices: [{ index: 0, topics: ['downloads', 'practice'] }] };
@@ -27,6 +27,11 @@ describe('support knowledge matching', () => {
 
   it('leaves a personal payment status question for the account lookup', () => {
     expect(workflowGuide(normalizeSupport('What is my payment status?'))).toBeUndefined();
+  });
+
+  it('recognizes the Myanmar practice suggestion and retry label from the Android app', () => {
+    expect(workflowGuide(normalizeSupport('ပုံမှန် လေ့ကျင့်မှုကို ဘယ်ကနေ စရမလဲ။'))).toBe('practice');
+    expect(detailedGuide(normalizeSupport('မှားခဲ့တဲ့၊ မဖြေခဲ့တဲ့ မေးခွန်း ၂ ခု ပြန်ဖြေရန်'))).toBe('missed');
   });
 
   it('rejects checkout directions, receipt references and secrets from chat copy', () => {
@@ -86,5 +91,25 @@ describe('OpenAI-compatible support routing', () => {
     await expect(respond('{"choices":[0,1]}').choose(input)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
     await expect(respond('{"choices":[0,0]}').choose(pair)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
     await expect(respond('{"choices":[0,7]}').choose(pair)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
+  });
+
+  it('validates everyday replies and limits Reed answers to listed passages', async () => {
+    const everyday: ConversationInput = {
+      language: 'my', message: 'ပျော်စရာအကြောင်းလေး ပြောပါ', history: [], choices: ['Reed အကြောင်း'], reedOnly: false,
+    };
+    const respond = (content: object) => new OpenAiSupportAdapter(config, async (_url, options) => {
+      const body = JSON.parse(String(options?.body));
+      expect(body.max_completion_tokens).toBe(220);
+      expect(JSON.parse(body.messages[1].content).language).toBe('my');
+      return Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
+    });
+    await expect(respond({ answer: 'ပျော်စရာ စကားပြောကြရအောင်။' }).converse(everyday))
+      .resolves.toMatchObject({ outcome: 'OK', answer: 'ပျော်စရာ စကားပြောကြရအောင်။' });
+    await expect(respond({ answer: 'Invented app feature.' }).converse({ ...everyday, reedOnly: true }))
+      .resolves.toEqual({ outcome: 'BAD_RESPONSE' });
+    await expect(respond({ answer: 'Go to https://example.org' }).converse(everyday)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
+    await expect(respond({ answer: 'Reed offers free video lessons.' }).converse(everyday)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
+    await expect(respond({ choice: 1 }).converse(everyday)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
+    await expect(respond({ choice: 0 }).converse({ ...everyday, reedOnly: true })).resolves.toEqual({ outcome: 'OK', index: 0 });
   });
 });

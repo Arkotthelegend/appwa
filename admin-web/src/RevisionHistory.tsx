@@ -8,7 +8,7 @@ export const displayDate = (value: string) => dateFormat.format(new Date(value))
 
 export function RevisionSnapshot({ revision }: { revision: Revision }) {
   return <div className="stack snapshot">
-    <p className="muted">ပုံစံ {revision.number} · {statusText[revision.status]} · {displayDate(revision.updatedAt)}</p>
+    <p className="muted">မူ {revision.number} · {statusText[revision.status]} · {displayDate(revision.updatedAt)}</p>
     <p className="muted">{typeText[revision.type]} · {difficultyText[revision.difficulty]}</p>
     {revision.changeSummary && <p>{revision.changeSummary}</p>}
     <RichText text={revision.prompt} />
@@ -21,7 +21,7 @@ export function RevisionSnapshot({ revision }: { revision: Revision }) {
       <li key={index}><a href={reference} rel="noopener noreferrer" target="_blank">{reference}</a></li>)}</ul>}
     <dl className="metadata">
       {[['ခေါင်းစဉ် ID', revision.topicId], ['မေးခွန်းဖန်တီးသူ', revision.question.creatorId],
-        ['ပုံစံရေးသားသူ', revision.authorId], ['ပြင်ဆင်သူ', revision.editorId], ['ရှင်းလင်းချက်ရေးသူ', revision.explanationAuthorId],
+        ['မူရေးသားသူ', revision.authorId], ['ပြင်ဆင်သူ', revision.editorId], ['ရှင်းလင်းချက်ရေးသူ', revision.explanationAuthorId],
         ['စစ်ဆေးသူ', revision.reviewerId], ['ထုတ်ဝေသူ', revision.publisherId]].map(([label, id]) =>
         id && <div key={label}><dt>{label}</dt><dd><code>{id}</code></dd></div>)}
     </dl>
@@ -69,11 +69,11 @@ export function RevisionHistory({ current }: { current: Revision }) {
     <h3>ပြင်ဆင်မှု မှတ်တမ်း</h3>
     {error && <p role="alert" className="error">{error}</p>}
     <div className="actions">{list?.items.map((row) => <Button key={row.id} variant="outline" disabled={busy}
-      aria-pressed={selected?.id === row.id} onClick={() => void select(row.id)}>ပုံစံ {row.number} · {statusText[row.status]}</Button>)}</div>
+      aria-pressed={selected?.id === row.id} onClick={() => void select(row.id)}>မူ {row.number} · {statusText[row.status]}</Button>)}</div>
     {list?.next && <Button variant="outline" disabled={busy} onClick={() => void more()}>နောက်ထပ် ဖော်ပြရန်</Button>}
     {selected && <div className={selected.id === current.id ? 'inline-box' : 'revision-compare'}>
-      <section className="inline-box"><h3>ရွေးထားသော ပုံစံ</h3><RevisionSnapshot revision={selected} /></section>
-      {selected.id !== current.id && <section className="inline-box"><h3>လက်ရှိ ပုံစံ</h3><RevisionSnapshot revision={current} /></section>}
+      <section className="inline-box"><h3>ရွေးထားသည့် မူ</h3><RevisionSnapshot revision={selected} /></section>
+      {selected.id !== current.id && <section className="inline-box"><h3>လက်ရှိမူ</h3><RevisionSnapshot revision={current} /></section>}
     </div>}
   </section>;
 }

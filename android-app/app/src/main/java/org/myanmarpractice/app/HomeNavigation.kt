@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -23,7 +25,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
-internal enum class PracticeIcon { Calendar, Notebook, Person, Progress, Review, Bookmark, Download, Trophy, Help }
+internal enum class PracticeIcon {
+    Calendar, Notebook, Person, Progress, Review, Bookmark, Download, Trophy, Help, Chat, Back, Add, Send,
+    Play, Timer, Check, Close, Skip, Sound, SignOut,
+}
 
 internal enum class HomeTab(@get:StringRes val label: Int, val icon: PracticeIcon) {
     Today(R.string.home_tab_today, PracticeIcon.Calendar),
@@ -32,8 +37,20 @@ internal enum class HomeTab(@get:StringRes val label: Int, val icon: PracticeIco
 }
 
 @Composable
-internal fun HomeNavigation(selected: HomeTab, select: (HomeTab) -> Unit) {
+internal fun HomeNavigation(selected: HomeTab, rail: Boolean = false, select: (HomeTab) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    if (rail) {
+        NavigationRail(containerColor = colors.surface, windowInsets = WindowInsets(0, 0, 0, 0)) {
+            HomeTab.entries.forEach { tab ->
+                NavigationRailItem(
+                    selected = selected == tab, onClick = { select(tab) },
+                    icon = { PracticeSymbol(tab.icon) },
+                    label = { Text(stringResource(tab.label), maxLines = 2) },
+                )
+            }
+        }
+        return
+    }
     NavigationBar(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp)
             .frostedSurface(MaterialTheme.shapes.extraLarge),
@@ -111,6 +128,40 @@ internal fun PracticeSymbol(icon: PracticeIcon, modifier: Modifier = Modifier) {
                 drawArc(ink, 180f, 230f, false, Offset(9 * unit, 6 * unit), Size(6 * unit, 6 * unit), style = pen)
                 line(12, 13, 12, 14)
                 drawCircle(ink, .85f * unit, Offset(12 * unit, 17 * unit))
+            }
+            PracticeIcon.Chat -> {
+                drawRoundRect(ink, Offset(3 * unit, 4 * unit), Size(18 * unit, 13 * unit),
+                    CornerRadius(4 * unit), style = pen)
+                line(7, 17, 7, 21); line(7, 21, 11, 17)
+                line(7, 9, 17, 9); line(7, 12, 14, 12)
+            }
+            PracticeIcon.Back -> {
+                line(20, 12, 5, 12); line(5, 12, 11, 6); line(5, 12, 11, 18)
+            }
+            PracticeIcon.Add -> {
+                line(5, 12, 19, 12); line(12, 5, 12, 19)
+            }
+            PracticeIcon.Send -> {
+                line(12, 20, 12, 5); line(5, 12, 12, 5); line(12, 5, 19, 12)
+            }
+            PracticeIcon.Play -> {
+                line(8, 5, 19, 12); line(19, 12, 8, 19); line(8, 19, 8, 5)
+            }
+            PracticeIcon.Timer -> {
+                drawCircle(ink, 7.5f * unit, Offset(12 * unit, 13 * unit), style = pen)
+                line(10, 3, 14, 3); line(12, 6, 12, 3); line(12, 9, 12, 13); line(12, 13, 15, 14)
+            }
+            PracticeIcon.Check -> { line(5, 12, 10, 17); line(10, 17, 19, 7) }
+            PracticeIcon.Close -> { line(6, 6, 18, 18); line(18, 6, 6, 18) }
+            PracticeIcon.Skip -> { line(5, 12, 19, 12) }
+            PracticeIcon.Sound -> {
+                line(4, 9, 8, 9); line(4, 9, 4, 15); line(4, 15, 8, 15)
+                line(8, 9, 13, 5); line(8, 15, 13, 19); line(13, 5, 13, 19)
+                drawArc(ink, -49f, 98f, false, Offset(8 * unit, 5 * unit), Size(14 * unit, 14 * unit), style = pen)
+            }
+            PracticeIcon.SignOut -> {
+                line(11, 4, 5, 4); line(5, 4, 5, 20); line(5, 20, 11, 20)
+                line(9, 12, 20, 12); line(16, 8, 20, 12); line(20, 12, 16, 16)
             }
         }
     }

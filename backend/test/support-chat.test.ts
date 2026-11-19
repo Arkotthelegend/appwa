@@ -16,11 +16,13 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     apkLearner: randomUUID(), greetingLearner: randomUUID(), libraryLearner: randomUUID(),
     evaluationLearner: randomUUID(), evaluationSecond: randomUUID(), evaluationFollowUp: randomUUID(),
     shortQuestions: randomUUID(), shortQuestionsMyanmar: randomUUID(),
+    everydayLearner: randomUUID(), everydayOther: randomUUID(),
   };
   type Actor = keyof typeof actors;
   const auth = (actor: Actor) => ['Authorization', 'Bearer test.' + actors[actor] + '.signature'] as const;
   const project = 'support-chat-fixture';
   const choose = vi.fn(new MockSupportAi().choose.bind(new MockSupportAi()));
+  const converse = vi.fn(new MockSupportAi().converse.bind(new MockSupportAi()));
   const privateConversation = randomUUID();
   let app: INestApplication;
   let db: Database;
@@ -33,13 +35,14 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     vi.stubEnv('FIREBASE_API_KEY', 'firebase_support_fixture_key');
     const env = loadEnvironment();
     const ai = loadSupportAiConfig({
-      AI_PROVIDER: 'mock', AI_ENABLED: 'true', AI_FALLBACK_ENABLED: 'true', AI_DAILY_USER_LIMIT: '1', AI_GLOBAL_DAILY_LIMIT: '2',
+      AI_PROVIDER: 'mock', AI_ENABLED: 'true', AI_FALLBACK_ENABLED: 'true', AI_CONVERSATION_ENABLED: 'true',
+      AI_DAILY_USER_LIMIT: '1', AI_GLOBAL_DAILY_LIMIT: '2',
     });
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(ENV).useValue(env)
       .overrideProvider(FirebaseAuth).useValue({ verify: async (token: string) => ({ uid: token.split('.')[1] }) })
       .overrideProvider(SUPPORT_AI_ENV).useValue(ai)
-      .overrideProvider(SUPPORT_AI_PROVIDER).useValue({ choose }).compile();
+      .overrideProvider(SUPPORT_AI_PROVIDER).useValue({ choose, converse }).compile();
     app = module.createNestApplication();
     configureApp(app, env);
     await app.init();
@@ -274,6 +277,11 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
       expect(en.body.answer).not.toMatch(/Restricted sample topic|Private fixture/);
       const followUp = await send('libraryLearner', 'What chapters are there?', conversationId).expect(201);
       expect(followUp.body.answer).toContain('Visible sample topic (3)');
+      const topicDetail = await send('libraryLearner', 'How many questions are on Visible sample topic?', conversationId).expect(201);
+      expect(topicDetail.body).toMatchObject({ source: 'CATALOG', answer: expect.stringMatching(/Visible sample topic.*: 3/) });
+      const restrictedDetail = await send('libraryLearner', 'Does Reed have Restricted sample topic questions?', conversationId).expect(201);
+      expect(restrictedDetail.body).toMatchObject({ source: 'CATALOG', answer: expect.stringContaining('couldn’t find') });
+      expect(restrictedDetail.body.answer).not.toContain('Restricted sample topic');
       const my = await api().post('/v1/support/chat').set(...auth('libraryLearner')).send({
         conversationId, requestId: randomUUID(), language: 'my', message: 'စမ်းသပ်ဘာသာရပ် မေးခွန်းအမျိုးအစား overview',
       }).expect(201);
@@ -409,6 +417,9 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     ['my', 'language', 'FAQ', /English|ဘာသာစကား/],
     ['en', 'not working', 'CLARIFY', /What stopped working/],
     ['en', 'tell me about bookmarks in Reed', 'FAQ', /bookmark/i],
+    ['en', 'What does it mean when I leave the chapters unchecked?', 'GUIDE', /All chapters.*Continue/s],
+    ['my', 'လွတ်သွားသည့် မေးခွန်းတွေ ပြန်ဖြေချင်တယ်', 'GUIDE', /ရမှတ်အောက်က/],
+    ['my', 'ဖုန်းထဲတွင် သိမ်းထားပြီး • အကောင့်သို့ ပို့ရာတွင် စစ်ဆေးရန် လိုသည်', 'GUIDE', /ရလဒ်ပေါ်က အကူအညီ/],
     ['en', 'what is Reed API key', 'ESCALATE', /couldn’t match/],
     ['my', 'payment status', 'ACCOUNT', /စစ်ဆေးချက်/],
   ] as const;
@@ -422,5 +433,76 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     }).expect(201);
     expect(response.body).toMatchObject({ source, answer: expect.stringMatching(answer) });
     expect(choose).toHaveBeenCalledTimes(attempts);
+  });
+
+  it('requires opt-in, carries only everyday history, and shares the provider cooldown', async () => {
+    await db.supportAiUsage.deleteMany({ where: { userId: { in: Object.values(actors) } } });
+    const conversationId = randomUUID();
+    const requestId = randomUUID();
+    const chat = (message: string, everydayChat?: boolean, id = randomUUID() as string) =>
+      api().post('/v1/support/chat').set(...auth('everydayLearner')).send({
+        conversationId, requestId: id, language: 'en', message, everydayChat,
+      }).expect(201);
+    expect((await chat('Tell me a joke')).body.source).toBe('ESCALATE');
+    expect((await chat('Thanks!', true)).body.source).toBe('GREETING');
+    expect((await chat('My email: learner@example.com', true)).body.question).toBe('Message omitted for privacy.');
+    expect((await chat('What is my payment status?', true)).body.source).toBe('ACCOUNT');
+    expect(converse).not.toHaveBeenCalled();
+    expect((await api().get('/v1/support/usage').set(...auth('everydayLearner')).expect(200)).body.conversationEnabled).toBe(true);
+
+    const first = await chat('Write a birthday card for my friend.', true, requestId);
+    expect(first.body).toMatchObject({ source: 'CONVERSATION', answer: 'Let’s chat.' });
+    expect(converse.mock.lastCall?.[0]).toMatchObject({ history: [], reedOnly: false });
+    expect((await chat('Write a birthday card for my friend.', true, requestId)).body).toEqual(first.body);
+    expect((await chat('Make it shorter.', true)).body.notice).toBe('USER_LIMIT');
+    expect(converse).toHaveBeenCalledTimes(1);
+
+    await db.supportAiUsage.deleteMany({ where: { userId: actors.everydayLearner } });
+    converse.mockResolvedValueOnce({ outcome: 'RATE_LIMIT', retryAfter: 60 });
+    expect((await chat('What topics should I bring up on a first date?', true)).body.notice).toBe('PROVIDER_LIMIT');
+    expect(converse.mock.lastCall?.[0]).toMatchObject({
+      history: [{ question: 'Write a birthday card for my friend.', answer: 'Let’s chat.' }],
+    });
+    expect((await send('everydayOther', 'offline options').expect(201)).body.notice).toBe('PROVIDER_LIMIT');
+    expect((await send('everydayOther', 'offline').expect(201)).body.source).toBe('GUIDE');
+  });
+
+  it('atomically shares a token budget across routing and everyday chat', async () => {
+    await db.supportAiUsage.deleteMany({ where: { userId: { in: Object.values(actors) } } });
+    await db.supportAiConfig.update({ where: { id: 'support' }, data: { enabled: true, cooldownUntil: null } });
+    const config = loadSupportAiConfig({
+      AI_PROVIDER: 'mock', AI_ENABLED: 'true', AI_FALLBACK_ENABLED: 'true', AI_CONVERSATION_ENABLED: 'true',
+      AI_GLOBAL_MINUTE_TOKEN_BUDGET: 1700,
+    });
+    const provider = new MockSupportAi();
+    const ai = new SupportAi(db, config, provider);
+    const route: RoutingInput = { language: 'en', topics: ['apk'], choices: [{ index: 0, topics: ['apk'] }] };
+    const results = await Promise.all([
+      ai.route(actors.everydayOther, route),
+      ai.converse(actors.everydayLearner, { language: 'my', message: 'မင်္ဂလာပါ', history: [], choices: [], reedOnly: false }),
+    ]);
+    expect(results.filter((result) => result.notice === 'PROVIDER_LIMIT')).toHaveLength(1);
+    const usage = await db.supportAiUsage.findMany({ where: { userId: { in: [actors.everydayLearner, actors.everydayOther] } } });
+    expect(usage).toHaveLength(1);
+    expect(usage[0]!.reservedTokens).toBeGreaterThan(500);
+  });
+
+  it('uses published help text when everyday chat selects a Reed answer', async () => {
+    await db.supportAiUsage.deleteMany({ where: { userId: { in: Object.values(actors) } } });
+    let expectedAnswer: string | undefined;
+    const titles = await db.supportFaq.findMany({
+      where: { status: 'PUBLISHED', language: 'en' }, select: { question: true, answer: true },
+    });
+    converse.mockImplementationOnce(async (input) => {
+      expect(input.reedOnly).toBe(true);
+      expect(input.history).toEqual([]);
+      expectedAnswer = titles.find((faq) => faq.question === input.choices[0])?.answer;
+      return { outcome: 'OK', index: 0 };
+    });
+    const reply = await api().post('/v1/support/chat').set(...auth('everydayOther')).send({
+      conversationId: randomUUID(), requestId: randomUUID(), message: 'Reed offline options', language: 'en', everydayChat: true,
+    }).expect(201);
+    expect(expectedAnswer).toBeTruthy();
+    expect(reply.body).toMatchObject({ source: 'AI', answer: expectedAnswer });
   });
 });

@@ -399,7 +399,7 @@ export class PracticeController {
   @BodyContract(startInput)
   start(@CurrentUser() user: Identity, @Body() body: unknown) {
     const input = read(startInput, body);
-    if (input.questionCount !== undefined || input.topicIds !== undefined || input.difficulties !== undefined) {
+    if (input.retrySessionId || input.questionCount !== undefined || input.topicIds !== undefined || input.difficulties !== undefined) {
       return this.practice.startConfigured(user.id, input);
     }
     return this.practice.start(user.id, input.subjectId, input.requestId, input.allowMultiple);

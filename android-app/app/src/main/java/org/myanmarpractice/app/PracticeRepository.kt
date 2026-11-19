@@ -19,6 +19,14 @@ class PracticeRepository @Inject constructor(
     suspend fun access(owner: String) = sessions.authorized(owner) { api.access(it) }
     suspend fun premiumSubjects() = sessions.authorized { api.premiumSubjects(it) }
     suspend fun support(owner: String) = sessions.authorized(owner) { api.support(it) }
+    suspend fun supportFaqs(owner: String, language: String) = sessions.authorized(owner) { api.supportFaqs(it, language).items }
+    suspend fun supportChat(owner: String, entry: String, input: ChatInput) = sessions.authorized(owner) {
+        api.supportChat(it, entry, input)
+    }
+    suspend fun supportConversations(owner: String) = sessions.authorized(owner) { api.supportConversations(it).items }
+    suspend fun supportConversation(owner: String, id: String) = sessions.authorized(owner) { api.supportConversation(it, id) }
+    suspend fun clearSupportConversation(owner: String, id: String) = sessions.authorized(owner) { api.clearSupportConversation(it, id) }
+    suspend fun supportUsage(owner: String) = sessions.authorized(owner) { api.supportUsage(it) }
     suspend fun tickets(owner: String, offset: Int = 0) = sessions.authorized(owner) { api.tickets(it, offset) }
     suspend fun ticket(owner: String, input: TicketInput) = sessions.authorized(owner) { api.ticket(it, input) }
 
@@ -44,7 +52,7 @@ class PracticeRepository @Inject constructor(
                 Screen.Bookmarks -> api.startBookmarks(it, input)
                 Screen.Review -> api.startReview(it, input)
                 else -> api.start(it, PracticeInput(input.subjectId, input.requestId, input.questionCount,
-                    input.topicIds, input.difficulties))
+                    input.topicIds, input.difficulties, retrySessionId = input.retrySessionId))
             }
         }
         return session(Mode.PRACTICE, session.id)

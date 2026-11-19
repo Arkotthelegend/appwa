@@ -147,6 +147,11 @@ interface OfflineDao {
         WHERE q.ownerId = :owner AND q.questionId = :question ORDER BY p.downloadedAt DESC, p.id LIMIT 1""")
     suspend fun question(owner: String, question: String): OfflinePackQuestion?
 
+    @Query("""SELECT q.* FROM OfflinePackQuestion q JOIN OfflinePack p ON p.ownerId = q.ownerId AND p.id = q.packId
+        WHERE q.ownerId = :owner AND p.subjectId = :subjectId AND q.questionId IN (:questions)
+        ORDER BY p.downloadedAt DESC, p.id""")
+    suspend fun downloadedQuestions(owner: String, subjectId: String, questions: List<String>): List<OfflinePackQuestion>
+
     @Query("SELECT DISTINCT checksum FROM OfflinePackAsset WHERE ownerId = :owner UNION " +
         "SELECT stemAsset FROM OfflineSessionItem WHERE ownerId = :owner AND stemAsset IS NOT NULL UNION " +
         "SELECT explanationAsset FROM OfflineSessionItem WHERE ownerId = :owner AND explanationAsset IS NOT NULL")

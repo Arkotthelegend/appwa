@@ -22,8 +22,8 @@ export function AssetPreview({ image }: { image: ImageAsset | null | undefined }
     return () => { request.abort(); if (url) URL.revokeObjectURL(url); };
   }, [image]);
   if (!image) return null;
-  if (state?.id !== image.id) return <p className="muted" role="status">ပုံ ဖွင့်နေသည်…</p>;
-  return state.url ? <img className="diagram" src={state.url} alt={image.alt} /> : <p role="status">ပုံ ဖွင့်၍မရပါ။</p>;
+  if (state?.id !== image.id) return <p className="muted" role="status">ပုံကို ရယူနေပါသည်…</p>;
+  return state.url ? <img className="diagram" src={state.url} alt={image.alt} /> : <p role="status">ပုံကို ဖွင့်၍ မရပါ။</p>;
 }
 
 export function UploadField({ label, image, change }: {
@@ -37,7 +37,7 @@ export function UploadField({ label, image, change }: {
     event.preventDefault();
     if (!file || !alt.trim() || busy) return;
     if (file.size > 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setError('1 MiB အောက် PNG၊ JPEG သို့မဟုတ် WebP ပုံ ရွေးပါ။');
+      setError('1 MiB ထက်မကြီးသည့် PNG၊ JPEG သို့မဟုတ် WebP ပုံကို ရွေးပါ။');
       return;
     }
     const body = new FormData();
@@ -55,7 +55,7 @@ export function UploadField({ label, image, change }: {
       <AssetPreview image={image} />
       <label>ပုံရွေးရန်<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy}
         onChange={(event) => setFile(event.target.files?.[0])} /></label>
-      <label>ပုံဖော်ပြချက်<input maxLength={160} value={alt} onChange={(event) => setAlt(event.target.value)} /></label>
+      <label>ပုံအကြောင်း ဖော်ပြချက်<input maxLength={160} value={alt} onChange={(event) => setAlt(event.target.value)} /></label>
       <div className="actions">
         <Button variant="outline" disabled={busy || !file || !alt.trim()} onClick={(event) => void upload(event)}>ပုံ တင်ရန်</Button>
         {image && <Button variant="ghost" disabled={busy} onClick={() => change(null)}>ပုံ ဖယ်ရန်</Button>}

@@ -1,0 +1,33 @@
+# Phase 8 beta readiness audit
+
+## November 18, 2026 offline result follow-up
+
+The [offline result sync verification](PHASE_PROGRESS.md#offline-result-sync-verification) records the local Android build and checks for per-session sync status. The signed beta build still needs a physical-device check for the status change on reconnection and a single result in account history.
+
+The [missed question retry verification](PHASE_PROGRESS.md#missed-question-retry-verification) records the local Android and API checks. The signed beta checklist includes a one-tap retry from the score with the deployed API and with a downloaded pack.
+
+## November 19, 2026 Android design follow-up
+
+The [Android practice design verification](PHASE_PROGRESS.md#android-practice-design-verification) records the refreshed APK and checks for learner controls and visual accessibility. Verify audible feedback, silent and vibrate modes, and the practice layout on physical hardware before signing off on the beta build.
+
+The [hosted APK verification](PHASE_PROGRESS.md#education-academic-palette-and-hosted-apk) records the Education Academic palette, hosted API configuration, in-place update and cold launch on a physical phone. Signed beta acceptance and learner sign-in remain separate checks.
+
+The [Account and leaderboard verification](PHASE_PROGRESS.md#account-and-leaderboard-verification) records the hosted build with the sign-out confirmation and podium. The signed beta checklist includes the sign-out confirmation flow.
+
+## November 19, 2026 Help and chapter layout follow-up
+
+Android chapter selection groups the chapter list under the chosen grade or subject and keeps Continue with the current scope. Help shows the current ticket status alongside the topic and date, with a distinct area for staff replies. [Local layout verification](PHASE_PROGRESS.md#help-and-chapter-layout-verification)
+
+The signed beta still needs the chapter workflow with the hosted catalog and the support workflow with a reply from a staff test account. [Private beta checklist](TESTING.md) · [Android manual checks](TESTING.md)
+
+Hosted debug APK 0.1.7, version code 8, passed signature and packaged endpoint checks. Physical installation and a fresh Firebase sign-in on that APK remain unverified. [Build record](PHASE_PROGRESS.md#help-and-chapter-layout-verification)
+
+## November 19, 2026 everyday chat follow-up
+
+The [local verification record](PHASE_PROGRESS.md#everyday-chat-and-reed-knowledge-verification) covers opt-in, published support answers, topic-level access checks, shared request and estimated-token limits, and fallback on a simulated 429. Hosted acceptance still needs the token-budget migration, a live Groq smoke test with synthetic English and Myanmar messages, and the Android flow on the intended beta build. [Deployment](DEPLOYMENT.md#customer-support-rollout) · [Support checks](CUSTOMER_SUPPORT_AI.md#manual-android-check)
+
+## November 20, 2026 Myanmar copy follow-up
+
+The [local verification record](PHASE_PROGRESS.md#myanmar-copy-verification) covers Android resource parity, 28 emulator UI tests and Admin rendering with simulated staff data. Before deployment, verify the stock FAQ copy migration on disposable PostgreSQL and check that it preserves staff edits. For release acceptance, check Myanmar wrapping at larger text sizes on a physical device and match Help instructions to the controls in the signed build. [Beta checklist](TESTING.md) · [Support checks](CUSTOMER_SUPPORT_AI.md#manual-android-check)
+
+Hosted debug APK 0.1.8, version code 9, passed the packaged endpoint, Firebase configuration and signature checks. Installation and fresh sign-in on a physical device remain pending. [Hosted debug verification](PHASE_PROGRESS.md#myanmar-copy-verification)

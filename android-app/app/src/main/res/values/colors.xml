@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="reed_primary_blue">#1E40AF</color>
+    <color name="reed_blue_light">#BFDBFE</color>
+    <color name="reed_canvas_light">#F8FAFC</color>
+    <color name="reed_canvas_dark">#0F172A</color>
+    <color name="reed_welcome_background">@color/reed_canvas_dark</color>
+</resources>

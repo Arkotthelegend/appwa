@@ -1,23 +1,59 @@
 package org.myanmarpractice.app
 
-import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.dp
 import java.util.UUID
 
 data class AccessGrant(val name: String, val scope: String, val scopeLabel: String?, val expiresAt: String?)
 data class AccountAccess(val access: String, val checkedAt: String, val hadPremium: Boolean, val active: List<AccessGrant>)
 data class PremiumSubject(val id: String, val name: String, val lockedCount: Int, val availableCount: Int)
 data class ReviewStatus(val id: String, val status: String, val updatedAt: String)
-data class SupportContext(val reviews: List<ReviewStatus>)
-data class SupportTicket(val id: String, val category: String, val message: String, val response: String?, val createdAt: String)
+data class SupportFaq(val category: String, val language: String, val answer: String)
+data class SupportContext(val reviews: List<ReviewStatus>, val faqs: List<SupportFaq>? = null)
+data class SupportTicket(
+    val id: String, val category: String, val message: String, val response: String?, val createdAt: String, val status: String? = null,
+)
 data class TicketInput(val requestId: String, val category: String, val message: String)
 data class TicketPage(val items: List<SupportTicket>, val next: Int?)
 
@@ -52,12 +88,30 @@ internal fun AccountAccessScreen(state: PracticeState, vm: PracticeViewModel) {
     Action(stringResource(R.string.check_access_again), !state.busy, click = vm::accountAccess)
 }
 
-private val faq = listOf(
-    Triple("ACCOUNT", R.string.faq_sign_in_title, R.string.faq_sign_in_answer),
-    Triple("ACCESS", R.string.faq_access_title, R.string.faq_access_answer),
-    Triple("REVIEW", R.string.faq_review_title, R.string.faq_review_answer),
-    Triple("APP", R.string.faq_offline_title, R.string.faq_offline_answer),
-)
+private enum class HelpTopic(
+    @get:StringRes val title: Int,
+    @get:StringRes val answer: Int,
+    @get:StringRes val keywords: Int,
+    val icon: PracticeIcon,
+    val tone: StudyTone,
+    @get:StringRes val ticketLabel: Int = title,
+) {
+    ACCOUNT(R.string.faq_sign_in_title, R.string.faq_sign_in_answer, R.string.faq_sign_in_keywords, PracticeIcon.Person, StudyTone.Blue),
+    ACCESS(R.string.faq_access_title, R.string.faq_access_answer, R.string.faq_access_keywords, PracticeIcon.Trophy, StudyTone.Gold),
+    REVIEW(R.string.faq_review_title, R.string.faq_review_answer, R.string.faq_review_keywords, PracticeIcon.Review, StudyTone.Blue),
+    APP(R.string.faq_offline_title, R.string.faq_offline_answer, R.string.faq_offline_keywords,
+        PracticeIcon.Download, StudyTone.Slate, R.string.support_app_category),
+}
+
+private val helpWordSeparator = Regex("[^\\p{L}\\p{M}\\p{N}]+")
+
+internal fun matchesHelpTopic(question: String, title: String, answer: String, keywords: String): Boolean {
+    if (question.isBlank()) return true
+    if (keywords.split('|').any { it.isNotBlank() && question.contains(it, ignoreCase = true) }) return true
+    val words = question.split(helpWordSeparator).filter(String::isNotBlank)
+    return words.isNotEmpty() && words.all { title.contains(it, ignoreCase = true) || answer.contains(it, ignoreCase = true) }
+}
+
 private val statusLabels = mapOf(
     "SUBMITTED" to R.string.review_submitted, "UNDER_REVIEW" to R.string.review_in_progress,
     "MORE_INFO_REQUIRED" to R.string.review_needs_info, "APPROVED" to R.string.review_approved, "REJECTED" to R.string.status_rejected,
@@ -65,38 +119,295 @@ private val statusLabels = mapOf(
 
 @Composable
 internal fun SupportScreen(state: PracticeState, vm: PracticeViewModel) {
-    var category by rememberSaveable { mutableStateOf("APP") }
+    val language = if (usesMyanmarLayout()) "my" else "en"
+    var expandedTopic by rememberSaveable(state.supportFromOfflineResult) {
+        mutableStateOf(HelpTopic.APP.takeIf { state.supportFromOfflineResult })
+    }
+    var question by rememberSaveable { mutableStateOf("") }
+    var showSingleMatch by rememberSaveable(question) { mutableStateOf(true) }
+    var category by rememberSaveable { mutableStateOf(HelpTopic.APP) }
     var message by rememberSaveable { mutableStateOf("") }
     var requestId by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
-    Title(stringResource(R.string.help))
-    faq.forEach { (key, title, _) -> Action(stringResource(title), !state.busy, primary = category == key) { category = key } }
-    ReadingPanel {
-        Text(stringResource(faq.first { it.first == category }.third))
-        if (category == "ACCESS") Text(accessLabel(state.access))
-        if (category == "REVIEW") state.support?.reviews?.let { reviews ->
-            if (reviews.isEmpty()) Text(stringResource(R.string.no_review_history))
-            reviews.forEach { review -> Text("${statusLabels[review.status]?.let { stringResource(it) }.orEmpty()} · ${displayDate(review.updatedAt)}") }
+    var requestSent by rememberSaveable { mutableStateOf(false) }
+
+    StudyBanner {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            PracticeSymbol(PracticeIcon.Help)
+            Title(stringResource(R.string.help))
         }
     }
-    Action(stringResource(R.string.reload_status), !state.busy, click = vm::support)
-    Section(stringResource(R.string.request_support))
-    Text(stringResource(R.string.support_sensitive_info))
-    OutlinedTextField(value = message, onValueChange = {
-        message = it.take(1000)
-        requestId = UUID.randomUUID().toString()
-    }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.support_problem)) })
-    Action(stringResource(R.string.send_support_request), !state.busy && !state.offline && message.isNotBlank()) {
-        vm.sendTicket(TicketInput(requestId, category, message.trim())) {
-            message = ""
-            requestId = UUID.randomUUID().toString()
+    SupportChatEntry(enabled = !state.busy) {
+        vm.openSupportChat(language, fromAccount = false)
+    }
+
+    StudyPanel {
+        Section(stringResource(R.string.help_topics))
+        OutlinedTextField(
+            value = question,
+            onValueChange = { question = it.take(120) },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.help_search)) },
+            singleLine = true,
+            shape = MaterialTheme.shapes.medium,
+        )
+        val topics = HelpTopic.entries.map { topic ->
+            val usesSyncGuidance = state.supportFromOfflineResult && topic == HelpTopic.APP
+            val published = state.support?.faqs?.firstOrNull { it.category == topic.name && it.language == language }
+            val answer = published?.answer?.takeUnless { usesSyncGuidance } ?: stringResource(topic.answer)
+            Triple(topic, stringResource(topic.title), answer)
+        }.filter { (topic, title, answer) ->
+            matchesHelpTopic(question, title, answer, stringResource(topic.keywords))
+        }
+        if (topics.isEmpty()) Text(stringResource(R.string.help_no_match), style = MaterialTheme.typography.bodyMedium)
+        topics.forEach { (topic, title, answer) ->
+            val expanded = expandedTopic == topic || (topics.size == 1 && showSingleMatch)
+            HelpTopicItem(topic, title, answer, expanded, state, vm::support) {
+                showSingleMatch = false
+                expandedTopic = if (expanded) null else topic
+            }
         }
     }
-    state.tickets.forEach { ticket ->
-        ReadingPanel {
-            Text(displayDate(ticket.createdAt))
-            Text(ticket.message)
-            Text(ticket.response ?: stringResource(R.string.support_waiting))
+
+    StudyPanel {
+        Section(stringResource(R.string.request_support))
+        OptionDropdown(
+            stringResource(R.string.support_category), HelpTopic.entries, { it == category },
+            { stringResource(it.ticketLabel) }, enabled = !state.busy, onSelect = {
+                category = it
+                requestId = UUID.randomUUID().toString()
+                requestSent = false
+            },
+        )
+        OutlinedTextField(
+            value = message,
+            onValueChange = {
+                message = it.take(1000)
+                requestId = UUID.randomUUID().toString()
+                requestSent = false
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !state.busy,
+            label = { Text(stringResource(R.string.support_problem)) },
+            supportingText = { Text(stringResource(R.string.support_sensitive_info)) },
+            shape = MaterialTheme.shapes.medium,
+            minLines = 3,
+            maxLines = 6,
+        )
+        if (state.offline) StudyTag(stringResource(R.string.support_online_required), StudyTone.Amber)
+        Action(stringResource(R.string.send_support_request), !state.busy && !state.offline && message.isNotBlank(), primary = true) {
+            vm.sendTicket(TicketInput(requestId, category.name, message.trim())) {
+                message = ""
+                requestId = UUID.randomUUID().toString()
+                requestSent = true
+            }
+        }
+        if (requestSent) {
+            val tint = StudyTone.Slate.colors()
+            Text(
+                stringResource(R.string.support_sent),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = tint.ink,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
-    if (state.nextTicket != null) Action(stringResource(R.string.more_support_requests), !state.busy) { vm.moreTickets() }
+
+    SupportRequestHistory(state.tickets, state.nextTicket != null, !state.busy && !state.offline,
+        refresh = vm::support, loadMore = vm::moreTickets)
+    if (vm.diagnosticsAvailable) {
+        var enabled by rememberSaveable { mutableStateOf(vm.diagnosticsEnabled) }
+        val label = stringResource(R.string.beta_diagnostics)
+        StudyPanel {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Switch(checked = enabled, onCheckedChange = { enabled = it; vm.setDiagnosticsEnabled(it) },
+                    modifier = Modifier.semantics { contentDescription = label })
+            }
+            Text(stringResource(R.string.beta_diagnostics_description), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun HelpTopicItem(
+    topic: HelpTopic,
+    title: String,
+    answer: String,
+    expanded: Boolean,
+    state: PracticeState,
+    refresh: () -> Unit,
+    toggle: () -> Unit,
+) {
+    val tint = topic.tone.colors()
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background == ReedPalette.CanvasDark
+    val typography = MaterialTheme.typography
+    val rotation by animateFloatAsState(if (expanded) 90f else 0f, label = "Help topic chevron")
+    val expansion = stringResource(if (expanded) R.string.help_expanded else R.string.help_collapsed)
+    val itemModifier = if (!dark) {
+        Modifier.fillMaxWidth().shadow(
+            elevation = if (expanded) 8.dp else 4.dp,
+            shape = MaterialTheme.shapes.medium,
+            clip = false,
+            ambientColor = Color(0x300F2544),
+            spotColor = Color(0x400F2544),
+        ).border(
+            1.dp,
+            if (expanded) Brush.linearGradient(listOf(Color.White, tint.fill, Color.White)) else panelEdge().brush,
+            MaterialTheme.shapes.medium,
+        )
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = if (dark) (if (expanded) tint.fill else colors.surfaceContainerLow)
+            else (if (expanded) tint.fill.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.82f)),
+        contentColor = if (expanded) tint.ink else colors.onSurface,
+        modifier = itemModifier,
+    ) {
+        Column {
+            Surface(
+                onClick = toggle,
+                color = Color.Transparent,
+                modifier = Modifier.fillMaxWidth().semantics {
+                    role = Role.Button
+                    stateDescription = expansion
+                },
+            ) {
+                Row(
+                    Modifier.heightIn(min = 54.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(shape = MaterialTheme.shapes.small, color = tint.fill, contentColor = tint.ink) {
+                        PracticeSymbol(topic.icon, Modifier.padding(8.dp))
+                    }
+                    Text(title, Modifier.weight(1f), style = typography.titleSmall)
+                    NavigationChevron(Modifier.rotate(rotation), if (expanded) tint.ink else colors.onSurfaceVariant)
+                }
+            }
+            AnimatedVisibility(expanded) {
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    HorizontalDivider(color = tint.ink.copy(alpha = .20f))
+                    Text(answer, style = typography.bodyMedium)
+                    when (topic) {
+                        HelpTopic.ACCESS -> Text(accessLabel(state.access), style = typography.titleSmall)
+                        HelpTopic.REVIEW -> state.support?.reviews?.let { reviews ->
+                            if (reviews.isEmpty()) Text(stringResource(R.string.no_review_history), style = typography.bodyMedium)
+                            reviews.forEach { ReviewUpdate(it) }
+                        }
+                        else -> Unit
+                    }
+                    if (topic == HelpTopic.ACCESS || topic == HelpTopic.REVIEW) {
+                        TextButton(
+                            onClick = refresh,
+                            enabled = !state.busy && !state.offline,
+                            colors = ButtonDefaults.textButtonColors(contentColor = tint.ink),
+                        ) {
+                            Text(stringResource(R.string.reload_status))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReviewUpdate(review: ReviewStatus) {
+    val tone = when (review.status) {
+        "APPROVED" -> StudyTone.Slate
+        "MORE_INFO_REQUIRED" -> StudyTone.Amber
+        "REJECTED" -> StudyTone.Error
+        else -> StudyTone.Neutral
+    }
+    StudyPanel(tone = tone) {
+        statusLabels[review.status]?.let { Text(stringResource(it), style = MaterialTheme.typography.titleSmall) }
+        Text(displayDate(review.updatedAt), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+internal fun SupportRequestHistory(
+    tickets: List<SupportTicket>,
+    hasMore: Boolean,
+    enabled: Boolean,
+    refresh: () -> Unit,
+    loadMore: () -> Unit,
+) {
+    if (tickets.isEmpty() && !hasMore) return
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (tickets.isNotEmpty()) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.support_history), Modifier.semantics { heading() },
+                    color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleLarge)
+                TextButton(onClick = refresh, enabled = enabled, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                    Text(stringResource(R.string.reload_status))
+                }
+            }
+            tickets.forEach { SupportTicketCard(it) }
+        }
+        if (hasMore) {
+            TextButton(onClick = loadMore, enabled = enabled, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.more_support_requests))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SupportTicketCard(ticket: SupportTicket) {
+    val topic = HelpTopic.entries.firstOrNull { it.name == ticket.category }
+    val reply = ticket.response?.takeIf(String::isNotBlank)
+    val (statusLabel, statusTone) = when (ticket.status) {
+        "IN_PROGRESS" -> R.string.review_in_progress to StudyTone.Gold
+        "RESOLVED" -> R.string.support_ticket_resolved to StudyTone.Success
+        "OPEN" -> R.string.support_waiting to StudyTone.Neutral
+        else -> if (reply == null) R.string.support_waiting to StudyTone.Neutral
+            else R.string.support_ticket_resolved to StudyTone.Success
+    }
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    val divider = colors.outlineVariant.copy(alpha = .28f)
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = colors.surface,
+        border = BorderStroke(1.dp, divider),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    topic?.let {
+                        Text(stringResource(it.ticketLabel), Modifier.semantics { heading() }, style = typography.titleSmall)
+                    }
+                    Text(displayDate(ticket.createdAt), color = colors.onSurfaceVariant, style = typography.bodySmall)
+                }
+                StudyTag(stringResource(statusLabel), statusTone)
+            }
+            HorizontalDivider(color = divider)
+            Text(ticket.message, style = typography.bodyMedium)
+            if (reply != null) {
+                val tint = StudyTone.Success.colors()
+                Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+                    color = tint.fill, contentColor = tint.ink) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                            PracticeSymbol(PracticeIcon.Chat, Modifier.size(18.dp))
+                            Text(stringResource(R.string.support_reply), Modifier.semantics { heading() },
+                                style = typography.titleSmall)
+                        }
+                        Text(reply, style = typography.bodyMedium)
+                    }
+                }
+            }
+        }
+    }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError, message, paymentEvidence, query, type Subject } from './api';
 import { Button } from './components/ui/button';
+import { useI18n } from './i18n';
 import { displayDate } from './RevisionHistory';
 import type { QueueLocation } from './adminLocation';
 
@@ -17,8 +18,14 @@ type Event = { id: string; createdAt: string; actorId: string; decision: string;
 type Page<T> = { items: T[]; next: number | null };
 type Audit = { id: string; actorId: string; entityId: string; action: string; createdAt: string; metadata: unknown };
 type Queue = Page<Payment> & { counts: Record<string, number> };
-const statuses = { SUBMITTED: 'စစ်ဆေးရန်', UNDER_REVIEW: 'စစ်ဆေးနေသည်', MORE_INFO_REQUIRED: 'ဖြည့်စွက်ရန်',
+const statuses = { SUBMITTED: 'တင်သွင်းထားသည်', UNDER_REVIEW: 'စစ်ဆေးနေသည်', MORE_INFO_REQUIRED: 'အချက်အလက် ထပ်ဖြည့်ရန်',
   APPROVED: 'အတည်ပြုပြီး', REJECTED: 'ပယ်ချပြီး', CANCELLED: 'ပယ်ဖျက်ပြီး' } as Record<string, string>;
+const grantStatusLabels: Record<string, string> = {
+  ACTIVE: 'အသုံးပြုနိုင်သည်', EXPIRED: 'သက်တမ်းကုန်ပြီး', REVOKED: 'အသုံးပြုခွင့် ရုပ်သိမ်းပြီး',
+};
+const grantScopeLabels: Record<string, string> = {
+  ALL: 'Premium မေးခွန်းအားလုံး', SUBJECT: 'ဘာသာရပ်', PACK: 'မေးခွန်းအစု',
+};
 const mmk = (value: number) => new Intl.NumberFormat('my-MM').format(value) + ' ကျပ်';
 const timestamp = (text: string, seconds = ':00') => new Date(text + (text.length === 16 ? seconds : '') + '+06:30').toISOString();
 const value = (data: FormData, key: string) => String(data.get(key) ?? '').trim();
@@ -27,13 +34,13 @@ const checklist = {
   recipientHistory: 'လက်ခံသူ၏ တရားဝင် KBZPay မှတ်တမ်းတွင် ငွေဝင်ထားသည်။',
   amountMatches: 'လက်ခံရရှိသည့် ငွေပမာဏနှင့် သတ်မှတ်ငွေပမာဏ တူညီသည်။',
   submissionMatches: 'ငွေလွှဲချိန်နှင့် အချက်အလက်များသည် ဤတောင်းဆိုမှုနှင့် ကိုက်ညီသည်။',
-  priorUseChecked: 'ဤငွေလွှဲကို ယခင်က အသုံးပြုထားခြင်း ရှိမရှိ စစ်ဆေးပြီးပြီ။',
-  discrepanciesResolved: 'ကွဲလွဲချက်များကို ဖြေရှင်းပြီးပြီ။',
+  priorUseChecked: 'ဤငွေလွှဲကို ယခင်က အသုံးပြုထားခြင်း ရှိမရှိ စစ်ဆေးပြီးပါပြီ။',
+  discrepanciesResolved: 'ကွဲလွဲချက်များကို ဖြေရှင်းပြီးပါပြီ။',
 };
 
 function Paging({ offset, next, set }: { offset: number; next?: number | null; set: (offset: number) => void }) {
   return <div className="actions">
-    {offset > 0 && <Button variant="outline" onClick={() => set(Math.max(0, offset - 20))}>ရှေ့စာမျက်နှာ</Button>}
+    {offset > 0 && <Button variant="outline" onClick={() => set(Math.max(0, offset - 20))}>ယခင်စာမျက်နှာ</Button>}
     {next != null && <Button variant="outline" onClick={() => set(next)}>နောက်စာမျက်နှာ</Button>}
   </div>;
 }
@@ -89,14 +96,14 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
   return <section className="register stack">
     <div className="section-head"><h3>{row.productSnapshot.name} · {statuses[row.status]}</h3><Button variant="ghost" onClick={close}>ပိတ်ရန်</Button></div>
     <dl className="payment-detail">
-      <div><dt>သတ်မှတ်ငွေ</dt><dd>{mmk(row.amountExpectedMmk)}</dd></div>
-      <div><dt>လွှဲထားကြောင်း ဖော်ပြငွေ</dt><dd>{mmk(row.amountClaimedMmk)}</dd></div>
+      <div><dt>သတ်မှတ်ငွေပမာဏ</dt><dd>{mmk(row.amountExpectedMmk)}</dd></div>
+      <div><dt>တင်ပြထားသည့် ငွေလွှဲပမာဏ</dt><dd>{mmk(row.amountClaimedMmk)}</dd></div>
       <div><dt>ငွေလက်ခံသူ</dt><dd>{row.recipient.displayName} · {row.recipient.maskedIdentifier}</dd></div>
       <div><dt>အကောင့်</dt><dd>{row.userId}</dd></div>
       <div><dt>ပေးပို့သည့် အချိန်</dt><dd>{row.submittedAt && displayDate(row.submittedAt)}</dd></div>
       <div><dt>ငွေလွှဲ အချိန်</dt><dd>{row.paymentDate && displayDate(row.paymentDate)}</dd></div>
       <div><dt>ငွေလွှဲ အမှတ်စဉ်</dt><dd>{row.claimedReference ?? '—'}</dd></div>
-      <div><dt>အတည်ပြု အမှတ်စဉ်</dt><dd>{row.verifiedReference ?? '—'}</dd></div>
+      <div><dt>အတည်ပြုထားသည့် ငွေလွှဲအမှတ်စဉ်</dt><dd>{row.verifiedReference ?? '—'}</dd></div>
       <div><dt>စစ်ဆေးသူ</dt><dd>{row.assignedReviewerId ?? '—'}</dd></div>
       <div><dt>ငွေလွှဲသူ</dt><dd>{row.senderName ?? '—'} {row.senderPhoneLast4 && '••••' + row.senderPhoneLast4}</dd></div>
       <div><dt>လက်ရှိ အသုံးပြုခွင့်</dt><dd>{row.activeEntitlements?.map((item) => item.name + (item.expiresAt ? ' · ' + displayDate(item.expiresAt) : '')).join(', ') || '—'}</dd></div>
@@ -129,9 +136,9 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
         <label>လက်ခံမှတ်တမ်း ငွေလွှဲအမှတ်စဉ်<input name="reference" maxLength={80} /></label>
         <label className="check"><input type="checkbox" name="noReference" /> အမှတ်စဉ် မရရှိပါ။ ပမာဏ၊ ရက်စွဲနှင့် အချိန်တူ အခြားမှတ်တမ်းများကို ထပ်မံတိုက်စစ်ပြီးပါပြီ။</label>
         {Object.entries(checklist).map(([key, text]) => <label className="check" key={key}><input type="checkbox" name={key} required />{text}</label>)}
-      </> : <label>အသုံးပြုသူထံ ပြမည့် အကြောင်းပြချက်<textarea name="feedback" maxLength={500} required /></label>}
+      </> : <label>အသုံးပြုသူ မြင်ရမည့် အကြောင်းပြချက်<textarea name="feedback" maxLength={500} required /></label>}
       <label>စစ်ဆေးသူ မှတ်ချက်<textarea name="notes" maxLength={1500} required={action === 'approve'} /></label>
-      <Button type="submit" disabled={busy}>{action === 'approve' ? 'ငွေလက်ခံမှု အတည်ပြုပြီး အသုံးပြုခွင့်ပေးရန်' : 'ဆုံးဖြတ်ချက် သိမ်းရန်'}</Button>
+      <Button type="submit" disabled={busy}>{action === 'approve' ? 'ငွေလက်ခံမှု အတည်ပြုပြီး အသုံးပြုခွင့်ပေးရန်' : 'စစ်ဆေးမှုရလဒ် သိမ်းရန်'}</Button>
     </form>}
     {error && <p role="alert" className="error">{error}</p>}
     {history && <div className="stack"><h4>စစ်ဆေးမှု မှတ်တမ်း</h4>
@@ -308,6 +315,9 @@ function Products({ subjects }: { subjects: Subject[] }) {
 }
 
 function AccessDesk({ can }: { can: (code: string) => boolean }) {
+  const { lang } = useI18n();
+  const statusLabels = lang === 'my' ? grantStatusLabels : undefined;
+  const scopeLabels = lang === 'my' ? grantScopeLabels : undefined;
   const [data, setData] = useState<Page<Grant>>();
   const [offset, setOffset] = useState(0);
   const [user, setUser] = useState('');
@@ -339,7 +349,8 @@ function AccessDesk({ can }: { can: (code: string) => boolean }) {
     }}><label>အသုံးပြုသူ UUID<input name="user" /></label><Button type="submit">ရှာရန်</Button></form>
     {error && <p role="alert" className="error">{error}</p>}
     {data?.items.map((row) => <article className="inline-box stack" key={row.id}>
-      <strong>{row.name} · {row.status}</strong><p>{row.scope} {row.scopeKey} · {row.expiresAt ? displayDate(row.expiresAt) : 'သက်တမ်းအကန့်အသတ်မရှိ'}</p>
+      <strong>{row.name} · {statusLabels?.[row.status] ?? row.status}</strong>
+      <p>{scopeLabels?.[row.scope] ?? row.scope} {row.scopeKey} · {row.expiresAt ? displayDate(row.expiresAt) : 'သက်တမ်းအကန့်အသတ်မရှိ'}</p>
       <p>{row.userId}</p>
       {row.status !== 'REVOKED' && <div className="actions">
         {row.expiresAt && can('entitlement.extend') && <Button variant="outline" onClick={() => setAction({ id: row.id, type: 'extend', requestId: crypto.randomUUID() })}>သက်တမ်းတိုးရန်</Button>}

@@ -1,13 +1,24 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package org.myanmarpractice.app
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -22,10 +33,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -34,6 +47,8 @@ import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 @Composable
 private fun phase(status: String) = when (status) {
@@ -50,6 +65,28 @@ private fun phase(status: String) = when (status) {
 private fun signed(value: Int) = if (value > 0) "+$value" else value.toString()
 private val yangonZone = ZoneId.of("Asia/Yangon")
 private fun day(value: String) = Instant.parse(value).atZone(yangonZone).toLocalDate()
+
+@Composable
+private fun CompetitionHeading(title: String, icon: PracticeIcon = PracticeIcon.Trophy) {
+    StudyBanner {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            PracticeSymbol(icon)
+            Title(title)
+        }
+    }
+}
+
+@Composable
+private fun CompetitionStatus(status: String) {
+    val tone = when (status) {
+        "ACTIVE", "VERIFIED" -> StudyTone.Slate
+        "IN_PROGRESS", "FINALIZING" -> StudyTone.Amber
+        "SCHEDULED" -> StudyTone.Blue
+        "CANCELLED", "INVALIDATED" -> StudyTone.Error
+        else -> StudyTone.Neutral
+    }
+    StudyTag(phase(status), tone)
+}
 
 @Composable
 internal fun CompetitionScreen(state: PracticeState, vm: PracticeViewModel) {
@@ -69,50 +106,92 @@ internal fun CompetitionScreen(state: PracticeState, vm: PracticeViewModel) {
 @Composable
 private fun CompetitionHub(state: PracticeState, vm: PracticeViewModel) {
     val ui = state.competitive
-    Title(stringResource(R.string.ranked_competitions))
-    if (state.offline) Text(stringResource(R.string.competition_online_required))
-    Action(stringResource(R.string.reload), !state.busy, click = vm::competitionHub)
-    Section(stringResource(R.string.todays_competition))
+    CompetitionHeading(stringResource(R.string.ranked_competitions))
+    if (state.offline) StudyPanel(tone = StudyTone.Amber) {
+        Text(stringResource(R.string.competition_online_required))
+    }
+    val enabled = !state.busy && !state.offline
     val today = ui.active
-    if (today == null) Text(stringResource(R.string.no_current_competition))
-    else {
-        Text(today.title, style = MaterialTheme.typography.titleLarge)
-        Text(phase(ui.entry?.status ?: today.status))
-        if (ui.entry?.status == "VERIFIED") {
-            Action(stringResource(R.string.todays_result), !state.busy && !state.offline) { vm.openCompetitionResult(today.id) }
-        } else if (today.canEnter || ui.entry?.status == "IN_PROGRESS") {
-            Action(if (ui.entry?.status == "IN_PROGRESS") stringResource(R.string.resume_competition) else stringResource(R.string.join_competition),
-                !state.busy && !state.offline, primary = true) { vm.competitionDetails(today.id) }
+    StudyPanel {
+        Section(stringResource(R.string.todays_competition))
+        if (today == null) {
+            Text(stringResource(R.string.no_current_competition), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            Text(today.title, style = MaterialTheme.typography.headlineSmall)
+            CompetitionStatus(ui.entry?.status ?: today.status)
+            Text(stringResource(R.string.question_count_duration, today.questionCount, today.durationSeconds / 60))
+            if (ui.entry?.status == "VERIFIED") {
+                Action(stringResource(R.string.todays_result), enabled, primary = true) { vm.openCompetitionResult(today.id) }
+                Action(stringResource(R.string.competition_details), enabled) { vm.competitionDetails(today.id) }
+            } else {
+                val action = when {
+                    ui.entry?.status == "IN_PROGRESS" -> R.string.resume_competition
+                    today.canEnter -> R.string.join_competition
+                    else -> R.string.competition_details
+                }
+                Action(stringResource(action), enabled, primary = true) { vm.competitionDetails(today.id) }
+            }
         }
-        Action(stringResource(R.string.competition_details), !state.busy && !state.offline, primary = true) { vm.competitionDetails(today.id) }
     }
-    ui.upcoming?.let {
-        Section(stringResource(R.string.upcoming_competition))
-        Text("${it.title} · ${displayDate(it.startsAt)}")
-        Action(stringResource(R.string.view_schedule), !state.busy && !state.offline) { vm.competitionDetails(it.id) }
+    ui.upcoming?.let { event ->
+        StudyPanel(tone = StudyTone.Blue) {
+            Section(stringResource(R.string.upcoming_competition))
+            Text(event.title, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.competition_starts, displayDate(event.startsAt)))
+            Action(stringResource(R.string.view_schedule), enabled) { vm.competitionDetails(event.id) }
+        }
     }
-    Section(stringResource(R.string.my_ranks))
-    Text(stringResource(R.string.rank_summary, ui.daily?.let { "#$it" } ?: "—", ui.weekly?.let { "#$it" } ?: "—"))
+    StudyPanel {
+        Section(stringResource(R.string.my_ranks))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            RankTotal(stringResource(R.string.board_daily), ui.daily)
+            RankTotal(stringResource(R.string.board_weekly), ui.weekly)
+        }
+        ui.profile?.recent?.firstOrNull()?.let {
+            Text(stringResource(R.string.latest_rating_change, signed(it.delta)), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    StudyLink(stringResource(R.string.leaderboard), !state.busy) { vm.competitionBoard() }
     ui.profile?.let { LeagueCard(it) }
-    ui.profile?.recent?.firstOrNull()?.let { Text(stringResource(R.string.latest_rating_change, signed(it.delta))) }
-    Action(stringResource(R.string.leaderboard), !state.busy) { vm.competitionBoard() }
-    Action(stringResource(R.string.competition_profile), !state.busy, click = vm::competitionProfile)
-    Action(stringResource(R.string.competition_history), !state.busy) { vm.competitionHistory(false) }
+    StudyLink(stringResource(R.string.competition_profile), !state.busy, onClick = vm::competitionProfile)
+    StudyLink(stringResource(R.string.competition_history), !state.busy, tone = StudyTone.Neutral) { vm.competitionHistory(false) }
+    Action(stringResource(R.string.reload), !state.busy, click = vm::competitionHub)
+}
+
+@Composable
+private fun RankTotal(label: String, rank: Int?) {
+    val tint = StudyTone.Blue.colors()
+    Surface(shape = MaterialTheme.shapes.medium, color = tint.fill, contentColor = tint.ink) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics(mergeDescendants = true) {}) {
+            Text(label, style = MaterialTheme.typography.bodySmall)
+            Text(rank?.let { "#$it" } ?: "—", style = MaterialTheme.typography.titleLarge)
+        }
+    }
 }
 
 @Composable
 private fun CompetitionDetails(state: PracticeState, vm: PracticeViewModel) {
     val event = state.competitive.event ?: return
     val entry = state.competitive.entry
-    Title(event.title)
-    Text("${event.subject.name} · ${phase(event.status)}")
-    Text(stringResource(R.string.competition_starts, displayDate(event.startsAt)))
-    Text(stringResource(R.string.competition_ends, displayDate(event.endsAt)))
-    Text(stringResource(R.string.registration_closes, displayDate(event.registrationClosesAt)))
-    Text(stringResource(R.string.question_count_duration, event.questionCount, event.durationSeconds / 60))
-    Text(stringResource(R.string.competition_participants, event.participants, event.capacity))
-    if (event.minimumCompletedPractice > 0) Text(stringResource(R.string.competition_minimum_practice, event.minimumCompletedPractice))
-    Action(stringResource(R.string.rules), !state.busy, click = vm::competitionRules)
+    StudyBanner {
+        Title(event.title)
+        Text(event.subject.name, color = StudyBannerTint)
+        CompetitionStatus(event.status)
+    }
+    StudyPanel {
+        Section(stringResource(R.string.competition_schedule))
+        Text(stringResource(R.string.competition_starts, displayDate(event.startsAt)))
+        Text(stringResource(R.string.competition_ends, displayDate(event.endsAt)))
+        HorizontalDivider()
+        Text(stringResource(R.string.registration_closes, displayDate(event.registrationClosesAt)))
+    }
+    StudyPanel {
+        Text(stringResource(R.string.question_count_duration, event.questionCount, event.durationSeconds / 60))
+        Text(stringResource(R.string.competition_participants, event.participants, event.capacity))
+        if (event.minimumCompletedPractice > 0) {
+            Text(stringResource(R.string.competition_minimum_practice, event.minimumCompletedPractice))
+        }
+    }
     if (entry?.status in listOf("VERIFIED", "INVALIDATED")) {
         Action(stringResource(R.string.view_result), !state.busy, primary = true) { vm.openCompetitionResult(event.id) }
     } else {
@@ -120,17 +199,26 @@ private fun CompetitionDetails(state: PracticeState, vm: PracticeViewModel) {
         Action(if (resume) stringResource(R.string.resume_competition) else stringResource(R.string.join_competition),
             !state.busy && !state.offline && (event.canEnter || resume), primary = true) { vm.enterCompetition(event.id) }
     }
-    Action(stringResource(R.string.event_leaderboard), !state.busy) { vm.competitionBoard(BoardRequest(eventId = event.id)) }
+    StudyLink(stringResource(R.string.rules), !state.busy, tone = StudyTone.Neutral, onClick = vm::competitionRules)
+    StudyLink(stringResource(R.string.event_leaderboard), !state.busy) { vm.competitionBoard(BoardRequest(eventId = event.id)) }
 }
 
 @Composable
 private fun CompetitionRules(event: CompetitionEvent?) {
-    Title(stringResource(R.string.competition_rules))
-    Text(stringResource(R.string.competition_attempt_rules))
-    Text(stringResource(R.string.competition_timer_rules))
-    event?.scoring?.let { Text(stringResource(R.string.competition_scoring, signed(it.correct), signed(it.incorrect), signed(it.unanswered))) }
-    Text(stringResource(R.string.competition_ranking_rules))
-    Text(stringResource(R.string.competition_rating_rules))
+    CompetitionHeading(stringResource(R.string.competition_rules), PracticeIcon.Notebook)
+    StudyPanel {
+        Text(stringResource(R.string.competition_attempt_rules))
+        HorizontalDivider()
+        Text(stringResource(R.string.competition_timer_rules))
+    }
+    StudyPanel(tone = StudyTone.Blue) {
+        event?.scoring?.let {
+            Text(stringResource(R.string.competition_scoring, signed(it.correct), signed(it.incorrect), signed(it.unanswered)),
+                style = MaterialTheme.typography.titleSmall)
+        }
+        Text(stringResource(R.string.competition_ranking_rules))
+        Text(stringResource(R.string.competition_rating_rules))
+    }
 }
 
 @Composable
@@ -140,83 +228,216 @@ private fun Leaderboard(ui: CompetitionUi, vm: PracticeViewModel) {
     var refresh by remember(request) { mutableIntStateOf(0) }
     LaunchedEffect(owner, request, refresh) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var consecutiveFailures = 0
             while (true) {
-                vm.pollCompetitionBoard(request)
-                delay(20_000)
-            }
-        }
-    }
-    Title(stringResource(R.string.leaderboard))
-    Chips(BoardKind.entries, { it == request.kind }, { stringResource(it.label) }, true) {
-        vm.competitionBoard(BoardRequest(kind = it))
-    }
-    if (request.kind == BoardKind.ELO) {
-        val seasons = ui.seasons.orEmpty()
-        if (seasons.isNotEmpty()) {
-            OptionDropdown(stringResource(R.string.ranking_season), seasons,
-                { it.id == (request.seasonId ?: seasons.first().id) }, { it.name }) {
-                vm.competitionBoard(request.copy(seasonId = it.id, offset = 0, near = false))
-            }
-        }
-    }
-    Chips(listOf(10, 50, 100), { it == request.limit }, { stringResource(R.string.top_rank, it) }, true) {
-        vm.competitionBoard(request.copy(limit = it, offset = 0, near = false))
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SecondaryButton(onClick = { refresh++ }) { Text(stringResource(R.string.reload)) }
-        SecondaryButton(enabled = ui.board?.me != null, onClick = {
-            vm.competitionBoard(request.copy(near = true, offset = 0))
-        }) { Text(stringResource(R.string.around_me)) }
-    }
-    if (ui.reconnecting) Reconnecting()
-    val board = ui.board
-    if (board == null && !ui.reconnecting) CircularProgressIndicator()
-    if (board == null) return
-    Text(board.title, style = MaterialTheme.typography.titleLarge)
-    Text(phase(board.status))
-    val week = board.startsAt?.let(::day)
-    if (request.kind == BoardKind.WEEKLY && week != null) {
-        Text(stringResource(R.string.week_date_range, week, week.plusDays(6)))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SecondaryButton(onClick = { vm.competitionBoard(request.copy(day = week.minusWeeks(1).toString(), offset = 0, near = false)) }) {
-                Text(stringResource(R.string.previous_week))
-            }
-            SecondaryButton(enabled = day(board.serverNow) >= week.plusWeeks(1), onClick = {
-                vm.competitionBoard(request.copy(day = week.plusWeeks(1).toString(), offset = 0, near = false))
-            }) { Text(stringResource(R.string.next_week)) }
-        }
-    }
-    Text(board.me?.let { stringResource(R.string.my_rank, it.rank) } ?: stringResource(R.string.no_rank))
-    if (board.rows.isEmpty()) Text(stringResource(R.string.no_verified_results))
-    val colors = MaterialTheme.colorScheme
-    val pointUnit = if (request.kind == BoardKind.ELO) "Elo" else stringResource(R.string.points)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        board.rows.forEach { row ->
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
-                color = if (row.isMe) colors.tertiary else colors.surface,
-                contentColor = if (row.isMe) colors.onTertiary else colors.onSurface,
-            ) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("#${row.rank}", style = MaterialTheme.typography.labelLarge)
-                    Column(Modifier.weight(1f)) {
-                        Text(row.displayName + if (row.isMe) stringResource(R.string.leaderboard_self) else "",
-                            style = MaterialTheme.typography.titleMedium)
-                        Text(row.league ?: stringResource(R.string.verified_participation, row.participation),
-                            style = MaterialTheme.typography.bodySmall)
-                    }
-                    Column(Modifier.widthIn(max = 96.dp), horizontalAlignment = Alignment.End) {
-                        Text(row.points.toString(), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.End)
-                        Text(pointUnit, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End)
-                    }
+                val refreshed = vm.pollCompetitionBoard(request)
+                if (refreshed || ++consecutiveFailures >= 3) {
+                    consecutiveFailures = 0
+                    delay(1.hours)
+                } else {
+                    delay(consecutiveFailures.minutes)
                 }
             }
         }
     }
-    board.previous?.let { Action(stringResource(R.string.previous_page), true) { vm.competitionBoard(request.copy(offset = it, near = false)) } }
-    board.next?.let { Action(stringResource(R.string.next_page), true) { vm.competitionBoard(request.copy(offset = it, near = false)) } }
+    val board = ui.board
+    StudyBanner(primary = true, icon = PracticeIcon.Trophy) {
+        Title(stringResource(R.string.leaderboard))
+        if (board != null) {
+            Text(board.title, color = StudyBannerTint, style = MaterialTheme.typography.bodyMedium)
+            CompetitionStatus(board.status)
+        }
+    }
+    StudyPanel {
+        Chips(BoardKind.entries, { it == request.kind }, { stringResource(it.label) }, true) {
+            vm.competitionBoard(BoardRequest(kind = it))
+        }
+        if (request.kind == BoardKind.ELO) {
+            val seasons = ui.seasons.orEmpty()
+            if (seasons.isNotEmpty()) {
+                OptionDropdown(stringResource(R.string.ranking_season), seasons,
+                    { it.id == (request.seasonId ?: seasons.first().id) }, { it.name }) {
+                    vm.competitionBoard(request.copy(seasonId = it.id, offset = 0, near = false))
+                }
+            }
+        }
+        HorizontalDivider()
+        Chips(listOf(10, 50, 100), { it == request.limit && !request.near }, { stringResource(R.string.top_rank, it) }, true) {
+            vm.competitionBoard(request.copy(limit = it, offset = 0, near = false))
+        }
+    }
+    AnimatedVisibility(ui.reconnecting) { Reconnecting() }
+    if (board == null) {
+        if (!ui.reconnecting) CircularProgressIndicator()
+        Action(stringResource(R.string.reload), true) { refresh++ }
+        return
+    }
+    val week = board.startsAt?.let(::day)
+    val pointUnit = if (request.kind == BoardKind.ELO) "Elo" else stringResource(R.string.points)
+    StudyPanel(tone = StudyTone.Blue) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(board.me?.let { stringResource(R.string.my_rank, it.rank) } ?: stringResource(R.string.no_rank),
+                    style = MaterialTheme.typography.titleLarge)
+                board.me?.league?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+            board.me?.let {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(it.points.toString(), style = MaterialTheme.typography.titleLarge)
+                    Text(pointUnit, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        if (request.kind == BoardKind.WEEKLY && week != null) {
+            Text(stringResource(R.string.week_date_range, week, week.plusDays(6)))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SecondaryButton(onClick = { vm.competitionBoard(request.copy(day = week.minusWeeks(1).toString(), offset = 0, near = false)) }) {
+                    Text(stringResource(R.string.previous_week))
+                }
+                SecondaryButton(enabled = day(board.serverNow) >= week.plusWeeks(1), onClick = {
+                    vm.competitionBoard(request.copy(day = week.plusWeeks(1).toString(), offset = 0, near = false))
+                }) { Text(stringResource(R.string.next_week)) }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SecondaryButton(onClick = { refresh++ }) { Text(stringResource(R.string.reload)) }
+            SecondaryButton(enabled = board.me != null && !request.near, onClick = {
+                vm.competitionBoard(request.copy(near = true, offset = 0))
+            }) { Text(stringResource(R.string.around_me)) }
+        }
+    }
+    if (board.rows.isEmpty()) StudyPanel { Text(stringResource(R.string.no_verified_results)) }
+    LeaderboardStandings(board.rows, pointUnit, showPodium = !request.near && request.offset == 0)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        board.previous?.let { offset ->
+            SecondaryButton(onClick = { vm.competitionBoard(request.copy(offset = offset, near = false)) }) {
+                Text(stringResource(R.string.previous_page))
+            }
+        }
+        board.next?.let { offset ->
+            SecondaryButton(onClick = { vm.competitionBoard(request.copy(offset = offset, near = false)) }) {
+                Text(stringResource(R.string.next_page))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun LeaderboardStandings(rows: List<BoardRow>, pointUnit: String, showPodium: Boolean) {
+    val leaders = rows.take(3)
+    val hasPodium = showPodium && leaders.isNotEmpty() && leaders.map { it.rank } == (1..leaders.size).toList()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (hasPodium) {
+            StudyPanel {
+                Section(stringResource(R.string.leaderboard_podium))
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (maxWidth >= 260.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (index in listOf(1, 0, 2)) {
+                                val place = Modifier.weight(1f)
+                                val leader = leaders.getOrNull(index)
+                                if (leader != null) PodiumPlace(leader, pointUnit, place) else Spacer(place)
+                            }
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            leaders.forEach { RankedRow(it, pointUnit) }
+                        }
+                    }
+                }
+            }
+        }
+        rows.drop(if (hasPodium) leaders.size else 0).forEach { RankedRow(it, pointUnit) }
+    }
+}
+
+@Composable
+private fun PodiumPlace(row: BoardRow, pointUnit: String, modifier: Modifier) {
+    val tone = when (row.rank) {
+        1 -> StudyTone.Gold
+        2 -> StudyTone.Blue
+        else -> StudyTone.Slate
+    }
+    val tint = tone.colors()
+    val type = MaterialTheme.typography
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background == ReedPalette.CanvasDark
+    val height = when (row.rank) {
+        1 -> 144.dp
+        2 -> 128.dp
+        else -> 112.dp
+    }
+    val podiumModifier = if (!dark) {
+        modifier.semantics(mergeDescendants = true) {}.shadow(
+            elevation = if (row.rank == 1) 12.dp else 8.dp,
+            shape = MaterialTheme.shapes.small,
+            clip = false,
+            ambientColor = Color(0x350F2544),
+            spotColor = Color(0x450F2544),
+        ).border(
+            1.2.dp,
+            Brush.linearGradient(listOf(Color.White, tint.fill, Color.White)),
+            MaterialTheme.shapes.small,
+        )
+    } else {
+        modifier.semantics(mergeDescendants = true) {}
+    }
+    Surface(
+        modifier = podiumModifier,
+        shape = MaterialTheme.shapes.small,
+        color = if (dark) tint.fill else tint.fill.copy(alpha = 0.88f),
+        contentColor = tint.ink,
+        border = if (dark) BorderStroke(if (row.isMe) 2.dp else 1.dp, tint.ink.copy(alpha = if (row.isMe) .68f else .25f)) else null,
+    ) {
+        Column(Modifier.fillMaxWidth().heightIn(min = height).padding(horizontal = 6.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
+            if (row.rank == 1) PracticeSymbol(PracticeIcon.Trophy)
+            Text("#${row.rank}", style = type.titleMedium)
+            Text(row.displayName + if (row.isMe) stringResource(R.string.leaderboard_self) else "",
+                style = type.labelLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(row.points.toString(), style = type.titleLarge)
+            Text(pointUnit, style = type.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun RankedRow(row: BoardRow, pointUnit: String) {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background == ReedPalette.CanvasDark
+    val type = MaterialTheme.typography
+    val personal = StudyTone.Blue.colors()
+    val rowInk = if (row.isMe) personal.ink else colors.onSurface
+    val rowModifier = if (!dark) {
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.frostedSurface(MaterialTheme.shapes.medium, prominent = row.isMe)
+    } else {
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+    }
+    Surface(
+        modifier = rowModifier,
+        shape = MaterialTheme.shapes.medium,
+        color = if (dark) (if (row.isMe) personal.fill else colors.surface) else Color.Transparent,
+        contentColor = rowInk,
+        border = if (dark) BorderStroke(1.dp, if (row.isMe) rowInk.copy(alpha = .22f) else colors.outlineVariant) else null,
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StudyTag("#${row.rank}", if (row.rank == 1) StudyTone.Gold else StudyTone.Neutral)
+                    Text(row.displayName + if (row.isMe) stringResource(R.string.leaderboard_self) else "", style = type.titleMedium)
+                }
+                Text(row.league ?: stringResource(R.string.verified_participation, row.participation),
+                    style = type.bodySmall, color = if (row.isMe) rowInk else colors.onSurfaceVariant)
+            }
+            Column(Modifier.weight(.4f), horizontalAlignment = Alignment.End) {
+                Text(row.points.toString(), style = type.titleMedium, textAlign = TextAlign.End)
+                Text(pointUnit, style = type.bodySmall, textAlign = TextAlign.End)
+            }
+        }
+    }
 }
 
 @Composable
@@ -228,7 +449,7 @@ internal fun LeagueCard(profile: CompetitiveProfile) {
         ((profile.rating ?: minimum) - minimum).toFloat().div(width).coerceIn(0f, 1f)
     } ?: 1f
     val colors = MaterialTheme.colorScheme
-    GlassPanel {
+    StudyPanel {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(shape = MaterialTheme.shapes.medium, color = colors.secondaryContainer,
                 contentColor = colors.onSecondaryContainer) {
@@ -248,20 +469,24 @@ internal fun LeagueCard(profile: CompetitiveProfile) {
 
 @Composable
 private fun CompetitionProfile(state: PracticeState, vm: PracticeViewModel) {
-    Title(stringResource(R.string.competition_profile))
+    CompetitionHeading(stringResource(R.string.competition_profile), PracticeIcon.Person)
     val profile = state.competitive.profile
-    if (profile?.season == null) Text(stringResource(R.string.no_seasons))
+    if (profile?.season == null) StudyPanel { Text(stringResource(R.string.no_seasons)) }
     else {
         Section(profile.season.name)
         LeagueCard(profile)
-        Section(stringResource(R.string.latest_rating_history))
-        profile.recent.forEach { Text("${it.event.title} · ${signed(it.delta)} → ${it.ratingAfter}") }
-        Section(stringResource(R.string.achievements))
-        if (profile.achievements.isEmpty()) Text(stringResource(R.string.no_achievements))
-        profile.achievements.forEach { Text(achievement(it.code)) }
+        if (profile.recent.isNotEmpty()) {
+            Section(stringResource(R.string.latest_rating_history))
+            profile.recent.forEach { RatingCard(it) }
+        }
+        StudyPanel {
+            Section(stringResource(R.string.achievements))
+            if (profile.achievements.isEmpty()) Text(stringResource(R.string.no_achievements))
+            profile.achievements.forEach { StudyTag(achievement(it.code), StudyTone.Gold) }
+        }
     }
-    Action(stringResource(R.string.rating_history), !state.busy) { vm.competitionHistory(true) }
-    Action(stringResource(R.string.competition_history), !state.busy) { vm.competitionHistory(false) }
+    StudyLink(stringResource(R.string.rating_history), !state.busy) { vm.competitionHistory(true) }
+    StudyLink(stringResource(R.string.competition_history), !state.busy, tone = StudyTone.Neutral) { vm.competitionHistory(false) }
 }
 
 @Composable
@@ -276,25 +501,42 @@ private fun achievement(code: String) = when (code) {
 
 @Composable
 private fun CompetitionHistory(state: PracticeState, vm: PracticeViewModel, rating: Boolean) {
-    Title(if (rating) stringResource(R.string.rating_history) else stringResource(R.string.competition_history))
+    CompetitionHeading(
+        stringResource(if (rating) R.string.rating_history else R.string.competition_history),
+        PracticeIcon.Review,
+    )
     if (rating) {
         val page = state.competitive.ratings ?: return
-        if (page.items.isEmpty()) Text(stringResource(R.string.no_rating_history))
-        page.items.forEach {
-            Text("${it.event.title} · ${signed(it.delta)} → ${it.ratingAfter}")
-            Text(displayDate(it.createdAt))
-            HorizontalDivider()
-        }
+        if (page.items.isEmpty()) StudyPanel { Text(stringResource(R.string.no_rating_history)) }
+        page.items.forEach { RatingCard(it) }
         if (page.next != null) Action(stringResource(R.string.more), !state.busy) { vm.competitionHistory(true, true) }
     } else {
         val page = state.competitive.history ?: return
-        if (page.items.isEmpty()) Text(stringResource(R.string.no_competition_history))
+        if (page.items.isEmpty()) StudyPanel { Text(stringResource(R.string.no_competition_history)) }
         page.items.forEach {
-            Action("${it.event.title} · ${it.score?.let { score -> stringResource(R.string.score_points, score) } ?: phase(it.status)}", !state.busy) {
+            StudyLink("${it.event.title} · ${it.score?.let { score -> stringResource(R.string.score_points, score) } ?: phase(it.status)}",
+                !state.busy, tone = StudyTone.Neutral) {
                 if (it.status == "IN_PROGRESS") vm.competitionDetails(it.event.id) else vm.openCompetitionResult(it.event.id)
             }
         }
         if (page.next != null) Action(stringResource(R.string.more), !state.busy) { vm.competitionHistory(false, true) }
+    }
+}
+
+@Composable
+private fun RatingCard(record: RatingRecord) {
+    val tone = when {
+        record.delta > 0 -> StudyTone.Slate
+        record.delta < 0 -> StudyTone.Error
+        else -> StudyTone.Neutral
+    }
+    StudyPanel {
+        Text(record.event.title, style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            StudyTag(stringResource(R.string.rating_record, signed(record.delta), record.ratingAfter), tone)
+            Text(displayDate(record.createdAt), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -307,40 +549,50 @@ private fun RankedResult(state: PracticeState, vm: PracticeViewModel) {
     LaunchedEffect(owner, eventId, refresh) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { vm.loadCompetitionResult(eventId) }
     }
-    Title(stringResource(R.string.competition_result))
-    if (ui.reconnecting) Reconnecting()
+    CompetitionHeading(stringResource(R.string.competition_result))
+    AnimatedVisibility(ui.reconnecting) { Reconnecting() }
     val result = ui.result
     if (result == null) {
         if (!ui.reconnecting) CircularProgressIndicator()
     } else {
         val entry = result.entry
         val verified = entry.status == "VERIFIED"
-        Section(result.event.title)
-        Text(phase(entry.status))
-        if (verified) {
-            val correct = entry.correctCount ?: 0
-            val answered = entry.answeredCount ?: 0
-            val accuracy = if (answered == 0) 0 else (100.0 * correct / answered).roundToInt()
-            Text(stringResource(R.string.competition_verified_result, entry.score?.toString() ?: "—",
-                correct, answered - correct, result.event.questionCount - answered))
-            Text(stringResource(R.string.competition_accuracy_duration, accuracy, (entry.durationMs ?: 0) / 1000))
-            Text(result.rank?.let { stringResource(R.string.daily_rank_result, it, if (result.event.status == "FINALIZED") stringResource(R.string.rank_final) else stringResource(R.string.rank_provisional)) }
-                ?: stringResource(R.string.result_no_rank))
+        StudyPanel {
+            Section(result.event.title)
+            CompetitionStatus(entry.status)
+            if (verified) {
+                val correct = entry.correctCount ?: 0
+                val answered = entry.answeredCount ?: 0
+                val accuracy = if (answered == 0) 0 else (100.0 * correct / answered).roundToInt()
+                entry.score?.let { score ->
+                    Text(stringResource(R.string.score_points, score), style = MaterialTheme.typography.headlineMedium)
+                }
+                Text(stringResource(R.string.overall_answer_counts, answered, correct, answered - correct))
+                Text(stringResource(R.string.competition_unanswered_count, result.event.questionCount - answered))
+                Text(stringResource(R.string.competition_accuracy_duration, accuracy, (entry.durationMs ?: 0) / 1000))
+                StudyTag(result.rank?.let {
+                    val rankStatus = if (result.event.status == "FINALIZED") R.string.rank_final else R.string.rank_provisional
+                    stringResource(R.string.daily_rank_result, it, stringResource(rankStatus))
+                } ?: stringResource(R.string.result_no_rank), StudyTone.Blue)
+            }
+            HorizontalDivider()
+            Text(when (result.ratingStatus) {
+                "RATED" -> result.ratingChange?.let { "Elo ${signed(it.delta)} · ${it.ratingBefore} → ${it.ratingAfter}" }.orEmpty()
+                "PENDING" -> stringResource(R.string.rating_pending)
+                else -> stringResource(R.string.rating_unchanged)
+            })
         }
-        Text(when (result.ratingStatus) {
-            "RATED" -> result.ratingChange?.let { "Elo ${signed(it.delta)} · ${it.ratingBefore} → ${it.ratingAfter}" }.orEmpty()
-            "PENDING" -> stringResource(R.string.rating_pending)
-            else -> stringResource(R.string.rating_unchanged)
-        })
         if (ui.profile?.season?.id == result.event.seasonId) LeagueCard(ui.profile)
-        Text(stringResource(R.string.ranked_answers_hidden))
-        Action(stringResource(R.string.event_leaderboard), true) { vm.competitionBoard(BoardRequest(eventId = eventId)) }
+        Text(stringResource(R.string.ranked_answers_hidden), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        StudyLink(stringResource(R.string.event_leaderboard), true) { vm.competitionBoard(BoardRequest(eventId = eventId)) }
     }
     Action(stringResource(R.string.reload_result), !state.busy) { refresh++ }
 }
 
 @Composable
 private fun Reconnecting() {
-    Text(stringResource(R.string.competition_reconnecting),
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    StudyPanel(tone = StudyTone.Amber, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        Text(stringResource(R.string.competition_reconnecting))
+    }
 }

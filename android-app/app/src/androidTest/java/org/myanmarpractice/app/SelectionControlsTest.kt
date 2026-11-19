@@ -70,14 +70,13 @@ class SelectionControlsTest {
         val enabled = mutableStateOf(true)
         compose.setContent {
             PracticeTheme(AppLanguage.English) {
-                SwitchRow("Wi-Fi only", selected.value, enabled.value, Modifier.testTag("wifi-only")) {
+                SwitchRow("Wi-Fi only", selected.value, enabled.value) {
                     selected.value = it
                 }
             }
         }
-        val row = compose.onNodeWithTag("wifi-only")
-        row.assertIsOff()
-        compose.onNodeWithText("Wi-Fi only").performClick()
+        val row = compose.onNodeWithText("Wi-Fi only")
+        row.assertIsOff().performClick()
         row.assertIsOn()
         compose.runOnIdle { enabled.value = false }
         row.assertIsNotEnabled().assertIsOn()

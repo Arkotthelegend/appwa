@@ -1,5 +1,9 @@
 # Phase 3 testing
 
+## Hosted Android and Myanmar localization
+
+Build the hosted debug APK with the intended API origin and a version code at least as high as the installed debug build. Verify the package metadata, signature and packaged API URL. Test the Myanmar and English settings, including practice results, chapter selection, offline sync labels, ranked standings and support. Exercise the Admin language switch in a fresh browser and reload it to check persistence. [Android builds](ANDROID_BUILD.md) · [Support checks](CUSTOMER_SUPPORT_AI.md#manual-android-check) · [Verification record](PHASE_PROGRESS.md#myanmar-copy-verification)
+
 ## Automated checks
 
 From `backend/` run the following commands. For the integration suite, set `RUN_DB_TESTS=1` and use a migrated disposable PostgreSQL database on the `quiz` schema. For an upgrade check on a fresh disposable database, also set `RUN_UPGRADE_TEST=1` and run `npm run test:phase-one-fixture` before the migration.

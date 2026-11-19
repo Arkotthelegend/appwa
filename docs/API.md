@@ -1,8 +1,8 @@
 # Practice and CMS API
 
-The API is versioned under `/v1`. `GET /health` and active product discovery are public. Account and administrative endpoints require `Authorization: Bearer <Firebase ID token>`. The API checks the configured project and verifies the token through Google's account lookup. `GET /v1/me` returns the app account UUID, display name and permissions. PostgreSQL maps the Firebase account to its app UUID and stores admin role assignments.
+The API is versioned under `/v1`. The health probes and active product discovery are public. `GET /health/live` checks the process, while `GET /health/ready` and its `GET /health` alias check PostgreSQL. Account and administrative endpoints require `Authorization: Bearer <Firebase ID token>`. The API verifies the token with Firebase Admin SDK and checks account status through Google's account lookup. `GET /v1/me` returns the app account UUID, display name and permissions. PostgreSQL maps the Firebase account to its app UUID and stores admin role assignments.
 
-Set `ENABLE_SWAGGER=true` for the OpenAPI JSON at `/docs/openapi.json`. Request schemas come from the same Zod definitions as runtime validation. Errors use `{ statusCode, code, message, details? }`. Validation details contain `path` and `message` entries.
+Set `ENABLE_SWAGGER=true` for the OpenAPI JSON at `/docs/openapi.json`. Request schemas come from the same Zod definitions as runtime validation. Errors use `{ statusCode, code, message, details? }`. Validation details contain `path` and `message` entries. Responses include `X-Request-Id` for support correlation.
 
 ## Phase 7 payments, access and support
 
@@ -26,8 +26,13 @@ Set `ENABLE_SWAGGER=true` for the OpenAPI JSON at `/docs/openapi.json`. Request 
 | GET `/v1/admin/entitlements`, `/v1/admin/users/:id/entitlements` | Admin grant history |
 | POST `/v1/admin/entitlements/:id/revoke`, `/extend` | Confirmation, reason and an idempotent request UUID |
 | GET `/v1/admin/payment-audit`; POST `/v1/admin/payment-evidence/purge` | Super Admin audit and confirmed evidence deletion |
-| GET `/v1/support/context`; GET, POST `/v1/support/tickets` | Own structured review status, ticket history and escalation |
-| GET `/v1/admin/support/tickets`, `/v1/admin/support/tickets/:id`; POST `/v1/admin/support/tickets/:id/reply` | Support queue, limited account status and audited reply. The list supports `status`, `offset`, `assignment=mine`, `assignment=unassigned`, and `summary=true`. |
+| GET `/v1/support/context`; GET, POST `/v1/support/tickets` | Localized FAQ overrides, own structured review status, ticket history and escalation |
+| GET `/v1/admin/support/tickets`, `/v1/admin/support/tickets/:id`; POST `/v1/admin/support/tickets/:id/reply` | Support queue, ticket detail with limited account status, and audited reply. The list supports `status`, `offset`, `assignment=mine`, `assignment=unassigned`, and `summary=true`. |
+| GET, POST `/v1/admin/support/faqs`; PATCH `/v1/admin/support/faqs/:id` | Search and draft FAQ content, then review, approve, publish or archive with optimistic versions. |
+
+See [Customer support chat](CUSTOMER_SUPPORT_AI.md) for the learner chat, published FAQ, and staff usage and configuration routes.
+
+`GET /v1/support/usage` reports `conversationEnabled` when everyday chat is configured and enabled. `POST /v1/support/chat` accepts optional boolean `everydayChat`, which clients send as `true` after learner opt-in. Ordinary support requests can omit it. Everyday responses use source `CONVERSATION`. A `CONVERSATION` response without a notice is generated text. The existing quota notices and request ID idempotency apply to both modes.
 
 List endpoints that use `offset` return `items` and a nullable `next` offset. Review and ticket mutations accept UUID request IDs for retries. Dates use ISO 8601 with an explicit offset.
 
@@ -96,6 +101,8 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `POST /v1/review/sessions` | Start an unresolved review batch or retry a specified question |
 | `POST /v1/questions/:id/reports` | Submit an issue for an exact displayed revision |
 | `GET /v1/me/question-reports` | Read the signed-in learner's report statuses and resolution text |
+
+To practise missed questions from a completed practice session, post `{ subjectId, requestId, retrySessionId }` to `/v1/practice/sessions`. Use the original session ID for `retrySessionId` and a new UUID for `requestId`. The API selects current published versions of the caller's incorrect and unanswered questions in their original order, subject to current access. An ineligible source or empty selection returns HTTP 404. Detailed practice results include `retryQuestionCount` so the app can show the eligible count. An app connected to an older API can omit the button when the count is absent.
 
 ## Admin account activity
 

@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.room.withTransaction
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.gson.Gson
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,6 +19,33 @@ class OfflineRoomTest {
     private val gson = Gson()
     private val owner = UUID.randomUUID().toString()
     private val other = UUID.randomUUID().toString()
+
+    @Test fun sessionQueueTracksPartialAcknowledgmentsAndIsolatesConflicts() = runBlocking {
+        Room.inMemoryDatabaseBuilder(context, LocalDatabase::class.java).build().useTestDatabase { db ->
+            val outbox = db.outbox()
+            val status = outbox.sessionQueueStatus(owner, "session")
+            val start = OutboxEntry(owner, "start", "PRACTICE_START", "{}", 1, "session", localOrder = 1)
+            val answer = start.copy(operationId = "answer", operation = "PRACTICE_ANSWER", localOrder = 2)
+            val finish = start.copy(operationId = "finish", operation = "PRACTICE_COMPLETE", localOrder = 3)
+            outbox.store(start)
+            outbox.store(answer)
+            outbox.store(finish)
+            outbox.store(answer.copy(ownerId = other, status = "CONFLICT"))
+            outbox.store(answer.copy(operationId = "unrelated", aggregateId = "another-session", status = "CONFLICT"))
+            outbox.store(answer.copy(operationId = "bookmark", operation = "BOOKMARK_SET", status = "CONFLICT"))
+            assertEquals("PENDING", status.first())
+
+            outbox.acknowledge(owner, start.operationId)
+            outbox.acknowledge(owner, answer.operationId)
+            assertEquals("PENDING", status.first())
+            outbox.acknowledge(owner, finish.operationId)
+            assertNull(status.first())
+
+            outbox.store(answer.copy(status = "CONFLICT"))
+            outbox.store(finish)
+            assertEquals("CONFLICT", status.first())
+        }
+    }
 
     @Test fun premiumExpiryHidesHistoryContentAndPreservesTheScoreAndFreePractice() = runBlocking {
         Room.inMemoryDatabaseBuilder(context, LocalDatabase::class.java).build().useTestDatabase { db ->
@@ -105,6 +133,7 @@ class OfflineRoomTest {
                 practice.bookmark(owner, revision.questionId, true)
                 val result = practice.finish(owner, sessionId)
                 assertEquals(1, result.session.result?.incorrect)
+                assertEquals(1, result.session.retryQuestionCount)
                 assertFalse(requireNotNull(practice.collection(owner, review = true, offset = 0).items.single().mastered))
                 val operations = db.outbox().pending(owner, 20).map { it.operation }
                 assertEquals(listOf("legacy", "PRACTICE_START", "PRACTICE_ANSWER", "BOOKMARK_SET", "PRACTICE_COMPLETE"), operations)
@@ -119,6 +148,7 @@ class OfflineRoomTest {
                 assertTrue(db.offline().referencedAssets(owner).isEmpty())
                 assertTrue(db.offline().questions(owner, pack.id).isEmpty())
                 assertEquals("၄ ဖြစ်သည်။", practice.run(owner, sessionId).session.items.single().feedback?.explanation)
+                assertEquals(0, practice.run(owner, sessionId).session.retryQuestionCount)
                 assertEquals(operations, db.outbox().pending(owner, 20).map { it.operation })
                 assertFalse(practice.collection(owner, review = false, offset = 0).items.single().available)
                 runCatching {
@@ -134,6 +164,14 @@ class OfflineRoomTest {
                 assertEquals(1, db.offline().pruneSyncedHistory(owner, keep = 1))
                 assertNull(db.offline().session(owner, "synced-old"))
                 assertTrue(db.offline().session(owner, "pending-old") != null)
+                db.offline().savePack(pack)
+                db.offline().addQuestions(listOf(OfflinePackQuestion(owner, pack.id, revision.id, revision.questionId,
+                    revision.topic.id, revision.difficulty, 0, "checksum", gson.toJson(revision))))
+                val retried = practice.retryMissed(owner, sessionId).session
+                assertFalse(retried.id == sessionId)
+                assertNull(retried.result)
+                assertEquals(revision.questionId, retried.items.single().revision.questionId)
+                assertNull(retried.items.single().feedback)
             }
         } finally {
             context.deleteDatabase(name)

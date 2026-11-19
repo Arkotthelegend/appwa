@@ -26,6 +26,8 @@ An exam result is the finalized session plus its graded items. An unanswered ite
 
 A study day has at least one graded answer during the Asia/Yangon calendar date. Normal answers use their save time. Exam answers use the manual submission time or the deadline when finalized on expiry. The streak counts consecutive study days ending today or yesterday. The progress API derives counts from graded records, so retries and unsubmitted exam drafts do not add activity.
 
+Migration `20261119010000_support_ai_token_budget` adds `SupportAiUsage.reservedTokens` with a zero default for earlier usage rows. Both chat modes reserve estimated tokens alongside request counts. `20261120000000_support_myanmar_ui_copy` aligns three stock Myanmar answers with the Android labels and matches the original published answer and version to preserve staff edits. [Support guidance](CUSTOMER_SUPPORT_AI.md) · [AI quota settings](AI_FREE_TIER.md)
+
 ## Upgrade and recovery
 
 1. Before upgrading, back up the private `quiz` schema and its Prisma migration ledger with a PostgreSQL client compatible with your database. Set `POSTGRES_URL` to the provider connection URI without Prisma query parameters.

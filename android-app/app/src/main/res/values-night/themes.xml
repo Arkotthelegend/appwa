@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.MyanmarPractice" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0F172A</item>
-        <item name="android:colorAccent">#93C5FD</item>
-        <item name="android:statusBarColor">#0F172A</item>
-        <item name="android:navigationBarColor">#0F172A</item>
+        <item name="android:windowBackground">@color/reed_canvas_dark</item>
+        <item name="android:colorAccent">@color/reed_blue_light</item>
+        <item name="android:statusBarColor">@color/reed_canvas_dark</item>
+        <item name="android:navigationBarColor">@color/reed_canvas_dark</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

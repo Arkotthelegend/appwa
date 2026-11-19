@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -141,16 +142,29 @@ private fun SessionMetric(record: SessionRecord) {
 
 @Composable
 internal fun DividedList(content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface,
-        border = panelEdge(), modifier = Modifier.fillMaxWidth()) {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background == ReedPalette.CanvasDark
+    val listModifier = if (!dark) {
+        Modifier.fillMaxWidth().frostedSurface(MaterialTheme.shapes.large)
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = if (dark) colors.surface else Color.Transparent,
+        border = if (dark) panelEdge() else null,
+        modifier = listModifier,
+    ) {
         Column(content = content)
     }
 }
 
 @Composable
-internal fun NavigationChevron() {
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
-    Canvas(Modifier.size(12.dp)) {
+internal fun NavigationChevron(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    Canvas(modifier.size(12.dp)) {
         val tip = Offset(size.width * .66f, size.height / 2)
         val stroke = 1.4.dp.toPx()
         drawLine(color, Offset(size.width * .32f, size.height * .2f), tip, stroke, cap = StrokeCap.Round)

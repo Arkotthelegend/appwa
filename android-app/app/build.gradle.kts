@@ -10,6 +10,18 @@ plugins {
 fun setting(name: String, defaultValue: String = "") =
     providers.gradleProperty(name).orElse(providers.environmentVariable(name)).getOrElse(defaultValue)
 
+val telemetryAvailable = setting("PRACTICE_FIREBASE_TELEMETRY", "false").toBooleanStrict()
+if (telemetryAvailable) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
+val betaSigning = listOf("PRACTICE_BETA_KEYSTORE", "PRACTICE_BETA_STORE_PASSWORD", "PRACTICE_BETA_KEY_ALIAS", "PRACTICE_BETA_KEY_PASSWORD")
+    .associateWith { setting(it) }
+require(betaSigning.values.all(String::isBlank) || betaSigning.values.none(String::isBlank)) {
+    "Supply all four beta signing settings together"
+}
+
 fun baseUrl(name: String, defaultValue: String, debug: Boolean = false): String {
     val value = setting(name, defaultValue).trim().trimEnd('/') + "/"
     val uri = URI(value)
@@ -34,15 +46,26 @@ android {
         applicationId = "org.myanmarpractice.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = setting("PRACTICE_VERSION_CODE", "1").toInt().also { require(it > 0) }
+        versionName = setting("PRACTICE_VERSION_NAME", "0.1.0")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "FIREBASE_API_KEY", buildConfigString(setting("PRACTICE_FIREBASE_API_KEY").trim()))
         buildConfigField("String", "FIREBASE_PROJECT_ID", buildConfigString(setting("PRACTICE_FIREBASE_PROJECT_ID").trim()))
+        buildConfigField("boolean", "FIREBASE_TELEMETRY_AVAILABLE", telemetryAvailable.toString())
     }
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    signingConfigs {
+        if (betaSigning.values.none(String::isBlank)) {
+            create("beta") {
+                storeFile = file(betaSigning.getValue("PRACTICE_BETA_KEYSTORE"))
+                storePassword = betaSigning.getValue("PRACTICE_BETA_STORE_PASSWORD")
+                keyAlias = betaSigning.getValue("PRACTICE_BETA_KEY_ALIAS")
+                keyPassword = betaSigning.getValue("PRACTICE_BETA_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         debug {
@@ -51,6 +74,14 @@ android {
         }
         release {
             buildConfigField("String", "API_URL", buildConfigString(baseUrl("PRACTICE_API_RELEASE", "https://unconfigured.invalid")))
+        }
+        create("beta") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.findByName("beta")
+            buildConfigField("String", "API_URL", buildConfigString(baseUrl("PRACTICE_API_BETA", "https://unconfigured.invalid")))
         }
     }
     compileOptions {
@@ -64,6 +95,9 @@ ksp {
 }
 
 dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:34.7.0"))
+    implementation("com.google.firebase:firebase-analytics")
+    implementation("com.google.firebase:firebase-crashlytics")
     implementation(platform("androidx.compose:compose-bom:2026.02.01"))
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.compose.material3:material3")

@@ -45,9 +45,9 @@ class LocalLearningFlowTest {
         pickFirstNumber("question-count-picker")
         tap("လေ့ကျင့်မှု စတင်ရန်")
         selectFirstChoice()
-        tap("အဖြေ သိမ်းရန်")
+        tap("အဖြေ သိမ်းရန်", scroll = false)
         tap("မေးခွန်း မှတ်ထားရန်")
-        tap("ရလဒ်ကြည့်ရန်")
+        tap("ရလဒ်ကြည့်ရန်", scroll = false)
         waitFor(hasText("လေ့ကျင့်မှု ရလဒ်"))
         tap("ပင်မစာမျက်နှာ")
         tap("အချိန်ကန့်သတ် စာမေးပွဲ")
@@ -56,11 +56,11 @@ class LocalLearningFlowTest {
         pickFirstNumber("exam-duration-picker")
         tap("စာမေးပွဲ စတင်ရန်")
         selectFirstChoice()
-        tap("ပြန်စစ်ရန် မှတ်ထားပါ")
-        compose.onNodeWithText("ပြန်စစ်ရန် မှတ်ထားပါ").assertIsOn()
+        tap("ပြန်စစ်ရန် မှတ်ထားရန်")
+        compose.onNodeWithText("ပြန်စစ်ရန် မှတ်ထားရန်").assertIsOn()
         compose.activityRule.scenario.recreate()
         waitFor(hasText("မေးခွန်းစာရင်း") and isEnabled())
-        compose.onNodeWithText("ပြန်စစ်ရန် မှတ်ထားပါ").assertIsOn()
+        compose.onNodeWithText("ပြန်စစ်ရန် မှတ်ထားရန်").assertIsOn()
         tap("မေးခွန်းစာရင်း")
         waitFor(hasText("⚑ ပြန်စစ်ရန်   ✓⚑ ဖြေပြီး၊ ပြန်စစ်ရန်"))
         screenshot("phase3-exam.png")
@@ -87,10 +87,12 @@ class LocalLearningFlowTest {
         compose.onAllNodes(choice)[0].performScrollTo().performClick()
     }
 
-    private fun tap(text: String) {
+    private fun tap(text: String, scroll: Boolean = true) {
         val action = hasText(text) and hasClickAction() and isEnabled()
         waitFor(action)
-        compose.onNode(action).performScrollTo().performClick()
+        val node = compose.onNode(action)
+        if (scroll) node.performScrollTo()
+        node.performClick()
     }
 
     private fun waitFor(matcher: SemanticsMatcher) {

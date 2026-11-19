@@ -1,0 +1,69 @@
+package org.myanmarpractice.app
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ReedPaletteTest {
+    @Test fun textAndStatusTonesStayReadableInBothThemes() {
+        for ((mode, colors) in listOf("light" to ReedLightColors, "dark" to ReedDarkColors)) {
+            val textPairs = listOf(
+                "primary button" to (colors.onPrimary to colors.primary),
+                "selected control" to (colors.onPrimaryContainer to colors.primaryContainer),
+                "secondary button" to (colors.onSecondary to colors.secondary),
+                "secondary panel" to (colors.onSecondaryContainer to colors.secondaryContainer),
+                "gold action" to (colors.onTertiary to colors.tertiary),
+                "gold panel" to (colors.onTertiaryContainer to colors.tertiaryContainer),
+                "page" to (colors.onBackground to colors.background),
+                "card" to (colors.onSurface to colors.surface),
+                "muted text" to (colors.onSurfaceVariant to colors.surfaceContainerHighest),
+                "dialog error" to (colors.error to colors.surfaceContainerHigh),
+                "error banner" to (colors.onErrorContainer to colors.errorContainer),
+                "error action" to (colors.onError to colors.error),
+                "inverse notification" to (colors.inverseOnSurface to colors.inverseSurface),
+                "fixed primary" to (colors.onPrimaryFixedVariant to colors.primaryFixedDim),
+                "fixed secondary" to (colors.onSecondaryFixedVariant to colors.secondaryFixedDim),
+                "fixed gold" to (colors.onTertiaryFixedVariant to colors.tertiaryFixedDim),
+            )
+            for ((label, pair) in textPairs) {
+                assertContrast("$mode $label", pair.first, pair.second, 4.5f)
+            }
+            for (tone in StudyTone.entries) {
+                val (fill, ink) = tone.colors(colors)
+                assertContrast("$mode $tone", ink, fill, 4.5f)
+            }
+            assertContrast("$mode field outline", colors.outline, colors.surfaceContainerHigh, 3f)
+            assertContrast("$mode selected track", colors.primary, colors.secondaryContainer, 3f)
+        }
+    }
+
+    @Test fun lightCardBordersStandOutAgainstPaperAndCanvas() {
+        val colors = ReedLightColors
+        val tintedCanvas = colors.secondaryContainer.copy(alpha = .55f).compositeOver(colors.background)
+        for (fill in listOf(colors.surface, colors.background, tintedCanvas)) {
+            assertContrast("light card border", colors.outlineVariant, fill, 3f)
+        }
+    }
+
+    @Test fun illustrationSurfacesAndExamTimerKeepTheirTextContrast() {
+        assertContrast("light practice action", ReedPalette.Paper, ReedPalette.PrimaryBlue, 4.5f)
+        assertContrast("dark practice action", ReedPalette.BlueDeep, ReedPalette.BlueLight, 4.5f)
+        assertContrast("practice banner caption", StudyBannerTint, ReedPalette.PrimaryBlue, 4.5f)
+        assertContrast("practice banner heading", StudyBannerInk, ReedPalette.PrimaryBlue, 4.5f)
+        for (fill in listOf(ReedPalette.BlueDeep, ReedPalette.PrimaryBlue, ReedPalette.SlateDark)) {
+            assertContrast("banner heading", StudyBannerInk, fill, 4.5f)
+            assertContrast("banner caption", StudyBannerTint, fill, 4.5f)
+            val urgentFill = ReedPalette.Amber.copy(alpha = .15f).compositeOver(fill)
+            assertContrast("urgent exam timer", ReedPalette.AmberLight, urgentFill, 4.5f)
+        }
+    }
+
+    private fun assertContrast(label: String, ink: Color, fill: Color, threshold: Float) {
+        val first = ink.luminance()
+        val second = fill.luminance()
+        val ratio = (maxOf(first, second) + .05f) / (minOf(first, second) + .05f)
+        assertTrue("$label contrast is $ratio, expected $threshold", ratio >= threshold)
+    }
+}

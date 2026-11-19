@@ -7,7 +7,7 @@ const localDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Yangon', yea
 const dateTime = new Intl.DateTimeFormat('my-MM', { timeZone: 'Asia/Yangon', dateStyle: 'medium', timeStyle: 'short' });
 const today = () => localDay.format(new Date());
 const labels: Record<string, string> = {
-  DRAFT: 'မူကြမ်း', SCHEDULED: 'အစီအစဉ် တင်ထား', ACTIVE: 'ဖွင့်ထား', FINALIZING: 'အတည်ပြုနေ', FINALIZED: 'ပြီးဆုံး',
+  DRAFT: 'မူကြမ်း', SCHEDULED: 'စတင်ချိန် သတ်မှတ်ပြီး', ACTIVE: 'ဖွင့်ထား', FINALIZING: 'အတည်ပြုဆဲ', FINALIZED: 'ပြီးဆုံး',
   CANCELLED: 'ပယ်ဖျက်ပြီး', IN_PROGRESS: 'ဖြေဆိုဆဲ', VERIFIED: 'အတည်ပြုပြီး', INVALIDATED: 'ရလဒ် ပယ်ဖျက်ပြီး',
 };
 type Season = { id: string; name: string; startsAt: string; endsAt: string };
@@ -174,7 +174,7 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
           <label>ရာသီအမည်<input name="name" maxLength={100} required /></label>
           <div className="field-grid">
             <label>စတင်မည့်ရက်<input name="startDay" type="date" required /></label>
-            <label>ပိတ်မည့်ရက် (မပါဝင်)<input name="endDay" type="date" required /></label>
+            <label>ပြီးဆုံးရက် (ထိုရက် မပါဝင်ပါ)<input name="endDay" type="date" required /></label>
             <label>ကနဦး Elo<input name="initialRating" type="number" min={100} max={3000} defaultValue={1000} required /></label>
             <label>K-factor<input name="kFactor" type="number" min={1} max={64} defaultValue={24} required /></label>
           </div>
@@ -216,18 +216,18 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
           </select></label>
           <label>အချိန် (မိနစ်)<input type="number" min={1} max={120} required value={draft.durationMinutes}
             onChange={(e) => setDraft({ ...draft, durationMinutes: Number(e.target.value) })} /></label>
-          <label>အများဆုံး ပါဝင်သူ<input type="number" min={2} max={200} required value={draft.capacity}
+          <label>ပါဝင်နိုင်သူ အများဆုံးအရေအတွက်<input type="number" min={2} max={200} required value={draft.capacity}
             onChange={(e) => setDraft({ ...draft, capacity: Number(e.target.value) })} /></label>
-          <label>ပြီးထားရမည့် အွန်လိုင်း လေ့ကျင့်မှု<input type="number" min={0} max={100} required value={draft.minimumCompletedPractice}
+          <label>ပြီးထားရမည့် အွန်လိုင်း လေ့ကျင့်မှု အနည်းဆုံးအကြိမ်ရေ<input type="number" min={0} max={100} required value={draft.minimumCompletedPractice}
             onChange={(e) => setDraft({ ...draft, minimumCompletedPractice: Number(e.target.value) })} /></label>
           {(['correct', 'incorrect', 'unanswered'] as const).map((key, index) =>
-            <label key={key}>{['အဖြေမှန် အမှတ်', 'အဖြေမှား အမှတ်', 'မဖြေ အမှတ်'][index]}
+            <label key={key}>{['အဖြေမှန် အမှတ်', 'အဖြေမှား အမှတ်', 'မဖြေခဲ့သည့် မေးခွန်းအတွက် အမှတ်'][index]}
               <input type="number" min={key === 'correct' ? 1 : -10} max={key === 'correct' ? 10 : 0} required
                 value={draft.scoring[key]} onChange={(e) => setDraft({ ...draft, scoring: { ...draft.scoring, [key]: Number(e.target.value) } })} />
             </label>)}
         </div>
         {editable && draft.subjectId && <>
-          <h4>အတည်ပြုပြီး Ranked မေးခွန်းများ</h4>
+          <h4>အတည်ပြုပြီးသည့် အဆင့်သတ်မှတ်ပြိုင်ပွဲ မေးခွန်းများ</h4>
           {!candidates && !error && <p role="status">ဖွင့်နေသည်…</p>}
           {candidates?.length === 0 && <p>ရွေးနိုင်သော မေးခွန်း မရှိသေးပါ။</p>}
           <div className="actions">
@@ -250,8 +250,8 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
       <ol className="answer-preview">
         {selected.map((item, index) => <li key={item.id}>{item.prompt}
           {editable && <div className="actions">
-            <Button variant="ghost" disabled={busy || index === 0} onClick={() => move(index, -1)}>အပေါ်ရွှေ့</Button>
-            <Button variant="ghost" disabled={busy || index === selected.length - 1} onClick={() => move(index, 1)}>အောက်ရွှေ့</Button>
+            <Button variant="ghost" disabled={busy || index === 0} onClick={() => move(index, -1)}>အပေါ်သို့ ရွှေ့ရန်</Button>
+            <Button variant="ghost" disabled={busy || index === selected.length - 1} onClick={() => move(index, 1)}>အောက်သို့ ရွှေ့ရန်</Button>
           </div>}
         </li>)}
       </ol>
@@ -298,7 +298,7 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
 function Paging({ offset, size, more, change }: { offset: number; size: number; more: boolean; change: (offset: number) => void }) {
   if (!offset && !more) return null;
   return <div className="actions">
-    <Button variant="outline" disabled={offset === 0} onClick={() => change(Math.max(0, offset - size))}>ရှေ့စာမျက်နှာ</Button>
+    <Button variant="outline" disabled={offset === 0} onClick={() => change(Math.max(0, offset - size))}>ယခင်စာမျက်နှာ</Button>
     <Button variant="outline" disabled={!more || offset + size > 5000} onClick={() => change(offset + size)}>နောက်စာမျက်နှာ</Button>
   </div>;
 }

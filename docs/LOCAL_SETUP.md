@@ -1,4 +1,4 @@
-# Run Myanmar Practice locally on Windows
+# Run Reed locally on Windows
 
 For the Android learner app, follow steps 1–3. Steps 4–5 add the admin CMS and the payment portal.
 
@@ -12,7 +12,7 @@ For the Android learner app, follow steps 1–3. Steps 4–5 add the admin CMS a
 
 Use **Node.js 22.12+ within the 22.x line, or Node.js 24.x**, with npm. For Android, use Android Studio with **SDK Platform 37.0**, **Build Tools 36.0.0**, and **JDK 25** for Gradle. The repository wrapper supplies Gradle 9.6.0. The app runs on Android 8.0 (API 26) or newer.
 
-Start each PowerShell block from the repository root unless the instructions specify otherwise. Use a separate terminal for each long-running process. This checkout is at `C:\Users\stephen\Documents\ChatGPT\Know-it-all`.
+Start each PowerShell block from the repository root unless the instructions specify otherwise. Use a separate terminal for each long-running process.
 
 ## 1. Create a Firebase test project
 
@@ -48,6 +48,8 @@ npm.cmd run dev
 
 The build generates Prisma Client, the migrations create the database tables, and the seed adds staff role definitions and **three published Mathematics questions**. Keep the API terminal open. In another terminal, `Invoke-RestMethod http://localhost:3000/health` should report `status: ok`. The example also enables [Swagger UI](http://localhost:3000/docs).
 
+To exercise everyday chat locally, set `AI_PROVIDER=mock`, `AI_ENABLED=true`, `AI_FALLBACK_ENABLED=true` and `AI_CONVERSATION_ENABLED=true` in the development API’s `.env` before starting it. Sign in with the test learner and follow the Android chat steps. The mock uses no provider key or inference quota. [Support chat manual check](CUSTOMER_SUPPORT_AI.md#manual-android-check)
+
 ## 3. Run the Android learner app
 
 Add these lines to `%USERPROFILE%\.gradle\gradle.properties`. Create the file if needed and keep any existing settings.
@@ -57,9 +59,9 @@ PRACTICE_FIREBASE_PROJECT_ID=your-firebase-project-id
 PRACTICE_FIREBASE_API_KEY=your-firebase-web-api-key
 ```
 
-In Android Studio, open **`android-app/`** as the project. Use the bundled JDK 25 as the Gradle JDK, sync, select the `app` debug run configuration and the `Medium_Phone_API_37.0` emulator if available, then click **Run**. The debug build defaults to `http://10.0.2.2:3000`, the emulator address for the Windows host. Sign in with the test learner, open **Mathematics (သင်္ချာ)**, answer a question, and open the result.
+In Android Studio, open **`android-app/`** as the project. Use JDK 25 for Gradle, sync, select the `app` debug run configuration and the `Medium_Phone_API_37.0` emulator if available, then click **Run**. The debug build defaults to `http://10.0.2.2:3000`, the emulator address for the Windows host. Sign in with the test learner, open **Today → Start practice → Mathematics (သင်္ချာ)**, answer a question, and open the result.
 
-To build the APK from PowerShell using this machine's Android Studio installation, run the following. The result is `android-app/app/build/outputs/apk/debug/app-debug.apk`.
+To build the APK from PowerShell, run the following. Adjust `JAVA_HOME` to your JDK 25 installation. The result is `android-app/app/build/outputs/apk/debug/app-debug.apk`.
 
 ```powershell
 Set-Location .\android-app
@@ -73,7 +75,7 @@ For a USB-connected device, enable USB debugging and authorize the computer. Run
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:3000 tcp:3000
 ```
 
-Download the Mathematics pack while online to try [offline practice and synchronization](OFFLINE_SYNC.md).
+While online, open **Study → Offline library** and download the Mathematics pack to try offline practice and synchronization. [Offline packs and sync](OFFLINE_SYNC.md)
 
 ## 4. Start the admin CMS and grant access
 

@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Inject, Inj
 import { Prisma } from '@prisma/client';
 import { Database } from './database';
 import type { CollectionStart, LearningStart } from './contracts';
-import { chooseRevisions, publicPublication, type QuestionPool } from './learning-catalog';
+import { chooseRevisions, publicPublication, retryRevisions, type QuestionPool } from './learning-catalog';
 import { readableRevision } from './entitlements';
 
 export const itemView = {
@@ -104,8 +104,10 @@ export class Practice {
         await this.requireItems(tx, userId, existing.id);
         return { id: existing.id, subjectId: existing.subjectId, items: existing.items };
       }
-      const revisions = await chooseRevisions(tx, userId, input, input.questionCount ?? 10, pool,
-        'questionId' in input ? input.questionId : undefined, 'allowMultiple' in input ? input.allowMultiple ?? true : true);
+      const revisions = 'retrySessionId' in input && input.retrySessionId
+        ? await this.missedRevisions(tx, userId, subjectId, input.retrySessionId)
+        : await chooseRevisions(tx, userId, input, input.questionCount ?? 10, pool,
+          'questionId' in input ? input.questionId : undefined, 'allowMultiple' in input ? input.allowMultiple ?? true : true);
       return tx.practiceSession.create({
         data: { id: requestId, userId, subjectId, items: {
           create: revisions.map((revision, position) => ({ revisionId: revision.id, position })),
@@ -113,6 +115,20 @@ export class Practice {
         select: sessionView,
       });
     }, true);
+  }
+
+  private async missedRevisions(tx: Prisma.TransactionClient, userId: string, subjectId: string, sessionId: string) {
+    const session = await tx.practiceSession.findFirst({
+      where: { id: sessionId, userId, subjectId, mode: 'PRACTICE', completedAt: { not: null }, competitionEventId: null },
+      select: { items: { orderBy: { position: 'asc' }, select: {
+        answer: { select: { isCorrect: true } }, revision: { select: { questionId: true } },
+      } } },
+    });
+    if (!session) throw new NotFoundException('Completed practice session not found');
+    const questions = session.items.filter(({ answer }) => answer?.isCorrect !== true).map(({ revision }) => revision.questionId);
+    const revisions = await retryRevisions(tx, userId, subjectId, questions);
+    if (!revisions.length) throw new NotFoundException('No missed questions are available to retry');
+    return revisions;
   }
 
   answer(userId: string, sessionId: string, itemId: string, optionIds: string[]) {

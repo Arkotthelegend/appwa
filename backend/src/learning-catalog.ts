@@ -50,6 +50,21 @@ export const reviewAttempts = (userId: string) => Prisma.sql`
 
 export type QuestionPool = 'CATALOG' | 'BOOKMARKS' | 'REVIEW';
 
+export async function retryRevisions(
+  tx: Prisma.TransactionClient, userId: string, subjectId: string, questionIds: string[],
+) {
+  if (!questionIds.length) return [];
+  const revisions = await tx.questionRevision.findMany({
+    where: {
+      ...publicPublication, questionId: { in: questionIds }, topic: { subjectId },
+      AND: await readableRevision(tx, userId),
+    },
+    select: { id: true, questionId: true },
+  });
+  const byQuestion = new Map(revisions.map((revision) => [revision.questionId, revision]));
+  return [...new Set(questionIds)].flatMap((id) => byQuestion.get(id) ?? []);
+}
+
 export async function chooseRevisions(
   tx: Prisma.TransactionClient, userId: string, filters: LearningFilters, count: number,
   pool: QuestionPool = 'CATALOG', questionId?: string, allowMultiple = true,

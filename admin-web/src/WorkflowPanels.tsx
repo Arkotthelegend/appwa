@@ -161,12 +161,12 @@ function ReportDetail({ report, can, onEdit, onClose, onSaved }: {
   return <section className="editor stack">
     <div className="section-head"><h3>{reportReason[report.reasonCode]}</h3><Button variant="ghost" onClick={onClose}>ပိတ်ရန်</Button></div>
     <p>{report.reason || 'ထပ်ဆောင်း ရှင်းလင်းချက် မရှိပါ။'}</p>
-    <p className="muted">{displayDate(report.createdAt)} · {reportStatus[report.status]} · ပုံစံ {report.revision.number}</p>
+    <p className="muted">{displayDate(report.createdAt)} · {reportStatus[report.status]} · မူ {report.revision.number}</p>
     <code className="muted">{report.id}</code>
     <div className="actions">
       {can('question.read') && <Button variant="outline" disabled={busy} onClick={() => void run(async () => {
         setSnapshot(await api<Revision>('/admin/questions/' + questionId + '/revisions/' + report.revisionId));
-      }, false)}>တိုင်ကြားထားသော ပုံစံ</Button>}
+      }, false)}>တိုင်ကြားထားသည့် မူ</Button>}
       {can('question.read') && <Button variant="ghost" onClick={() => onEdit(questionId)}>လက်ရှိ မေးခွန်းဖွင့်ရန်</Button>}
     </div>
     {snapshot && <div className="inline-box"><RevisionSnapshot revision={snapshot} /></div>}
@@ -204,7 +204,7 @@ function ReportDetail({ report, can, onEdit, onClose, onSaved }: {
 }
 
 const taskStatus: Record<string, string> = {
-  ASSIGNED: 'တာဝန်ရရှိ', SUBMITTED: 'စစ်ဆေးဆဲ', CHANGES_REQUESTED: 'ပြင်ဆင်ရန်', APPROVED: 'အတည်ပြုပြီး', CANCELLED: 'ပယ်ဖျက်ပြီး',
+  ASSIGNED: 'တာဝန်ပေးထားသည်', SUBMITTED: 'စစ်ဆေးဆဲ', CHANGES_REQUESTED: 'ပြင်ဆင်ရန်', APPROVED: 'အတည်ပြုပြီး', CANCELLED: 'ပယ်ဖျက်ပြီး',
 };
 
 export function ExplanationDesk({ userId, can, onEdit, search, updateSearch }: QueueLocation & { userId: string; can: Can; onEdit: (id: string) => void }) {
@@ -213,7 +213,7 @@ export function ExplanationDesk({ userId, can, onEdit, search, updateSearch }: Q
   const page = usePage<ExplanationTask>(query('/admin/explanation-assignments', { mine: mine ? 'true' : undefined }));
   const [changes, setChanges] = useState<Record<string, ExplanationTask>>({});
   return <section className="stack">
-    <h2>ရှင်းလင်းချက် တာဝန်များ</h2>
+    <h2>ရှင်းလင်းချက်ရေးရန် တာဝန်များ</h2>
     <Filter label={labels.assignee} options={{ true: labels.mine }} value={mine ? 'true' : ''}
       onChange={(value) => updateSearch({ mine: value })} />
     {page.data?.items.map((row) => {
@@ -257,7 +257,7 @@ function TaskCard({ task, userId, can, onEdit, onSaved }: {
 
   return <article className="register stack">
     <div className="section-head"><span className="status">{taskStatus[task.status]}</span>
-      <span className="muted">ပုံစံ {revision.number} · {displayDate(task.updatedAt)}</span></div>
+      <span className="muted">မူ {revision.number} · {displayDate(task.updatedAt)}</span></div>
     <p>{task.note}</p>
     <code className="muted">{task.assigneeId}</code>
     <RichText text={revision.prompt} /><AssetPreview image={revision.image} />
@@ -272,7 +272,7 @@ function TaskCard({ task, userId, can, onEdit, onSaved }: {
         <Button variant="outline" disabled={busy || !text.trim() || !dirty}
           onClick={() => void change('save', { explanation: text.trim(), explanationImageId: image?.id ?? null })}>ရှင်းလင်းချက် သိမ်းရန်</Button>
         <Button disabled={busy || dirty || revision.id === task.sourceRevisionId || revision.status !== 'DRAFT'}
-          onClick={() => void change('submit')}>စစ်ဆေးရန် ပို့မည်</Button>
+          onClick={() => void change('submit')}>စစ်ဆေးရန် ပို့ရန်</Button>
       </div>
       {preview && <RichText text={text} />}
     </> : <><RichText text={revision.explanation} /><AssetPreview image={revision.explanationImage} /></>}

@@ -1,4 +1,4 @@
-# Optional free AI routing
+# Optional AI assistance on Groq’s free tier
 
 Groq lists `qwen/qwen3.8-27b` as a preview model with JSON Object Mode and lists it under **Free Plan Limits** as of 2026-11-18. The published baseline is 30 requests per minute, 1,000 requests per day, 8,000 tokens per minute and 200,000 tokens per day. The provider account’s limits apply across its organization. Confirm that the project and model are available in that account before enabling live inference. [Groq model](https://console.groq.com/docs/model/qwen/qwen3.8-27b) · [Free plan rate limits](https://console.groq.com/docs/rate-limits)
 
@@ -12,10 +12,14 @@ AI_BASE_URL=https://api.groq.com/openai/v1
 AI_MODEL=qwen/qwen3.8-27b
 AI_ENABLED=true
 AI_FALLBACK_ENABLED=true
+AI_CONVERSATION_ENABLED=true
 AI_DAILY_USER_LIMIT=10
 AI_GLOBAL_DAILY_LIMIT=150
 AI_GLOBAL_MINUTE_LIMIT=10
 AI_MAX_OUTPUT_TOKENS=64
+AI_CONVERSATION_OUTPUT_TOKENS=220
+AI_GLOBAL_MINUTE_TOKEN_BUDGET=7000
+AI_GLOBAL_DAILY_TOKEN_BUDGET=170000
 AI_TIMEOUT_MS=3500
 AI_MAX_RETRIES=0
 AI_RETRY_DELAY_MS=250
@@ -25,10 +29,12 @@ SUPPORT_CHAT_MAX_TURNS=24
 SUPPORT_CHAT_MAX_CONVERSATIONS=5
 ~~~
 
-Both enable flags default to false in code. The support dashboard has an additional database-backed switch. It can disable routing immediately for subsequent requests and cannot bypass a disabled environment flag or supply missing credentials.
+The three enable flags default to false. Set `AI_CONVERSATION_ENABLED=false` to offer FAQ routing only. The database-backed switch in **Support Desk → AI settings** controls both modes for subsequent requests. The app offers everyday chat only when it is enabled, and a learner opts in before sharing text with the provider.
 
-Verified workflow guides, strong published FAQ matches, live catalog summaries and own-account reads use zero Groq tokens. The routing request contains up to five FAQ candidates with finite topic/facet codes and numeric scores. The reply is short JSON with up to two selected indices. Keep the 64-token output cap and retries disabled for the free-tier setup unless measured behavior justifies a change. Compare attempts, timeout and 429 counts in **Support Desk → AI routing and usage** after a staged rollout.
+Verified workflow guides, strong published FAQ matches, live catalog summaries and own-account reads use zero Groq tokens. FAQ selection uses the 64-token output cap. Everyday chat uses the separate 220-token cap and a short input with up to two recent everyday exchanges and five help titles. Compare attempts, timeout and 429 counts in **Support Desk → AI settings** after a staged rollout.
 
-Reed reserves each provider attempt atomically in PostgreSQL against the shared rolling minute budget and the per-user and global UTC-day budgets. The default is 10 attempts per minute, 150 attempts per day across Reed, and 10 per learner per day. The adapter has a deadline and retries are off by default. If enabled, a retry also consumes a reservation. An HTTP 429 records a shared cooldown based on Retry-After or the configured fallback. FAQs and tickets remain available through quota and provider failures. Support staff see the outcome counts and cooldown time. On the first successful reservation of a UTC day, Reed prunes events older than the 30-day window. An event contains only internal quota attribution, an outcome code and a timestamp.
+Reed reserves each provider attempt atomically in PostgreSQL against rolling-minute and UTC-day request and estimated-token budgets shared by both modes. Defaults are 10 attempts and 7,000 estimated tokens per minute, 150 attempts and 170,000 estimated tokens per UTC day, and 10 attempts per learner per UTC day. The reservation uses the UTF-8 byte size of the prompt and payload, framing allowance and maximum output as a conservative estimate. Other applications in the Groq organization can also consume its quota. Use the organization’s [Groq Limits page](https://console.groq.com/settings/limits) to select suitable budgets.
+
+The adapter has a deadline and retries are off by default. If enabled, each retry consumes a reservation. HTTP 429 records a shared cooldown based on Retry-After or the configured fallback. Support staff see outcome counts and cooldown time. On the first successful reservation of a UTC day, Reed prunes events older than 30 days. An event contains internal quota attribution, estimated token cost, outcome code and timestamp.
 
 Use `AI_PROVIDER=mock` outside production for tests that consume no inference quota. The `openai-compatible` adapter accepts a different operator-configured HTTPS base URL and compatible model. Verify its free quota, JSON object mode and OpenAI-style chat completion support before switching. Android is independent of the provider. There is no automatic key rotation, paid fallback or billing upgrade. Authorized live smoke testing is an explicit operator step.

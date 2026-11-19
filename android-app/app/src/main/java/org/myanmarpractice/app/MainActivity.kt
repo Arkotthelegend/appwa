@@ -1,8 +1,11 @@
 package org.myanmarpractice.app
 
+import android.animation.ValueAnimator
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -16,7 +19,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,6 +31,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,11 +39,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -54,11 +59,13 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -66,10 +73,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
@@ -83,14 +87,26 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel: PracticeViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_MyanmarPractice)
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val playWelcome = savedInstanceState == null && ValueAnimator.areAnimatorsEnabled()
+        val display = getSharedPreferences("display", MODE_PRIVATE)
+        val savedDarkTheme = if (display.contains("dark_theme")) display.getBoolean("dark_theme", false) else null
+        if (playWelcome) {
+            val darkBar = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            enableEdgeToEdge(statusBarStyle = darkBar, navigationBarStyle = darkBar)
+        } else {
+            val systemDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+                Configuration.UI_MODE_NIGHT_YES
+            applyReedSystemBars(savedDarkTheme ?: systemDark)
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 viewModel.onForeground()
@@ -101,20 +117,71 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        val display = getSharedPreferences("display", MODE_PRIVATE)
         setContent {
+            var showingWelcome by remember { mutableStateOf(playWelcome) }
             var language by remember {
                 val saved = display.getString("language", null)
                 mutableStateOf(AppLanguage.entries.firstOrNull { it.tag == saved } ?: AppLanguage.Myanmar)
             }
-            PracticeTheme(language) {
+            var darkThemeOverride by remember { mutableStateOf(savedDarkTheme) }
+            var soundsEnabled by remember { mutableStateOf(display.getBoolean("practice_sounds", false)) }
+            LaunchedEffect(soundsEnabled) {
+                if (soundsEnabled) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    PracticeAudio(this@MainActivity).use { player -> viewModel.practiceCues.collect(player::play) }
+                }
+            }
+            val darkTheme = darkThemeOverride ?: isSystemInDarkTheme()
+            LaunchedEffect(showingWelcome, darkTheme) {
+                if (!showingWelcome) applyReedSystemBars(darkTheme)
+            }
+            PracticeTheme(language, dark = darkTheme) {
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                PracticeApp(state, viewModel, language) { selected ->
-                    language = selected
-                    display.edit().putString("language", selected.tag).apply()
+                LaunchedEffect(Unit) {
+                    if (playWelcome) {
+                        withFrameNanos { }
+                        delay(ReedIntroDurationMillis.toLong())
+                        withTimeoutOrNull(320) { viewModel.state.first { !it.busy || it.account != null } }
+                        showingWelcome = false
+                    }
+                }
+                AnimatedContent(
+                    targetState = showingWelcome,
+                    transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(160)) },
+                    label = "Reed startup",
+                ) { welcome ->
+                    if (welcome) {
+                        ReedWelcomeScreen()
+                    } else {
+                        PracticeApp(
+                            state, viewModel, language,
+                            soundsEnabled = soundsEnabled,
+                            setSoundsEnabled = { enabled ->
+                                soundsEnabled = enabled
+                                display.edit().putBoolean("practice_sounds", enabled).apply()
+                            },
+                            chooseLanguage = { selected ->
+                                language = selected
+                                display.edit().putString("language", selected.tag).apply()
+                            },
+                            toggleTheme = {
+                                val selected = !darkTheme
+                                darkThemeOverride = selected
+                                display.edit().putBoolean("dark_theme", selected).apply()
+                            },
+                        )
+                    }
                 }
             }
         }
+    }
+
+    private fun applyReedSystemBars(dark: Boolean) {
+        val clear = android.graphics.Color.TRANSPARENT
+        val darkScrim = ReedPalette.CanvasDark.toArgb()
+        val statusBar = if (dark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, darkScrim)
+        val navigationBar = if (dark) SystemBarStyle.dark(darkScrim)
+            else SystemBarStyle.light(ReedPalette.CanvasLight.toArgb(), darkScrim)
+        enableEdgeToEdge(statusBarStyle = statusBar, navigationBarStyle = navigationBar)
     }
 }
 
@@ -123,14 +190,27 @@ private fun PracticeApp(
     state: PracticeState,
     viewModel: PracticeViewModel,
     language: AppLanguage,
+    soundsEnabled: Boolean,
+    setSoundsEnabled: (Boolean) -> Unit,
     chooseLanguage: (AppLanguage) -> Unit,
+    toggleTheme: () -> Unit,
 ) {
     val nav = rememberNavController()
     val latestState = rememberUpdatedState(state)
     val currentLanguage = rememberUpdatedState(language)
     val updateLanguage = rememberUpdatedState(chooseLanguage)
+    val updateTheme = rememberUpdatedState(toggleTheme)
+    val currentSoundsEnabled = rememberUpdatedState(soundsEnabled)
+    val updateSounds = rememberUpdatedState(setSoundsEnabled)
     var leavePractice by rememberSaveable { mutableStateOf(false) }
     var homeTab by rememberSaveable { mutableStateOf(HomeTab.Today) }
+    var tabHistory by rememberSaveable { mutableStateOf(arrayListOf<HomeTab>()) }
+    fun selectTab(next: HomeTab) {
+        if (next == homeTab) return
+        tabHistory = ArrayList((tabHistory + homeTab).filter { it != next })
+        homeTab = next
+    }
+    val tabState = key(state.account?.id) { androidx.compose.runtime.saveable.rememberSaveableStateHolder() }
     fun back() {
         if (state.busy) return
         when (state.screen) {
@@ -138,6 +218,8 @@ private fun PracticeApp(
             Screen.Topics -> viewModel.subjects(state.setup.mode)
             Screen.Setup -> viewModel.editTopics()
             Screen.OfflineSetup, Screen.OfflineHistory, Screen.OfflineReview, Screen.OfflineBookmarks -> viewModel.offlineLibrary()
+            Screen.Support -> viewModel.backFromSupport()
+            Screen.SupportChat -> if (state.supportChat.fromAccount) viewModel.home() else viewModel.support()
             Screen.CompetitionRules -> state.competitive.event?.let { viewModel.competitionDetails(it.id) }
             Screen.CompetitionBoard -> if (state.competitive.boardFromAccount) viewModel.home() else viewModel.competitionHub()
             Screen.CompetitionDetails, Screen.CompetitionProfile, Screen.CompetitionRatings,
@@ -148,7 +230,7 @@ private fun PracticeApp(
     }
     val navigateBack = rememberUpdatedState { back() }
     LaunchedEffect(state.screen) {
-        if (state.screen == Screen.Login) homeTab = HomeTab.Today
+        if (state.screen == Screen.Login) { homeTab = HomeTab.Today; tabHistory = arrayListOf() }
         val current = nav.currentBackStackEntryFlow.first()
         if (current.destination.route != state.screen.name) {
             nav.navigate(state.screen.name) {
@@ -157,8 +239,11 @@ private fun PracticeApp(
             }
         }
     }
-    BackHandler(state.screen != Screen.Login && (state.screen != Screen.Home || homeTab != HomeTab.Today)) {
-        if (state.screen == Screen.Home) homeTab = HomeTab.Today else back()
+    BackHandler(state.screen != Screen.Login && (state.screen != Screen.Home || tabHistory.isNotEmpty())) {
+        if (state.screen == Screen.Home && tabHistory.isNotEmpty()) {
+            homeTab = tabHistory.last()
+            tabHistory = ArrayList(tabHistory.dropLast(1))
+        } else back()
     }
     if (leavePractice && state.screen == Screen.Question) {
         val exam = state.run?.session?.mode == Mode.EXAM
@@ -176,50 +261,100 @@ private fun PracticeApp(
     }
     PracticeBackdrop {
         Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
-                NavHost(nav, startDestination = Screen.Login.name, modifier = Modifier.widthIn(max = 600.dp).fillMaxSize()) {
+            Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
+                NavHost(nav, startDestination = Screen.Login.name,
+                    modifier = Modifier.widthIn(max = if (state.screen == Screen.Home) 880.dp else 680.dp).fillMaxSize(),
+                    enterTransition = {
+                        fadeIn(tween(180)) + slideInHorizontally(tween(210)) { it / 28 }
+                    },
+                    exitTransition = { fadeOut(tween(110)) },
+                    popEnterTransition = {
+                        fadeIn(tween(180)) + slideInHorizontally(tween(210)) { -it / 28 }
+                    },
+                ) {
                     Screen.entries.forEach { route ->
                         composable(route.name) {
                             val state = latestState.value
                             if (route == state.screen) key(route, state.run?.item?.id.takeIf { route == Screen.Question }) {
-                                Column(Modifier.fillMaxSize()) {
-                                    PracticeHeader(route, state.busy, currentLanguage.value, updateLanguage.value) {
-                                        if (route == Screen.Question) leavePractice = true else navigateBack.value()
+                                if (route == Screen.Login) {
+                                    ReedLoginScreen(
+                                        state, currentLanguage.value, updateLanguage.value,
+                                        viewModel::login, viewModel::register,
+                                        viewModel::clearAuthenticationError, viewModel::retry,
+                                        updateTheme.value,
+                                    )
+                                } else Column(Modifier.fillMaxSize()) {
+                                    if (route != Screen.SupportChat) {
+                                        PracticeHeader(route, state.busy, currentLanguage.value, updateLanguage.value, updateTheme.value) {
+                                            if (route == Screen.Question) leavePractice = true else navigateBack.value()
+                                        }
                                     }
                                     if (route == Screen.Home) {
-                                        AnimatedContent(
-                                            targetState = homeTab,
-                                            modifier = Modifier.weight(1f),
-                                            transitionSpec = {
-                                                val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                                                (fadeIn(tween(210)) + slideInHorizontally(tween(240)) { direction * it / 14 })
-                                                    .togetherWith(fadeOut(tween(130)) + slideOutHorizontally(tween(180)) { -direction * it / 18 })
-                                            },
-                                            label = "Home tab",
-                                        ) { tab ->
-                                            ScreenColumn(Modifier.fillMaxSize()) {
-                                                LearningStatus(state, viewModel::retry)
-                                                LearningHome(state, viewModel, tab)
+                                        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                                            val rail = maxWidth >= 520.dp && maxHeight in 220.dp..420.dp
+                                            Row(Modifier.fillMaxSize()) {
+                                                if (rail) HomeNavigation(homeTab, rail = true, select = ::selectTab)
+                                                Column(Modifier.weight(1f)) {
+                                                    Box(Modifier.weight(1f)) {
+                                                        AnimatedContent(
+                                                            targetState = homeTab,
+                                                            modifier = Modifier.fillMaxSize(),
+                                                            transitionSpec = {
+                                                                val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                                                                (fadeIn(tween(210)) + slideInHorizontally(tween(240)) { direction * it / 14 })
+                                                                    .togetherWith(fadeOut(tween(130)) + slideOutHorizontally(tween(180)) { -direction * it / 18 })
+                                                            },
+                                                            label = "Home tab",
+                                                        ) { tab ->
+                                                            tabState.SaveableStateProvider(tab.name) {
+                                                                ScreenColumn(Modifier.fillMaxSize()) {
+                                                                    LearningStatus(state, viewModel::retry)
+                                                                    LearningHome(state, viewModel, tab, currentSoundsEnabled.value, updateSounds.value)
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                    if (!rail) HomeNavigation(homeTab, select = ::selectTab)
+                                                }
                                             }
                                         }
-                                        HomeNavigation(homeTab) { homeTab = it }
-                                    } else ScreenColumn(Modifier.weight(1f)) {
+                                    } else if (route == Screen.SupportChat) {
+                                        SupportChatScreen(state, viewModel, navigateBack.value, Modifier.weight(1f))
+                                    } else ScreenColumn(Modifier.weight(1f), study = route in studyRoutes) {
                                         LearningStatus(state, viewModel::retry)
                                         when (route) {
-                                            Screen.Login -> LoginScreen(state.busy, viewModel::login,
-                                                viewModel::register, viewModel::clearAuthenticationError)
-                                            Screen.Home -> Unit
+                                            Screen.Login, Screen.Home -> Unit
                                             Screen.Subjects -> SubjectSelection(state, viewModel)
-                                            Screen.Topics -> TopicSelection(state, viewModel)
+                                            Screen.Topics -> TopicSelection(state, viewModel::toggleTopic)
                                             Screen.Setup -> SessionSetup(state, viewModel)
                                             Screen.Question -> state.run?.let { LearningQuestion(it, state, viewModel) }
-                                            Screen.Results -> state.run?.session?.let { DetailedResult(it, state.busy, viewModel, state.offlineRun) }
+                                            Screen.Results -> state.run?.session?.let { session ->
+                                                val owner = state.account?.id
+                                                val syncStatus = if (state.offlineRun && owner != null) key(owner, session.id) {
+                                                    val status by remember {
+                                                        viewModel.offlineResultSyncStatus(owner, session.id)
+                                                    }.collectAsStateWithLifecycle(initialValue = null)
+                                                    status
+                                                } else null
+                                                DetailedResult(
+                                                    session, state.busy, state.offlineRun,
+                                                    onPracticeMore = {
+                                                        if (state.offlineRun) viewModel.offlineLibrary() else viewModel.subjects(session.mode)
+                                                    },
+                                                    onHome = viewModel::home,
+                                                    syncStatus = syncStatus,
+                                                    onSyncHelp = viewModel::support,
+                                                    onRetryMissed = viewModel::retryMissedQuestions,
+                                                    loadImage = { itemId, assetId -> viewModel.image(session.id, itemId, assetId) },
+                                                )
+                                            }
                                             Screen.Progress -> ProgressScreen(state, viewModel)
                                             Screen.Bookmarks, Screen.Review -> CollectionScreen(state, viewModel)
                                             Screen.History -> HistoryScreen(state, viewModel)
                                             Screen.Reports -> MyReportsScreen(state, viewModel)
                                             Screen.AccountAccess -> AccountAccessScreen(state, viewModel)
                                             Screen.Support -> SupportScreen(state, viewModel)
+                                            Screen.SupportChat -> Unit
                                             Screen.AccessLocked -> {
                                                 Title(stringResource(R.string.premium_locked_title))
                                                 Text(stringResource(R.string.premium_locked_body))
@@ -237,6 +372,14 @@ private fun PracticeApp(
                                                 CompetitionScreen(state, viewModel)
                                         }
                                     }
+                                    if (route == Screen.Topics && state.topics.isNotEmpty()) {
+                                        ChapterSelectionFooter(state.setup.topicIds.size, !state.busy, viewModel::configure)
+                                    }
+                                    if (route == Screen.Question) {
+                                        state.run?.takeIf { it.session.mode == Mode.PRACTICE && it.session.items.isNotEmpty() }?.let {
+                                            PracticeQuestionAction(it, state.busy, viewModel::answer, viewModel::advance)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -247,13 +390,22 @@ private fun PracticeApp(
     }
 }
 
+private val studyRoutes = setOf(
+    Screen.Subjects, Screen.Topics, Screen.Setup, Screen.Question, Screen.Results,
+    Screen.OfflineLibrary, Screen.OfflineSetup, Screen.OfflineHistory, Screen.OfflineReview, Screen.OfflineBookmarks,
+)
+
 @Composable
-private fun ScreenColumn(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(if (usesMyanmarLayout()) 22.dp else 18.dp),
-        content = content,
-    )
+private fun ScreenColumn(modifier: Modifier, study: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val gutter = if (maxWidth >= 560.dp) 28.dp else 16.dp
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = gutter, vertical = if (study) 12.dp else 20.dp),
+            verticalArrangement = Arrangement.spacedBy(if (study) 14.dp else if (usesMyanmarLayout()) 22.dp else 18.dp),
+            content = content,
+        )
+    }
 }
 
 @Composable
@@ -262,23 +414,35 @@ private fun PracticeHeader(
     busy: Boolean,
     language: AppLanguage,
     selectLanguage: (AppLanguage) -> Unit,
+    toggleTheme: () -> Unit,
     back: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-        Row(Modifier.fillMaxWidth().frostedSurface(MaterialTheme.shapes.large).heightIn(min = 56.dp)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (route == Screen.Home || route == Screen.Login) {
+    if (route == Screen.Home) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Image(painterResource(R.drawable.reed_logo), contentDescription = null,
                     modifier = Modifier.size(28.dp).clip(MaterialTheme.shapes.small))
-                Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.app_name), Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                ThemeToggle(toggleTheme)
                 OptionDropdown(stringResource(R.string.language), AppLanguage.entries, { it == language },
                     { stringResource(it.label) }, compact = true, onSelect = selectLanguage)
-            } else {
-                TextButton(enabled = !busy, onClick = back, contentPadding = PaddingValues(horizontal = 6.dp)) {
-                    Text(if (route == Screen.Question) stringResource(R.string.pause_session) else stringResource(R.string.go_back))
-                }
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+    } else {
+        val frame = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+        val row = if (route in studyRoutes) frame else frame.padding(vertical = 6.dp)
+            .frostedSurface(MaterialTheme.shapes.large).padding(horizontal = 8.dp, vertical = 4.dp)
+        Row(row, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(enabled = !busy, onClick = back, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text(if (route == Screen.Question) stringResource(R.string.pause_session) else stringResource(R.string.go_back))
+            }
+            ThemeToggle(toggleTheme)
         }
     }
 }
@@ -300,80 +464,6 @@ internal fun Title(text: String) {
 }
 
 @Composable
-private fun LoginScreen(
-    busy: Boolean,
-    login: (String, String) -> Unit,
-    register: (String, String) -> Unit,
-    clearError: () -> Unit,
-) {
-    var creatingAccount by rememberSaveable { mutableStateOf(false) }
-    var email by rememberSaveable { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var confirmation by remember { mutableStateOf("") }
-    var showPassword by remember { mutableStateOf(false) }
-    val mismatch = confirmation.isNotEmpty() && confirmation != password
-    val canSubmit = !busy && email.isNotBlank() && password.isNotEmpty() &&
-        (!creatingAccount || password.length >= 6 && confirmation == password)
-    val action = if (creatingAccount) R.string.create_account else R.string.sign_in
-    val passwordDisplay = if (showPassword) VisualTransformation.None else PasswordVisualTransformation()
-    val submit = {
-        if (creatingAccount) register(email, password) else login(email, password)
-        password = ""
-        confirmation = ""
-        showPassword = false
-    }
-    val switchMode = {
-        creatingAccount = !creatingAccount
-        password = ""
-        confirmation = ""
-        showPassword = false
-        clearError()
-    }
-    BackHandler(enabled = creatingAccount && !busy, onBack = switchMode)
-    GlassPanel(prominent = true) {
-        Title(stringResource(action))
-        OutlinedTextField(email, { email = it.take(254) }, enabled = !busy, modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.email_address)) }, shape = MaterialTheme.shapes.medium,
-            singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next))
-        OutlinedTextField(password, { password = it.take(256) }, enabled = !busy, modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.password)) }, shape = MaterialTheme.shapes.medium,
-            singleLine = true,
-            visualTransformation = passwordDisplay,
-            supportingText = if (creatingAccount) {
-                { Text(stringResource(R.string.registration_password_hint)) }
-            } else null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password,
-                imeAction = if (creatingAccount) ImeAction.Next else ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { if (canSubmit) submit() }),
-            trailingIcon = if (password.isEmpty()) null else {
-                {
-                    TextButton(onClick = { showPassword = !showPassword }, enabled = !busy) {
-                        Text(stringResource(if (showPassword) R.string.hide_password else R.string.show_password))
-                    }
-                }
-            })
-        if (creatingAccount) {
-            OutlinedTextField(confirmation, { confirmation = it.take(256) }, enabled = !busy,
-                modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-                label = { Text(stringResource(R.string.confirm_password)) }, singleLine = true,
-                visualTransformation = passwordDisplay, isError = mismatch,
-                supportingText = if (mismatch) {
-                    { Text(stringResource(R.string.registration_password_mismatch)) }
-                } else null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (canSubmit) submit() }))
-        }
-        Button(onClick = submit, enabled = canSubmit, shape = MaterialTheme.shapes.small,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(action))
-        }
-        TextButton(onClick = switchMode, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(if (creatingAccount) R.string.back_to_sign_in else R.string.create_account))
-        }
-    }
-}
-
-@Composable
 internal fun QuestionDiagram(diagram: Diagram, load: suspend () -> Bitmap?) {
     val state by produceState<Pair<Boolean, Bitmap?>>(false to null, diagram.id) {
         value = try {
@@ -385,14 +475,17 @@ internal fun QuestionDiagram(diagram: Diagram, load: suspend () -> Bitmap?) {
         }
     }
     state.second?.let { bitmap ->
-        Image(bitmap.asImageBitmap(), contentDescription = diagram.alt, modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp))
-    } ?: Text(if (state.first) diagram.alt else stringResource(R.string.loading_image))
+        Image(bitmap.asImageBitmap(), contentDescription = diagram.alt,
+            modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)
+                .background(Color.White, MaterialTheme.shapes.small).padding(8.dp))
+    } ?: Text(if (state.first) diagram.alt else stringResource(R.string.loading_image),
+        style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
 private fun ReportDialog(busy: Boolean, @StringRes error: Int?, close: () -> Unit, submit: (ReportReason, String) -> Unit) {
-    var reason by remember { mutableStateOf<ReportReason?>(null) }
-    var details by remember { mutableStateOf("") }
+    var reason by rememberSaveable { mutableStateOf<ReportReason?>(null) }
+    var details by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = close,
         title = { Text(stringResource(R.string.report_question)) },

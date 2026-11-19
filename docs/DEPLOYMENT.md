@@ -25,6 +25,10 @@ The existing Render targets are [Reed API](https://reed-v0z7.onrender.com) and [
 
 For the account activity release, verify a hosted database backup and apply `20261119000000_account_activity` through Prisma before deploying the API and then Render Admin. The current Docker image starts the API directly. Confirm the counts and directory access with designated staff and learner accounts. [Account activity guide](ADMIN_CMS.md#account-activity-and-directory)
 
+## Customer support rollout
+
+Apply `20261119010000_support_ai_token_budget` and `20261120000000_support_myanmar_ui_copy` before restarting the updated API. Verify both readiness and the migrated FAQ labels with a designated learner and staff account. Everyday AI chat is off by default and requires `AI_CONVERSATION_ENABLED=true` alongside the existing AI switches and learner opt-in. Exercise the flow with the mock provider before enabling a live provider. [Support checks](CUSTOMER_SUPPORT_AI.md#manual-android-check) · [AI configuration](AI_FREE_TIER.md)
+
 ## Existing hosted test setup
 
 The original hosted test setup uses a Render Docker service for the API and Cloudflare Pages for the Vite sites. The Firebase Hosting steps above replace the Cloudflare Pages steps when using Firebase for the web frontends. [Render free services](https://render.com/docs/free) · [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/)

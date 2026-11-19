@@ -197,7 +197,7 @@ export function QuestionEditor({
       new Set(normalized).size !== normalized.length ||
       (form.type === 'MULTIPLE_CHOICE' ? correct < 2 : correct !== 1)
     ) {
-      setError(lang === 'en' ? 'Please fill in unique answer options and specify correct answers.' : 'မေးခွန်းနှင့် မတူသော အဖြေများကို ဖြည့်ပါ။ အဖြေမှန် အရေအတွက်ကို စစ်ဆေးပါ။');
+      setError(lang === 'en' ? 'Please fill in unique answer options and specify correct answers.' : 'အဖြေရွေးချယ်စရာ တစ်ခုစီကို ဖြည့်ပါ။ အဖြေတွေ ထပ်မနေစေဘဲ သတ်မှတ်ထားတဲ့ အရေအတွက်အတိုင်း အဖြေမှန် ရွေးပါ။');
       return;
     }
     const input = {
@@ -812,7 +812,7 @@ function AssignExplanation({ revision, onAssigned }: { revision: Revision; onAss
           <input
             required
             list="explanation-writers"
-            placeholder="User UUID…"
+            placeholder={t('assignWriterIdPlaceholder')}
             value={assignee}
             onChange={(event) => setAssignee(event.target.value)}
           />
@@ -828,7 +828,7 @@ function AssignExplanation({ revision, onAssigned }: { revision: Revision; onAss
             required
             rows={2}
             maxLength={1000}
-            placeholder="Note for explanation author…"
+            placeholder={t('assignWriterNotePlaceholder')}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />

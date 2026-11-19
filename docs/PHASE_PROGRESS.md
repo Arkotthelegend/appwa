@@ -98,3 +98,84 @@ The Admin Firebase-mode build and TypeScript checks passed. All 11 Playwright te
 ## Admin account activity verification
 
 On November 19, 2026, the isolated Windows release based on `77ef3c7` passed the backend build and TypeScript checks, the Admin Firebase-mode build, all 113 backend tests with PostgreSQL 17.11 and all 12 Chrome tests with simulated Firebase and API responses. The migration passed on a populated Phase 1 fixture. The tests covered daily deduplication, Myanmar midnight, profile access, account filtering and pagination. Hosted rollout is pending. [CMS guide](ADMIN_CMS.md#account-activity-and-directory)
+
+## Offline result sync verification
+
+On November 18, 2026, the Windows workspace built Reed Android 0.1.0, version code 1, for package `org.myanmarpractice.app.debug` from the working tree based on `8b447bc`. All 14 Android unit tests passed. The debug APK SHA-256 was `3575418fb14d2f979b39ee835366fd21de0fa5fb9811ea1e69ded69b8ec47080`.
+
+All 14 targeted instrumentation tests in `OfflineRoomTest`, `OfflineSyncTest`, and `LearningScreensTest` passed on an API 37 emulator using AndroidJUnitRunner through ADB. They covered partial acknowledgments, conflict and account isolation, the sync labels and Help action, and existing Room upgrade and replay behavior.
+
+The seeded backend flow and the signed beta build's physical-device restart and reconnect check remain pending. See the [private beta checklist](TESTING.md).
+
+## Missed question retry verification
+
+On November 18, 2026, the Windows workspace built Reed Android 0.1.0, version code 1, from the working tree based on `8b447bc`. The debug APK SHA-256 was `31026d9572b516726cb43dc3b53dbf8d438b9b692510af71f641685b38faf6b0`. The Android unit tests, backend type check and 41 non-database backend tests passed.
+
+The backend applied all 12 migrations to disposable localhost PostgreSQL. Eight vertical-slice tests passed with the optional upgrade fixture skipped. The retry case covered unanswered selection, a new session, replay of the same request, ownership, completed-source validation and archive handling.
+
+Five Room and Compose tests passed on an API 37 emulator after an initial runner startup timeout. They covered the one-tap button, its absence with zero eligible questions, and a fresh offline retry after reinstalling a pack.
+
+Verify the online and airplane-mode flows with the signed beta APK and its deployed API. [Private beta checklist](TESTING.md)
+
+## Android practice design verification
+
+On November 19, 2026, the Windows workspace built Reed Android 0.1.0, version code 1, for package `org.myanmarpractice.app.debug` from the working tree based on `8b447bc`. The debug APK SHA-256 was `7d95033184982d79d1851ac229a08e9b22da30cc3f595e7cec0d6e4a1384accc`. All 14 Android unit tests passed, including the practice button and banner color contrast checks.
+
+Android lint passed with zero errors. On an API 37 emulator, 15 focused learning, offline-control and navigation tests passed. The welcome test passed separately after a launcher dialog interrupted its first capture. App-window previews were reviewed for the practice action, selected answer states, the result illustration and the retry button. The previews used test questions.
+
+Check the signed beta build on a physical phone for audio playback, silent and vibrate modes, and the fixed practice action on a long question. [Private beta checklist](TESTING.md)
+
+## Education Academic palette and hosted APK
+
+On November 19, 2026, the Windows workspace built hosted Reed Android 0.1.1, version code 2, for package `org.myanmarpractice.app.debug` from the working tree based on `8b447bc`. The APK SHA-256 was `ce35d58a5f68105306c837629797f63daa5fa0adf4e6c9a8819a1506ebfb3f96`. All 14 Android unit tests passed, including theme contrast.
+
+Render readiness returned `{"status":"ok"}`. The generated Firebase settings matched the hosted web configuration, and the packaged APK contained the hosted HTTPS origin. The APK installed over the previous debug build on a physical LRA-AL00 and cold-launched to the learner home screen. A fresh password sign-in remains pending. [Hosted build procedure](ANDROID_BUILD.md)
+
+## Account and leaderboard verification
+
+On November 19, 2026, hosted Reed Android 0.1.2, version code 3, built from the Windows working tree based on `8b447bc`. The debug APK SHA-256 was `c63e95f05d920e4c1acca84b8ed05dd67f35a52b847e1b1fa1343fca870fd095`. All 14 Android unit tests passed. The APK installed over the existing debug build and cold-launched on a physical LRA-AL00.
+
+Three Compose tests passed on an API 37 emulator. They checked bottom and side tab navigation and that the podium centers first place and shows each rank once, including when the list is shown in place of the podium.
+
+Signed beta acceptance includes cancelling and confirming sign-out with a designated learner. [Private beta checklist](TESTING.md)
+
+## Light-mode Liquid Glass and deep layer styling verification
+
+On November 19, 2026, hosted Reed Android 0.1.6, version code 7, was built with `-PPRACTICE_API_DEBUG=https://reed-v0z7.onrender.com`. All 14 unit tests passed, including color contrast and WCAG thresholds. The APK was installed and verified on a physical Huawei Honor 30 Lite (`LRA-AL00` / `HMQNW20616003335`, Android 10).
+
+The update enforces iOS-inspired Liquid Glass aesthetics exclusively in Light Mode while leaving Dark Mode 100% untouched:
+- **Canvas & Backdrops**: Soothing tinted slate base (`#DFE6ED`) with ambient fluid radial lighting pools (cyan, indigo, amber) to eliminate flat glare and eye strain.
+- **Thick Diffused Shadows**: 12dp–16dp elevation shadows (`ambientColor = 0x480F2544`, `spotColor = 0x600F2544`) lifting surfaces off the background.
+- **Crystalline Specular Highlights**: 1.2dp multi-stop specular borders, top-edge reflection lines, and corner caustics.
+- **Deepest Layers Covered**: Extended beyond overview tabs to quiz questions, option cards (A, B, C, D with selected states), persistent bottom question action dock, topic selection checkboxes, filter chips, review question items, offline catalog pack cards, leaderboard rows, and customer support chat bubbles.
+- **Functional Integrity**: Normal practice question answering, grading, and session completion were tested live with backend synchronization. [Android app guide](ANDROID_APP.md)
+
+## Help and chapter layout verification
+
+On November 19, 2026, the Windows working tree based on `8b447bc` built Android 0.1.0, version code 1, for `org.myanmarpractice.app.debug`. The APK SHA-256 was `8ae719439c46534a8c0a1e227e24f1bb946bf7d0dc5577a49ca9460f87633b02`. Backend TypeScript and all 41 non-database tests passed. The 71 database-backed tests were skipped.
+
+Android lint and all 14 unit tests passed. On a local API 37 emulator, the chapter selection and four support UI tests passed with sample data. The chapter test covered the default scope, selecting chapters and reaching Continue after scrolling. Support checks covered waiting, under-review and resolved states, staff replies, reload, pagination, and large Myanmar text. Visual previews covered the chapter chooser and the English light-mode and Myanmar dark-mode support cards.
+
+The compact chapter heading was then verified on a rebuilt debug APK with SHA-256 `6a03b461b0d76dee0cd003388511772786a2b236452b9efbf5f233c71227932f`. Android lint, all 14 unit tests, and the focused chapter selection test passed. The emulator preview showed more checklist rows with Continue visible at the bottom.
+
+On November 19, the same Android source was packaged for the hosted API as Reed 0.1.7, version code 8, for `org.myanmarpractice.app.debug`. All 14 unit tests passed. Android SDK tools verified the APK signature and package metadata. Inspection of its DEX confirmed the hosted Reed origin, Firebase email/password sign-in and refresh endpoints, and no loopback Reed API URL. The APK SHA-256 was `1bc3429790dd32bf3a87d8dedd2dfb8353118e65e9cd6aef044b85f2363d3ac5`. Fresh sign-in and installation of this exact build on physical hardware remain unverified.
+
+## Everyday chat and Reed knowledge verification
+
+On November 19, 2026, the Windows working tree based on `8b447bc` passed the backend build and TypeScript checks. All 14 migrations applied to a disposable PostgreSQL 18.6 database upgraded from the populated Phase 1 fixture. All 120 backend tests passed, including 61 support chat tests. The new cases covered learner opt-in, same-chat context, sensitive message filtering, published FAQ selection, named-topic access, request replay, shared token reservations, and a simulated provider 429.
+
+The Admin production build passed. Android debug 0.1.0, version code 1, for `org.myanmarpractice.app.debug` passed all 14 unit tests. The five focused support UI tests passed on an API 37 emulator, including dismissing, accepting, and turning off everyday chat. The debug APK SHA-256 was `0691bfc31ec481082b8778a16f1434389b3fb4a3641686c8fb4842bc1d1418fb`.
+
+The API checks used a mock provider. Live Groq inference, hosted deployment, and end-to-end acceptance on the intended beta build remain pending. [Phase 8 follow-up](PHASE8_AUDIT.md#november-19-2026-everyday-chat-follow-up) · [Provider configuration](AI_FREE_TIER.md)
+
+## Myanmar copy verification
+
+On November 20, 2026, Gemini in Google Antigravity reviewed the Myanmar copy in the Windows working tree based on `8b447bc`. Codex integrated the suggestions and checked the wording against the English resources and screen behavior. Android changed 89 Myanmar resource entries. All 469 resource keys and format placeholders matched across Myanmar and English.
+
+Android debug 0.1.0, version code 1, built and passed lint, all 14 unit tests and 28 focused instrumentation tests on a local API 37 emulator. The tests covered sign-in layout, learner navigation, practice and results, offline controls, chapter selection, and support chat. Android SDK tools verified the debug APK signature. The APK SHA-256 was `21e9443899d87e8f26ecde8f6106267c88bca794fc6e0b7876bdc12cd7f09e1d`.
+
+The Admin TypeScript and Vite production build passed. A local Edge session with simulated Firebase and API responses verified Myanmar rendering, the accessible language selector, the English switch and its persistence, the signed-in dashboard, and Premium entitlement labels in both language settings. Backend TypeScript and 43 non-database tests passed. An in-memory SQLite fixture verified the stock FAQ update guards, revision preservation and idempotence. PostgreSQL integration, hosted staff acceptance and physical-device acceptance on the signed beta remain pending. [Android learner guide](ANDROID_APP.md) · [Admin CMS](ADMIN_CMS.md) · [Support guidance](CUSTOMER_SUPPORT_AI.md) · [Phase 8 follow-up](PHASE8_AUDIT.md#november-20-2026-myanmar-copy-follow-up)
+
+On November 20, the Windows working tree based on `8b447bc` also built the hosted debug APK `org.myanmarpractice.app.debug` version 0.1.8, version code 9. All 14 Android unit tests passed. The APK signature verified and matched the signer of the local debug build. Packaged checks confirmed the Render HTTPS origin, Firebase authentication configuration and updated Myanmar labels. The hosted APK SHA-256 was `dc03931cf57421cdc3d44f51ac8b3f3f4c29c07e16cb0c8b81e35f34ce26d108`. The public Render readiness endpoint returned HTTP 200. Installation and fresh sign-in on a physical device remain pending for this artifact.
+
+The isolated Git candidate based on `f642158` rebuilt hosted debug 0.1.8, passed Android lint and all 14 Android unit tests, and passed the Admin build and Edge language and entitlement checks with simulated staff data. The backend generated Prisma Client, built successfully and passed all 43 non-database tests. The 78 PostgreSQL-backed tests were skipped in this run.

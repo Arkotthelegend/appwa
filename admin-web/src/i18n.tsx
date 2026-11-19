@@ -6,6 +6,8 @@ export type Language = 'my' | 'en';
 export interface Translations {
   // Brand & Shell
   brandName: string;
+  browserTitle: string;
+  languageSelection: string;
   adminBadge: string;
   adminBreadcrumb: string;
   mainNav: string;
@@ -166,7 +168,9 @@ export interface Translations {
   unsavedWarning: string;
   assignWriterTitle: string;
   assignWriterIdLabel: string;
+  assignWriterIdPlaceholder: string;
   assignWriterNoteLabel: string;
+  assignWriterNotePlaceholder: string;
   assignWriterBtn: string;
   saveAndSubmit: string;
   saveAndSubmitFailed: string;
@@ -215,35 +219,37 @@ const translations: Record<Language, Translations> = {
   my: {
     // Brand & Shell
     brandName: 'Reed',
-    adminBadge: 'ADMIN',
+    browserTitle: 'Reed | စီမံခန့်ခွဲရေး',
+    languageSelection: 'ဘာသာစကား ရွေးချယ်ရန်',
+    adminBadge: 'စီမံသူ',
     adminBreadcrumb: 'စီမံခန့်ခွဲမှု',
-    mainNav: 'ပင်မ စီမံခန့်ခွဲမှု',
+    mainNav: 'စီမံခန့်ခွဲရေး မီနူး',
     signOut: 'ထွက်ရန်',
-    skipContent: 'အကြောင်းအရာသို့ သွားရန်',
+    skipContent: 'ပင်မအကြောင်းအရာသို့ သွားရန်',
     loading: 'ဖွင့်နေသည်…',
     noPermissionTitle: 'ဤအကောင့်တွင် စီမံခန့်ခွဲခွင့် မရှိပါ',
-    noPermissionDesc: 'စီမံသူထံသို့ ဆက်သွယ်ပြီး လုပ်ပိုင်ခွင့် တောင်းဆိုပါ။',
+    noPermissionDesc: 'စီမံသူကို ဆက်သွယ်ပြီး လိုအပ်တဲ့ ခွင့်ပြုချက် တောင်းပါ။',
     retry: 'ပြန်ဖွင့်ရန်',
     savedNotice: 'သိမ်းဆည်းပြီး',
 
     // Sections
     navDashboard: 'လုပ်ငန်း အနှစ်ချုပ်',
     navQuestions: 'မေးခွန်းများ',
-    navCatalog: 'ဘာသာရပ်များ',
+    navCatalog: 'ဘာသာရပ်နှင့် ခေါင်းစဉ်များ',
     navExplanations: 'ရှင်းလင်းချက်များ',
     navReports: 'တိုင်ကြားချက်များ',
     navCompetitions: 'ပြိုင်ပွဲများ',
     navPayments: 'ငွေပေးချေမှု',
-    navSupport: 'အကူအညီ',
+    navSupport: 'အကူအညီဌာန',
     navPeople: 'အကောင့်များ',
     navAudit: 'စီမံမှု မှတ်တမ်း',
 
     // Login
-    loginTitle: 'မေးခွန်း စီမံခန့်ခွဲမှု',
+    loginTitle: 'Reed စီမံခန့်ခွဲရေး',
     loginSubtitle: 'မေးခွန်းရေးသားခြင်း၊ စစ်ဆေးခြင်း၊ ပြိုင်ပွဲများနှင့် ငွေပေးချေမှုမှတ်တမ်းများကို လုံခြုံစိတ်ချစွာ တစ်နေရာတည်းတွင် စီမံခန့်ခွဲပါ။',
     loginSecurity: 'လုံခြုံသော စီမံခန့်ခွဲမှုစနစ် (Enterprise Security)',
     loginHeading: 'အကောင့်ဝင်ရန်',
-    loginSubheading: 'စီမံခန့်ခွဲခွင့်ရှိသော အီးမေးလ်ဖြင့် ဝင်ရောက်ပါ',
+    loginSubheading: 'စီမံခန့်ခွဲခွင့်ရှိသည့် အကောင့်ဖြင့် ဝင်ပါ',
     emailLabel: 'အီးမေးလ်',
     emailPlaceholder: 'admin@example.com',
     passwordLabel: 'စကားဝှက်',
@@ -258,15 +264,15 @@ const translations: Record<Language, Translations> = {
     metricPublishedSub: 'လေ့ကျင့်သူများ ဖြေဆိုနိုင်သော မေးခွန်းများ',
     metricDrafts: 'မူကြမ်း မေးခွန်းများ',
     metricDraftsSub: 'ရေးသား/ပြင်ဆင်ဆဲ မေးခွန်းများ',
-    metricReview: 'စစ်ဆေးရန် ကျန်ရှိမှု',
-    metricReviewAction: 'စစ်ဆေးရန် စာရင်းဖွင့်မည်',
+    metricReview: 'စစ်ဆေးရန် ကျန်သည့် မေးခွန်းများ',
+    metricReviewAction: 'စစ်ဆေးရမည့် မေးခွန်းစာရင်း ဖွင့်ရန်',
     metricReviewSub: 'အတည်ပြုရန် မေးခွန်းများ',
     recentQuestions: 'နောက်ဆုံး ပြင်ဆင်ထားသည့် မေးခွန်းများ',
     noRecentQuestions: 'ဖော်ပြရန် မေးခွန်း မရှိသေးပါ။',
-    myTasks: 'ကျွန်ုပ်၏ တာဝန်များ',
+    myTasks: 'မိမိ၏ တာဝန်များ',
     taskExplanations: 'ရှင်းလင်းချက်များ',
     taskReports: 'တိုင်ကြားချက်များ',
-    totalOpenReports: 'ဖွင့်ထားသော တိုင်ကြားချက် စုစုပေါင်း',
+    totalOpenReports: 'မပိတ်ရသေးသည့် တိုင်ကြားချက် စုစုပေါင်း',
     accountActivity: 'အကောင့် အသုံးပြုမှု',
     totalAccounts: 'အကောင့် စုစုပေါင်း',
     totalAdmins: 'စီမံသူ စုစုပေါင်း',
@@ -279,54 +285,54 @@ const translations: Record<Language, Translations> = {
     noAccounts: 'ဤစာရင်းတွင် အကောင့် မရှိသေးပါ။',
     noAccountName: 'အမည် မရှိသေးပါ',
     noAccountEmail: 'အီးမေးလ် မရှိသေးပါ',
-    rolePermissions: 'ရာထူးအလိုက် ခွင့်ပြုချက်များ',
-    newRole: 'ရာထူးအသစ်',
+    rolePermissions: 'တာဝန်အလိုက် လုပ်ပိုင်ခွင့်များ',
+    newRole: 'တာဝန်အသစ်',
     chooseRole: 'ရွေးပါ',
     grantRole: 'ခွင့်ပြုရန်',
-    revokeRole: '{role} ရုပ်သိမ်းရန်',
-    confirmRevokeRole: '{role} ခွင့်ပြုချက်ကို ရုပ်သိမ်းမည်လား။',
+    revokeRole: '{role} တာဝန်ကို ရုပ်သိမ်းရန်',
+    confirmRevokeRole: '{role} တာဝန်ကို ရုပ်သိမ်းမည်လား။',
     noRecords: 'မှတ်တမ်း မရှိသေးပါ။',
 
     // Register & Filters
     questionRegisterTitle: 'မေးခွန်းစာရင်း',
     newQuestionBtn: 'မေးခွန်းအသစ်',
     searchLabel: 'မေးခွန်း ရှာရန်',
-    searchPlaceholder: 'မေးခွန်း စာသားဖြင့် ရှာရန်…',
+    searchPlaceholder: 'မေးခွန်းစာသားဖြင့် ရှာရန်…',
     statusLabel: 'အခြေအနေ',
-    typeLabel: 'အမျိုးအစား',
-    difficultyLabel: 'အခက်အခဲ',
+    typeLabel: 'မေးခွန်း အမျိုးအစား',
+    difficultyLabel: 'အခက်အခဲ အဆင့်',
     subjectLabel: 'ဘာသာရပ်',
     tagLabel: 'အမှတ်အသား (Tag)',
     tagPlaceholder: 'ဥပမာ - bio, exam',
     allOption: 'အားလုံး',
     filterBtn: 'စစ်ထုတ်ရန်',
-    clearFilterBtn: 'စစ်ထုတ်မှု ဖယ်ရန်',
+    clearFilterBtn: 'စစ်ထုတ်သတ်မှတ်ချက်များ ရှင်းရန်',
     selectedCount: 'ရွေးချယ်ထားသော မေးခွန်း {count} ခု',
-    batchSubmitBtn: 'စစ်ဆေးရန် ပို့မည်',
+    batchSubmitBtn: 'စစ်ဆေးရန် ပို့ရန်',
     noQuestionsFound: 'ကိုက်ညီသော မေးခွန်း မတွေ့ပါ',
     loadMoreBtn: 'နောက်ထပ် ဖော်ပြရန်',
     batchSubmittedNotice: 'မေးခွန်း {count} ခု စစ်ဆေးရန် ပို့ပြီးပါပြီ။',
 
     selectQuestion: 'ရွေးရန် — {prompt}',
-    questionQueues: 'မေးခွန်း အခြေအနေများ',
-    draftReadiness: 'မူကြမ်း အဆင်သင့်ဖြစ်မှု',
+    questionQueues: 'အခြေအနေအလိုက် မေးခွန်းများ',
+    draftReadiness: 'မူကြမ်း ရေးသားပြီးစီးမှု',
     readyDrafts: 'ပို့ရန် အဆင်သင့်',
     missingExplanation: 'ရှင်းလင်းချက် လိုအပ်',
     assignedDrafts: 'ရေးသားသူထံ တာဝန်ပေးထား',
-    selectReadyDrafts: 'အဆင်သင့် မူကြမ်း ၂၀ ခုအထိ ရွေးရန်',
+    selectReadyDrafts: 'ပို့ရန် အသင့်ဖြစ်သည့် မူကြမ်း ၂၀ ခုအထိ ရွေးရန်',
     clearSelection: 'ရွေးချယ်မှု ဖယ်ရန်',
     moreQuestionFilters: 'နောက်ထပ် စစ်ထုတ်ရန်',
     filterTopic: 'ခေါင်းစဉ်',
 
     // Question Editor Studio
-    editorEditTitle: 'မေးခွန်း ပြင်ဆင်မှု',
+    editorEditTitle: 'မေးခွန်း ပြင်ဆင်ရန်',
     editorNewTitle: 'မေးခွန်းအသစ် ဖန်တီးရန်',
-    versionLabel: 'ပုံစံ',
+    versionLabel: 'မူ',
     closeBtn: 'ပိတ်ရန်',
     previewBtn: 'အစမ်းကြည့်ရန်',
     historyBtn: 'ပြင်ဆင်မှု မှတ်တမ်း',
     relatedReportsBtn: 'သက်ဆိုင်ရာ တိုင်ကြားချက်များ',
-    previewHeading: 'မေးခွန်း အစမ်းမြင်ကွင်း',
+    previewHeading: 'မေးခွန်း အစမ်းကြည့်ရန်',
     emptyChoiceNotice: '(အဖြေစာသား မရှိသေးပါ)',
     explanationPreviewLabel: 'ရှင်းလင်းချက် -',
     assignedToWriterNotice: 'ဤမူကြမ်းကို ရှင်းလင်းချက်ရေးသူအား တာဝန်ပေးထားသည်။',
@@ -335,10 +341,10 @@ const translations: Record<Language, Translations> = {
     subjectAndTopicLabel: 'ဘာသာရပ်နှင့် ခေါင်းစဉ်',
     selectTopicOption: 'ခေါင်းစဉ်ရွေးပါ',
     questionTypeLabel: 'မေးခွန်းအမျိုးအစား',
-    questionDifficultyLabel: 'အခက်အခဲ',
+    questionDifficultyLabel: 'အခက်အခဲ အဆင့်',
     questionPromptLabel: 'မေးခွန်း စာသား',
     questionPromptPlaceholder: 'မေးခွန်းကို ရေးသားပါ…',
-    checkDuplicatesBtn: 'မေးခွန်းထပ်မှု စစ်ဆေးရန်',
+    checkDuplicatesBtn: 'မေးခွန်း ထပ်နေခြင်း ရှိမရှိ စစ်ရန်',
     duplicateFoundNotice: 'ဤမေးခွန်းနှင့် တူသော မှတ်တမ်း ရှိသည်။ မသိမ်းမီ စစ်ဆေးပါ။',
     noDuplicatesNotice: 'တူညီသော မေးခွန်း မတွေ့ပါ။',
     attachQuestionImage: 'မေးခွန်းပုံ ထည့်သွင်းရန်',
@@ -349,13 +355,13 @@ const translations: Record<Language, Translations> = {
     addChoiceBtn: 'အဖြေ ရွေးချယ်စရာ ထပ်ထည့်ရန်',
     choicePlaceholder: 'အဖြေ {letter} ကို ဖြည့်ပါ…',
     removeChoiceBtn: 'ဖယ်ရန်',
-    explanationLabel: 'ရှင်းလင်းချက် (Explanation)',
+    explanationLabel: 'ရှင်းလင်းချက်',
     explanationHelp: 'Markdown နှင့် $LaTeX$ သုံးနိုင်ပါသည်',
     explanationPlaceholder: 'အဖြေမှန်ရှင်းလင်းချက်ကို ရေးသားပါ…',
-    tagsLabel: 'အမှတ်အသားများ (Tags)',
+    tagsLabel: 'အမှတ်အသားများ',
     tagsHelp: 'ကော်မာဖြင့် ခွဲရေးပါ',
     tagsPlaceholder: 'ဥပမာ - bio, exam, 2026',
-    referencesLabel: 'ကိုးကားချက်များ (References)',
+    referencesLabel: 'ကိုးကားချက်များ',
     referencesHelp: 'တစ်ကြောင်းလျှင် HTTPS လင့်ခ်တစ်ခု',
     referencesPlaceholder: 'https://example.com/reference',
     changeSummaryLabel: 'ပြင်ဆင်မှု အကျဉ်းချုပ်',
@@ -363,21 +369,23 @@ const translations: Record<Language, Translations> = {
     reviewerNoteLabel: 'စစ်ဆေးသူ မှတ်ချက်',
     reviewerNotePlaceholder: 'ပြင်ဆင်ရန် လိုအပ်ချက်များ သို့မဟုတ် သုံးသပ်ချက်…',
     saveDraftBtn: 'မူကြမ်း သိမ်းရန်',
-    submitReviewBtn: 'စစ်ဆေးရန် ပို့မည်',
-    requestChangesBtn: 'ပြန်ပြင်ရန် တောင်းဆိုမည်',
+    submitReviewBtn: 'စစ်ဆေးရန် ပို့ရန်',
+    requestChangesBtn: 'ပြင်ဆင်ချက် တောင်းရန်',
     approveBtn: 'အတည်ပြုရန်',
     publishBtn: 'ထုတ်ဝေရန်',
-    newRevisionBtn: 'မူကြမ်းအသစ် ဖွင့်ရန်',
+    newRevisionBtn: 'မူကြမ်းအသစ် ဖန်တီးရန်',
     archiveBtn: 'မှတ်တမ်းသိမ်းရန်',
     otherReviewerMustApprove: 'အခြား စစ်ဆေးသူက အတည်ပြုရပါမည်။',
     archiveConfirm: 'ဤမေးခွန်းကို လေ့ကျင့်မှုစာရင်းမှ ဖယ်ရှားပြီး မှတ်တမ်းသိမ်းမည်လား။',
     unsavedWarning: 'မသိမ်းရသေးသော ပြင်ဆင်ချက်များကို ပယ်ဖျက်မည်လား။',
-    assignWriterTitle: 'ရှင်းလင်းချက် တာဝန်ပေးရန်',
+    assignWriterTitle: 'ရှင်းလင်းချက်ရေးရန် တာဝန်ပေးရန်',
     assignWriterIdLabel: 'ရေးသားသူ ID',
-    assignWriterNoteLabel: 'တာဝန် မှတ်ချက်',
+    assignWriterIdPlaceholder: 'ရေးသားသူ၏ UUID…',
+    assignWriterNoteLabel: 'ရေးသားသူအတွက် မှတ်ချက်',
+    assignWriterNotePlaceholder: 'ရှင်းလင်းချက်ရေးသားသူအတွက် မှတ်ချက်…',
     assignWriterBtn: 'တာဝန်ပေးရန်',
 
-    saveAndSubmit: 'သိမ်းပြီး စစ်ဆေးရန် ပို့မည်',
+    saveAndSubmit: 'သိမ်းပြီး စစ်ဆေးရန် ပို့ရန်',
     saveAndSubmitFailed: 'မူကြမ်း သိမ်းထားပြီးပါပြီ။ စစ်ဆေးရန် မပို့နိုင်ပါ။',
     workflowLabel: 'ထုတ်ဝေမှု အဆင့်များ',
     addExplanationBeforeReview: 'စစ်ဆေးရန် မပို့ခင် ရှင်းလင်းချက် ဖြည့်ပါ။',
@@ -399,7 +407,7 @@ const translations: Record<Language, Translations> = {
     noSubjects: 'ဘာသာရပ် မရှိသေးပါ။',
 
     // Support
-    supportTitle: 'အကူအညီ တောင်းဆိုမှုများ (Support Desk)',
+    supportTitle: 'အကူအညီ တောင်းဆိုမှုများ',
     supportFaqTitle: 'အကူအညီ အဖြေများ ပြင်ဆင်ရန်',
     supportFaqHelp: 'အက်ပ်အတွင်းရှိ အကြောင်းအရာများကိုသာ ညွှန်းပါ။ ငွေပေးချေမှု လင့်ခ်များ မထည့်ပါနှင့်။',
     supportFaqLoad: 'အဖြေများ ရယူရန်',
@@ -414,15 +422,17 @@ const translations: Record<Language, Translations> = {
     replyBtn: 'အကြောင်းပြန်ရန်',
     replyInputLabel: 'အကြောင်းပြန်စာ ရေးသားပါ',
     replyPlaceholder: 'အသုံးပြုသူထံ အကြောင်းပြန်ကြားမည့် စာသား…',
-    sendReplyBtn: 'ပြန်စာ ပေးပို့ပြီး ပိတ်ရန်',
+    sendReplyBtn: 'အကြောင်းပြန်ပြီး တောင်းဆိုမှု ပိတ်ရန်',
     cancelBtn: 'ပယ်ဖျက်ရန်',
-    prevPageBtn: 'ရှေ့စာမျက်နှာ',
+    prevPageBtn: 'ယခင်စာမျက်နှာ',
     nextPageBtn: 'နောက်စာမျက်နှာ',
   },
 
   en: {
     // Brand & Shell
     brandName: 'Reed',
+    browserTitle: 'Reed | Admin',
+    languageSelection: 'Language selection',
     adminBadge: 'ADMIN',
     adminBreadcrumb: 'Administration',
     mainNav: 'Main Navigation',
@@ -588,7 +598,9 @@ const translations: Record<Language, Translations> = {
     unsavedWarning: 'You have unsaved changes. Discard them?',
     assignWriterTitle: 'Assign Explanation Writer',
     assignWriterIdLabel: 'Writer User ID',
+    assignWriterIdPlaceholder: 'User UUID…',
     assignWriterNoteLabel: 'Assignment Note',
+    assignWriterNotePlaceholder: 'Note for explanation author…',
     assignWriterBtn: 'Assign Task',
 
     // Catalog
@@ -668,9 +680,9 @@ export const localizedReportReason: Record<Language, Record<string, string>> = {
   my: {
     WRONG_ANSWER: 'အဖြေမှား',
     UNCLEAR_QUESTION: 'မေးခွန်း မရှင်းလင်း',
-    WRONG_EXPLANATION: 'ရှင်းလင်းချက် မှား',
+    WRONG_EXPLANATION: 'ရှင်းလင်းချက် မမှန်ပါ',
     TYPO: 'စာလုံးပေါင်းမှား',
-    DUPLICATE: 'မေးခွန်း ထပ်နေ',
+    DUPLICATE: 'မေးခွန်း ထပ်နေသည်',
     OTHER: 'အခြား',
   },
   en: {
@@ -745,6 +757,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = lang === 'my' ? 'my' : 'en';
+    document.title = translations[lang].browserTitle;
   }, [lang]);
 
   const t = (key: keyof Translations, params?: Record<string, string | number>): string => {
@@ -793,12 +806,12 @@ export function useI18n(): I18nContextValue {
 }
 
 export function LanguageToggle({ className = '' }: { className?: string }) {
-  const { lang, setLang } = useI18n();
+  const { lang, setLang, t } = useI18n();
 
   return (
     <div
       role="group"
-      aria-label="Language selection"
+      aria-label={t('languageSelection')}
       className={`inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold ${className}`}
     >
       <button

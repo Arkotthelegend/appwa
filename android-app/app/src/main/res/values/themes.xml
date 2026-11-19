@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <style name="Theme.MyanmarPractice.Starting.Base" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/reed_launch_background</item>
+        <item name="android:statusBarColor">@color/reed_welcome_background</item>
+        <item name="android:navigationBarColor">@color/reed_welcome_background</item>
+    </style>
+    <style name="Theme.MyanmarPractice.Starting" parent="Theme.MyanmarPractice.Starting.Base" />
+
     <style name="Theme.MyanmarPractice" parent="Theme.MyanmarPractice.Light" />
 
     <style name="Theme.MyanmarPractice.Light" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#F8FAFC</item>
-        <item name="android:colorAccent">#1E40AF</item>
-        <item name="android:statusBarColor">#F8FAFC</item>
-        <item name="android:navigationBarColor">#0F172A</item>
+        <item name="android:windowBackground">@color/reed_canvas_light</item>
+        <item name="android:colorAccent">@color/reed_primary_blue</item>
+        <item name="android:statusBarColor">@color/reed_canvas_light</item>
+        <item name="android:navigationBarColor">@color/reed_canvas_dark</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

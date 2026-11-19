@@ -5,6 +5,8 @@ import android.util.Log
 import androidx.annotation.StringRes
 import com.google.gson.JsonParser
 import com.google.gson.annotations.SerializedName
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.ResponseBody
@@ -22,6 +24,7 @@ import retrofit2.http.Query
 import retrofit2.http.Streaming
 import javax.inject.Inject
 import javax.inject.Singleton
+import java.net.SocketTimeoutException
 
 data class Subject(val id: String, val name: String)
 data class Choice(val id: String, val text: String)
@@ -37,7 +40,8 @@ data class Grade(
     val correctOptionIds: List<String>? = null, val explanationImage: Diagram? = null,
 )
 data class PracticeInput(val subjectId: String, val requestId: String, val questionCount: Int,
-    val topicIds: List<String>, val difficulties: List<Difficulty>, val allowMultiple: Boolean = true)
+    val topicIds: List<String>, val difficulties: List<Difficulty>, val allowMultiple: Boolean = true,
+    val retrySessionId: String? = null)
 data class AnswerInput(val optionIds: List<String>)
 data class ReportInput(val revisionId: String, val reason: String, val details: String?)
 data class ReportedRevision(val questionId: String, val prompt: String, val number: Int)
@@ -68,6 +72,25 @@ interface PracticeApi {
 
     @GET("v1/support/context")
     suspend fun support(@Header("Authorization") bearer: String): SupportContext
+
+    @GET("v1/support/faqs")
+    suspend fun supportFaqs(@Header("Authorization") bearer: String, @Query("language") language: String): ChatPage<ChatFaq>
+
+    @POST("v1/support/chat")
+    suspend fun supportChat(@Header("Authorization") bearer: String,
+        @Header("X-Reed-Support-Entry") entry: String, @Body input: ChatInput): ChatTurn
+
+    @GET("v1/support/conversations")
+    suspend fun supportConversations(@Header("Authorization") bearer: String): ChatPage<ChatConversation>
+
+    @GET("v1/support/conversations/{id}")
+    suspend fun supportConversation(@Header("Authorization") bearer: String, @Path("id") id: String): ChatTranscript
+
+    @DELETE("v1/support/conversations/{id}")
+    suspend fun clearSupportConversation(@Header("Authorization") bearer: String, @Path("id") id: String): ChatClear
+
+    @GET("v1/support/usage")
+    suspend fun supportUsage(@Header("Authorization") bearer: String): ChatUsage
 
     @GET("v1/support/tickets")
     suspend fun tickets(@Header("Authorization") bearer: String, @Query("offset") offset: Int): TicketPage
@@ -231,7 +254,7 @@ class SessionStore @Inject constructor(
             throw SignInRejected(message, error)
         }
         val account = try {
-            practiceApi.account("Bearer ${login.idToken}")
+            confirmAccount(login.idToken)
         } catch (error: HttpException) {
             if (BuildConfig.DEBUG) Log.i("PracticeSignIn", "Backend account HTTP ${error.code()}")
             if (register) throw SignInRejected(R.string.registration_finish_sign_in, error)
@@ -305,7 +328,7 @@ class SessionStore @Inject constructor(
             throw SignInRequired()
         }
         val account = try {
-            practiceApi.account("Bearer ${renewed.idToken}")
+            confirmAccount(renewed.idToken)
         } catch (error: HttpException) {
             if (error.code() != 401) throw error
             clearSession()
@@ -323,6 +346,19 @@ class SessionStore @Inject constructor(
         active = null
         savedSignIn.clear()
     }
+
+    private suspend fun confirmAccount(token: String): Account = withTimeoutOrNull(85_000L) {
+        for (backoff in listOf(1_000L, 2_000L)) {
+            try {
+                return@withTimeoutOrNull practiceApi.account("Bearer $token")
+            } catch (error: HttpException) {
+                if (error.code() !in setOf(502, 503, 504)) throw error
+                error.response()?.errorBody()?.close()
+                delay(backoff)
+            }
+        }
+        practiceApi.account("Bearer $token")
+    } ?: throw SocketTimeoutException("Account verification timed out")
 
     private suspend fun activate(idToken: String, expiresIn: Long, credentials: SavedCredentials): ActiveSession {
         savedSignIn.save(credentials)

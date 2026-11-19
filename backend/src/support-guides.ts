@@ -19,7 +19,7 @@ export const supportGuides = {
     feature: /\b(?:about reed|reed app|reed features)\b|reed\s*(?:အကြောင်း|ဆိုတာ)/u,
     answer: {
       en: 'Reed is an Android study app for learners in Myanmar. You can practise objective questions by subject and topic, take timed exams, download question packs for offline use, and review your mistakes. Open Today → Start practice to begin, or ask “What questions are available?” to see what you can practise.',
-      my: 'Reed က မြန်မာနိုင်ငံက သင်ယူသူတွေအတွက် Android လေ့ကျင့်ရေးအက်ပ်ပါ။ ဘာသာရပ်နဲ့ ခေါင်းစဉ်အလိုက် ရွေးချယ်ဖြေဆိုရတဲ့ မေးခွန်းတွေ လေ့ကျင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲဖြေ၊ အော့ဖ်လိုင်း မေးခွန်းအစု ဒေါင်းလုဒ်လုပ်၊ မှားခဲ့တဲ့အဖြေတွေ ပြန်လေ့ကျင့်နိုင်ပါတယ်။ စဖို့ ယနေ့ → ပုံမှန် လေ့ကျင့်ရန်ကို နှိပ်ပါ။',
+      my: 'Reed ဟာ မြန်မာနိုင်ငံက သင်ယူသူတွေအတွက် Android လေ့ကျင့်ရေးအက်ပ်ပါ။ ဘာသာရပ်နဲ့ အခန်းအလိုက် မေးခွန်းတွေကို လေ့ကျင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်သလို အင်တာနက်မရှိချိန် လေ့ကျင့်ဖို့ မေးခွန်းအစုတွေကို ဒေါင်းလုဒ်လုပ်ထားနိုင်ပါတယ်။ ဖြေမှားခဲ့တဲ့ မေးခွန်းတွေကိုလည်း ပြန်လေ့ကျင့်နိုင်ပါတယ်။ စလေ့ကျင့်ဖို့ ယနေ့ → ပုံမှန် လေ့ကျင့်ရန်ကို နှိပ်ပါ။ ဘာတွေ လေ့ကျင့်လို့ရလဲ သိချင်ရင် «ဘယ်လို မေးခွန်းအမျိုးအစားတွေ ရှိလဲ» လို့ မေးပါ။',
     },
     related: ['practice', 'improve', 'offline'],
   },
@@ -28,8 +28,8 @@ export const supportGuides = {
     title: { en: 'Improve your practice score', my: 'ရမှတ် တိုးတက်အောင် လေ့ကျင့်ရန်' },
     feature: /\b(?:improve (?:my )?(?:scores?|marks?|accuracy)|study tips)\b|ရမှတ်.*တိုးတက်|အမှတ်.*တိုးအောင်/u,
     answer: {
-      en: '1. Open Study → Your progress and pick a topic to revisit.\n2. Use Study → Review wrong answers to retry mistakes. In regular practice, read the explanation when one is available.\n3. Practise that topic again. When you can answer it consistently, try a Timed exam to work on pacing.',
-      my: '၁။ လေ့လာရန် → လေ့ကျင့်မှု တိုးတက်ချက်မှာ ပြန်လေ့ကျင့်သင့်တဲ့ ခေါင်းစဉ်တစ်ခု ရွေးပါ။\n၂။ လေ့လာရန် → အဖြေမှားများ ပြန်လေ့ကျင့်ရန်မှာ မှားခဲ့တာတွေ ပြန်ဖြေပါ။ ပုံမှန် လေ့ကျင့်မှုမှာ ရှင်းလင်းချက်ရှိရင် ဖတ်ကြည့်ပါ။\n၃။ အဲဒီခေါင်းစဉ်ကို ထပ်လေ့ကျင့်ပြီး မှန်မှန်ဖြေနိုင်လာရင် အချိန်ကန့်သတ် စာမေးပွဲနဲ့ အချိန်မီဖြေတတ်အောင် လေ့ကျင့်ပါ။',
+      en: '1. Open Study → Your progress and pick a topic to revisit.\n2. On a practice result, tap Retry missed questions if it appears. Use Study → Review wrong answers to revisit earlier mistakes.\n3. Practise that topic again. When you can answer it consistently, try a Timed exam to work on pacing.',
+      my: '၁။ လေ့လာရန် → လေ့ကျင့်မှု တိုးတက်ချက်မှာ ပြန်လေ့ကျင့်သင့်တဲ့ ခေါင်းစဉ်တစ်ခု ရွေးပါ။\n၂။ လေ့ကျင့်မှုရလဒ်မှာ မှားခဲ့တဲ့၊ မဖြေခဲ့တဲ့ မေးခွန်းတွေ ပြန်ဖြေဖို့ ခလုတ်ပေါ်လာရင် နှိပ်ပါ။ အရင်က မှားခဲ့တာတွေကို လေ့လာရန် → အဖြေမှားများ ပြန်လေ့ကျင့်ရန်မှာ ပြန်ဖြေပါ။\n၃။ အဲဒီခေါင်းစဉ်ကို ထပ်လေ့ကျင့်ပါ။ မှန်မှန်ဖြေနိုင်လာရင် အချိန်မီ ဖြေတတ်အောင် အချိန်ကန့်သတ် စာမေးပွဲနဲ့ လေ့ကျင့်ပါ။',
     },
     related: ['progress', 'practice', 'exam'],
   },
@@ -44,22 +44,22 @@ export const supportGuides = {
     related: ['signin', 'access', 'practice'],
   },
   practice: {
-    screen: 'Subjects → Topics → Setup',
+    screen: 'Subjects → Choose chapters → Setup',
     title: { en: 'Start a practice quiz', my: 'လေ့ကျင့်မှု စတင်ရန်' },
     feature: /\b(?:quiz|normal practice|regular practice|practice|practise)\b|ပုံမှန်\s*လေ့ကျင့်|စ\s*ဖြေ/u,
     answer: {
-      en: '1. On Today, tap Start practice.\n2. Choose a subject and the topics you want to practise. Leave topics blank to include all of them.\n3. Set up the session, then tap Start practice.',
-      my: '၁။ ယနေ့မှာ ပုံမှန် လေ့ကျင့်ရန်ကို နှိပ်ပါ။\n၂။ ဘာသာရပ်နဲ့ ဖြေချင်တဲ့ ခေါင်းစဉ်တွေ ရွေးပါ။ မရွေးရင် ခေါင်းစဉ်အားလုံး ပါဝင်ပါမယ်။\n၃။ လေ့ကျင့်မှုအတွက် သတ်မှတ်ချက်တွေ ရွေးပြီး လေ့ကျင့်မှု စတင်ရန်ကို နှိပ်ပါ။',
+      en: '1. On Today, tap Start practice.\n2. Choose a grade or subject. On Choose chapters, select the chapters you want or leave them unchecked to include them all.\n3. Tap Continue, set up the session, then tap Start practice.',
+      my: '၁။ ယနေ့မှာ «ပုံမှန် လေ့ကျင့်ရန်» ကို နှိပ်ပါ။\n၂။ အတန်း ဒါမှမဟုတ် ဘာသာရပ်ကို ရွေးပါ။ «အခန်းများ ရွေးပါ» မျက်နှာပြင်မှာ ဖြေချင်တဲ့ အခန်းတွေကို ရွေးပါ။ တစ်ခန်းမှ မရွေးရင် အခန်းအားလုံး ပါဝင်ပါမယ်။\n၃။ «ဆက်ရန်» ကို နှိပ်ပြီး လေ့ကျင့်မှုအတွက် သတ်မှတ်ချက်တွေ ရွေးပါ။ ပြီးရင် «လေ့ကျင့်မှု စတင်ရန်» ကို နှိပ်ပါ။',
     },
     related: ['exam', 'offline', 'progress'],
   },
   exam: {
-    screen: 'Subjects → Topics → Setup → Result',
+    screen: 'Subjects → Choose chapters → Setup → Result',
     title: { en: 'Timed exam', my: 'အချိန်ကန့်သတ် စာမေးပွဲ' },
     feature: /\b(?:timed exam|exam|countdown)\b|စာမေးပွဲ|အချိန်ကန့်သတ်/u,
     answer: {
-      en: '1. Connect to the internet. On Today, tap Timed exam.\n2. Choose a subject and topics, then set up the exam and tap Start exam.\n3. Open the completed result after submitting or when time expires.',
-      my: '၁။ အင်တာနက် ချိတ်ပြီး ယနေ့မှာ အချိန်ကန့်သတ် စာမေးပွဲကို နှိပ်ပါ။\n၂။ ဘာသာရပ်၊ ခေါင်းစဉ်နဲ့ သတ်မှတ်ချက်တွေ ရွေးပြီး စာမေးပွဲ စတင်ရန်ကို နှိပ်ပါ။\n၃။ တင်ပြီးရင် ဒါမှမဟုတ် အချိန်ကုန်ရင် ရလဒ်ကို ဖွင့်ကြည့်ပါ။',
+      en: '1. Connect to the internet. On Today, tap Timed exam.\n2. Choose a grade or subject and select chapters if you want to limit the exam. Tap Continue, set up the exam, then tap Start exam.\n3. Open the completed result after submitting or when time expires.',
+      my: '၁။ အင်တာနက် ချိတ်ပြီး ယနေ့မှာ အချိန်ကန့်သတ် စာမေးပွဲကို နှိပ်ပါ။\n၂။ အတန်း သို့မဟုတ် ဘာသာရပ်ကို ရွေးပြီး ဖြေချင်တဲ့ အခန်းတွေ ရွေးနိုင်ပါတယ်။ ဆက်ရန်ကို နှိပ်ပြီး သတ်မှတ်ချက်တွေ ရွေးကာ စာမေးပွဲ စတင်ရန်ကို နှိပ်ပါ။\n၃။ စာမေးပွဲ အပ်ပြီးရင် ဒါမှမဟုတ် အချိန်ကုန်ရင် ရလဒ်ကို ဖွင့်ကြည့်ပါ။',
     },
     related: ['practice', 'progress'],
   },
@@ -68,8 +68,8 @@ export const supportGuides = {
     title: { en: 'Download offline questions', my: 'အော့ဖ်လိုင်း မေးခွန်းများ' },
     feature: /\b(?:download|offline|question pack)\b|အော့ဖ်လိုင်း|ဒေါင်းလုဒ်|မေးခွန်းအစု/u,
     answer: {
-      en: '1. While online, open Study → Offline library.\n2. Under Available packs, open a question pack and tap Download.\n3. Once it finishes, open the pack under Downloaded packs to practise offline.',
-      my: '၁။ အင်တာနက် ချိတ်ထားချိန်မှာ လေ့လာရန် → အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပါ။\n၂။ ဒေါင်းလုဒ်ရနိုင်သော အစုများထဲက အစုတစ်ခုကို ဖွင့်ပြီး ဒေါင်းလုဒ်လုပ်ရန်ကို နှိပ်ပါ။\n၃။ ပြီးရင် ဒေါင်းလုဒ်လုပ်ထားသော အစုများထဲက အဲဒီအစုကို ဖွင့်ပြီး အင်တာနက်မရှိဘဲ ဖြေနိုင်ပါတယ်။',
+      en: '1. While online, open Study → Offline library.\n2. Under Available packs, open a question pack and tap Download.\n3. While offline, open Offline library on Today and select the pack under Downloaded packs. To continue an active offline session, tap Resume offline practice on Today.',
+      my: '၁။ အင်တာနက် ချိတ်ထားချိန်မှာ လေ့လာရန် → အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပါ။\n၂။ ဒေါင်းလုဒ်ရနိုင်သော အစုများထဲက အစုတစ်ခုကို ဖွင့်ပြီး ဒေါင်းလုဒ်လုပ်ရန်ကို နှိပ်ပါ။\n၃။ အင်တာနက်မရှိချိန်မှာ ယနေ့က အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပြီး ဒေါင်းလုဒ်လုပ်ထားသော အစုများထဲက အစုကို ရွေးပါ။ မပြီးသေးတဲ့ လေ့ကျင့်မှုကို ဆက်လုပ်ဖို့ ယနေ့မှာ အော့ဖ်လိုင်း လေ့ကျင့်မှု ဆက်ရန်ကို နှိပ်ပါ။',
     },
     related: ['practice', 'progress'],
   },
@@ -119,7 +119,7 @@ export const supportGuides = {
     feature: /\b(?:log in|sign in|login|signing in)\b|အကောင့်\s*ဝင်/u,
     answer: {
       en: 'Check the connection and use the email you registered with. Check your password, then try Sign in again. If you still cannot sign in, contact the Reed team for account recovery. Keep your password and verification codes private.',
-      my: 'အင်တာနက် ချိတ်ဆက်မှုကို စစ်ပြီး စာရင်းသွင်းခဲ့တဲ့ အီးမေးလ်ကို သုံးပါ။ စကားဝှက် စစ်ပြီး အကောင့်ဝင်ရန်ကို ပြန်နှိပ်ပါ။ ဝင်မရသေးရင် အကောင့် ပြန်ရယူဖို့ Reed အဖွဲ့ကို ဆက်သွယ်ပါ။ စကားဝှက်နဲ့ အတည်ပြုကုဒ်တွေကို သိမ်းထားပါ။',
+      my: 'အင်တာနက် ချိတ်ဆက်ထားကြောင်း စစ်ပါ။ အကောင့်ဖွင့်ခဲ့တဲ့ အီးမေးလ်ကို သုံးပါ။ စကားဝှက် စစ်ပြီး «အကောင့်ဝင်ရန်» ကို ပြန်နှိပ်ပါ။ ဝင်မရသေးရင် အကောင့် ပြန်ရယူဖို့ Reed အဖွဲ့ကို ဆက်သွယ်ပါ။ စကားဝှက်နဲ့ အတည်ပြုကုဒ်တွေကို ဘယ်သူ့ကိုမှ မပေးပါနဲ့။',
     },
     related: ['access', 'support'],
   },
@@ -142,6 +142,36 @@ export const supportGuides = {
       my: 'အကောင့် → အကူအညီကို ဖွင့်ပါ။ အကူအညီ တောင်းရန် အပိုင်းမှာ Reed အဖွဲ့ထံ စာပို့နိုင်ပါတယ်။ စကားပြောခန်း အဖြေအောက်မှာ အကူအညီ တောင်းရန် ပေါ်လာရင် နှိပ်ပြီး အကူအညီ စာမျက်နှာကို ဖွင့်နိုင်ပါတယ်။',
     },
     related: ['signin', 'access'],
+  },
+  chapters: {
+    screen: 'Today → Start practice / Timed exam → Choose chapters',
+    title: { en: 'Choosing chapters and difficulty', my: 'အခန်းနှင့် အခက်အခဲအဆင့် ရွေးချယ်ခြင်း' },
+    feature: /\b(?:choose chapters|all chapters|leave (?:the )?chapters (?:unchecked|blank)|(?:chapter|chapters) (?:checkboxes|unchecked|selected))\b|အခန်း(?:များ)?\s*အားလုံး|အခန်း.{0,20}(?:မရွေး|မခြစ်)/u,
+    answer: {
+      en: 'On Choose chapters, select the chapters you want, or leave all boxes clear to include All chapters. Tap Continue in the bottom bar. The next screen shows how many questions match your difficulty. If the count is too low, choose more chapters, allow more difficulty levels, or reduce your requested count.',
+      my: 'အခန်းများ ရွေးပါ စာမျက်နှာမှာ လေ့ကျင့်ချင်တဲ့ အခန်းတွေကို ရွေးပါ။ အခန်းအားလုံး ပါစေချင်ရင် ဘာတစ်ခုမှ မခြစ်ဘဲ အောက်က ဆက်ရန်ကို နှိပ်ပါ။ နောက်စာမျက်နှာမှာ အခက်အခဲအဆင့်နဲ့ ကိုက်တဲ့ မေးခွန်းအရေအတွက်ကို တွေ့ရပါမယ်။ မေးခွန်းနည်းနေရင် အခန်း သို့မဟုတ် အခက်အခဲအဆင့် ပိုရွေးပါ၊ ဒါမှမဟုတ် ဖြေမယ့်အရေအတွက်ကို လျှော့ပါ။',
+    },
+    related: ['practice', 'exam'],
+  },
+  missed: {
+    screen: 'Practice result → Retry missed questions',
+    title: { en: 'Retrying missed practice questions', my: 'မှားခဲ့တဲ့၊ မဖြေခဲ့တဲ့ မေးခွန်းများ ပြန်ဖြေရန်' },
+    feature: /\b(?:retry (?:\d+ )?missed questions?|retry unanswered questions|retry (?:the )?(?:questions (?:i )?(?:missed|skipped)|skipped questions)|practi[cs]e (?:the )?questions i skipped)\b|လွတ်သွားသည့်\s*မေးခွန်း|မဖြေခဲ့တဲ့\s*မေးခွန်း.{0,18}ပြန်ဖြေ/u,
+    answer: {
+      en: 'On a completed practice result, tap Retry missed questions below the score. Reed starts a new session with available incorrect and unanswered questions from that result. For downloaded practice, Reed uses the eligible questions still on this device. The action appears when at least one question is available to retry.',
+      my: 'လေ့ကျင့်မှု ပြီးဆုံးတဲ့အခါ ရမှတ်အောက်က “မှားခဲ့တဲ့၊ မဖြေခဲ့တဲ့ မေးခွန်း … ခု ပြန်ဖြေရန်” ခလုတ်ကို နှိပ်ပါ။ Reed က ဖြေမှားခဲ့တဲ့ မေးခွန်းတွေနဲ့ မဖြေခဲ့တဲ့ မေးခွန်းတွေထဲက လက်ရှိ ပြန်ဖြေလို့ရတာတွေကို စုပြီး လေ့ကျင့်မှုအသစ် ဖွင့်ပေးပါတယ်။ အော့ဖ်လိုင်း လေ့ကျင့်မှုအတွက် ဒီဖုန်းထဲမှာ ရှိသေးတဲ့ မေးခွန်းတွေကို သုံးပါတယ်။ ပြန်ဖြေလို့ရတဲ့ မေးခွန်း အနည်းဆုံးတစ်ခုရှိရင် ခလုတ်ပေါ်ပါမယ်။',
+    },
+    related: ['improve', 'offline'],
+  },
+  syncReview: {
+    screen: 'Offline practice result → Help',
+    title: { en: 'Offline result sync status', my: 'အော့ဖ်လိုင်း ရလဒ် ချိန်ကိုက်မှု အခြေအနေ' },
+    feature: /\b(?:sync needs review|waiting to sync|saved on this phone|offline (?:result|score) (?:didn t|won t|did not) sync)\b|ချိန်ကိုက်.{0,24}(?:စစ်ဆေး|စောင့်ဆိုင်း)|အကောင့်သို့\s*ပို့(?:ရန်\s*စောင့်|ရာတွင်\s*စစ်ဆေး)/u,
+    answer: {
+      en: 'Saved on this phone · Waiting to sync means Reed is waiting for the server to confirm the result. Reconnect to let it sync. If the result says Sync needs review, open Help on that result. When online, send a support request with the subject and approximate practice time. You can return to the local result with Back.',
+      my: '“အကောင့်သို့ ပို့ရန် စောင့်နေသည်” လို့ ပြရင် ရလဒ်ကို ဆာဗာက အတည်ပြုဖို့ စောင့်နေတာပါ။ အင်တာနက် ပြန်ချိတ်ပါ။ “အကောင့်သို့ ပို့ရာတွင် စစ်ဆေးရန် လိုသည်” လို့ ပြရင် ရလဒ်ပေါ်က အကူအညီကို နှိပ်ပါ။ အင်တာနက်ချိတ်ပြီးတဲ့အခါ ဘာသာရပ်နဲ့ လေ့ကျင့်ခဲ့တဲ့ ခန့်မှန်းအချိန်ကို ဖော်ပြပြီး အကူအညီ တောင်းပါ။ “ပြန်သွားရန်” ကို နှိပ်ပြီး ရလဒ်ကို ပြန်ကြည့်နိုင်ပါတယ်။',
+    },
+    related: ['offline', 'support'],
   },
 } satisfies Record<string, Guide>;
 
@@ -183,6 +213,10 @@ export function asksAboutPayment(text: string) {
 
 export function matchingGuides(text: string): GuideId[] {
   return (Object.keys(supportGuides) as GuideId[]).filter((id) => supportGuides[id].feature.test(text));
+}
+
+export function detailedGuide(text: string) {
+  return (['chapters', 'missed', 'syncReview'] as const).find((id) => supportGuides[id].feature.test(text));
 }
 
 export function workflowGuide(text: string): GuideId | undefined {
@@ -228,5 +262,5 @@ export function guideAnswer(id: GuideId, language: FaqLanguage, message: string,
 export function priorGuide(question: string): GuideId | undefined {
   const text = normalizeSupport(question);
   const matches = matchingGuides(text);
-  return workflowGuide(text) ?? (matches.length === 1 ? matches[0] : undefined);
+  return detailedGuide(text) ?? workflowGuide(text) ?? (matches.length === 1 ? matches[0] : undefined);
 }

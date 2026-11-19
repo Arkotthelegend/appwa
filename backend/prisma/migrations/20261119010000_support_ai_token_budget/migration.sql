@@ -1,0 +1,1 @@
+ALTER TABLE "SupportAiUsage" ADD COLUMN "reservedTokens" INTEGER NOT NULL DEFAULT 0;

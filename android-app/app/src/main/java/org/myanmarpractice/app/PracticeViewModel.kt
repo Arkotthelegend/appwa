@@ -11,7 +11,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
@@ -26,7 +28,7 @@ import java.util.UUID
 import javax.inject.Inject
 
 enum class Screen {
-    Login, Home, Subjects, Topics, Setup, Question, Results, Progress, Bookmarks, Review, History, Reports, AccountAccess, Support, AccessLocked,
+    Login, Home, Subjects, Topics, Setup, Question, Results, Progress, Bookmarks, Review, History, Reports, AccountAccess, Support, SupportChat, AccessLocked,
     OfflineLibrary, OfflineSetup, OfflineHistory, OfflineReview, OfflineBookmarks,
     CompetitionHub, CompetitionDetails, CompetitionRules, CompetitionBoard, CompetitionProfile,
     CompetitionRatings, CompetitionHistory, CompetitionResult,
@@ -63,6 +65,8 @@ data class PracticeState(
     val access: AccountAccess? = null,
     val premiumSubjects: List<PremiumSubject> = emptyList(),
     val support: SupportContext? = null,
+    val supportFromOfflineResult: Boolean = false,
+    val supportChat: SupportChatUi = SupportChatUi(),
     val tickets: List<SupportTicket> = emptyList(),
     val nextTicket: Int? = null,
     val setup: Setup = Setup(Mode.PRACTICE),
@@ -100,8 +104,11 @@ class PracticeViewModel @Inject constructor(
     private val offlineSync: OfflineSynchronizer,
     private val offlineSettings: OfflineSettings,
     private val competitions: CompetitionRepository,
+    private val telemetry: ReedTelemetry,
 ) : ViewModel() {
     private val mutable = MutableStateFlow(PracticeState())
+    private val practiceCueEvents = MutableSharedFlow<PracticeCue>(extraBufferCapacity = 1)
+    internal val practiceCues = practiceCueEvents.asSharedFlow()
     val state = mutable.asStateFlow()
     private var retryWork: (suspend () -> Unit)? = null
     private var pendingStart: Pair<Screen, LearningInput>? = null
@@ -116,7 +123,11 @@ class PracticeViewModel @Inject constructor(
 
     init { restore() }
 
-    private fun restore() = perform {
+    val diagnosticsAvailable get() = telemetry.available
+    val diagnosticsEnabled get() = telemetry.enabled
+    fun setDiagnosticsEnabled(enabled: Boolean) = telemetry.setEnabled(enabled)
+
+    private fun restore() = perform(diagnostic = ReedTelemetry.Diagnostic.SESSION_RESTORE) {
         val localAccount = repository.localAccount()
         if (localAccount != null) {
             useAccount(localAccount)
@@ -133,7 +144,9 @@ class PracticeViewModel @Inject constructor(
     }
 
     fun login(email: String, password: String) = perform(retryable = false) {
-        enter(repository.signIn(email, password), resumeExam = true)
+        val account = repository.signIn(email, password)
+        telemetry.event(ReedTelemetry.Event.LOGIN)
+        enter(account, resumeExam = true)
     }
 
     fun register(email: String, password: String) = perform(retryable = false) {
@@ -168,6 +181,7 @@ class PracticeViewModel @Inject constructor(
                     offlineWork.enqueueSync(owner)
                     val state = mutable.value
                     if (state.screen == Screen.Home && state.offline) refreshDashboard()
+                    if (state.screen == Screen.SupportChat && state.offline) mutable.update { it.copy(offline = false) }
                 }
             }
         }
@@ -284,6 +298,7 @@ class PracticeViewModel @Inject constructor(
         mutable.update { it.copy(screen = Screen.Topics, setup = Setup(it.setup.mode, subject), topics = emptyList()) }
         val topics = repository.topics(subject.id)
         mutable.update { it.copy(topics = topics) }
+        telemetry.event(ReedTelemetry.Event.SUBJECT_SELECTED)
     }
 
     fun toggleTopic(id: String) {
@@ -339,6 +354,15 @@ class PracticeViewModel @Inject constructor(
             questionId = question?.questionId), screen)
     }
 
+    fun retryMissedQuestions() = perform {
+        val current = mutable.value
+        val session = current.run?.session ?: return@perform
+        if (current.screen != Screen.Results || session.retryQuestionCount <= 0) return@perform
+        if (current.offlineRun) localWrite { offlinePractice.retryMissed(it, session.id) }
+        else startSession(LearningInput(session.subject.id, "", session.retryQuestionCount, emptyList(), emptyList(),
+            retrySessionId = session.id), Screen.Results)
+    }
+
     private suspend fun startSession(input: LearningInput, source: Screen) {
         val owner = mutable.value.account ?: throw SignInRequired()
         val requestId = pendingStart?.takeIf { it.first == source && it.second.copy(requestId = "") == input }?.second?.requestId
@@ -354,6 +378,7 @@ class PracticeViewModel @Inject constructor(
             }
         } else repository.start(owner.id, request, source)
         show(session)
+        telemetry.event(if (session.mode == Mode.EXAM) ReedTelemetry.Event.EXAM_STARTED else ReedTelemetry.Event.PRACTICE_STARTED)
         pendingStart = null
     }
 
@@ -376,6 +401,7 @@ class PracticeViewModel @Inject constructor(
         if (run.session.mode != Mode.PRACTICE || run.item.feedback != null || run.draft.isEmpty()) return@perform
         if (mutable.value.offlineRun) {
             localWrite { offlinePractice.answer(it, run.session.id, run.item.id) }
+            mutable.value.run?.item?.feedback?.isCorrect?.let(::announcePracticeGrade)
             return@perform
         }
         val grade = repository.answer(run.session.id, run.item.id, run.draft.toList())
@@ -384,6 +410,11 @@ class PracticeViewModel @Inject constructor(
         ))
         val items = run.session.items.toMutableList().also { it[run.index] = item }
         mutable.update { it.copy(run = run.copy(session = run.session.copy(items = items))) }
+        announcePracticeGrade(grade.isCorrect)
+    }
+
+    private fun announcePracticeGrade(correct: Boolean) {
+        practiceCueEvents.tryEmit(if (correct) PracticeCue.Correct else PracticeCue.Incorrect)
     }
 
     fun advance() {
@@ -433,6 +464,10 @@ class PracticeViewModel @Inject constructor(
         val run = mutable.value.run ?: return@perform
         if (mutable.value.offlineRun) localWrite { offlinePractice.finish(it, run.session.id) }
         else display(repository.finish(run.session.mode, run.session.id))
+        if (run.session.mode == Mode.PRACTICE && run.session.result == null &&
+            mutable.value.run?.session?.result != null) {
+            practiceCueEvents.tryEmit(PracticeCue.Complete)
+        }
     }
 
     fun timeExpired() {
@@ -443,7 +478,7 @@ class PracticeViewModel @Inject constructor(
         refreshExpired()
     }
 
-    fun refreshExpired() = perform {
+    fun refreshExpired() = perform(diagnostic = ReedTelemetry.Diagnostic.EXAM_REFRESH) {
         val run = mutable.value.run ?: return@perform
         val refreshed = repository.session(Mode.EXAM, run.session.id)
         if (refreshed.result == null) autoSubmitAttempt = null
@@ -487,6 +522,9 @@ class PracticeViewModel @Inject constructor(
 
     private fun display(session: LearningSession): LearningRun {
         val existing = mutable.value.run?.takeIf { it.session.id == session.id }
+        if (existing != null && existing.session.result == null && session.result != null) {
+            telemetry.event(if (session.mode == Mode.EXAM) ReedTelemetry.Event.EXAM_COMPLETED else ReedTelemetry.Event.PRACTICE_COMPLETED)
+        }
         val remembered = saved.get<String>("item").takeIf { saved.get<String>("session") == session.id }
         val index = session.resumeIndex(existing?.session?.items?.getOrNull(existing.index)?.id ?: remembered)
         val run = LearningRun(session, index)
@@ -541,11 +579,17 @@ class PracticeViewModel @Inject constructor(
         if (!mutable.value.busy) mutable.update { it.copy(screen = Screen.CompetitionRules) }
     }
 
-    fun enterCompetition(eventId: String) = perform { show(competitions.enter(eventId)) }
+    fun enterCompetition(eventId: String) = perform {
+        val resume = mutable.value.competitive.entry?.status == "IN_PROGRESS"
+        show(competitions.enter(eventId))
+        if (!resume) telemetry.event(ReedTelemetry.Event.COMPETITION_ENTERED)
+    }
 
     fun competitionBoard(request: BoardRequest = BoardRequest(), fromAccount: Boolean = false) {
         if (mutable.value.busy) return
+        if (mutable.value.screen != Screen.CompetitionBoard) telemetry.event(ReedTelemetry.Event.LEADERBOARD_VIEWED)
         mutable.update {
+            if (it.screen == Screen.CompetitionBoard && it.competitive.boardRequest == request) return@update it
             val boardFromAccount = fromAccount || (it.screen == Screen.CompetitionBoard && it.competitive.boardFromAccount)
             it.copy(screen = Screen.CompetitionBoard, error = null, canRetry = false, competitive = it.competitive.copy(
                 board = null, boardRequest = request, reconnecting = false, boardFromAccount = boardFromAccount,
@@ -553,10 +597,10 @@ class PracticeViewModel @Inject constructor(
         }
     }
 
-    suspend fun pollCompetitionBoard(request: BoardRequest) {
+    suspend fun pollCompetitionBoard(request: BoardRequest): Boolean {
         val snapshot = mutable.value
-        if (snapshot.screen != Screen.CompetitionBoard || snapshot.competitive.boardRequest != request) return
-        try {
+        if (snapshot.screen != Screen.CompetitionBoard || snapshot.competitive.boardRequest != request) return false
+        return try {
             val board = competitions.board(request)
             val seasons = if (request.kind == BoardKind.ELO && snapshot.competitive.seasons == null) competitions.seasons()
                 else snapshot.competitive.seasons
@@ -564,15 +608,18 @@ class PracticeViewModel @Inject constructor(
                 if (current.screen != Screen.CompetitionBoard || current.competitive.boardRequest != request) current
                 else current.copy(offline = false, competitive = current.competitive.copy(board = board, reconnecting = false, seasons = seasons))
             }
+            true
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: SignInRequired) {
             if (mutable.value.account == snapshot.account) reset()
+            false
         } catch (_: Exception) {
             mutable.update { current ->
                 if (current.screen != Screen.CompetitionBoard || current.competitive.boardRequest != request) current
                 else current.copy(competitive = current.competitive.copy(reconnecting = true))
             }
+            false
         }
     }
 
@@ -708,6 +755,7 @@ class PracticeViewModel @Inject constructor(
         val questionId = question.questionId ?: return@perform
         try {
             repository.report(questionId, question.id, reason, details.trim().takeIf { it.isNotEmpty() })
+            telemetry.event(ReedTelemetry.Event.QUESTION_REPORTED)
             mutable.update { it.copy(reportOpen = false, reportNotice = R.string.report_sent) }
         } catch (error: HttpException) {
             if (error.code() != 409) throw error
@@ -755,6 +803,7 @@ class PracticeViewModel @Inject constructor(
     }
 
     fun accountAccess() = perform {
+        if (mutable.value.screen != Screen.AccountAccess) telemetry.event(ReedTelemetry.Event.PREMIUM_ACCESS_VIEWED)
         val owner = owner()
         mutable.update { it.copy(screen = Screen.AccountAccess) }
         if (offlineSettings.connected()) {
@@ -764,14 +813,126 @@ class PracticeViewModel @Inject constructor(
     }
 
     fun support() = perform {
+        if (mutable.value.screen != Screen.Support) telemetry.event(ReedTelemetry.Event.SUPPORT_OPENED)
         val owner = owner()
-        mutable.update { it.copy(screen = Screen.Support) }
+        mutable.update {
+            it.copy(screen = Screen.Support, supportFromOfflineResult = when (it.screen) {
+                Screen.Results -> it.offlineRun
+                Screen.Support, Screen.SupportChat -> it.supportFromOfflineResult
+                else -> false
+            })
+        }
         if (offlineSettings.connected()) {
             val support = repository.support(owner)
             val tickets = repository.tickets(owner)
             mutable.update { it.copy(support = support, tickets = tickets.items, nextTicket = tickets.next, offline = false) }
             refreshAccess(owner)
         }
+    }
+
+    fun backFromSupport() {
+        if (mutable.value.supportFromOfflineResult) {
+            perform { mutable.update { it.copy(screen = Screen.Results, supportFromOfflineResult = false) } }
+        } else home()
+    }
+
+    fun openSupportChat(language: String, fromAccount: Boolean? = null) = perform {
+        mutable.update {
+            it.copy(screen = Screen.SupportChat, supportChat = it.supportChat.copy(
+                fromAccount = fromAccount ?: it.supportChat.fromAccount,
+            ))
+        }
+        if (!offlineSettings.connected()) {
+            mutable.update { it.copy(offline = true) }
+            return@perform
+        }
+        val owner = owner()
+        try {
+            val (faqs, history, usage) = coroutineScope {
+                val faqs = async { repository.supportFaqs(owner, language) }
+                val history = async { repository.supportConversations(owner) }
+                val usage = async { repository.supportUsage(owner) }
+                Triple(faqs.await(), history.await(), usage.await())
+            }
+            val current = mutable.value.supportChat
+            val selected = current.conversationId ?: history.firstOrNull()?.id
+            val transcript = selected?.takeIf { current.pending == null && history.any { entry -> entry.id == it } }
+                ?.let { repository.supportConversation(owner, it).messages } ?: current.turns
+            mutable.update { it.copy(offline = false, supportChat = current.copy(
+                conversationId = selected, history = history, turns = transcript, suggestions = faqs, usage = usage,
+                pending = current.pending ?: pendingChatTurn(selected, transcript, language),
+            )) }
+        } catch (error: HttpException) {
+            if (error.code() != 404) throw error
+            mutable.update { it.copy(error = R.string.support_chat_not_ready, offline = false) }
+        }
+    }
+
+    fun sendSupportChat(message: String, language: String, faqId: String? = null, everydayChat: Boolean = false) {
+        if (mutable.value.busy || message.isBlank() || mutable.value.supportChat.pending != null) return
+        val current = mutable.value.supportChat
+        val conversationId = current.conversationId ?: UUID.randomUUID().toString()
+        val optIn = true.takeIf { everydayChat && faqId == null && current.usage?.conversationEnabled == true }
+        val pending = ChatInput(conversationId, UUID.randomUUID().toString(), message, language, faqId, optIn)
+        mutable.update { it.copy(supportChat = current.copy(conversationId = conversationId, pending = pending)) }
+        retrySupportChat()
+    }
+
+    fun retrySupportChat() = perform {
+        val chat = mutable.value.supportChat
+        val pending = chat.pending ?: return@perform
+        val row = try {
+            repository.supportChat(owner(), if (chat.fromAccount) "account" else "help", pending)
+        } catch (error: HttpException) {
+            if (error.code() !in listOf(400, 404, 409)) throw error
+            mutable.update { it.copy(error = when (error.code()) {
+                400 -> R.string.support_chat_bad_message
+                404 -> R.string.support_chat_not_ready
+                else -> R.string.support_chat_history_limit
+            }, supportChat = it.supportChat.copy(pending = null)) }
+            return@perform
+        }
+        if (row.source == "PENDING") return@perform
+        mutable.update {
+            val current = it.supportChat
+            val history = listOf(ChatConversation(pending.conversationId, row.createdAt)) + current.history.filterNot { item ->
+                item.id == pending.conversationId
+            }
+            it.copy(offline = false, supportChat = current.copy(pending = null, history = history,
+                turns = current.turns.filterNot { item -> item.id == row.id } + row))
+        }
+    }
+
+    fun openSupportConversation(id: String, language: String) = perform {
+        val transcript = repository.supportConversation(owner(), id)
+        mutable.update { it.copy(offline = false, supportChat = it.supportChat.copy(
+            conversationId = transcript.id, turns = transcript.messages,
+            pending = pendingChatTurn(transcript.id, transcript.messages, language),
+        )) }
+    }
+
+    fun newSupportConversation() {
+        if (mutable.value.busy) return
+        mutable.update { it.copy(error = null, canRetry = false,
+            supportChat = it.supportChat.copy(conversationId = null, turns = emptyList(), pending = null)) }
+    }
+
+    fun clearSupportConversation() = perform {
+        val id = mutable.value.supportChat.conversationId ?: return@perform
+        try {
+            repository.clearSupportConversation(owner(), id)
+        } catch (error: HttpException) {
+            if (error.code() != 404) throw error
+        }
+        mutable.update { it.copy(offline = false, supportChat = it.supportChat.copy(
+            conversationId = null, turns = emptyList(), pending = null, history = it.supportChat.history.filterNot { row -> row.id == id },
+        )) }
+    }
+
+    private fun pendingChatTurn(id: String?, turns: List<ChatTurn>, language: String): ChatInput? {
+        if (id == null) return null
+        val row = turns.lastOrNull()?.takeIf { it.source == "PENDING" } ?: return null
+        return ChatInput(id, row.requestId, row.question, language, null)
     }
 
     fun moreTickets() = perform {
@@ -836,7 +997,7 @@ class PracticeViewModel @Inject constructor(
         mutable.update { it.copy(local = it.local.copy(preview = null)) }
     }
 
-    fun downloadPack(id: String, name: String) = perform {
+    fun downloadPack(id: String, name: String) = perform(diagnostic = ReedTelemetry.Diagnostic.OFFLINE_DOWNLOAD) {
         offlineWork.download(owner(), id, name)
         closePreview()
     }
@@ -896,6 +1057,8 @@ class PracticeViewModel @Inject constructor(
     }
 
     fun openOfflineRecord(record: SessionRecord) = perform { showOffline(offlinePractice.run(owner(), record.id)) }
+
+    internal fun offlineResultSyncStatus(owner: String, sessionId: String) = offlineSync.resultSyncStatus(owner, sessionId)
 
     fun offlineCollection(review: Boolean, more: Boolean = false) = perform { loadLocalCollection(review, more) }
 
@@ -977,7 +1140,7 @@ class PracticeViewModel @Inject constructor(
         mutable.value = PracticeState()
     }
 
-    private fun perform(retryable: Boolean = true, work: suspend () -> Unit) {
+    private fun perform(retryable: Boolean = true, diagnostic: ReedTelemetry.Diagnostic? = null, work: suspend () -> Unit) {
         if (mutable.value.busy) return
         synchronization?.cancel()
         retryWork = null
@@ -992,6 +1155,7 @@ class PracticeViewModel @Inject constructor(
                 reset()
                 mutable.update { it.copy(error = R.string.sign_in_again) }
             } catch (error: Exception) {
+                if (diagnostic != null && error !is IOException && error !is HttpException) telemetry.failure(diagnostic)
                 if (error is HttpException && error.code() == 403 &&
                     error.response()?.errorBody()?.string()?.contains("PREMIUM_LOCKED") == true) {
                     mutable.update { it.copy(screen = Screen.AccessLocked, run = null, countdown = null, reportOpen = false) }

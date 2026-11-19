@@ -923,6 +923,7 @@ model SupportAiUsage {
   id        String @id @default(uuid()) @db.Uuid
   userId    String? @db.Uuid
   outcome   String @default("PENDING")
+  reservedTokens Int @default(0)
   createdAt DateTime @default(now())
   user      AppUser? @relation(fields: [userId], references: [id], onDelete: SetNull)
 

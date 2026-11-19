@@ -18,6 +18,7 @@ const configuration = {
 };
 export const startInput = z.strictObject({
   ...configuration, questionCount: configuration.questionCount.optional(), allowMultiple: z.boolean().optional(),
+  retrySessionId: id.optional(),
 });
 export const examInput = z.strictObject({ ...configuration, durationMinutes: z.number().int().min(1).max(120) });
 export const collectionInput = z.strictObject({ ...configuration, questionId: id.optional() });

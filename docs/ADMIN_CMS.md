@@ -24,6 +24,8 @@ The migration extends Phase 1 `ADMIN`, `EDITOR` and `REVIEWER` assignments. `ADM
 
 ## Overview and queue links
 
+Use **မြန်မာ** or **English** in the language selector. In Myanmar, question history shows each revision as **မူ** followed by its number. Use **စစ်ဆေးရန် ပို့ရန်** to submit a draft for review and **ထုတ်ဝေရန်** to publish an approved revision.
+
 **My Assigned Tasks** appears above the catalog counts. Open the review queue to see revisions awaiting review, **Explanations** for your active assignments, and **User Reports** for your assigned open reports. The navigation also opens the broader queues allowed by your role.
 
 Copy the browser URL to reopen a desk later or share it with another authorized staff member. Question and report filters and their open records are included in the link, along with the support inbox view, filters and open ticket. Payment queue links include the status, product, page and open submission. The remaining payment filters stay local to the current queue session. An **Assigned to me** link uses the account of the person who opens it.
@@ -48,7 +50,7 @@ Open a draft and assign its revision to a user with the explanation permission. 
 
 ## Reports
 
-The learner can report the displayed question from Android using a reason and optional detail. The admin inbox filters by status, reason, priority, subject and dates. Open the exact reported revision or the working editor. To see all reports for a question, use its related reports action. A manager can assign an open report to someone with resolution permission and adjust priority. The reviewer can resolve, reject, or mark it as a duplicate of a primary report for the same question, with a reason. The learner sees the outcome and resolution text in **ကျွန်ုပ်၏ တိုင်ကြားချက်များ**.
+The learner can report the displayed question from Android using a reason and optional detail. The admin inbox filters by status, reason, priority, subject and dates. Open the exact reported revision or the working editor. To see all reports for a question, use its related reports action. A manager can assign an open report to someone with resolution permission and adjust priority. The reviewer can resolve, reject, or mark it as a duplicate of a primary report for the same question, with a reason. The learner sees the outcome and resolution text in **My reports** (**သင့်တိုင်ကြားချက်များ**).
 
 ## Competition management
 
@@ -58,4 +60,4 @@ The `COMPETITION_MANAGER` role can manage seasons and events and create protecte
 
 Open **Ticket inbox** to triage learner requests. Filter by ticket status and assignment, including **Assigned to me** and **Unassigned**. Each row shows the request preview, status, date and assignment. Open a row to read the complete request, see the learner context and review or send the staff reply. Changing a filter replaces the results and announces loading and the displayed ticket count.
 
-Use **Knowledge base** to manage published guidance and **AI settings** to inspect usage or change routing. [Support API](API.md)
+Use **Knowledge base** to manage published guidance and **AI settings** to inspect usage or change routing. [Customer support guidance](CUSTOMER_SUPPORT_AI.md)

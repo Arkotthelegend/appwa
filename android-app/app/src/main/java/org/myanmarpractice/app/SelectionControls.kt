@@ -9,6 +9,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -137,18 +140,39 @@ private fun PickerButton(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val dark = colors.background == ReedPalette.CanvasDark
     val border by animateColorAsState(if (expanded) colors.primary else colors.outlineVariant, tween(160), label = "Picker border")
     val rotation by animateFloatAsState(if (expanded) 180f else 0f, tween(180), label = "Picker arrow")
+    val pickerShape = if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.medium
+    val pickerModifier = if (!dark) {
+        modifier.semantics {
+            role = Role.Button
+            if (compact) contentDescription = label
+        }.shadow(
+            elevation = 4.dp,
+            shape = pickerShape,
+            clip = false,
+            ambientColor = Color(0x300F2544),
+            spotColor = Color(0x400F2544),
+        ).border(
+            1.dp,
+            if (expanded) Brush.linearGradient(listOf(Color.White, colors.primary, Color.White))
+            else Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color(0xFFBFDBFE).copy(alpha = 0.5f), Color.White)),
+            pickerShape,
+        )
+    } else {
+        modifier.semantics {
+            role = Role.Button
+            if (compact) contentDescription = label
+        }
+    }
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.semantics {
-            role = Role.Button
-            if (compact) contentDescription = label
-        },
-        shape = if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, border),
-        color = colors.surface,
+        modifier = pickerModifier,
+        shape = pickerShape,
+        border = if (dark) BorderStroke(1.dp, border) else null,
+        color = if (dark) colors.surface else Color.White.copy(alpha = 0.88f),
         contentColor = if (enabled) colors.onSurface else colors.onSurfaceVariant.copy(alpha = .60f),
     ) {
         Row(
@@ -252,11 +276,29 @@ internal fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val dark = colors.background == ReedPalette.CanvasDark
     val track = if (highlight) colors.tertiary else colors.primary
     val thumb = if (highlight) colors.onTertiary else colors.onPrimary
     val checkedFill = if (highlight) colors.tertiaryContainer else colors.primaryContainer
     val fill by animateColorAsState(if (checked) checkedFill else colors.surface, tween(180), label = "Switch row fill")
-    Surface(shape = MaterialTheme.shapes.medium, color = fill, contentColor = colors.onSurface, border = panelEdge()) {
+    val rowModifier = if (!dark) {
+        modifier.fillMaxWidth().shadow(
+            elevation = 4.dp,
+            shape = MaterialTheme.shapes.medium,
+            clip = false,
+            ambientColor = Color(0x250F2544),
+            spotColor = Color(0x350F2544),
+        ).border(panelEdge(), MaterialTheme.shapes.medium)
+    } else {
+        modifier.fillMaxWidth()
+    }
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = if (dark) fill else if (checked) checkedFill.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.85f),
+        contentColor = colors.onSurface,
+        border = if (dark) panelEdge() else null,
+        modifier = rowModifier,
+    ) {
         Row(
             modifier.fillMaxWidth().heightIn(min = 56.dp)
                 .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
@@ -269,7 +311,7 @@ internal fun SwitchRow(
                 checked = checked,
                 onCheckedChange = null,
                 enabled = enabled,
-                colors = SwitchDefaults.colors(checkedTrackColor = track, checkedThumbColor = thumb,
+                colors = SwitchDefaults.colors(checkedTrackColor = track, checkedThumbColor = thumb, checkedBorderColor = thumb,
                     uncheckedTrackColor = colors.surfaceContainerHigh, uncheckedBorderColor = colors.outline),
                 thumbContent = {
                     AnimatedVisibility(visible = checked, enter = fadeIn(tween(100)) + scaleIn(tween(140)),
@@ -283,7 +325,7 @@ internal fun SwitchRow(
 }
 
 @Composable
-private fun SelectionCheck(color: Color, iconSize: Dp = 16.dp) {
+internal fun SelectionCheck(color: Color, iconSize: Dp = 16.dp) {
     Canvas(Modifier.size(iconSize)) {
         val left = Offset(size.width * .18f, size.height * .52f)
         val point = Offset(size.width * .41f, size.height * .74f)

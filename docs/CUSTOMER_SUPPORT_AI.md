@@ -1,0 +1,93 @@
+# Reed customer support chat
+
+Open **Account → Support chat** or **Account → Help → Support chat**. Ask in Myanmar Unicode, English, or a mix. The chat uses the active app language for suggestions and answers. Help and its built-in FAQs remain available offline. Reconnect and retry the pending turn to send it with the original request ID.
+
+When available, tap **Try everyday AI chat → Turn on** (AI နှင့် နေ့စဉ် စကားပြောရန် → ဖွင့်ရန်) to ask for things such as a birthday message, a simple explanation, or study ideas. Follow up in the same chat with requests such as “Make it shorter.” Generated answers are marked **AI reply** (AI အဖြေ). Tap **Everyday AI chat is on · Turn off** (နေ့စဉ် AI စကားပြောခန်း ဖွင့်ထားပါတယ် · ပိတ်ရန်) to return to Reed help. Starting a new chat or switching chats turns the option off.
+
+For staff replies, direct learners to **Account → Help → Your support requests** (အကောင့် → အကူအညီ → သင့်အကူအညီ တောင်းဆိုမှုများ). The request status appears above the original message. A staff response appears under **Support reply** (အကူအညီအဖွဲ့၏ အကြောင်းပြန်ချက်). Use **Reload status** (အခြေအနေ ပြန်ဖွင့်ရန်) by the section heading to check for updates.
+
+When an offline practice result reports a sync conflict, **Help** on the result opens the built-in **Offline practice** FAQ in Myanmar or English. The result stays on the phone. Ask the learner for the subject and approximate practice time if they submit a support request. Back returns them to the result.
+
+For a completed practice result, direct learners to **Retry missed questions** below the score. In Myanmar the button reads **မှားခဲ့တဲ့၊ မဖြေခဲ့တဲ့ မေးခွန်း … ခု ပြန်ဖြေရန်**. It includes available incorrect and unanswered questions from that session. If an offline result has no eligible downloaded questions, the action is hidden.
+
+In regular practice, **Save answer** (အဖြေ သိမ်းရန်) stays at the bottom and changes to **Next question** or **View result** after feedback appears. For sound questions, direct learners to **Account → Account settings → Practice sounds** (အကောင့် → အကောင့် ဆက်တင်များ → လေ့ကျင့်မှု အသံများ) and check whether the phone is in normal sound mode. Sounds are optional and work in downloaded regular practice.
+
+The sign-out confirmation opens from **Account → Account settings → Sign out** (အကောင့် → အကောင့် ဆက်တင်များ → အကောင့်မှ ထွက်ရန်). **Stay signed in** (အကောင့် ဆက်သုံးရန်) closes it.
+
+## Approved knowledge
+
+**Support Desk → Knowledge base** searches by question, answer or keyword. An authorized support agent creates a draft with a question, answer, category, language, keywords and display priority. Move it through **In review → Approved → Published**. Only published entries can be selected for a learner response. Archive an item to withdraw it. Move an archived item to draft before editing it again. Staff edits and status changes use version checks and are audited.
+
+The existing migrations preserve published Phase 8 FAQ overrides and seed bilingual entries for sign-in, practice, timed exams, downloads, sync, Elo, Premium, review status and troubleshooting. PostgreSQL searches published questions, answers and keyword phrases. Normalization handles Myanmar Unicode formatting characters, common Myanmar spacing/spelling variants, and selected English typos. Add aliases in both languages when learners use them for the same feature. The Support Desk language and status filters make it easier to find the matching entries. Reed caches the first published FAQ page per language in memory for 30 seconds and invalidates it on publish/archive in the serving process. Answer lookup and selection still check publication.
+
+The APK FAQ migration adds Myanmar and English answers for finding an official Reed download, installing, updating while keeping local data, troubleshooting install errors, and checking the installed version. The FAQ points users to the Reed team's current release notice or support channel for the latest build.
+
+`20261118000000_support_navigation_copy` updates unedited stock answers that reference older practice, exam or offline navigation. It matches the original text and version before changing a row. Staff revisions and publication states are preserved.
+
+## Verified application knowledge
+
+The guide IDs, localized labels, workflow copy and related entries live in [support-guides.ts](../backend/src/support-guides.ts). Check label changes against both Android resource files and the Compose handlers. The FAQ library is staff-editable for supplementary explanations and troubleshooting.
+
+| Feature | Verified screen and workflow | Related knowledge and limits |
+| --- | --- | --- |
+| `practice` | Today → Start practice → Subjects → Choose chapters → Continue → Setup | **Choose chapters** (အခန်းများ ရွေးပါ) includes all chapters when every checkbox is clear. The published question bank and current entitlements determine availability. |
+| `exam` | Today → Timed exam → Subjects → Choose chapters → Continue → Setup → Start exam | Requires a connection to start. The result is available after submission or expiry. See the exam timer and resume FAQs. |
+| `offline` | Study → Offline library → Available packs → Download | While offline, Today opens Offline library or resumes active offline practice. See the pack storage, offline entitlement renewal and sync FAQs for restrictions. |
+| `progress` | Study → Your progress; Today → recent practice → View all | Individual results open from practice history. Bookmarks and wrong-answer review are in Study. |
+| `ranked`, `leaderboard` | Study → Ranked competitions → event or Leaderboard. Account also links to Leaderboard. | Online competition rules and Elo are documented in their FAQs. Ranked answer keys stay private. |
+| `signin` | Reed sign-in screen; the sign-up action opens registration | Check the original email and password. The account-recovery FAQ points to staffed help. Use the same identity to recover access and synced progress. |
+| `access` | Account → Account access | The authenticated own-access answer reads the entitlement service. The access guide describes what to check when a verified payment is followed by locked access. |
+| `payment` | Separate payment portal → payment history (ငွေလွှဲမှတ်တမ်း) | Portal handles package selection and receipt submission. A staff reviewer verifies the KPay transfer before granting access. The bot can show the signed-in learner their own review state. |
+| `support` | Account → Help → Request support; both Account and Help open chat | Existing staff ticket workflow handles unresolved issues. The Help entry marker can omit Account navigation. |
+| Live catalog | Subject, topic, format and difficulty summaries from published practice questions | Ask “How many questions are on [topic]?” or “Does Reed have [subject] questions?” Live counts apply the learner’s access rules and omit ranked-only material, drafts and answer keys. “What chapters are there?” can inherit a subject named in the same conversation. |
+| Supplementary FAQs | App installation/update, settings, sign-in, bookmarks, review, offline sync and troubleshooting | Published entries and Android’s offline Help cover these topics. Keep APK guidance tied to Reed’s release notice. |
+
+Ask about **All chapters**, **Retry missed questions**, or **Sync needs review** to get specific instructions for those screens. The guides use the labels in the English and Myanmar app resources.
+
+The `20261120000000_support_myanmar_ui_copy` migration aligns the stock Myanmar answers for question reports, staff replies, and starting a new chat with the Android labels. It matches the original published answer and version so staff edits remain intact. Review any customized translations under **Knowledge base** when preparing the release.
+
+## Routing and privacy
+
+Explicit workflows, live catalog requests, own-account reads and strong published FAQ matches bypass inference. A dependent question can look at up to three recent entries from its authenticated conversation. For an unanswered reference, the bot asks for a feature or screen. Only the new question is interpreted as the new request.
+
+With everyday chat off, optional Groq routing handles ambiguous FAQ matches and comparisons using up to five local choice indices, allowlisted topic and facet codes, and relevance scores. This route keeps chat text and FAQ copy inside Reed.
+
+With everyday chat on, unresolved messages may go to the provider with the reply language, up to two recent successful everyday exchanges from the same chat, and up to five public help titles. The server filters messages for common sensitive patterns before forwarding. Leave out personal information, passwords, one-time codes and payment details. Account and catalog replies, raw question-bank material, staff data and attachments stay inside Reed. The model can select listed help titles for app questions. Reed reads the current published passages or guides and displays their approved text. Generated everyday replies have no live weather, news or other external data.
+
+Both paths share the same request and estimated-token budgets, provider cooldown and **AI settings** switch. When the provider is unavailable, Reed guides, FAQs, live catalog and staffed help remain available online. [AI limits and configuration](AI_FREE_TIER.md)
+
+Account access and payment review questions use the authenticated learner’s own PostgreSQL records. A payment reply carries a localized review status without the submission identifier, receipt or amount. Staff replies and payment review operations stay in their existing authenticated workflows. Android chat uses plain text and has no checkout, links, QR codes or evidence upload.
+
+Clear chat deletes the transcript. The server retains a minimal conversation ID and deletion timestamp to prevent retries from recreating the conversation. It prunes deletion markers older than 30 days when that learner starts a new conversation. A learner can view only their own conversations and tickets. Staff manage ticket assignee, status and human replies in **Support Desk → Ticket inbox**. The AI dashboard exposes aggregate usage and provider error codes without individual transcripts.
+
+## API
+
+All routes below use the existing Firebase bearer token and application account mapping. Staff routes require the existing support permission. Conversation IDs and per-turn request IDs are client-generated UUIDs. Reuse the request ID on retry.
+
+| Method | Path | Operation |
+| --- | --- | --- |
+| GET | `/v1/support/faqs` | Paged published answers by `language`, optional `q`, and `offset` |
+| POST | `/v1/support/chat` | Send `conversationId`, `requestId`, `message`, `language` and optional `faqId`. Send `everydayChat: true` only after the learner opts in. Optional `X-Reed-Support-Entry: account` or `help` changes Help directions only. |
+| GET | `/v1/support/conversations`, `/v1/support/conversations/:id` | List and read the learner’s chats |
+| DELETE | `/v1/support/conversations/:id` | Clear a chat |
+| GET | `/v1/support/usage` | Learner’s usage, limit, UTC reset, input cap and `conversationEnabled` availability |
+| GET, POST | `/v1/support/tickets` | Existing learner tickets, also available at GET `/v1/support/tickets/me` |
+| GET, POST | `/v1/admin/support/faqs` | Staff search by `q`, `language`, `status` and `offset`; draft creation |
+| PATCH | `/v1/admin/support/faqs/:id` | Update draft fields or transition status with `version` |
+| GET | `/v1/admin/support/tickets`, `/v1/admin/support/staff` | Filtered inbox and eligible assignees. Tickets accept `status`, `offset`, and `assignment=mine` or `assignment=unassigned`. Use `summary=true` for compact rows. |
+| GET | `/v1/admin/support/tickets/:id` | Full ticket, staff reply, and learner access and payment review context for authorized support staff |
+| PATCH | `/v1/admin/support/tickets/:id` | Set `status` and `assignedToId` with `version` |
+| POST | `/v1/admin/support/tickets/:id/reply` | Send the existing audited human reply and resolve the ticket |
+| GET, PATCH | GET `/v1/admin/support/ai-usage`, PATCH `/v1/admin/support/ai-settings` | Usage/errors and the AI switch |
+
+## Manual Android check
+
+1. On a test API with the migrations applied, set `AI_PROVIDER=mock`, `AI_ENABLED=true`, `AI_FALLBACK_ENABLED=true` and `AI_CONVERSATION_ENABLED=true` outside production. Use a designated Firebase learner and an existing support staff account. Build the Android debug APK with `PRACTICE_API_DEBUG` pointed at that API. For a local API, use `http://10.0.2.2:3000` from the emulator or run `adb reverse tcp:3000 tcp:3000` and use `http://127.0.0.1:3000` from a USB-connected phone. [Android build settings](ANDROID_BUILD.md)
+2. In **Account → Help → Support chat**, tap a suggestion, then ask a known question in Myanmar. Check the approved text, reopen chat and check History. Switch the app to English and repeat.
+3. Ask “offline” in English and check that the guide opens without a provider attempt. With published practice and exam FAQ entries in the fixture, ask “Compare normal practice and timed exam” and check that the mock selects a published answer. Set a low `AI_DAILY_USER_LIMIT` on the test API and repeat the comparison until the limit message appears. Verify an exact published FAQ still answers.
+4. Disable AI in the Support Desk, ask an unrelated question and open the support request screen. Submit a simulated ticket, assign it to support staff and send a reply. Check the reply in the learner’s Help screen.
+5. With designated test accounts, check read-only review status and confirm a second learner has a separate result. Enter a synthetic sensitive string and verify it is omitted from the server transcript. Clear the chat and reopen History.
+6. Disconnect the device and verify the Help FAQs still open. Reconnect and retry a pending message if the connection was interrupted. Use the same chat ID and request ID when testing duplicate posts through the API.
+7. In both app languages, tap **Try everyday AI chat** and dismiss the disclosure. Reopen it and select **Turn on**. Ask for a birthday message and verify the mock reply is labeled **AI reply**. Ask a follow-up, then switch chats and verify the option starts off. With the option on, look up your own payment status and ask how many questions are available on a fixture topic. Confirm neither uses provider quota.
+
+[Provider setup and quotas](AI_FREE_TIER.md) · [Deployment order](DEPLOYMENT.md) · [Evaluation and implementation report](chatbot-implementation-report.md)

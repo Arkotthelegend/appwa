@@ -27,6 +27,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
@@ -189,6 +190,13 @@ class OfflineSynchronizer @Inject constructor(
     fun state(owner: String) = dao.observeSync(owner)
     fun queued(owner: String) = outbox.queued(owner)
     fun conflicts(owner: String) = outbox.conflicts(owner)
+    internal fun resultSyncStatus(owner: String, sessionId: String) = outbox.sessionQueueStatus(owner, sessionId).map {
+        when (it) {
+            null -> OfflineResultSyncStatus.SYNCED
+            "CONFLICT" -> OfflineResultSyncStatus.NEEDS_REVIEW
+            else -> OfflineResultSyncStatus.WAITING
+        }
+    }
     fun summary(state: OfflineSyncState?) = state?.summary?.let { gson.fromJson(it, LearningSummary::class.java) }
 
     suspend fun run(owner: String, forceContentCheck: Boolean = false): Boolean = syncLock.withLock {

@@ -27,6 +27,7 @@ data class LearningInput(
     val difficulties: List<Difficulty>,
     val durationMinutes: Int? = null,
     val questionId: String? = null,
+    val retrySessionId: String? = null,
 )
 
 data class Availability(val count: Int)
@@ -97,6 +98,7 @@ data class LearningSession(
     val result: LearningResult?,
     val competitionEventId: String? = null,
     val accessLocked: Boolean = false,
+    val retryQuestionCount: Int = 0,
 ) {
     fun resumeIndex(savedItemId: String?): Int {
         val saved = items.indexOfFirst { it.id == savedItemId }

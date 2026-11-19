@@ -23,6 +23,8 @@ import org.junit.Test
 class OfflineFlowTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val instrument = InstrumentationRegistry.getInstrumentation()
+    private val waitingToSync = "ဖုန်းထဲတွင် သိမ်းထားပြီး · အကောင့်သို့ ပို့ရန် စောင့်နေသည်"
+    private val synced = "သင့်အကောင့်သို့ ပို့ပြီးပါပြီ"
     private val choice = SemanticsMatcher("downloaded answer choice") {
         it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("choice-") == true
     } and isEnabled()
@@ -52,7 +54,7 @@ class OfflineFlowTest {
         }
         compose.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("သင်္ချာ")
         tap("ရှာရန်")
-        tap("သင်္ချာ • 3 မေးခွန်း")
+        tap("သင်္ချာ · မေးခွန်း 3 ခု")
         tap("ဒေါင်းလုဒ်လုပ်ရန်", scroll = false)
         waitFor(hasText("လေ့ကျင့်ရန်") and isEnabled(), 60_000)
 
@@ -66,13 +68,13 @@ class OfflineFlowTest {
             compose.onAllNodes(choice)[0].performScrollTo().performClick()
             compose.activityRule.scenario.recreate()
             waitFor(hasText("အဖြေ သိမ်းရန်") and isEnabled())
-            tap("အဖြေ သိမ်းရန်")
-            waitFor(hasText("အဖြေ မမှန်ပါ"))
+            tap("အဖြေ သိမ်းရန်", scroll = false)
+            waitFor(hasText("အဖြေမမှန်ပါ"))
             tap("မေးခွန်း မှတ်ထားရန်")
-            tap("ရလဒ်ကြည့်ရန်")
-            waitFor(hasText("ဤရလဒ်ကို ဖုန်းထဲတွင် သိမ်းထားပါသည်။"))
+            tap("ရလဒ်ကြည့်ရန်", scroll = false)
+            waitFor(hasText(waitingToSync))
             tap("နောက်ထပ် လေ့ကျင့်ရန်")
-            waitFor(hasText("ပို့ရန် 4 ခု • စစ်ဆေးရန် 0 ခု"))
+            waitFor(hasText("ပို့ရန် 4 ခု · စစ်ဆေးရန် 0 ခု"))
             // Keep a second draft for a cold-start check after instrumentation exits.
             tap("လေ့ကျင့်ရန်")
             pickOneQuestion()
@@ -84,20 +86,28 @@ class OfflineFlowTest {
             tap("ထွက်ရန်", scroll = false)
             tap("လေ့လာရန်", scroll = false)
             tap("အော့ဖ်လိုင်း မေးခွန်းများ")
-            waitFor(hasText("ပို့ရန် 5 ခု • စစ်ဆေးရန် 0 ခု"))
+            waitFor(hasText("ပို့ရန် 5 ခု · စစ်ဆေးရန် 0 ခု"))
+            openCompletedMathResult()
+            waitFor(hasText(waitingToSync))
         } finally {
             network(true)
         }
-        waitFor(hasText("ပို့ရန် 0 ခု • စစ်ဆေးရန် 0 ခု"), 75_000)
+        waitFor(hasText(synced), 75_000)
+        tap("နောက်ထပ် လေ့ကျင့်ရန်")
+        waitFor(hasText("ပို့ရန် 0 ခု · စစ်ဆေးရန် 0 ခု"), 75_000)
         tap("ယခု ချိတ်ဆက်ရန်")
         tap("ဖျက်ရန်")
         compose.onNodeWithTag("offline-delete-confirm").performClick()
         waitFor(hasText("မေးခွန်းအစု မရှိသေးပါ။ အင်တာနက်ချိတ်ပြီး အောက်မှ ဒေါင်းလုဒ်လုပ်ပါ။"))
+        openCompletedMathResult()
+        waitFor(hasText(synced))
+    }
+
+    private fun openCompletedMathResult() {
         tap("မှတ်တမ်း")
         val math = hasText("သင်္ချာ") and hasText("ပြီးဆုံး", substring = true) and hasClickAction() and isEnabled()
         waitFor(math)
         compose.onAllNodes(math)[0].performScrollTo().performClick()
-        waitFor(hasText("ဤရလဒ်ကို ဖုန်းထဲတွင် သိမ်းထားပါသည်။"))
     }
 
     private fun tap(text: String, scroll: Boolean = true) {

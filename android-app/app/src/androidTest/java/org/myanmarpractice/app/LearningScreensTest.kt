@@ -1,23 +1,37 @@
 package org.myanmarpractice.app
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -25,15 +39,50 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
 
 class LearningScreensTest {
     @get:Rule val compose = createComposeRule()
     private val item = LearningItem("q1", 0, Question("r1", "ကိန်းစုံများကို ရွေးပါ",
         listOf(Choice("a", "၂"), Choice("b", "၄")), type = "MULTIPLE_CHOICE"),
         visited = false, marked = false, selectedIds = emptyList(), bookmarked = false, feedback = null)
+
+    @Test fun chapterSelectionSummarizesTheScopeAndKeepsContinueVisibleWhenScrolling() {
+        val chapters = listOf("Sets and functions", "Polynomials", "Linear equations", "Geometry",
+            "Trigonometry", "Probability", "Statistics", "Sequences and series").mapIndexed { index, name ->
+            Subject(index.toString(), name)
+        }
+        var continuedWith: Set<String>? = null
+        compose.setContent {
+            PracticeTheme(AppLanguage.English, dark = false) {
+                var selected by remember { mutableStateOf(emptySet<String>()) }
+                val state = PracticeState(setup = Setup(Mode.PRACTICE, Subject("math", "Grade 10 Mathematics"), selected),
+                    topics = chapters)
+                Column(Modifier.width(360.dp).height(540.dp).background(MaterialTheme.colorScheme.background)) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TopicSelection(state) { id -> selected = if (id in selected) selected - id else selected + id }
+                    }
+                    ChapterSelectionFooter(selected.size, enabled = true) { continuedWith = selected }
+                }
+            }
+        }
+
+        compose.onNodeWithText("Choose chapters").assertIsDisplayed()
+        compose.onNodeWithText("Grade 10 Mathematics").assertIsDisplayed()
+        compose.onNodeWithText("All chapters").assertIsDisplayed()
+        compose.onNodeWithText("Sets and functions").assertIsOff().performClick().assertIsOn()
+        compose.onNodeWithText("1 chapter selected").assertIsDisplayed()
+        capturePreview("chapter-selection.png")
+        compose.onNodeWithText("Sequences and series").performScrollTo().assertIsOff().performClick().assertIsOn()
+        compose.onNodeWithText("2 chapters selected").assertIsDisplayed()
+        compose.onNodeWithText("Continue").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(setOf("0", "7"), continuedWith) }
+    }
 
     @Test fun multipleChoiceRowsAreAccessibleAndToggleIndependently() {
         compose.setContent {
@@ -45,6 +94,52 @@ class LearningScreensTest {
         compose.onNodeWithTag("choice-b").performClick().assertIsOn()
         compose.onNodeWithTag("choice-a").performClick().assertIsOff()
         compose.onNodeWithTag("choice-b").assertIsOn()
+    }
+
+    @Test fun practiceActionStaysVisibleAndAdvancesAfterGrading() {
+        val question = item.copy(revision = item.revision.copy(
+            prompt = "Which of these numbers are even?",
+            options = listOf(Choice("a", "2"), Choice("b", "3"), Choice("c", "4")),
+        ))
+        val session = LearningSession(
+            id = "practice", mode = Mode.PRACTICE, subject = Subject("math", "Mathematics"),
+            createdAt = "", deadline = null, serverNow = "", status = SessionStatus.ACTIVE,
+            items = listOf(question), result = null,
+        )
+        val run = mutableStateOf(LearningRun(session))
+        var advanced = false
+        compose.setContent {
+            PracticeTheme(AppLanguage.English, dark = false) {
+                PracticeBackdrop {
+                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        val current = run.value
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            StudyBanner(primary = true, icon = PracticeIcon.Notebook) { Title("Mathematics") }
+                            StudyPanel {
+                                Text(current.item.revision.prompt, style = MaterialTheme.typography.titleLarge)
+                            }
+                            AnswerChoices(current.item, current.draft, current.item.feedback == null) {
+                                run.value = current.copy(draft = current.item.select(it, current.draft))
+                            }
+                        }
+                        PracticeQuestionAction(current, busy = false, save = {
+                            val feedback = Feedback(true, listOf("a", "c"), "Even numbers are divisible by two.", null)
+                            val graded = question.copy(selectedIds = current.draft.toList(), feedback = feedback)
+                            run.value = current.copy(session = session.copy(items = listOf(graded)))
+                        }, next = { advanced = true })
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Save answer").assertIsDisplayed().assertIsNotEnabled()
+        compose.onNodeWithTag("choice-a").performClick()
+        compose.onNodeWithTag("choice-c").performClick()
+        compose.onNodeWithText("Save answer").assertIsDisplayed().performClick()
+        compose.onNodeWithText("View result").assertIsDisplayed()
+        capturePreview("reed-practice.png")
+        compose.onNodeWithText("View result").performClick()
+        compose.runOnIdle { assertEquals(true, advanced) }
     }
 
     @Test fun paletteAnnouncesMarkStatusAndJumpsToQuestion() {
@@ -82,6 +177,100 @@ class LearningScreensTest {
         compose.onNode(hasText("Correct") and hasText("2")).assertExists()
         compose.onNode(hasText("Incorrect") and hasText("1")).assertExists()
         compose.onNode(hasText("Unanswered") and hasText("2")).assertExists()
+    }
+
+    @Test fun offlineResultUpdatesSyncStatusAndOffersHelpForConflicts() {
+        val status = mutableStateOf(OfflineResultSyncStatus.WAITING)
+        var helpOpened = false
+        var retryStarted = false
+        val session = LearningSession(
+            id = "offline", mode = Mode.PRACTICE, subject = Subject("math", "Mathematics"),
+            createdAt = "", deadline = null, serverNow = "", status = SessionStatus.COMPLETED,
+            items = listOf(item), result = LearningResult(1, 0, 0, 0, 1, 0.0, 60, 0), retryQuestionCount = 1,
+        )
+        compose.setContent {
+            PracticeTheme(AppLanguage.English, dark = false) {
+                PracticeBackdrop {
+                    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        DetailedResult(session, busy = false, offline = true, onPracticeMore = {}, onHome = {},
+                            syncStatus = status.value, onSyncHelp = { helpOpened = true },
+                            onRetryMissed = { retryStarted = true }) { _, _ -> null }
+                    }
+                }
+            }
+        }
+
+        compose.onNodeWithText("Saved on this phone · Waiting to sync").assertIsDisplayed()
+        compose.onNodeWithText("Retry 1 missed question").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(true, retryStarted) }
+        compose.onNodeWithText("Help").assertDoesNotExist()
+        compose.runOnIdle { status.value = OfflineResultSyncStatus.NEEDS_REVIEW }
+        compose.onNodeWithText("Saved on this phone · Sync needs review").assertIsDisplayed()
+        compose.onNodeWithText("Help").performClick()
+        compose.runOnIdle {
+            assertEquals(true, helpOpened)
+            status.value = OfflineResultSyncStatus.SYNCED
+        }
+        compose.onNodeWithText("Synced to your account").assertIsDisplayed()
+        compose.onNodeWithText("Help").assertDoesNotExist()
+        capturePreview("reed-result.png")
+    }
+
+    private fun capturePreview(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("reedPreview") != "true") return
+        compose.waitForIdle()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        try {
+            File(instrumentation.targetContext.cacheDir, name).outputStream().use {
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+            }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test fun practiceResultShowsReviewFilterBeforeScrollingAndKeepsMissedQuestions() {
+        val correct = item.copy(
+            revision = item.revision.copy(prompt = "Correct question"),
+            feedback = Feedback(true, listOf("a"), "", null),
+        )
+        val wrong = correct.copy(
+            id = "q2", position = 1,
+            revision = item.revision.copy(prompt = "Incorrect question"),
+            feedback = Feedback(false, listOf("a"), "Answer explanation", null),
+        )
+        val unanswered = item.copy(id = "q3", position = 2, revision = item.revision.copy(prompt = "Unanswered question"))
+        val session = LearningSession(
+            id = "completed", mode = Mode.PRACTICE, subject = Subject("math", "Mathematics"),
+            createdAt = "", deadline = null, serverNow = "", status = SessionStatus.COMPLETED,
+            items = listOf(correct, wrong, unanswered), result = LearningResult(3, 2, 1, 1, 1, 0.5, 60, 1),
+        )
+        compose.setContent {
+            PracticeTheme(AppLanguage.English, dark = false) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) {
+                    Column(Modifier.width(360.dp).heightIn(max = 540.dp).verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)) {
+                        DetailedResult(session, busy = false, offline = false, onPracticeMore = {}, onHome = {}) { _, _ -> null }
+                    }
+                }
+            }
+        }
+
+        val review = compose.onNodeWithText("Show questions to practice again")
+        compose.onNodeWithText("Retry", substring = true).assertDoesNotExist()
+        val correctQuestion = compose.onNodeWithText("1. Correct question")
+        review.assertIsDisplayed().assertIsOff()
+        correctQuestion.assertExists()
+        review.performClick().assertIsOn()
+        correctQuestion.assertDoesNotExist()
+        compose.onNodeWithText("3. Unanswered question").assertExists()
+        compose.onNodeWithText("2. Incorrect question").performScrollTo().performClick()
+        compose.onNodeWithText("Answer explanation").performScrollTo().assertIsDisplayed()
+        review.performScrollTo().performClick().assertIsOff()
+        correctQuestion.assertExists()
     }
 
     @Test fun recentPracticeKeepsResultsAndNavigationReadableAtLargeTextSize() {
@@ -145,8 +334,8 @@ class LearningScreensTest {
         }
 
         compose.onNodeWithText("မေသီတာ").assertIsDisplayed()
-        compose.onNode(hasText("ဖြေဆိုခဲ့သော မေးခွန်း") and hasText("120")).performScrollTo().assertIsDisplayed()
-        compose.onNode(hasText("ပြီးဆုံးခဲ့သော လေ့ကျင့်မှု") and hasText("14")).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("ဖြေဆိုခဲ့သော မေးခွန်းများ") and hasText("120")).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("ပြီးဆုံးခဲ့သော လေ့ကျင့်မှုများ") and hasText("14")).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("6 / 10 မေးခွန်း").performScrollTo().assertIsDisplayed()
 
         compose.runOnIdle { language.value = AppLanguage.English }

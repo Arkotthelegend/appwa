@@ -80,7 +80,7 @@ async function request(path: string, options: { method?: string; body?: unknown;
       502: 'ဆာဗာ စတင်နေပါသည်။ ခဏစောင့်ပြီး ပြန်ကြိုးစားပါ။',
       503: 'ဝန်ဆောင်မှု ခေတ္တ မရနိုင်ပါ။ ခဏစောင့်ပြီး ပြန်ကြိုးစားပါ။',
       504: 'ဆာဗာ တုံ့ပြန်မှု ကြာနေပါသည်။ ထပ်မံ ကြိုးစားပါ။',
-    } as Record<number, string>)[response.status] ?? detail ?? error?.message ?? 'ထပ်မံ ကြိုးစားကြည့်ပါ။', error?.code);
+    } as Record<number, string>)[response.status] ?? detail ?? error?.message ?? 'ပြန်ကြိုးစားပါ။', error?.code);
   }
   return response;
 }
@@ -104,7 +104,7 @@ export function query(path: string, parameters: Record<string, string | undefine
 }
 
 export function message(error: unknown) {
-  return error instanceof ApiError ? error.message : 'ဆာဗာနှင့် ဆက်သွယ်၍ မရပါ။ ထပ်မံ ကြိုးစားကြည့်ပါ။';
+  return error instanceof ApiError ? error.message : 'ဆာဗာကို ချိတ်ဆက်၍ မရပါ။ ပြန်ကြိုးစားပါ။';
 }
 
 export const statusText: Record<Status, string> = {
@@ -132,8 +132,8 @@ export type ReportRow = {
   events?: { id: string; actorId: string; action: string; createdAt: string; detail: Record<string, unknown> }[];
 };
 export const reportReason: Record<string, string> = {
-  WRONG_ANSWER: 'အဖြေမှား', UNCLEAR_QUESTION: 'မေးခွန်း မရှင်းလင်း', WRONG_EXPLANATION: 'ရှင်းလင်းချက် မှား',
-  TYPO: 'စာလုံးပေါင်းမှား', DUPLICATE: 'မေးခွန်း ထပ်နေ', OTHER: 'အခြား',
+  WRONG_ANSWER: 'အဖြေမှား', UNCLEAR_QUESTION: 'မေးခွန်း မရှင်းလင်း', WRONG_EXPLANATION: 'ရှင်းလင်းချက် မမှန်ပါ',
+  TYPO: 'စာလုံးပေါင်းမှား', DUPLICATE: 'မေးခွန်း ထပ်နေသည်', OTHER: 'အခြား',
 };
 export const reportStatus: Record<string, string> = {
   OPEN: 'စစ်ဆေးရန်', RESOLVED: 'ဖြေရှင်းပြီး', REJECTED: 'ပယ်ချပြီး', DUPLICATE: 'ထပ်နေ', DISMISSED: 'ပယ်ချပြီး',

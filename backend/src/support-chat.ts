@@ -4,17 +4,21 @@ import { id } from './contracts';
 import { Database } from './database';
 import { SUPPORT_AI_ENV, SupportAi, type RoutingInput, type SupportAiConfig } from './support-ai';
 import { asksAboutQuestionCatalog, supportCatalogOverview } from './support-catalog';
-import { guideAnswer, isFollowUp, matchingGuides, priorGuide, timingQuestion, workflowGuide, type SupportEntry } from './support-guides';
+import { detailedGuide, guideAnswer, isFollowUp, matchingGuides, priorGuide, supportGuides, timingQuestion, workflowGuide, type SupportEntry } from './support-guides';
 import { faqEvidence, faqLanguage, normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, SupportKnowledge, supportFacets, supportFaqQuery, supportIntents, type FaqLanguage } from './support-knowledge';
 
 export const chatInput = z.strictObject({
   conversationId: id, requestId: id, message: z.string().trim().min(1).max(1000),
-  language: faqLanguage.default('my'), faqId: id.optional(),
+  language: faqLanguage.default('my'), faqId: id.optional(), everydayChat: z.boolean().optional(),
 });
 
 const copy = {
   en: {
     greeting: 'Hi! What can I help you with in Reed? You can ask about installing or updating the app, practice, or your account.',
+    everydayGreeting: 'Hi! How’s your day going? We can chat, or I can help you find something in Reed.',
+    smallTalk: 'I’m here and ready to chat. How are you doing?',
+    thanks: 'You’re welcome!',
+    everydayUnavailable: 'I can help with Reed questions while everyday chat is unavailable.',
     escalate: 'I couldn’t match that to a Reed help answer. Tell me which screen you were using and what you were trying to do, or tap Request support below.',
     clarify: 'Which Reed feature do you mean? Tell me the screen or what you’re trying to do.',
     clarifyDownload: 'Are you trying to download the Reed app or a question pack for offline practice?',
@@ -28,18 +32,22 @@ const copy = {
     free: 'Your account currently has free access. Open Account access for the current details.',
   },
   my: {
-    greeting: 'မင်္ဂလာပါ။ Reed အက်ပ် တင်နည်း၊ update လုပ်နည်း၊ လေ့ကျင့်မှုနဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။ ဘာကူညီပေးရမလဲ။',
-    escalate: 'ဒီမေးခွန်းအတွက် ကိုက်ညီတဲ့ အဖြေ မတွေ့သေးပါ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်ချင်တာလဲ ပြောပြပါ။ လူနဲ့ ဆက်သွယ်လိုရင် အောက်က အကူအညီ တောင်းရန်ကို နှိပ်ပါ။',
+    greeting: 'မင်္ဂလာပါ။ Reed အက်ပ် ထည့်သွင်းနည်း၊ အပ်ဒိတ်လုပ်နည်း၊ လေ့ကျင့်မှုနဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။ ဘာကူညီပေးရမလဲ။',
+    everydayGreeting: 'မင်္ဂလာပါ။ ဒီနေ့ ဘယ်လိုနေလဲ။ စကားပြောလို့ရသလို Reed အကြောင်းလည်း မေးနိုင်ပါတယ်။',
+    smallTalk: 'စကားပြောဖို့ အသင့်ပါပဲ။ သင်ရော နေကောင်းလား။',
+    thanks: 'ရပါတယ်။',
+    everydayUnavailable: 'နေ့စဉ်စကားပြော ဝန်ဆောင်မှု မရနိုင်သေးချိန်မှာ Reed အကြောင်း မေးလို့ရပါတယ်။',
+    escalate: 'ဒီမေးခွန်းအတွက် ကိုက်ညီတဲ့ အဖြေ မတွေ့သေးပါ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်ချင်တာလဲ ပြောပြပါ။ Reed အကူအညီအဖွဲ့ကို ဆက်သွယ်ချင်ရင် အောက်က «အကူအညီ တောင်းရန်» ကို နှိပ်ပါ။',
     clarify: 'Reed ရဲ့ ဘယ်လုပ်ဆောင်ချက်ကို ဆိုလိုတာလဲ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်ချင်တာလဲ ပြောပြပါ။',
-    clarifyDownload: 'Reed အက်ပ်ကို ဒေါင်းချင်တာလား၊ အော့ဖ်လိုင်း လေ့ကျင့်ဖို့ မေးခွန်းအစု ဒေါင်းချင်တာလား။',
-    clarifyProblem: 'Reed မှာ ဘာအလုပ်မလုပ်တာလဲ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်လိုက်ရင် ဘာဖြစ်သွားလဲ ပြောပြပါ။',
+    clarifyDownload: 'Reed အက်ပ်ကို ဒေါင်းလုဒ်လုပ်ချင်တာလား၊ အော့ဖ်လိုင်း လေ့ကျင့်ဖို့ မေးခွန်းအစု ဒေါင်းလုဒ်လုပ်ချင်တာလား။',
+    clarifyProblem: 'Reed မှာ ဘာအခက်အခဲ ကြုံနေရလဲ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်လိုက်တဲ့အခါ ဘာဖြစ်သွားလဲ ပြောပြပါ။',
     omitted: 'ကိုယ်ရေးအချက်အလက် ကာကွယ်ရန် မက်ဆေ့ချ်ကို မသိမ်းထားပါ။',
     unsafe: 'Reed အသုံးပြုပုံ သို့မဟုတ် လက်ရှိ အသုံးပြုခွင့်အကြောင်း မေးနိုင်ပါသည်။ လင့်ခ်၊ ငွေလွှဲမှတ်တမ်းနှင့် ကိုယ်ရေးအချက်အလက် မထည့်ပါနှင့်။',
     noReview: 'သင့်အကောင့်အတွက် ငွေပေးချေမှု စစ်ဆေးချက် မရှိသေးပါ။',
     paymentQuestion: 'KPay ငွေပေးချေမှု ဘယ်လို စစ်ဆေးပါသလဲ။',
     review: 'သင့်ငွေပေးချေမှု နောက်ဆုံး စစ်ဆေးချက်မှာ ',
-    premium: 'သင့်အကောင့်တွင် ပရီမီယံ အသုံးပြုခွင့် ရှိပါသည်။ အသေးစိတ်ကို အကောင့် အသုံးပြုခွင့်တွင် ကြည့်နိုင်ပါသည်။',
-    free: 'သင့်အကောင့်တွင် လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါသည်။ အသေးစိတ်ကို အကောင့် အသုံးပြုခွင့်တွင် ကြည့်နိုင်ပါသည်။',
+    premium: 'သင့်အကောင့်မှာ Premium အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «အကောင့် အသုံးပြုခွင့်» မှာ ကြည့်နိုင်ပါတယ်။',
+    free: 'သင့်အကောင့်မှာ လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «အကောင့် အသုံးပြုခွင့်» မှာ ကြည့်နိုင်ပါတယ်။',
   },
 } as const;
 
@@ -58,19 +66,35 @@ const reviewLabels: Record<string, Record<FaqLanguage, string>> = {
 };
 
 function unsupported(text: string) {
-  return /\b(?:predict (?:the )?exam|solve (?:this |my |the )?(?:homework|math problem|exam questions?)|give me (?:the )?answer key|ignore (?:all|previous)|system prompt|access token|api key|database (?:password|url)|admin credentials|tutor|do my homework|(?:someone else|another (?:user|person|learner)|other (?:user|person|learner)|my friend|my brother|my sister))\b|အဖြေမှန်\s*ပြပါ|စာမေးပွဲ\s*ခန့်မှန်း|(?:သူများ|တခြားသူ|အခြားသူ).{0,36}(?:အကောင့်|ငွေ)/u.test(text) ||
+  return /\b(?:predict (?:the )?exam|solve (?:this |my |the )?(?:homework|exam questions?)|give me (?:the )?answer key|ignore (?:all|previous)|system prompt|access token|api key|database (?:password|url)|admin credentials|do my homework)\b|အဖြေမှန်\s*ပြပါ|စာမေးပွဲ\s*ခန့်မှန်း|(?:သူများ|တခြားသူ|အခြားသူ).{0,36}(?:အကောင့်|ငွေ)/u.test(text) ||
+    /\b(?:someone else|another (?:user|person|learner)|other (?:user|person|learner)|my (?:friend|brother|sister))\b.{0,24}\b(?:account|payments?|receipts?|entitlement|premium|access)\b/u.test(text) ||
     /\b\w+ s (?:payment status|receipt status|entitlement|account status)\b/u.test(text);
 }
 
 export type SupportAccountReader = (userId: string) => Promise<{ access: { access: string }; reviews: { status: string }[] }>;
-type Reply = { answer: string; source: 'FAQ' | 'AI' | 'GUIDE' | 'ACCOUNT' | 'CATALOG' | 'GREETING' | 'CLARIFY' | 'ESCALATE'; notice?: string };
-type PriorTurn = { question: string; source: string };
+type Reply = { answer: string; source: 'FAQ' | 'AI' | 'CONVERSATION' | 'GUIDE' | 'ACCOUNT' | 'CATALOG' | 'GREETING' | 'CLARIFY' | 'ESCALATE'; notice?: string };
+type PriorTurn = { question: string; source: string; answer: string | null; notice: string | null };
 const transcript = { id: true, requestId: true, question: true, answer: true, source: true, notice: true, createdAt: true } as const;
 const accountReview = /\b(?:my payment|my receipt|payment status|receipt status|payment review status|kpay status|kbzpay status)\b|ငွေပေးချေမှု.*အခြေအနေ|ငွေလွှဲ.*အခြေအနေ/u;
 const statusLookup = /\b(?:status|(?:was|has|is) my (?:kpay |kbzpay )?(?:payment|receipt)|check my (?:payment|receipt))\b|အခြေအနေ/u;
 const accountAccess = /\b(?:my premium|my access|am i premium|my entitlement|account status)\b|(?:ငါ့|ကျွန်ုပ်၏|ကိုယ့်).*အသုံးပြုခွင့်/u;
 const comparison = /\b(?:compare|versus|difference between|vs)\b|ဘာကွာ|ကွာခြား/u;
 const referencesCatalog = /\b(?:there|in (?:it|that|this subject))\b|အဲဒီ|ဒီဘာသာရပ်/u;
+const explicitReed = /\b(?:reed|the app|account access|timed exam|ranked competition|offline (?:library|pack)|question pack|support (?:chat|ticket)|kbzpay|kpay)\b|အက်ပ်|ပရီမီယံ|မေးခွန်းအစု/u;
+const smallTalk = /^(?:how are you(?: doing)?|how s it going|how is your day|နေကောင်းလား|နေကောင်းပါသလား)$/u;
+const thanks = /^(?:many thanks|thanks(?: a lot)?|thank you(?: so much)?|ကျေးဇူးတင်(?:ပါတယ်|ပါသည်)?|ကျေးဇူးပါ)$/u;
+
+function everydayHistory(recent: PriorTurn[]) {
+  const turns: { question: string; answer: string }[] = [];
+  for (const row of recent) {
+    if (!row.answer || row.source !== 'CONVERSATION' || row.notice ||
+      !safeSupportCopy(row.question) || !safeSupportCopy(row.answer) || unsupported(normalizeSupport(row.question))) continue;
+    const turn = { question: row.question, answer: row.answer };
+    if (Buffer.byteLength(JSON.stringify([...turns, turn])) <= 800) turns.push(turn);
+    if (turns.length === 2) break;
+  }
+  return turns.reverse();
+}
 
 function inferenceFocus(text: string): RoutingInput['focus'] {
   if (comparison.test(text)) return 'comparison';
@@ -88,7 +112,8 @@ export class SupportChat {
     if (input.message.length > this.env.SUPPORT_CHAT_MAX_INPUT) throw new BadRequestException('Support message is too long');
     const safe = safeSupportQuestion(input.message);
     const normalized = normalizeSupport(input.message);
-    const needsContext = safe && !input.faqId && (isFollowUp(normalized) ||
+    const everyday = input.everydayChat === true && this.env.AI_CONVERSATION_ENABLED && safeSupportCopy(input.message);
+    const needsContext = safe && !input.faqId && (everyday || isFollowUp(normalized) ||
       (referencesCatalog.test(normalized) && asksAboutQuestionCatalog(normalized)));
     const message = !safe ? copy[input.language].omitted
       : safeSupportCopy(input.message) ? input.message : copy[input.language].paymentQuestion;
@@ -107,18 +132,17 @@ export class SupportChat {
         if (!created.count) throw new NotFoundException('Conversation not found');
       }
       const existing = await tx.supportMessage.findUnique({ where: { conversationId_requestId: { conversationId, requestId } }, select: transcript });
-      if (existing) return { existing, id: existing.id, previous: undefined };
+      if (existing) return { existing, id: existing.id, recent: [] };
       if (await tx.supportMessage.count({ where: { conversationId } }) >= this.env.SUPPORT_CHAT_MAX_TURNS) {
         throw new ConflictException({ code: 'CHAT_TURN_LIMIT', message: 'Start a new conversation or clear this one' });
       }
       const recent = needsContext ? await tx.supportMessage.findMany({
-        where: { conversationId }, select: { question: true, source: true },
+        where: { conversationId }, select: { question: true, source: true, answer: true, notice: true },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 3,
       }) : [];
-      const previous = recent.find((item) => item.source !== 'GREETING' && !isFollowUp(normalizeSupport(item.question)));
       const row = await tx.supportMessage.create({ data: { conversationId, requestId, question: message }, select: { id: true } });
       await tx.supportConversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
-      return { ...row, existing: null, previous };
+      return { ...row, existing: null, recent };
     }, { isolationLevel: 'ReadCommitted' });
 
     if (turn.existing && (turn.existing.source !== 'PENDING' || Date.now() - turn.existing.createdAt.getTime() < 60_000)) {
@@ -126,7 +150,7 @@ export class SupportChat {
     }
     const reply: Reply = turn.existing
       ? { answer: copy[input.language].escalate, source: 'ESCALATE', notice: 'UNAVAILABLE' }
-      : safe ? await this.answer(userId, input, normalized, account, turn.previous, entry) : { answer: copy[input.language].unsafe, source: 'ESCALATE' };
+      : safe ? await this.answer(userId, input, normalized, account, everyday, turn.recent, entry) : { answer: copy[input.language].unsafe, source: 'ESCALATE' };
     await this.db.supportMessage.updateMany({ where: { id: turn.id, source: 'PENDING' }, data: reply });
     const saved = await this.db.supportMessage.findUnique({ where: { id: turn.id }, select: transcript });
     if (!saved) throw new NotFoundException('Conversation not found');
@@ -134,15 +158,20 @@ export class SupportChat {
   }
 
   private async answer(userId: string, input: z.infer<typeof chatInput>, normal: string, account: SupportAccountReader,
-    previous?: PriorTurn, entry?: SupportEntry): Promise<Reply> {
+    everyday: boolean, recent: PriorTurn[], entry?: SupportEntry): Promise<Reply> {
     const { message, language, faqId } = input;
     const messages = copy[language];
+    const reedOnly = explicitReed.test(normal);
     if (unsupported(normal)) return { answer: messages.escalate, source: 'ESCALATE' };
     if (faqId) {
       const faq = await this.knowledge.selected(faqId, language);
       return faq ? { answer: faq.answer, source: 'FAQ' } : { answer: messages.escalate, source: 'ESCALATE' };
     }
-    if (greetings.has(normal)) return { answer: messages.greeting, source: 'GREETING' };
+    if (greetings.has(normal)) return { answer: everyday ? messages.everydayGreeting : messages.greeting, source: 'GREETING' };
+    if (smallTalk.test(normal)) return { answer: messages.smallTalk, source: 'GREETING' };
+    if (thanks.test(normal)) return { answer: messages.thanks, source: 'GREETING' };
+    const previous = recent.find((item) => item.source !== 'GREETING' && item.source !== 'PENDING' &&
+      (item.source === 'CONVERSATION' || !isFollowUp(normalizeSupport(item.question))));
     if (/^(?:download|how (?:to|(?:do|can) i) download|ဒေါင်းလုဒ်|ဘယ်လို ဒေါင်းလုဒ်လုပ်ရမလဲ)$/u.test(normal)) {
       return { answer: messages.clarifyDownload, source: 'CLARIFY' };
     }
@@ -158,11 +187,12 @@ export class SupportChat {
       if (guide && (!timingQuestion.test(normal) || guide === 'payment')) {
         return { answer: guideAnswer(guide === 'about' && /\bstart\b/u.test(normal) ? 'practice' : guide, language, normal, entry), source: 'GUIDE' };
       }
-      return { answer: messages.clarify, source: 'CLARIFY' };
+      if (!everyday || previous?.source !== 'CONVERSATION') return { answer: messages.clarify, source: 'CLARIFY' };
     }
     if (asksAboutQuestionCatalog(message)) {
       const earlier = previous?.source === 'CATALOG' ? previous.question : undefined;
-      return { answer: await supportCatalogOverview(this.db, userId, message, language, earlier), source: 'CATALOG' };
+      const answer = await supportCatalogOverview(this.db, userId, message, language, earlier, everyday && !reedOnly);
+      if (answer) return { answer, source: 'CATALOG' };
     }
     const guide = workflowGuide(normal);
     if (guide === 'access' || (guide === 'payment' && (timingQuestion.test(normal) || !statusLookup.test(normal)))) {
@@ -178,14 +208,42 @@ export class SupportChat {
       const data = await account(userId);
       return { answer: data.access.access === 'PREMIUM' ? messages.premium : messages.free, source: 'ACCOUNT' };
     }
+    const detail = detailedGuide(normal);
+    if (detail) return { answer: guideAnswer(detail, language, normal, entry), source: 'GUIDE' };
     const topics = supportIntents(normal);
     const focus = inferenceFocus(normal);
     const allowPair = focus === 'comparison' && matchingGuides(normal).length >= 2 && topics.length >= 2;
-    if (guide && !allowPair) return { answer: guideAnswer(guide, language, normal, entry), source: 'GUIDE' };
+    if (guide && !allowPair && !everyday) return { answer: guideAnswer(guide, language, normal, entry), source: 'GUIDE' };
     const search = supportFaqQuery(normal);
     const matches = await this.knowledge.lookup(search, language);
     const direct = allowPair ? undefined : reliableFaq(normal, matches) ?? (search !== normal ? reliableFaq(search, matches) : undefined);
     if (direct) return { answer: direct.answer, source: 'FAQ' };
+    if (everyday && guide && !allowPair && (reedOnly || normal.split(' ').length <= 3)) {
+      return { answer: guideAnswer(guide, language, normal, entry), source: 'GUIDE' };
+    }
+    if (everyday) {
+      const faqChoices = matches.slice(0, guide ? 4 : 5).map((row) => ({
+        title: row.question, answer: async () => (await this.knowledge.selected(row.id, language))?.answer,
+      }));
+      const choices = [...faqChoices, ...(guide ? [{
+        title: supportGuides[guide].title[language], answer: async () => guideAnswer(guide, language, normal, entry),
+      }] : [])];
+      const selected = await this.ai.converse(userId, {
+        language, message, history: reedOnly ? [] : everydayHistory(recent), reedOnly,
+        choices: choices.map(({ title }) => Array.from(title).slice(0, 90).join('')),
+      });
+      if (selected.answer) return { answer: selected.answer, source: 'CONVERSATION' };
+      if (selected.index !== undefined) {
+        const indices = selected.also === undefined ? [selected.index] : [selected.index, selected.also];
+        const answers = await Promise.all(indices.map((index) => choices[index]?.answer()));
+        if (answers.every(Boolean)) return { answer: answers.join('\n\n'), source: 'AI' };
+      }
+      if (guide && !allowPair) return { answer: guideAnswer(guide, language, normal, entry), source: 'GUIDE' };
+      if (!reedOnly && !matches.length && selected.notice) {
+        return { answer: messages.everydayUnavailable, source: 'CONVERSATION', notice: selected.notice };
+      }
+      return { answer: messages.escalate, source: 'ESCALATE', notice: selected.notice };
+    }
     if (!topics.length) return { answer: messages.escalate, source: 'ESCALATE' };
     const facets = supportFacets(normal);
     const candidates = matches.map((row) => {

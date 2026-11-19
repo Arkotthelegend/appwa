@@ -3,7 +3,7 @@ import { LearningMode, Prisma } from '@prisma/client';
 import type { z } from 'zod';
 import type { examInput } from './contracts';
 import { Database } from './database';
-import { catalogLabel, chooseRevisions } from './learning-catalog';
+import { catalogLabel, chooseRevisions, retryRevisions } from './learning-catalog';
 import { gradeChoices, itemView, updateProgress } from './practice';
 import { scoringRules } from './competition-rules';
 import { readableRevision } from './entitlements';
@@ -260,8 +260,12 @@ export class LearningSessions {
       durationSeconds: Math.max(0, Math.floor((completedAt.getTime() - createdAt.getTime()) / 1000)),
       score: score ?? scoreFor(total, answered, correct),
     } : null;
+    const retryQuestionCount = completedAt && mode === 'PRACTICE' && !session.competitionEventId
+      ? (await retryRevisions(tx, session.userId, subjectId, session.items
+        .filter(({ answer }) => answer?.isCorrect !== true).map(({ revision }) => revision.questionId))).length
+      : 0;
     return { id, mode, subject, subjectId, createdAt, deadline, durationSeconds, completedAt, serverNow,
       competitionEventId: session.competitionEventId,
-      status: sessionStatus(mode, completedAt, deadline), items, result, accessLocked };
+      status: sessionStatus(mode, completedAt, deadline), items, result, accessLocked, retryQuestionCount };
   }
 }

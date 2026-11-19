@@ -53,6 +53,31 @@ class OfflinePractice @Inject constructor(
 
     suspend fun run(owner: String, id: String): OfflineRun = db.withTransaction { view(owned(owner, id)) }
 
+    suspend fun retryMissed(owner: String, id: String): OfflineRun = db.withTransaction {
+        val session = owned(owner, id)
+        val (pack, rows) = missedQuestions(session, dao.items(owner, id))
+            ?: throw OfflineDataError("QUESTION_UNAVAILABLE")
+        create(owner, pack, rows)
+    }
+
+    private suspend fun missedQuestions(
+        session: OfflineSession, items: List<OfflineSessionItem>,
+    ): Pair<OfflinePack, List<OfflinePackQuestion>>? {
+        if (session.completedAt == null) return null
+        val missedIds = items.filter { it.correct != true }.map { it.questionId }.distinct()
+        if (missedIds.isEmpty()) return null
+        val owner = session.ownerId
+        val premiumPack = session.premiumPackId?.let { coveringPack(session, items) ?: return null }
+        val candidates = dao.downloadedQuestions(owner, session.subjectId, missedIds).filter {
+            if (premiumPack == null) !it.packId.isPremiumPack() else it.packId == premiumPack.id
+        }
+        val byQuestion = candidates.distinctBy { it.questionId }.associateBy { it.questionId }
+        val rows = missedIds.mapNotNull(byQuestion::get)
+        val first = rows.firstOrNull() ?: return null
+        val pack = premiumPack ?: requireNotNull(dao.pack(owner, first.packId))
+        return pack to rows
+    }
+
     suspend fun draft(owner: String, id: String, itemId: String, selected: Set<String>): OfflineRun = db.withTransaction {
         val session = owned(owner, id)
         val rows = dao.items(owner, id)
@@ -206,7 +231,8 @@ class OfflinePractice @Inject constructor(
         }
         val session = LearningSession(local.id, Mode.PRACTICE, Subject(local.subjectId, local.subjectName),
             iso(local.startedAt), null, iso(System.currentTimeMillis()),
-            if (result == null) SessionStatus.ACTIVE else SessionStatus.COMPLETED, items, result, accessLocked = !readable)
+            if (result == null) SessionStatus.ACTIVE else SessionStatus.COMPLETED, items, result, accessLocked = !readable,
+            retryQuestionCount = if (readable && result != null) missedQuestions(local, rows)?.second?.size ?: 0 else 0)
         return OfflineRun(session, local.currentIndex, ids(local.draft).toSet())
     }
 

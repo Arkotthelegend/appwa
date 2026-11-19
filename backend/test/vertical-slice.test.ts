@@ -349,6 +349,22 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     expect(grade).toMatchObject({ isCorrect: true, correctOptionIds: [...optionIds].reverse() });
     await api.put(itemUrl + '/answer').set(...learner).send({ optionIds: [...optionIds].reverse() }).expect(200);
 
+    const startPath = '/v1/practice/sessions';
+    const skipped = (await api.post(startPath).set(...learner)
+      .send({ subjectId: subject.id, requestId: randomUUID(), allowMultiple: true }).expect(201)).body;
+    const retry = { subjectId: subject.id, requestId: randomUUID(), retrySessionId: skipped.id };
+    await api.post(startPath).set(...learner).send(retry).expect(404);
+    await api.post(startPath + '/' + skipped.id + '/complete').set(...learner).expect(201)
+      .expect(({ body }) => expect(body.retryQuestionCount).toBe(1));
+    await api.post(startPath).set(...authHeaders('stranger')).send(retry).expect(404);
+    const retried = (await api.post(startPath).set(...learner).send(retry).expect(201)).body;
+    expect(retried.items.map((entry: typeof item) => entry.revision.id)).toEqual([published.id]);
+    expect(retried.items[0].id).not.toBe(skipped.items[0].id);
+    await api.post(startPath).set(...learner).send(retry).expect(201)
+      .expect(({ body }) => expect(body).toEqual(retried));
+    await api.post(startPath).set(...learner)
+      .send({ ...retry, requestId: randomUUID(), retrySessionId: session.id }).expect(404);
+
     const reportPath = '/v1/questions/' + original.questionId + '/reports';
     const reportBody = { revisionId: published.id, reason: 'TYPO', details: 'စာလုံးပေါင်း စစ်ဆေးပါ။' };
     await api.post(reportPath).set(...authHeaders('stranger')).send(reportBody).expect(404);
@@ -380,6 +396,8 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     expect(details.revisionId).toBe(published.id);
     expect(details.events.map((event: { action: string }) => event.action)).toEqual(['SUBMITTED', 'UPDATED', 'RESOLVED']);
     await api.post(path + '/archive').set(...manager).send({ version: published.version }).expect(201);
+    await api.get(startPath + '/' + skipped.id + '/result').set(...learner).expect(200)
+      .expect(({ body }) => expect(body.retryQuestionCount).toBe(0));
     await api.get('/v1/practice/sessions/' + session.id).set(...learner).expect(200);
   }, 30_000);
 

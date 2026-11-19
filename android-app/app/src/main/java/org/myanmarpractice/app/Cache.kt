@@ -81,6 +81,11 @@ interface OutboxDao {
 
     @Query("SELECT count(*) FROM OutboxEntry WHERE ownerId = :ownerId AND status = 'CONFLICT'")
     fun conflicts(ownerId: String): Flow<Int>
+
+    @Query("""SELECT status FROM OutboxEntry WHERE ownerId = :ownerId AND aggregateId = :sessionId
+        AND operation IN ('PRACTICE_START', 'PRACTICE_ANSWER', 'PRACTICE_COMPLETE')
+        ORDER BY CASE WHEN status = 'CONFLICT' THEN 0 ELSE 1 END LIMIT 1""")
+    fun sessionQueueStatus(ownerId: String, sessionId: String): Flow<String?>
 }
 
 @Database(

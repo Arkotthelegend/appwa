@@ -3,19 +3,35 @@
 package org.myanmarpractice.app
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -25,11 +41,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -37,8 +52,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,10 +64,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -59,9 +80,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -91,48 +114,45 @@ internal fun SessionStatus.label() = when (this) {
 
 @Composable
 internal fun Section(text: String) {
-    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(4.dp, 18.dp).background(MaterialTheme.colorScheme.secondary, CircleShape))
+        Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    }
 }
 
 @Composable
-internal fun Action(text: String, enabled: Boolean, primary: Boolean = false, click: () -> Unit) {
-    val myanmar = usesMyanmarLayout()
-    val modifier = Modifier.fillMaxWidth().heightIn(min = if (myanmar || primary) 54.dp else 48.dp)
-    val padding = PaddingValues(horizontal = 16.dp, vertical = if (myanmar) 10.dp else 8.dp)
-    val shape = RoundedCornerShape(24.dp)
+internal fun Action(text: String, enabled: Boolean, primary: Boolean = false, icon: PracticeIcon? = null, click: () -> Unit) {
     if (primary) {
-        Button(
-            onClick = click,
-            enabled = enabled,
-            modifier = modifier,
-            shape = shape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-            contentPadding = padding,
-        ) {
-            Text(text)
-        }
-    } else {
-        SecondaryButton(
-            onClick = click,
-            enabled = enabled,
-            modifier = modifier,
-            contentPadding = padding,
-            shape = shape,
-        ) {
+        StudyPrimaryButton(text, enabled, icon, click)
+        return
+    }
+    val myanmar = usesMyanmarLayout()
+    SecondaryButton(
+        onClick = click,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = if (myanmar) 54.dp else 48.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = if (myanmar) 10.dp else 8.dp),
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (icon != null) PracticeSymbol(icon, Modifier.size(20.dp))
             Text(text)
         }
     }
 }
 
 @Composable
-internal fun LearningHome(state: PracticeState, vm: PracticeViewModel, tab: HomeTab) {
+internal fun LearningHome(
+    state: PracticeState,
+    vm: PracticeViewModel,
+    tab: HomeTab,
+    soundsEnabled: Boolean,
+    setSoundsEnabled: (Boolean) -> Unit,
+) {
     when (tab) {
         HomeTab.Today -> TodayScreen(state, vm)
         HomeTab.Study -> {
-            Title(stringResource(R.string.study_tools))
+            StudyBanner(icon = PracticeIcon.Notebook) { Title(stringResource(R.string.study_tools)) }
             val colors = MaterialTheme.colorScheme
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -155,14 +175,24 @@ internal fun LearningHome(state: PracticeState, vm: PracticeViewModel, tab: Home
             ))
         }
         HomeTab.Account -> {
+            var confirmSignOut by rememberSaveable { mutableStateOf(false) }
             LearnerProfile(state.account?.displayName, state.summary)
+            val chatLanguage = if (usesMyanmarLayout()) "my" else "en"
+            SupportChatEntry(enabled = !state.busy) { vm.openSupportChat(chatLanguage, fromAccount = true) }
             state.summary?.let { ProfileDailyProgress(it) }
             val colors = MaterialTheme.colorScheme
+            val dark = colors.background == ReedPalette.CanvasDark
+            val boardModifier = if (!dark) {
+                Modifier.fillMaxWidth().frostedSurface(MaterialTheme.shapes.large)
+            } else {
+                Modifier.fillMaxWidth()
+            }
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = colors.secondaryContainer,
+                modifier = boardModifier,
+                color = if (dark) colors.secondaryContainer else Color.Transparent,
                 contentColor = colors.onSecondaryContainer,
                 shape = MaterialTheme.shapes.large,
+                border = if (dark) null else null,
             ) {
                 HomeLinkRow(
                     HomeLink(R.string.leaderboard, PracticeIcon.Trophy) { vm.competitionBoard(fromAccount = true) },
@@ -175,47 +205,213 @@ internal fun LearningHome(state: PracticeState, vm: PracticeViewModel, tab: Home
                 HomeLink(R.string.my_reports, PracticeIcon.Notebook) { vm.reports() },
                 HomeLink(R.string.help, PracticeIcon.Help, vm::support),
             ))
-            TextButton(enabled = !state.busy, onClick = vm::signOut) { Text(stringResource(R.string.sign_out)) }
+            AccountSettingsCard(
+                soundsEnabled = soundsEnabled,
+                onSoundsChange = setSoundsEnabled,
+                busy = state.busy,
+                onSignOutClick = { confirmSignOut = true },
+            )
+            Spacer(Modifier.height(8.dp))
+            if (confirmSignOut) {
+                AlertDialog(
+                    onDismissRequest = { confirmSignOut = false },
+                    title = { Text(stringResource(R.string.confirm_account_sign_out)) },
+                    text = { Text(stringResource(R.string.account_sign_out_notice)) },
+                    confirmButton = {
+                        TextButton(enabled = !state.busy, onClick = {
+                            confirmSignOut = false
+                            vm.signOut()
+                        }) { Text(stringResource(R.string.sign_out)) }
+                    },
+                    dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.stay_signed_in)) } },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountSettingsCard(
+    soundsEnabled: Boolean,
+    onSoundsChange: (Boolean) -> Unit,
+    busy: Boolean,
+    onSignOutClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background == ReedPalette.CanvasDark
+    val cardModifier = if (!dark) {
+        Modifier.fillMaxWidth().frostedSurface(MaterialTheme.shapes.extraLarge)
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    Surface(
+        modifier = cardModifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = if (dark) colors.surface else Color.Transparent,
+        border = if (dark) panelEdge() else null,
+        shadowElevation = if (dark) 2.dp else 0.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.account_settings),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+                modifier = Modifier
+                    .semantics { heading() }
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .toggleable(
+                        value = soundsEnabled,
+                        enabled = true,
+                        role = Role.Switch,
+                        onValueChange = onSoundsChange,
+                    )
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                val iconFill = if (soundsEnabled) colors.primaryContainer else colors.surfaceContainerHigh
+                val iconTint = if (soundsEnabled) colors.onPrimaryContainer else colors.onSurfaceVariant
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .background(iconFill, MaterialTheme.shapes.small),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CompositionLocalProvider(LocalContentColor provides iconTint) {
+                        PracticeSymbol(PracticeIcon.Sound)
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.practice_sounds),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = soundsEnabled,
+                    onCheckedChange = null,
+                    colors = SwitchDefaults.colors(
+                        checkedTrackColor = colors.primary,
+                        checkedThumbColor = colors.onPrimary,
+                        checkedBorderColor = colors.onPrimary,
+                        uncheckedTrackColor = colors.surfaceContainerHigh,
+                        uncheckedBorderColor = colors.outline,
+                    ),
+                    thumbContent = {
+                        AnimatedVisibility(
+                            visible = soundsEnabled,
+                            enter = fadeIn(tween(100)) + scaleIn(tween(140)),
+                            exit = fadeOut(tween(100)) + scaleOut(tween(140)),
+                        ) {
+                            SelectionCheck(colors.primary, iconSize = 12.dp)
+                        }
+                    },
+                )
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                color = colors.outlineVariant.copy(alpha = 0.35f),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .clickable(
+                        enabled = !busy,
+                        role = Role.Button,
+                        onClick = onSignOutClick,
+                    )
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .background(colors.errorContainer.copy(alpha = 0.5f), MaterialTheme.shapes.small),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CompositionLocalProvider(LocalContentColor provides colors.error) {
+                        PracticeSymbol(PracticeIcon.SignOut)
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.sign_out),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.error,
+                    modifier = Modifier.weight(1f),
+                )
+                NavigationChevron(color = colors.error.copy(alpha = 0.7f))
+            }
         }
     }
 }
 
 @Composable
 private fun TodayScreen(state: PracticeState, vm: PracticeViewModel) {
-    Title(state.account?.displayName?.let { stringResource(R.string.welcome_name, it) } ?: stringResource(R.string.welcome))
+    StudyBanner(offline = state.offline, primary = true, illustration = R.drawable.reed_study_notebook) {
+        Title(state.account?.displayName?.let { stringResource(R.string.welcome_name, it) } ?: stringResource(R.string.welcome))
+    }
     if (state.error != null && !state.canRetry) Action(stringResource(R.string.reload_home), !state.busy, click = vm::home)
     if (state.offline) Text(stringResource(R.string.home_offline_message))
-    val start = TodayAction(stringResource(R.string.start_regular_practice)) { vm.subjects(Mode.PRACTICE) }
+    TodayPracticeActions(state, vm::subjects, vm::resume, vm::resumeOffline, vm::offlineLibrary)
+    RecentPractice(state.history, enabled = !state.busy, showEmpty = !state.busy && state.error == null,
+        openRecord = vm::openRecord, openHistory = { vm.history() })
+}
+
+@Composable
+internal fun TodayPracticeActions(
+    state: PracticeState,
+    startSession: (Mode) -> Unit,
+    resumeSession: (Mode) -> Unit,
+    resumeOffline: () -> Unit,
+    openOfflineLibrary: () -> Unit,
+) {
+    val online = !state.offline
+    val start = TodayAction(stringResource(R.string.start_regular_practice), PracticeIcon.Play) { startSession(Mode.PRACTICE) }
     val exam = state.activeExam?.let {
-        val label = if (it.result == null) R.string.resume_exam else R.string.latest_exam_result
-        TodayAction(stringResource(label)) { vm.resume(Mode.EXAM) }
+        val title = stringResource(if (it.result == null) R.string.resume_exam else R.string.latest_exam_result)
+        val label = if (online) title else stringResource(R.string.today_connection_required, title)
+        TodayAction(label, PracticeIcon.Timer, enabled = online) { resumeSession(Mode.EXAM) }
     }
     val practice = state.activePractice?.let {
-        TodayAction(stringResource(R.string.resume_practice_subject, it.subject.name)) { vm.resume(Mode.PRACTICE) }
+        TodayAction(stringResource(R.string.resume_practice_subject, it.subject.name), PracticeIcon.Play, enabled = online) {
+            resumeSession(Mode.PRACTICE)
+        }
     }
-    val offline = if (state.local.active) {
-        TodayAction(stringResource(R.string.resume_offline_practice), open = vm::resumeOffline)
-    } else null
-    val timed = TodayAction(stringResource(R.string.timed_exam), enabled = !state.offline) { vm.subjects(Mode.EXAM) }
+    val offline = when {
+        state.local.active -> TodayAction(stringResource(R.string.resume_offline_practice), PracticeIcon.Download, open = resumeOffline)
+        !online -> TodayAction(stringResource(R.string.offline_library), PracticeIcon.Download, open = openOfflineLibrary)
+        else -> null
+    }
+    val timed = TodayAction(stringResource(R.string.timed_exam), PracticeIcon.Timer, enabled = online) { startSession(Mode.EXAM) }
     val primary = when {
         state.offline && offline != null -> offline
         exam != null && state.activeExam?.result == null -> exam
         else -> practice ?: start
     }
-    GlassPanel(prominent = true) {
+    StudyPanel {
         state.summary?.let { DailyPractice(it) }
-        Action(primary.label, !state.busy && primary.enabled, primary = true, click = primary.open)
+        Action(primary.label, !state.busy && primary.enabled, primary = true, icon = primary.icon, click = primary.open)
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOfNotNull(exam, practice, offline, start, timed).forEach { action ->
-            if (action !== primary) Action(action.label, !state.busy && action.enabled, click = action.open)
+        listOfNotNull(exam, practice, offline, start.takeIf { online }, timed).forEach { action ->
+            if (action !== primary) Action(action.label, !state.busy && action.enabled, icon = action.icon, click = action.open)
         }
     }
-    RecentPractice(state.history, enabled = !state.busy, showEmpty = !state.busy && state.error == null,
-        openRecord = vm::openRecord, openHistory = { vm.history() })
 }
 
-private data class TodayAction(val label: String, val enabled: Boolean = true, val open: () -> Unit)
+private data class TodayAction(val label: String, val icon: PracticeIcon, val enabled: Boolean = true, val open: () -> Unit)
 
 @Composable
 private fun DailyPractice(summary: LearningSummary) {
@@ -258,10 +454,41 @@ private data class HomeLink(@get:StringRes val label: Int, val icon: PracticeIco
 
 @Composable
 private fun HomeLinks(enabled: Boolean, links: List<HomeLink>) {
-    DividedList {
-        links.forEachIndexed { index, link ->
-            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp))
-            HomeLinkRow(link, enabled)
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background == ReedPalette.CanvasDark
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 350.dp && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f) 2 else 1
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            links.chunked(columns).forEach { group ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    group.forEach { link ->
+                        val tileModifier = if (!dark) {
+                            Modifier.weight(1f).frostedSurface(MaterialTheme.shapes.large)
+                        } else {
+                            Modifier.weight(1f)
+                        }
+                        Surface(onClick = link.open, enabled = enabled, modifier = tileModifier,
+                            shape = MaterialTheme.shapes.large,
+                            color = if (dark) colors.surface else Color.Transparent,
+                            border = if (dark) panelEdge() else null) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Box(Modifier.size(36.dp).background(colors.secondaryContainer, MaterialTheme.shapes.small),
+                                        contentAlignment = Alignment.Center) {
+                                        CompositionLocalProvider(LocalContentColor provides colors.onSecondaryContainer) {
+                                            PracticeSymbol(link.icon)
+                                        }
+                                    }
+                                    NavigationChevron()
+                                }
+                                Text(stringResource(link.label), style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                    }
+                    if (group.size < columns) Spacer(Modifier.weight(1f))
+                }
+            }
         }
     }
 }
@@ -279,12 +506,16 @@ private fun HomeLinkRow(link: HomeLink, enabled: Boolean, iconColor: Color = Mat
 
 @Composable
 internal fun SubjectSelection(state: PracticeState, vm: PracticeViewModel) {
-    Title(stringResource(R.string.choose_subject))
-    Text(state.setup.mode.label())
-    if (state.subjects.isEmpty() && !state.busy && state.error == null) Text(stringResource(R.string.no_published_questions))
-    state.subjects.forEach { subject -> Action(subject.name, !state.busy) { vm.topics(subject) } }
+    StudyBanner(primary = state.setup.mode == Mode.PRACTICE, icon = PracticeIcon.Notebook) {
+        Title(stringResource(R.string.choose_subject))
+        Text(state.setup.mode.label(), color = StudyBannerTint)
+    }
+    if (state.subjects.isEmpty() && !state.busy && state.error == null) {
+        StudyPanel { Text(stringResource(R.string.no_published_questions)) }
+    }
+    state.subjects.forEach { subject -> StudyLink(subject.name, !state.busy) { vm.topics(subject) } }
     state.premiumSubjects.filter { it.lockedCount > 0 }.forEach { subject ->
-        ReadingPanel {
+        StudyPanel(tone = StudyTone.Amber) {
             Text(stringResource(R.string.locked_subject_questions, subject.name, subject.lockedCount))
             TextButton(enabled = !state.busy, onClick = vm::accountAccess) { Text(stringResource(R.string.account_access)) }
         }
@@ -292,41 +523,95 @@ internal fun SubjectSelection(state: PracticeState, vm: PracticeViewModel) {
 }
 
 @Composable
-internal fun TopicSelection(state: PracticeState, vm: PracticeViewModel) {
-    Title(stringResource(R.string.choose_topics))
-    Text(state.setup.subject?.name.orEmpty())
-    Text(stringResource(R.string.choose_topics_instruction))
-    if (state.topics.isEmpty() && !state.busy && state.error == null) Text(stringResource(R.string.no_topics))
-    state.topics.forEach { topic ->
-        val selected = topic.id in state.setup.topicIds
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .toggleable(selected, enabled = !state.busy, role = Role.Checkbox) { vm.toggleTopic(topic.id) },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Checkbox(selected, onCheckedChange = null, enabled = !state.busy)
-            Text(topic.name)
+internal fun TopicSelection(state: PracticeState, toggleTopic: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        state.setup.subject?.let { Text(it.name, color = colors.primary, style = typography.titleSmall) }
+        Text(stringResource(R.string.choose_topics), Modifier.semantics { heading() },
+            color = colors.onBackground, style = typography.headlineSmall)
+    }
+    if (state.topics.isEmpty()) {
+        if (!state.busy && state.error == null) {
+            Text(stringResource(R.string.no_topics), color = colors.onSurfaceVariant)
+        }
+    } else {
+        Text(stringResource(R.string.choose_topics_instruction), color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium)
+        val divider = colors.outlineVariant.copy(alpha = .28f)
+        Surface(
+            modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+            color = colors.surface, border = BorderStroke(1.dp, divider),
+        ) {
+            Column {
+                state.topics.forEachIndexed { index, topic ->
+                    if (index > 0) HorizontalDivider(color = divider)
+                    val selected = topic.id in state.setup.topicIds
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                            .background(if (selected) colors.primaryContainer else colors.surface)
+                            .toggleable(selected, enabled = !state.busy, role = Role.Checkbox) { toggleTopic(topic.id) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(topic.name, Modifier.weight(1f),
+                            color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                            style = MaterialTheme.typography.titleSmall)
+                        Checkbox(selected, onCheckedChange = null, enabled = !state.busy)
+                    }
+                }
+            }
         }
     }
-    Action(stringResource(R.string.next), !state.busy && state.topics.isNotEmpty(), primary = true, click = vm::configure)
+}
+
+@Composable
+internal fun ChapterSelectionFooter(selectedCount: Int, enabled: Boolean, onNext: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(modifier = Modifier.fillMaxWidth(), color = colors.surface) {
+        Column {
+            HorizontalDivider(color = colors.outlineVariant.copy(alpha = .28f))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val gutter = if (maxWidth >= 560.dp) 28.dp else 16.dp
+                Column(Modifier.padding(horizontal = gutter, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val summary = if (selectedCount == 0) stringResource(R.string.all_chapters)
+                        else pluralStringResource(R.plurals.chapters_selected, selectedCount, selectedCount)
+                    Text(summary, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                    StudyPrimaryButton(stringResource(R.string.next), enabled, onClick = onNext)
+                }
+            }
+        }
+    }
 }
 
 @Composable
 internal fun SessionSetup(state: PracticeState, vm: PracticeViewModel) {
     val setup = state.setup
-    Title(if (setup.mode == Mode.EXAM) stringResource(R.string.set_up_exam) else stringResource(R.string.set_up_practice))
-    Text(setup.subject?.name.orEmpty())
-    Chips(Mode.entries, { it == setup.mode }, { it.label() }, !state.busy, vm::changeMode)
-    Section(stringResource(R.string.difficulty))
-    Text(stringResource(R.string.difficulty_instruction))
-    Chips(Difficulty.entries, { it in setup.difficulties }, { stringResource(it.label) }, !state.busy, vm::toggleDifficulty)
-    NumberWheelPicker(stringResource(R.string.question_count), PracticeQuestionCounts, setup.count,
-        modifier = Modifier.testTag("question-count-picker"), enabled = !state.busy) { vm.changeLimits(count = it) }
-    if (setup.mode == Mode.EXAM) {
-        NumberWheelPicker(stringResource(R.string.exam_minutes), PracticeExamMinutes, setup.minutes,
-            modifier = Modifier.testTag("exam-duration-picker"), enabled = !state.busy) { vm.changeLimits(minutes = it) }
-        Text(stringResource(R.string.exam_deadline_instruction))
+    StudyBanner(primary = setup.mode == Mode.PRACTICE,
+        icon = if (setup.mode == Mode.EXAM) PracticeIcon.Timer else PracticeIcon.Play) {
+        Title(if (setup.mode == Mode.EXAM) stringResource(R.string.set_up_exam) else stringResource(R.string.set_up_practice))
+        setup.subject?.let { Text(it.name, color = StudyBannerTint) }
+    }
+    StudyPanel {
+        Chips(Mode.entries, { it == setup.mode }, { it.label() }, !state.busy, choose = vm::changeMode)
+        HorizontalDivider()
+        Section(stringResource(R.string.difficulty))
+        Text(stringResource(R.string.difficulty_instruction), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Chips(Difficulty.entries, { it in setup.difficulties }, { stringResource(it.label) }, !state.busy, choose = vm::toggleDifficulty)
+    }
+    StudyPanel {
+        NumberWheelPicker(stringResource(R.string.question_count), PracticeQuestionCounts, setup.count,
+            modifier = Modifier.testTag("question-count-picker"), enabled = !state.busy) { vm.changeLimits(count = it) }
+        if (setup.mode == Mode.EXAM) {
+            NumberWheelPicker(stringResource(R.string.exam_minutes), PracticeExamMinutes, setup.minutes,
+                modifier = Modifier.testTag("exam-duration-picker"), enabled = !state.busy) { vm.changeLimits(minutes = it) }
+            Text(stringResource(R.string.exam_deadline_instruction), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
     setup.available?.let {
-        ReadingPanel {
+        StudyPanel(tone = if (it < setup.count) StudyTone.Amber else StudyTone.Success) {
             Text(if (it == 0) stringResource(R.string.no_matching_questions) else stringResource(R.string.available_questions, it))
             if (it in 1 until setup.count) Text(stringResource(R.string.start_available_questions, it))
         }
@@ -336,29 +621,44 @@ internal fun SessionSetup(state: PracticeState, vm: PracticeViewModel) {
 }
 
 @Composable
-internal fun <T> Chips(values: List<T>, selected: (T) -> Boolean, label: @Composable (T) -> String, enabled: Boolean, choose: (T) -> Unit) {
+internal fun <T> Chips(values: List<T>, selected: (T) -> Boolean, label: @Composable (T) -> String,
+    enabled: Boolean, tone: StudyTone = StudyTone.Blue, choose: (T) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val dark = colors.background == ReedPalette.CanvasDark
+    val tint = tone.colors()
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         values.forEach { value ->
             val isSelected = selected(value)
-            val fill by animateColorAsState(if (isSelected) colors.primaryContainer else colors.surface, tween(150), label = "Chip fill")
-            val border by animateColorAsState(if (isSelected) colors.primary else colors.outlineVariant, tween(150), label = "Chip border")
+            val fill by animateColorAsState(if (isSelected) tint.fill else colors.surface, tween(150), label = "Chip fill")
+            val border by animateColorAsState(if (isSelected) tint.ink.copy(alpha = .65f) else colors.outlineVariant, tween(150), label = "Chip border")
+            val chipModifier = if (!dark) {
+                Modifier.shadow(
+                    elevation = if (isSelected) 4.dp else 2.dp,
+                    shape = RoundedCornerShape(20.dp),
+                    clip = false,
+                    ambientColor = Color(0x300F2544),
+                    spotColor = Color(0x400F2544),
+                )
+            } else Modifier
             FilterChip(
+                modifier = chipModifier,
                 selected = isSelected,
                 onClick = { choose(value) },
                 enabled = enabled,
                 shape = RoundedCornerShape(20.dp),
                 colors = FilterChipDefaults.filterChipColors(
-                    containerColor = fill,
+                    containerColor = if (dark) fill else if (isSelected) tint.fill.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.82f),
                     labelColor = colors.onSurface,
-                    selectedContainerColor = fill,
-                    selectedLabelColor = colors.onSurface,
+                    selectedContainerColor = if (dark) fill else tint.fill.copy(alpha = 0.88f),
+                    selectedLabelColor = tint.ink,
                 ),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = enabled,
                     selected = isSelected,
-                    borderColor = border,
-                    selectedBorderColor = border,
+                    borderColor = if (dark) border else Color.White.copy(alpha = 0.90f),
+                    selectedBorderColor = if (dark) border else tint.ink.copy(alpha = 0.50f),
+                    borderWidth = 1.2.dp,
+                    selectedBorderWidth = 1.4.dp,
                 ),
                 label = { Text(label(value)) },
             )
@@ -372,12 +672,17 @@ internal fun LearningQuestion(run: LearningRun, state: PracticeState, vm: Practi
     val item = run.item
     val exam = session.mode == Mode.EXAM
     val ranked = session.competitionEventId != null
-    if (ranked) Text(stringResource(R.string.ranked_online), color = MaterialTheme.colorScheme.primary)
     var palette by rememberSaveable { mutableStateOf(false) }
     var confirmation by rememberSaveable { mutableStateOf(false) }
+    val feedbackLocation = remember { BringIntoViewRequester() }
+    var hasRevealedFeedback by remember(item.id) { mutableStateOf(item.feedback != null) }
+    LaunchedEffect(item.feedback) {
+        if (!exam && !hasRevealedFeedback && item.feedback != null) {
+            hasRevealedFeedback = true
+            feedbackLocation.bringIntoView()
+        }
+    }
     val countdown = state.countdown
-    if (state.offlineRun) Text(stringResource(R.string.offline_answers_saved),
-        color = MaterialTheme.colorScheme.primary)
     val seconds by produceState(countdown?.secondsAt(SystemClock.elapsedRealtime()), countdown) {
         while (countdown != null) {
             value = countdown.secondsAt(SystemClock.elapsedRealtime())
@@ -388,41 +693,36 @@ internal fun LearningQuestion(run: LearningRun, state: PracticeState, vm: Practi
         if (exam && seconds == 0L && !state.busy) vm.timeExpired()
     }
     val enabled = !state.busy && (!exam || seconds != 0L)
+    QuestionProgress(run, state.offlineRun, seconds)
     if (exam) {
-        val time = seconds
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.question_position, run.index + 1, session.items.size), Modifier.weight(1f))
-            val timerDescription = stringResource(R.string.time_remaining) + (time?.let(::clock) ?: "")
-            Text(time?.let(::clock) ?: "…", Modifier.semantics { contentDescription = timerDescription },
-                color = if (time != null && time <= 60) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleLarge)
+        if (seconds == 0L) StudyPanel(tone = StudyTone.Amber) {
+            Text(stringResource(R.string.exam_opening_result))
+            if (!state.busy) Action(stringResource(R.string.reload_result), true, click = vm::refreshExpired)
         }
-        if (seconds == 0L) Text(stringResource(R.string.exam_opening_result))
-        if (seconds == 0L && !state.busy) Action(stringResource(R.string.reload_result), true, click = vm::refreshExpired)
         SecondaryButton(onClick = { palette = true }, enabled = enabled) { Text(stringResource(R.string.question_list)) }
-    } else {
-        Text(stringResource(R.string.question_position, run.index + 1, session.items.size), color = MaterialTheme.colorScheme.primary)
-        LinearProgressIndicator(progress = { (run.index + 1).toFloat() / session.items.size }, modifier = Modifier.fillMaxWidth())
     }
-    GlassPanel(prominent = true) {
+    StudyPanel {
         Text(item.revision.prompt, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         item.revision.image?.let { diagram -> QuestionDiagram(diagram) { vm.image(session.id, item.id, diagram.id) } }
     }
-    if (item.multiple) Text(stringResource(R.string.select_all_answers))
+    if (item.multiple && item.feedback == null) {
+        StudyTag(stringResource(R.string.select_all_answers), StudyTone.Blue)
+    }
     val selected = if (exam || item.feedback != null) item.selectedIds.toSet() else run.draft
     AnswerChoices(item, selected, enabled && item.feedback == null, vm::select)
     if (exam) {
         SwitchRow(stringResource(R.string.mark_for_review), item.marked, enabled, highlight = true) { vm.mark() }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SecondaryButton(enabled = enabled && run.index > 0, onClick = { vm.jump(run.index - 1) }) { Text(stringResource(R.string.previous_question)) }
             SecondaryButton(enabled = enabled && !run.isLast, onClick = vm::advance) { Text(stringResource(R.string.next_question)) }
         }
         Action(if (ranked) stringResource(R.string.submit_competition) else stringResource(R.string.submit_exam), enabled, primary = true) { confirmation = true }
     } else {
-        item.feedback?.let {
-            FeedbackPanel(session.id, item, vm)
-            Action(if (run.isLast) stringResource(R.string.view_result) else stringResource(R.string.next_question), enabled, primary = true, click = vm::advance)
-        } ?: Action(stringResource(R.string.save_answer), enabled && selected.isNotEmpty(), primary = true, click = vm::answer)
+        if (item.feedback != null) {
+            FeedbackPanel(item, Modifier.bringIntoViewRequester(feedbackLocation)) { assetId ->
+                vm.image(session.id, item.id, assetId)
+            }
+        }
         if (!run.isLast || item.feedback == null) {
             TextButton(onClick = { confirmation = true }, enabled = enabled) { Text(stringResource(R.string.end_practice)) }
         }
@@ -462,9 +762,9 @@ internal fun LearningQuestion(run: LearningRun, state: PracticeState, vm: Practi
             }) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.answered_count, answered))
-                    Text(stringResource(R.string.unanswered_count, session.items.size - answered))
-                    if (exam) Text(stringResource(R.string.marked_count, marked))
+                    StudyTag(stringResource(R.string.answered_count, answered), StudyTone.Blue)
+                    StudyTag(stringResource(R.string.unanswered_count, session.items.size - answered), StudyTone.Neutral)
+                    if (exam) StudyTag(stringResource(R.string.marked_count, marked), StudyTone.Amber)
                     if (ranked) Text(stringResource(R.string.competition_submission_notice))
                 }
             },
@@ -475,33 +775,248 @@ internal fun LearningQuestion(run: LearningRun, state: PracticeState, vm: Practi
 }
 
 @Composable
+internal fun PracticeQuestionAction(run: LearningRun, busy: Boolean, save: () -> Unit, next: () -> Unit) {
+    val graded = run.item.feedback != null
+    val label = when {
+        !graded -> R.string.save_answer
+        run.isLast -> R.string.view_result
+        else -> R.string.next_question
+    }
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background == ReedPalette.CanvasDark
+    val actionShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    val actionModifier = if (!dark) {
+        Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 16.dp,
+                shape = actionShape,
+                clip = false,
+                ambientColor = Color(0x480F2544),
+                spotColor = Color(0x600F2544),
+            )
+            .clip(actionShape)
+            .drawWithCache {
+                val glass = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.92f),
+                        Color(0xFFF1F5F9).copy(alpha = 0.82f),
+                    )
+                )
+                val specularTop = Brush.horizontalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.30f),
+                        Color.White.copy(alpha = 0.98f),
+                        Color.White.copy(alpha = 0.30f),
+                    )
+                )
+                onDrawBehind {
+                    drawRect(glass)
+                    drawLine(
+                        brush = specularTop,
+                        start = Offset(24.dp.toPx(), 1.dp.toPx()),
+                        end = Offset(size.width - 24.dp.toPx(), 1.dp.toPx()),
+                        strokeWidth = 1.3.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
+            .border(
+                1.2.dp,
+                Brush.horizontalGradient(listOf(Color.White, Color(0xFFBFDBFE).copy(alpha = 0.6f), Color.White)),
+                actionShape,
+            )
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    Surface(
+        modifier = actionModifier,
+        shape = if (dark) RoundedCornerShape(0.dp) else actionShape,
+        color = if (dark) colors.surface else Color.Transparent,
+        shadowElevation = if (dark) 8.dp else 0.dp,
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val gutter = if (maxWidth >= 560.dp) 28.dp else 16.dp
+            Box(Modifier.padding(horizontal = gutter, vertical = 8.dp)) {
+                StudyPrimaryButton(
+                    stringResource(label), !busy && (graded || run.draft.isNotEmpty()),
+                    if (!graded) PracticeIcon.Check else if (run.isLast) PracticeIcon.Progress else PracticeIcon.Play,
+                    if (graded) next else save,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuestionProgress(run: LearningRun, offline: Boolean, seconds: Long?) {
+    val exam = run.session.mode == Mode.EXAM
+    val items = run.session.items
+    val completed = if (exam) items.count { it.selectedIds.isNotEmpty() } else run.index + 1
+    StudyBanner(offline = offline, primary = !exam) {
+        Text(when {
+            offline -> stringResource(R.string.offline_answers_saved)
+            run.session.competitionEventId != null -> stringResource(R.string.ranked_online)
+            else -> run.session.mode.label()
+        }, color = StudyBannerTint, style = MaterialTheme.typography.bodySmall)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.question_position, run.index + 1, items.size),
+                style = MaterialTheme.typography.titleLarge)
+            if (exam) {
+                val time = seconds?.let(::clock) ?: "…"
+                val label = stringResource(R.string.time_remaining) + time
+                val urgent = seconds != null && seconds <= 60
+                val tint = if (urgent) ReedPalette.AmberLight else StudyBannerInk
+                val timerFill = if (urgent) ReedPalette.Amber else StudyBannerInk
+                Text(time, Modifier.padding(start = 6.dp).background(timerFill.copy(alpha = .15f), MaterialTheme.shapes.small)
+                    .padding(horizontal = 10.dp, vertical = 4.dp).clearAndSetSemantics { contentDescription = label },
+                    color = tint, style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        val progress = completed.toFloat() / items.size.coerceAtLeast(1)
+        val fill = if (offline) ReedPalette.Amber else ReedPalette.BlueLight
+        val track = StudyBannerInk.copy(alpha = .18f)
+        if (!exam && items.size in 2..12) {
+            Row(Modifier.fillMaxWidth().progressSemantics(progress), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                items.forEachIndexed { index, question ->
+                    val color = when {
+                        question.feedback != null -> fill
+                        index == run.index -> StudyBannerInk.copy(alpha = .55f)
+                        else -> track
+                    }
+                    Box(Modifier.weight(1f).height(7.dp).background(color, CircleShape))
+                }
+            }
+        } else {
+            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = fill,
+                trackColor = track, gapSize = 0.dp, drawStopIndicator = {})
+        }
+        if (exam) Text(stringResource(R.string.answered_count, completed), color = StudyBannerTint,
+            style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
 internal fun AnswerChoices(item: LearningItem, selected: Set<String>, enabled: Boolean, onSelect: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-        item.revision.options.forEach { option ->
+        item.revision.options.forEachIndexed { index, option ->
             val checked = option.id in selected
             val correct = option.id in item.feedback?.correctOptionIds.orEmpty()
+            val incorrect = checked && item.feedback != null && !correct
             val interaction = if (item.multiple) Modifier.toggleable(checked, enabled = enabled, role = Role.Checkbox) { onSelect(option.id) }
                 else Modifier.selectable(checked, enabled = enabled, role = Role.RadioButton) { onSelect(option.id) }
-            val fill by animateColorAsState(if (checked || correct) colors.primaryContainer else colors.surface,
-                tween(150), label = "Answer fill")
-            val border by animateColorAsState(if (checked) colors.primary else colors.outlineVariant,
-                tween(150), label = "Answer border")
+            val tone = when {
+                correct -> StudyTone.Success
+                incorrect -> StudyTone.Error
+                checked -> StudyTone.Blue
+                else -> StudyTone.Neutral
+            }
+            val tint = tone.colors()
+            val fill by animateColorAsState(if (tone == StudyTone.Neutral) colors.surface else tint.fill, tween(150), label = "Answer fill")
+            val border = when (tone) {
+                StudyTone.Blue -> colors.primary
+                StudyTone.Neutral -> colors.outlineVariant
+                else -> tint.ink.copy(alpha = .44f)
+            }
+            val dark = colors.background == ReedPalette.CanvasDark
+            val choiceShape = MaterialTheme.shapes.medium
+            val choiceModifier = if (!dark) {
+                Modifier
+                    .fillMaxWidth()
+                    .shadow(
+                        elevation = if (checked || correct) 8.dp else 4.dp,
+                        shape = choiceShape,
+                        clip = false,
+                        ambientColor = Color(0x350F2544),
+                        spotColor = Color(0x450F2544),
+                    )
+                    .clip(choiceShape)
+                    .drawWithCache {
+                        val choiceGlass = if (checked || correct || incorrect) {
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.95f),
+                                    tint.fill.copy(alpha = 0.88f),
+                                    tint.fill.copy(alpha = 0.72f),
+                                ),
+                                start = Offset(0f, 0f),
+                                end = Offset(size.width * 0.85f, size.height),
+                            )
+                        } else {
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.90f),
+                                    Color(0xFFF8FAFC).copy(alpha = 0.80f),
+                                    Color(0xFFEBF1F7).copy(alpha = 0.70f),
+                                ),
+                                start = Offset(0f, 0f),
+                                end = Offset(size.width * 0.85f, size.height),
+                            )
+                        }
+                        val specularTop = Brush.horizontalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.20f),
+                                Color.White.copy(alpha = 0.98f),
+                                Color.White.copy(alpha = 0.25f),
+                            )
+                        )
+                        onDrawBehind {
+                            drawRect(choiceGlass)
+                            drawLine(
+                                brush = specularTop,
+                                start = Offset(12.dp.toPx(), 1.dp.toPx()),
+                                end = Offset(size.width - 12.dp.toPx(), 1.dp.toPx()),
+                                strokeWidth = 1.2.dp.toPx(),
+                                cap = StrokeCap.Round,
+                            )
+                        }
+                    }
+                    .border(
+                        BorderStroke(
+                            if (checked || correct) 2.dp else 1.2.dp,
+                            if (checked || correct || incorrect) {
+                                Brush.linearGradient(listOf(Color.White, tint.ink.copy(alpha = 0.6f), tint.fill, Color.White))
+                            } else {
+                                panelEdge().brush
+                            }
+                        ),
+                        choiceShape,
+                    )
+            } else {
+                Modifier.fillMaxWidth()
+            }
             Surface(
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, border),
-                color = fill,
+                modifier = choiceModifier,
+                shape = choiceShape,
+                border = if (dark) BorderStroke(if (checked || correct) 2.dp else 1.dp, border) else null,
+                color = if (dark) fill else Color.Transparent,
                 contentColor = colors.onSurface,
             ) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("choice-${option.id}").then(interaction)
-                    .padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (item.multiple) Checkbox(checked, onCheckedChange = null, enabled = enabled)
-                    else RadioButton(checked, onClick = null, enabled = enabled)
-                    Column {
+                    .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val marker = when {
+                        correct || checked && !incorrect -> "✓"
+                        incorrect -> "×"
+                        index < 26 -> ('A' + index).toString()
+                        else -> (index + 1).toString()
+                    }
+                    val markerShape = if (item.multiple) MaterialTheme.shapes.extraSmall else CircleShape
+                    Box(Modifier.widthIn(min = 34.dp).background(
+                        if (tone == StudyTone.Neutral) tint.fill else tint.ink, markerShape)
+                        .padding(horizontal = 8.dp, vertical = 4.dp).clearAndSetSemantics {},
+                        contentAlignment = Alignment.Center) {
+                        Text(marker, color = if (tone == StudyTone.Neutral) tint.ink else tint.fill,
+                            style = MaterialTheme.typography.labelLarge)
+                    }
+                    Column(Modifier.weight(1f)) {
                         Text(option.text, style = MaterialTheme.typography.bodyLarge)
-                        if (correct) Text(stringResource(R.string.correct_answer))
-                        if (checked && item.feedback != null) Text(stringResource(R.string.your_selection))
+                        if (correct) Text(stringResource(R.string.correct_answer), color = tint.ink,
+                            style = MaterialTheme.typography.labelLarge)
+                        if (checked && item.feedback != null) Text(stringResource(R.string.your_selection), color = tint.ink,
+                            style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -520,7 +1035,7 @@ internal fun PaletteGrid(items: List<LearningItem>, current: Int, enabled: Boole
                 PaletteStatus.UNANSWERED -> colors.surfaceVariant to colors.onSurfaceVariant
                 PaletteStatus.ANSWERED -> colors.primaryContainer to colors.onPrimaryContainer
                 PaletteStatus.MARKED -> colors.tertiaryContainer to colors.onTertiaryContainer
-                PaletteStatus.ANSWERED_MARKED -> colors.secondaryContainer to colors.onSecondaryContainer
+                PaletteStatus.ANSWERED_MARKED -> colors.tertiaryContainer to colors.onTertiaryContainer
             }
             val symbol = when (status) {
                 PaletteStatus.UNVISITED -> "○"
@@ -545,33 +1060,88 @@ internal fun PaletteGrid(items: List<LearningItem>, current: Int, enabled: Boole
 }
 
 @Composable
-private fun FeedbackPanel(sessionId: String, item: LearningItem, vm: PracticeViewModel) {
+private fun FeedbackPanel(item: LearningItem, modifier: Modifier = Modifier, loadImage: suspend (String) -> Bitmap?) {
     val feedback = item.feedback ?: return
-    ReadingPanel(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-        Section(when (feedback.isCorrect) {
-            true -> stringResource(R.string.answer_is_correct)
-            false -> stringResource(R.string.answer_is_incorrect)
-            null -> stringResource(R.string.answer_was_skipped)
-        })
+    StudyPanel(modifier.semantics { liveRegion = LiveRegionMode.Polite }, feedback.isCorrect.resultTone()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PracticeSymbol(feedback.isCorrect.resultIcon())
+            Text(when (feedback.isCorrect) {
+                true -> stringResource(R.string.answer_is_correct)
+                false -> stringResource(R.string.answer_is_incorrect)
+                null -> stringResource(R.string.answer_was_skipped)
+            }, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        }
         if (feedback.explanation.isNotBlank()) Text(feedback.explanation, style = MaterialTheme.typography.bodyLarge)
-        feedback.explanationImage?.let { diagram -> QuestionDiagram(diagram) { vm.image(sessionId, item.id, diagram.id) } }
+        feedback.explanationImage?.let { diagram -> QuestionDiagram(diagram) { loadImage(diagram.id) } }
     }
 }
 
+private fun Boolean?.resultTone() = when (this) {
+    true -> StudyTone.Success
+    false -> StudyTone.Error
+    null -> StudyTone.Amber
+}
+
+private fun Boolean?.resultIcon() = when (this) {
+    true -> PracticeIcon.Check
+    false -> PracticeIcon.Close
+    null -> PracticeIcon.Skip
+}
+
 @Composable
-internal fun DetailedResult(session: LearningSession, busy: Boolean, vm: PracticeViewModel, offline: Boolean = false) {
+internal fun DetailedResult(
+    session: LearningSession,
+    busy: Boolean,
+    offline: Boolean,
+    onPracticeMore: () -> Unit,
+    onHome: () -> Unit,
+    syncStatus: OfflineResultSyncStatus? = null,
+    onSyncHelp: () -> Unit = {},
+    onRetryMissed: () -> Unit = {},
+    loadImage: suspend (itemId: String, assetId: String) -> Bitmap?,
+) {
     val result = session.result ?: return
     var onlyReview by rememberSaveable(session.id) { mutableStateOf(false) }
     Title(if (session.mode == Mode.EXAM) stringResource(R.string.exam_result) else stringResource(R.string.practice_result))
-    Text("${session.subject.name}  •  ${session.status.label()}")
-    if (offline) Text(stringResource(R.string.result_saved_locally))
-    ResultSummary(result)
-    if (session.accessLocked) Text(stringResource(R.string.premium_result_notice))
-    Action(stringResource(R.string.practice_more), !busy, primary = true) {
-        if (offline) vm.offlineLibrary() else vm.subjects(session.mode)
+    Text("${session.subject.name}  •  ${session.status.label()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (offline) {
+        val label = when (syncStatus) {
+            null -> R.string.result_saved_locally
+            OfflineResultSyncStatus.WAITING -> R.string.result_waiting_to_sync
+            OfflineResultSyncStatus.SYNCED -> R.string.result_synced
+            OfflineResultSyncStatus.NEEDS_REVIEW -> R.string.result_sync_needs_review
+        }
+        val needsReview = syncStatus == OfflineResultSyncStatus.NEEDS_REVIEW
+        Box(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+            StudyTag(stringResource(label), if (needsReview) StudyTone.Amber else StudyTone.Slate)
+        }
+        if (needsReview) SecondaryButton(onClick = onSyncHelp, enabled = !busy) {
+            Text(stringResource(R.string.help))
+        }
     }
-    FilterChip(onlyReview, onClick = { onlyReview = !onlyReview }, label = { Text(stringResource(R.string.only_wrong_questions)) })
-    session.items.filter { !onlyReview || it.feedback?.isCorrect != true }.forEach { item ->
+    ResultSummary(result) {
+        val count = session.retryQuestionCount
+        if (session.mode == Mode.PRACTICE && count > 0) {
+            Action(pluralStringResource(R.plurals.retry_missed_questions, count, count),
+                !busy, primary = true, icon = PracticeIcon.Review, click = onRetryMissed)
+        }
+    }
+    if (session.accessLocked) StudyPanel(tone = StudyTone.Gold) { Text(stringResource(R.string.premium_result_notice)) }
+    Section(stringResource(R.string.result_review_questions))
+    SwitchRow(
+        label = stringResource(R.string.only_wrong_questions),
+        checked = onlyReview,
+        enabled = session.items.isNotEmpty(),
+        onCheckedChange = { onlyReview = it },
+    )
+    val visibleItems = if (onlyReview) session.items.filter { it.feedback?.isCorrect != true } else session.items
+    if (visibleItems.isEmpty()) {
+        val message = if (session.items.isEmpty()) R.string.no_questions_to_review else R.string.result_all_correct
+        StudyPanel {
+            Text(stringResource(message), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    visibleItems.forEach { item ->
         key(item.id) {
             var expanded by rememberSaveable { mutableStateOf(false) }
             val status = when (item.feedback?.isCorrect) {
@@ -579,40 +1149,98 @@ internal fun DetailedResult(session: LearningSession, busy: Boolean, vm: Practic
                 false -> stringResource(R.string.wrong_short)
                 null -> stringResource(R.string.skipped_short)
             }
-            SecondaryButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("${item.position + 1}. ${item.revision.prompt}  ($status)")
+            val colors = MaterialTheme.colorScheme
+            val dark = colors.background == ReedPalette.CanvasDark
+            val reviewCardModifier = if (!dark) {
+                Modifier.fillMaxWidth().frostedSurface(MaterialTheme.shapes.medium)
+            } else {
+                Modifier.fillMaxWidth()
             }
-            if (expanded) {
-                item.revision.image?.let { diagram -> QuestionDiagram(diagram) { vm.image(session.id, item.id, diagram.id) } }
-                AnswerChoices(item, item.selectedIds.toSet(), enabled = false) {}
-                FeedbackPanel(session.id, item, vm)
+            Surface(
+                modifier = reviewCardModifier,
+                shape = MaterialTheme.shapes.medium,
+                color = if (dark) colors.surface else Color.Transparent,
+                border = if (dark) panelEdge() else null,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val detailsLabel = if (expanded) R.string.hide_answer_details else R.string.show_answer_details
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                            .clickable(role = Role.Button, onClickLabel = stringResource(detailsLabel)) {
+                                expanded = !expanded
+                            }.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("${item.position + 1}. ${item.revision.prompt}", style = MaterialTheme.typography.titleMedium)
+                            StudyTag(status, item.feedback?.isCorrect.resultTone())
+                        }
+                        Box(Modifier.rotate(if (expanded) -90f else 90f)) { NavigationChevron() }
+                    }
+                    if (expanded) Column(
+                        Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        item.revision.image?.let { diagram -> QuestionDiagram(diagram) { loadImage(item.id, diagram.id) } }
+                        AnswerChoices(item, item.selectedIds.toSet(), enabled = false) {}
+                        FeedbackPanel(item) { assetId -> loadImage(item.id, assetId) }
+                    }
+                }
             }
         }
     }
-    Action(stringResource(R.string.home), !busy, click = vm::home)
+    Action(stringResource(R.string.practice_more), !busy, primary = session.retryQuestionCount == 0, click = onPracticeMore)
+    Action(stringResource(R.string.home), !busy, click = onHome)
 }
 
 @Composable
-internal fun ResultSummary(result: LearningResult) {
-    val colors = MaterialTheme.colorScheme
-    GlassPanel(prominent = true) {
-        Text(stringResource(R.string.result_score), style = MaterialTheme.typography.titleMedium)
-        Text("${result.score} / ${result.total}", style = MaterialTheme.typography.headlineMedium, color = colors.primary)
-        Text(stringResource(R.string.result_accuracy_duration, percent(result.accuracy), clock(result.durationSeconds.toLong())),
-            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-        HorizontalDivider()
-        ResultMetric(R.string.correct_short, result.correct, colors.secondary)
-        ResultMetric(R.string.wrong_short, result.incorrect, colors.error)
-        ResultMetric(R.string.skipped_short, result.unanswered, colors.onSurfaceVariant)
+internal fun ResultSummary(result: LearningResult, afterScore: @Composable () -> Unit = {}) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        StudyBanner(primary = true, illustration = R.drawable.reed_practice_medal) {
+            Text(stringResource(R.string.result_score), style = MaterialTheme.typography.titleMedium)
+            Text("${result.score} / ${result.total}", style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.result_accuracy_duration, percent(result.accuracy), clock(result.durationSeconds.toLong())),
+                style = MaterialTheme.typography.bodySmall, color = StudyBannerTint)
+        }
+        afterScore()
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val tiles = maxWidth >= 300.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+            FlowRow(
+                maxItemsInEachRow = if (tiles) 3 else 1,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                ResultMetric(R.string.correct_short, result.correct, StudyTone.Success, PracticeIcon.Check, tiles, Modifier.weight(1f))
+                ResultMetric(R.string.wrong_short, result.incorrect, StudyTone.Error, PracticeIcon.Close, tiles, Modifier.weight(1f))
+                ResultMetric(R.string.skipped_short, result.unanswered, StudyTone.Neutral, PracticeIcon.Skip, tiles, Modifier.weight(1f))
+            }
+        }
     }
 }
 
 @Composable
-private fun ResultMetric(@StringRes label: Int, value: Int, color: Color) {
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(value.toString(), style = MaterialTheme.typography.titleMedium, color = color)
+private fun ResultMetric(@StringRes label: Int, value: Int, tone: StudyTone, icon: PracticeIcon, tile: Boolean, modifier: Modifier) {
+    val (fill, ink) = tone.colors()
+    val labelText = stringResource(label)
+    val card = modifier.background(fill, MaterialTheme.shapes.small)
+        .padding(horizontal = 10.dp, vertical = 7.dp).semantics(mergeDescendants = true) {}
+    CompositionLocalProvider(LocalContentColor provides ink) {
+        if (tile) {
+            Column(card) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PracticeSymbol(icon, Modifier.size(16.dp))
+                    Text(value.toString(), style = MaterialTheme.typography.titleMedium)
+                }
+                Text(labelText, style = MaterialTheme.typography.bodySmall)
+            }
+        } else {
+            Row(card, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                PracticeSymbol(icon, Modifier.size(18.dp))
+                Text(labelText, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text(value.toString(), style = MaterialTheme.typography.titleMedium)
+            }
+        }
     }
 }
 
@@ -638,15 +1266,58 @@ internal fun ProgressScreen(state: PracticeState, vm: PracticeViewModel) {
 
 @Composable
 internal fun ProgressSummary(summary: LearningSummary) {
-    ReadingPanel {
-        Section(stringResource(R.string.overall_accuracy, percent(summary.accuracy)))
-        Text(stringResource(R.string.overall_answer_counts, summary.answered, summary.correct, summary.incorrect))
-        Text(stringResource(R.string.unique_questions, summary.uniqueQuestions))
-        Text(stringResource(R.string.completed_sessions, summary.completedSessions))
-        Text(stringResource(R.string.streak_days, summary.studyStreak))
-        summary.lastPracticedAt?.let { Text(stringResource(R.string.last_practiced, displayDate(it))) }
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    StudyPanel {
+        if (summary.answered > 0) {
+            val (fill, ink) = StudyTone.Blue.colors()
+            Column(
+                Modifier.fillMaxWidth().background(fill, MaterialTheme.shapes.medium).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Column(Modifier.semantics(mergeDescendants = true) {}) {
+                    Text(stringResource(R.string.overall_accuracy), color = ink, style = typography.titleSmall)
+                    Text(percent(summary.accuracy), color = ink, style = typography.headlineMedium)
+                }
+                LinearProgressIndicator(
+                    progress = { summary.accuracy.toFloat() },
+                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+                    color = ink,
+                    trackColor = ink.copy(alpha = .18f),
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
+                )
+                Text(
+                    stringResource(R.string.overall_answer_counts, summary.answered, summary.correct, summary.incorrect),
+                    color = ink,
+                    style = typography.bodySmall,
+                )
+            }
+        } else {
+            Text(stringResource(R.string.progress_empty), color = colors.onSurfaceVariant, style = typography.bodyMedium)
+        }
+        ProgressTotal(R.string.unique_questions, summary.uniqueQuestions)
+        HorizontalDivider()
+        ProgressTotal(R.string.profile_sessions, summary.completedSessions)
+        HorizontalDivider()
+        ProgressTotal(R.string.profile_streak, summary.studyStreak)
+        summary.lastPracticedAt?.let {
+            Text(stringResource(R.string.last_practiced, displayDate(it)),
+                color = colors.onSurfaceVariant, style = typography.bodySmall)
+        }
     }
-    if (summary.answered == 0) Text(stringResource(R.string.progress_empty))
+}
+
+@Composable
+private fun ProgressTotal(@StringRes label: Int, value: Int) {
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(value.toString(), style = MaterialTheme.typography.titleMedium)
+    }
 }
 
 @Composable

@@ -67,6 +67,7 @@ export function QuestionEditor({
   onSaved,
   onClose,
   onReports,
+  onDirtyChange,
 }: {
   revision: Revision | null;
   catalog: Subject[];
@@ -75,6 +76,7 @@ export function QuestionEditor({
   onSaved: (value: Revision, notice?: string) => void;
   onClose: () => void;
   onReports: (questionId: string) => void;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const { t, lang, statusText, typeText, difficultyText } = useI18n();
   const binaryChoices = lang === 'en' ? ['True', 'False'] : trueFalseChoices;
@@ -99,6 +101,11 @@ export function QuestionEditor({
   useEffect(() => {
     title.current?.focus();
   }, []);
+
+  useEffect(() => {
+    onDirtyChange(dirty || busy);
+    return () => onDirtyChange(false);
+  }, [dirty, busy, onDirtyChange]);
 
   useEffect(() => {
     if (!dirty) return;

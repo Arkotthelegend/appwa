@@ -16,7 +16,8 @@ import { faqAdminQuery, faqChange, faqCreate, faqPublicQuery, SupportKnowledge }
 
 const ticketPage = (offset: number) => ({ skip: offset, take: 21, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] } as const);
 const ticketStatus = z.enum(['OPEN', 'IN_PROGRESS', 'RESOLVED']);
-const inboxQuery = pages.extend({ status: ticketStatus.optional() });
+const inboxQuery = pages.extend({ status: ticketStatus.optional(), assignment: z.enum(['mine', 'unassigned']).optional(),
+  summary: z.literal('true').optional() });
 const ticketChange = z.strictObject({ status: ticketStatus, assignedToId: id.nullable(), version: z.number().int().min(1).max(2_147_483_646) });
 const aiSettings = z.strictObject({ enabled: z.boolean() });
 function learnerTicket(row: { id: string; category: string; message: string; response: string | null; createdAt: Date; status: string }) {
@@ -62,16 +63,26 @@ export class Support {
     }, select: { id: true }, orderBy: { id: 'asc' }, take: 100 });
   }
 
-  async list(userId: string | undefined, offset: number, status?: string) {
+  async list(userId: string | undefined, offset: number, status?: string, assignedToId?: string | null, summary = false) {
     const paging = ticketPage(offset);
-    const rows = await this.db.supportTicket.findMany({ ...paging, orderBy: [...paging.orderBy], where: { userId, status } });
+    const rows = await this.db.supportTicket.findMany({ ...paging, orderBy: [...paging.orderBy], where: { userId, status, assignedToId } });
     const next = rows.length > 20 ? offset + 20 : null;
     const items = rows.slice(0, 20);
     if (userId) return { items: items.map(learnerTicket), next };
-    return { items: await Promise.all(items.map(async (row) => {
-      const context = await this.context(row.userId);
-      return { ...row, access: context.access.access, reviewStatus: context.reviews[0]?.status ?? null };
-    })), next };
+    if (summary) return { items: items.map(({ id, category, message, status, createdAt, assignedToId }) =>
+      ({ id, category, message, status, createdAt, assignedToId })), next };
+    return { items: await Promise.all(items.map((row) => this.withContext(row))), next };
+  }
+
+  async ticket(id: string) {
+    const row = await this.db.supportTicket.findUnique({ where: { id } });
+    if (!row) throw new NotFoundException('Support ticket not found');
+    return this.withContext(row);
+  }
+
+  private async withContext<T extends { userId: string }>(row: T) {
+    const context = await this.context(row.userId);
+    return { ...row, access: context.access.access, reviewStatus: context.reviews[0]?.status ?? null };
   }
 
   create(userId: string, input: z.infer<typeof ticket>) {
@@ -171,10 +182,14 @@ export class SupportAdminController {
 
   @Get('tickets')
   @ApiQuery({ name: 'offset', type: Number, required: false })
-  list(@Query() query: unknown) {
-    const { offset, status } = read(inboxQuery, query);
-    return this.support.list(undefined, offset, status);
+  list(@CurrentUser() user: Identity, @Query() query: unknown) {
+    const { offset, status, assignment, summary } = read(inboxQuery, query);
+    return this.support.list(undefined, offset, status,
+      assignment === 'mine' ? user.id : assignment === 'unassigned' ? null : undefined, summary === 'true');
   }
+
+  @Get('tickets/:id')
+  ticket(@Param('id') ticketId: string) { return this.support.ticket(read(id, ticketId)); }
 
   @Get('staff')
   staff() { return this.support.staff(); }

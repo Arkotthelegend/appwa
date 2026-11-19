@@ -117,10 +117,24 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
       requestId: randomUUID(), category: 'APP', message: 'အကူအညီ လိုပါသည်။',
     }).expect(201);
     const path = '/v1/admin/support/tickets/' + submitted.body.id;
+    const inbox = '/v1/admin/support/tickets';
+    await api().get(path).set(...auth('second')).expect(403);
+    const waiting = (await api().get(inbox + '?summary=true&assignment=unassigned&status=OPEN').set(...auth('staff')).expect(200)).body.items;
+    expect(waiting.find((row: { id: string }) => row.id === submitted.body.id)).toMatchObject({
+      id: submitted.body.id, assignedToId: null, status: 'OPEN',
+    });
     const assignment = { version: 1, status: 'IN_PROGRESS', assignedToId: actors.staff };
     await api().patch(path).set(...auth('second')).send(assignment).expect(403);
     await api().patch(path).set(...auth('staff')).send({ ...assignment, assignedToId: actors.second }).expect(403);
     await api().patch(path).set(...auth('staff')).send(assignment).expect(200);
+    const assigned = (await api().get(inbox + '?summary=true&assignment=mine&status=IN_PROGRESS').set(...auth('staff')).expect(200)).body.items;
+    const summary = assigned.find((row: { id: string }) => row.id === submitted.body.id);
+    expect(summary).toMatchObject({ id: submitted.body.id, assignedToId: actors.staff });
+    expect(summary).not.toHaveProperty('userId');
+    expect(summary).not.toHaveProperty('response');
+    const detail = (await api().get(path).set(...auth('staff')).expect(200)).body;
+    expect(detail).toMatchObject({ id: submitted.body.id, userId: actors.owner });
+    expect(detail).toHaveProperty('access');
     await api().post(path + '/reply').set(...auth('staff')).send({ requestId: randomUUID(), response: 'Open Help for more information.' }).expect(201);
     const own = await api().get('/v1/support/tickets/me').set(...auth('owner')).expect(200);
     expect(own.body.items).toContainEqual(expect.objectContaining({ status: 'RESOLVED', id: submitted.body.id }));

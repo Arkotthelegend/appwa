@@ -27,7 +27,7 @@ Set `ENABLE_SWAGGER=true` for the OpenAPI JSON at `/docs/openapi.json`. Request 
 | POST `/v1/admin/entitlements/:id/revoke`, `/extend` | Confirmation, reason and an idempotent request UUID |
 | GET `/v1/admin/payment-audit`; POST `/v1/admin/payment-evidence/purge` | Super Admin audit and confirmed evidence deletion |
 | GET `/v1/support/context`; GET, POST `/v1/support/tickets` | Own structured review status, ticket history and escalation |
-| GET `/v1/admin/support/tickets`; POST `/v1/admin/support/tickets/:id/reply` | Support queue, limited account status and audited reply |
+| GET `/v1/admin/support/tickets`, `/v1/admin/support/tickets/:id`; POST `/v1/admin/support/tickets/:id/reply` | Support queue, limited account status and audited reply. The list supports `status`, `offset`, `assignment=mine`, `assignment=unassigned`, and `summary=true`. |
 
 List endpoints that use `offset` return `items` and a nullable `next` offset. Review and ticket mutations accept UUID request IDs for retries. Dates use ISO 8601 with an explicit offset.
 
@@ -55,9 +55,9 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `GET /v1/admin/questions/:questionId/revisions/:revisionId` | Exact revision with review decisions |
 | `POST /v1/admin/questions/duplicate-check` | Find up to ten other questions with the same normalized stem |
 | `POST /v1/admin/questions/batch-submit` | Submit up to 20 versioned drafts atomically |
-| `GET/POST /v1/admin/explanation-assignments` | List assigned work or assign the current draft |
+| `GET/POST /v1/admin/explanation-assignments` | List assigned work or assign the current draft. GET with `mine=true` lists only the caller's active assignments. |
 | `PATCH /v1/admin/explanation-assignments/:id` | Save, submit or cancel an assignment with its version |
-| `GET /v1/admin/reports` | Filter and page the report inbox |
+| `GET /v1/admin/reports` | Filter and page the report inbox. Use `mine=true` for the caller's assignments and `status=OPEN` for open reports. |
 | `GET/PATCH /v1/admin/reports/:id` | Read exact revision and history or change assignment and priority |
 | `POST /v1/admin/reports/:id/resolve` | Close an open report with a resolution |
 | `GET /v1/admin/users` and `/v1/admin/roles` | List registered user UUIDs and role permissions |

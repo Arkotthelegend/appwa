@@ -22,6 +22,12 @@ This command works only when the database has no Super Admin. Public sign-up gra
 
 The migration extends Phase 1 `ADMIN`, `EDITOR` and `REVIEWER` assignments. `ADMIN` maps to content management and `EDITOR` retains its prior ability to edit drafts across authors. Neither legacy role grants access to user role management. For new users, assign the Phase 2 roles. Role definitions and mappings live in PostgreSQL and the defaults are tracked in source.
 
+## Overview and queue links
+
+**My Assigned Tasks** appears above the catalog counts. Open the review queue to see revisions awaiting review, **Explanations** for your active assignments, and **User Reports** for your assigned open reports. The navigation also opens the broader queues allowed by your role.
+
+Copy the browser URL to reopen a desk later or share it with another authorized staff member. Question and report filters and their open records are included in the link, along with the support inbox view, filters and open ticket. Payment queue links include the status, product, page and open submission. The remaining payment filters stay local to the current queue session. An **Assigned to me** link uses the account of the person who opens it.
+
 ## Questions and approvals
 
 1. Pick a subject and topic, question type and difficulty. Add the Myanmar Unicode stem and answer choices. True/false choices are **မှန်** and **မှား**. Multiple-answer questions require at least two correct options.
@@ -42,3 +48,8 @@ The learner can report the displayed question from Android using a reason and op
 
 The `COMPETITION_MANAGER` role can manage seasons and events and create protected drafts. A separate reviewer handles question approval and publication. The Competition desk shows the ordered set, participants, signals, Elo calculations and audit history. [Competition administration](COMPETITIONS.md#administration)
 
+## Support Desk
+
+Open **Ticket inbox** to triage learner requests. Filter by ticket status and assignment, including **Assigned to me** and **Unassigned**. Each row shows the request preview, status, date and assignment. Open a row to read the complete request, see the learner context and review or send the staff reply. Changing a filter replaces the results and announces loading and the displayed ticket count.
+
+Use **Knowledge base** to manage published guidance and **AI settings** to inspect usage or change routing. [Support API](API.md)

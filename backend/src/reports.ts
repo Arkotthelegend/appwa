@@ -63,11 +63,11 @@ export class Reports {
       { ...row, revision: { ...row.revision, prompt: 'Premium question' } } : row));
   }
 
-  async list(query: ReportQuery) {
-    const { after, status, reason, subjectId, questionId, priority, from, to } = query;
+  async list(query: ReportQuery, actorId: string) {
+    const { after, status, reason, subjectId, questionId, priority, from, to, mine } = query;
     const rows = await this.db.questionReport.findMany({
       where: {
-        status, reasonCode: reason, priority,
+        status, reasonCode: reason, priority, assigneeId: mine ? actorId : undefined,
         ...(from || to ? { createdAt: { gte: from ? new Date(from) : undefined, lte: to ? new Date(to) : undefined } } : {}),
         ...(subjectId || questionId ? { revision: { questionId, ...(subjectId ? { topic: { subjectId } } : {}) } } : {}),
       },

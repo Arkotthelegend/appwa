@@ -4,6 +4,8 @@ import { api, message, priorityText, query, reportReason, reportStatus, type Exp
 import { AssetPreview, RichText, UploadField } from './ContentPreview';
 import { displayDate, RevisionSnapshot } from './RevisionHistory';
 import { Button } from './components/ui/button';
+import { pickSearch, type QueueLocation } from './adminLocation';
+import { useSupportLabels } from './SupportKnowledgeDesk';
 
 type Can = (permission: string) => boolean;
 
@@ -58,31 +60,44 @@ function Filter({ label, options, value, onChange }: {
   </select></label>;
 }
 
-export function ReportInbox({ can, catalog, questionId, onEdit, onClearRelated }: {
-  can: Can; catalog: Subject[]; questionId?: string; onEdit: (questionId: string) => void; onClearRelated: () => void;
+export function ReportInbox({ can, catalog, search, updateSearch, onEdit }: QueueLocation & {
+  can: Can; catalog: Subject[]; onEdit: (questionId: string) => void;
 }) {
-  const [filter, setFilter] = useState<Record<string, string>>({});
-  const [selected, setSelected] = useState<ReportRow>();
+  const labels = useSupportLabels();
+  const filter = pickSearch(search, ['status', 'reason', 'priority', 'subjectId', 'from', 'to', 'mine']);
+  const questionId = search.get('questionId') ?? undefined;
+  const picked = search.get('record');
+  const [report, setReport] = useState<ReportRow>();
+  const selected = report?.id === picked ? report : undefined;
+  const [detailVersion, setDetailVersion] = useState(0);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const from = filter.from ? new Date(filter.from + 'T00:00:00').toISOString() : undefined;
-  const to = filter.to ? new Date(filter.to + 'T23:59:59.999').toISOString() : undefined;
+  const start = new Date(filter.from + 'T00:00:00');
+  const end = new Date(filter.to + 'T23:59:59.999');
+  const from = Number.isFinite(start.getTime()) ? start.toISOString() : undefined;
+  const to = Number.isFinite(end.getTime()) ? end.toISOString() : undefined;
   const page = usePage<ReportRow>(query('/admin/reports', { ...filter, questionId, from, to }));
 
-  async function open(id: string) {
-    setLoading(true);
+  useEffect(() => {
+    setReport(undefined);
     setError('');
-    try { setSelected(await api<ReportRow>('/admin/reports/' + id)); }
-    catch (failure) { setError(message(failure)); }
-    finally { setLoading(false); }
-  }
+    if (!picked) { setLoading(false); return; }
+    const request = new AbortController();
+    setLoading(true);
+    void api<ReportRow>('/admin/reports/' + encodeURIComponent(picked), { signal: request.signal })
+      .then(value => { if (!request.signal.aborted) setReport(value); })
+      .catch(failure => { if (!request.signal.aborted) setError(message(failure)); })
+      .finally(() => { if (!request.signal.aborted) setLoading(false); });
+    return () => request.abort();
+  }, [picked, detailVersion]);
 
-  function update(key: string, value: string) { setFilter((previous) => ({ ...previous, [key]: value })); }
+  function update(key: string, value: string) { updateSearch({ [key]: value, record: undefined }); }
 
   return <section className="stack" aria-labelledby="report-title">
     <div className="section-head"><h2 id="report-title">မေးခွန်း တိုင်ကြားချက်များ</h2>
-      {questionId && <Button variant="outline" onClick={onClearRelated}>သက်ဆိုင်ရာ စစ်ထုတ်မှု ဖယ်ရန်</Button>}</div>
+      {questionId && <Button variant="outline" onClick={() => update('questionId', '')}>သက်ဆိုင်ရာ စစ်ထုတ်မှု ဖယ်ရန်</Button>}</div>
     <div className="filter-grid">
+      <Filter label={labels.assignee} options={{ true: labels.mine }} value={filter.mine} onChange={(value) => update('mine', value)} />
       <Filter label="အခြေအနေ" options={reportStatus} value={filter.status} onChange={(value) => update('status', value)} />
       <Filter label="အကြောင်းရင်း" options={reportReason} value={filter.reason} onChange={(value) => update('reason', value)} />
       <Filter label="ဦးစားပေး" options={priorityText} value={filter.priority} onChange={(value) => update('priority', value)} />
@@ -95,7 +110,7 @@ export function ReportInbox({ can, catalog, questionId, onEdit, onClearRelated }
       <div className="register stack">
         <ul className="question-list">{page.data?.items.map((report) => <li key={report.id}>
           <button className="question-row" disabled={loading} aria-current={report.id === selected?.id ? 'true' : undefined}
-            onClick={() => void open(report.id)}>
+            onClick={() => updateSearch({ record: report.id })}>
             <span className="row-prompt">{report.revision.prompt}</span>
             <span className="muted">{reportReason[report.reasonCode]} · {report.revision.topic.subject.name} · {priorityText[report.priority]}</span>
             <span className="status">{reportStatus[report.status]}</span>
@@ -105,7 +120,8 @@ export function ReportInbox({ can, catalog, questionId, onEdit, onClearRelated }
         <PageControls page={page} />
       </div>
       {selected && <ReportDetail key={selected.id + ':' + selected.version} report={selected} can={can}
-        onEdit={onEdit} onClose={() => setSelected(undefined)} onSaved={() => { page.refresh(); void open(selected.id); }} />}
+        onEdit={onEdit} onClose={() => updateSearch({ record: undefined })}
+        onSaved={() => { page.refresh(); setDetailVersion(value => value + 1); }} />}
     </div>
   </section>;
 }
@@ -189,11 +205,15 @@ const taskStatus: Record<string, string> = {
   ASSIGNED: 'တာဝန်ရရှိ', SUBMITTED: 'စစ်ဆေးဆဲ', CHANGES_REQUESTED: 'ပြင်ဆင်ရန်', APPROVED: 'အတည်ပြုပြီး', CANCELLED: 'ပယ်ဖျက်ပြီး',
 };
 
-export function ExplanationDesk({ userId, can, onEdit }: { userId: string; can: Can; onEdit: (id: string) => void }) {
-  const page = usePage<ExplanationTask>('/admin/explanation-assignments');
+export function ExplanationDesk({ userId, can, onEdit, search, updateSearch }: QueueLocation & { userId: string; can: Can; onEdit: (id: string) => void }) {
+  const labels = useSupportLabels();
+  const mine = search.get('mine') === 'true';
+  const page = usePage<ExplanationTask>(query('/admin/explanation-assignments', { mine: mine ? 'true' : undefined }));
   const [changes, setChanges] = useState<Record<string, ExplanationTask>>({});
   return <section className="stack">
     <h2>ရှင်းလင်းချက် တာဝန်များ</h2>
+    <Filter label={labels.assignee} options={{ true: labels.mine }} value={mine ? 'true' : ''}
+      onChange={(value) => updateSearch({ mine: value })} />
     {page.data?.items.map((row) => {
       const task = changes[row.id] ?? row;
       return <TaskCard key={task.id + ':' + task.version} task={task} userId={userId} can={can}

@@ -19,7 +19,7 @@ import { classification } from './payment-contracts';
 import { activeAssignmentStates, Questions } from './questions';
 import { Reports } from './reports';
 import {
-  answerInput, assigneeQuery, assignmentInput, assignReportInput, batchInput, contentText, decisionInput,
+  answerInput, assigneeQuery, assignmentInput, assignmentQuery, assignReportInput, batchInput, contentText, decisionInput,
   duplicateInput, explanationInput, id, pageQuery, patchInput, putInput, questionInput, questionQuery,
   reportInput, reportQuery, resolveReportInput, roleInput, transitionInput, type QuestionAction,
 } from './workflow-contracts';
@@ -282,7 +282,8 @@ export class WorkflowController {
   @Get('explanation-assignments')
   @RequiresAny(p.explanation, p.assignExplanation, p.review)
   tasks(@CurrentUser() user: Identity, @Query() query: unknown) {
-    return this.explanations.list(user.id, read(pageQuery, query).after);
+    const { after, mine } = read(assignmentQuery, query);
+    return this.explanations.list(user.id, after, mine === 'true');
   }
 
   @Post('explanation-assignments')
@@ -301,7 +302,7 @@ export class WorkflowController {
 
   @Get('reports')
   @Requires(p.readReport)
-  listReports(@Query() query: unknown) { return this.reports.list(read(reportQuery, query)); }
+  listReports(@CurrentUser() user: Identity, @Query() query: unknown) { return this.reports.list(read(reportQuery, query), user.id); }
 
   @Get('reports/:reportId')
   @Requires(p.readReport)

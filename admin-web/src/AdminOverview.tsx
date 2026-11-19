@@ -1,8 +1,8 @@
+import { useId } from 'react';
 import {
   CheckCircle2,
   FileEdit,
   Clock,
-  ArrowRight,
   ChevronRight,
   ListTodo,
   History,
@@ -11,7 +11,6 @@ import {
   FolderOpen
 } from 'lucide-react';
 import type { Dashboard } from './api';
-import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
 
 function TaskRow({
@@ -27,9 +26,10 @@ function TaskRow({
   disabled: boolean;
   onOpen: () => void;
 }) {
+  const countId = useId();
   return (
     <li>
-      <button type="button" className="task-row group" disabled={disabled} onClick={onOpen}>
+      <button type="button" className="task-row group" aria-label={label} aria-describedby={countId} disabled={disabled} onClick={onOpen}>
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors">
             <Icon className="w-4 h-4" />
@@ -37,7 +37,7 @@ function TaskRow({
           <span>{label}</span>
         </div>
         <div className="flex items-center gap-2">
-          <strong>{count}</strong>
+          <strong id={countId}>{count}</strong>
           <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-600 transition-colors" />
         </div>
       </button>
@@ -64,6 +64,22 @@ export function AdminOverview({
 
   return (
     <div className="overview">
+      {(onReview || onExplanations || onReports) && (
+        <section className="overview-panel overview-work" aria-labelledby="task-heading">
+          <h2 id="task-heading"><ListTodo size={18} aria-hidden="true" />{t('myTasks')}</h2>
+          <ul className="task-list">
+            {onReview && <TaskRow icon={Clock} label={t('metricReviewAction')} count={dashboard.awaitingReview}
+              disabled={opening} onOpen={onReview} />}
+            {onExplanations && <TaskRow icon={FileText} label={t('taskExplanations')} count={dashboard.assigned.explanations}
+              disabled={opening} onOpen={onExplanations} />}
+            {onReports && <TaskRow icon={AlertTriangle} label={t('taskReports')} count={dashboard.assigned.reports}
+              disabled={opening} onOpen={onReports} />}
+          </ul>
+          {dashboard.openReports !== null && <p className="open-reports">
+            <span className="muted">{t('totalOpenReports')}</span><strong>{dashboard.openReports}</strong>
+          </p>}
+        </section>
+      )}
       <div className="overview-metrics-grid">
         {/* Published Metric */}
         <div className="metric-card">
@@ -103,25 +119,12 @@ export function AdminOverview({
           </div>
           <p className="metric-card-value">{dashboard.awaitingReview}</p>
           <div className="metric-card-footer">
-            {onReview && dashboard.awaitingReview > 0 ? (
-              <Button
-                variant="subtle"
-                size="sm"
-                disabled={opening}
-                onClick={onReview}
-                className="w-full justify-between text-amber-900 bg-amber-100/80 hover:bg-amber-200/80"
-              >
-                <span>{t('metricReviewAction')}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Button>
-            ) : (
-              <span>{t('metricReviewSub')}</span>
-            )}
+            <span>{t('metricReviewSub')}</span>
           </div>
         </div>
       </div>
 
-      {(onQuestion || onExplanations || onReports) && (
+      {onQuestion && (
         <div className="overview-columns">
           {/* Recent Questions Panel */}
           {onQuestion && (
@@ -167,43 +170,7 @@ export function AdminOverview({
             </section>
           )}
 
-          {/* Assigned Tasks Panel */}
-          {(onExplanations || onReports) && (
-            <section className="overview-panel" aria-labelledby="task-heading">
-              <h2 id="task-heading">
-                <div className="flex items-center gap-2">
-                  <ListTodo className="w-4 h-4 text-slate-500" />
-                  <span>{t('myTasks')}</span>
-                </div>
-              </h2>
-              <ul className="task-list">
-                {onExplanations && (
-                  <TaskRow
-                    icon={FileText}
-                    label={t('taskExplanations')}
-                    count={dashboard.assigned.explanations}
-                    disabled={opening}
-                    onOpen={onExplanations}
-                  />
-                )}
-                {onReports && (
-                  <TaskRow
-                    icon={AlertTriangle}
-                    label={t('taskReports')}
-                    count={dashboard.assigned.reports}
-                    disabled={opening}
-                    onOpen={onReports}
-                  />
-                )}
-              </ul>
-              {dashboard.openReports !== null && (
-                <div className="open-reports">
-                  <span className="text-sm text-slate-600">{t('totalOpenReports')}</span>
-                  <strong>{dashboard.openReports}</strong>
-                </div>
-              )}
-            </section>
-          )}
+
         </div>
       )}
     </div>

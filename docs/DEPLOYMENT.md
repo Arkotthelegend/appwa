@@ -19,6 +19,10 @@ Firebase Hosting on the Spark plan serves the two Vite sites over HTTPS. Firebas
 
 For Android, the login screen offers **Create account** when Email/Password is enabled. On successful Firebase registration, the app calls `/v1/me` to create the learner profile and opens the home screen. For Google Play, build a signed release AAB using the production HTTPS API origin. In-app signup also requires account-deletion access in the app and on the web before Play release. [Google Play account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111)
 
+## Render Admin update
+
+The existing Render targets are [Reed API](https://reed-v0z7.onrender.com) and [Reed Admin](https://reed-admin.onrender.com). Verify migration status against the hosted database, then deploy the API before the Admin CMS. The Admin build uses the ticket-detail route and updated queue filters. Verify the new API responds before deploying Admin. [Admin API](API.md)
+
 ## Existing hosted test setup
 
 The original hosted test setup uses a Render Docker service for the API and Cloudflare Pages for the Vite sites. The Firebase Hosting steps above replace the Cloudflare Pages steps when using Firebase for the web frontends. [Render free services](https://render.com/docs/free) · [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/)

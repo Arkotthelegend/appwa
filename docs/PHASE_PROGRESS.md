@@ -88,3 +88,9 @@ See the [manual payment system](PAYMENT_SYSTEM.md), [verification procedure](PAY
 | Android | Debug, unsigned release and instrumentation APK builds passed. Ten unit tests and nine targeted instrumentation tests passed on API 37. A Compose test failed to attach on one combined run and passed when its suite was rerun separately. |
 
 Hosted acceptance requires the Firebase, Supabase, Render, and Cloudflare Pages project configuration. The hosted private bucket, a real KBZPay transfer, and the final Google Play distribution build require their respective provider checks.
+
+## Admin workflow verification
+
+On November 19, 2026, the Windows worktree based on `8b447bc` added the ticket inbox and detail pane, assignment filters, shareable queue links, and Overview shortcuts to assigned work. The learner-facing support API keeps its existing response shape. [CMS guide](ADMIN_CMS.md) · [Admin API](API.md)
+
+The Admin Firebase-mode build and TypeScript checks passed. All 11 Playwright tests passed in local Chrome using simulated Firebase and API responses. They covered inbox loading and assignment, mobile focus, reload and Back for queue links, Overview shortcuts, and existing question, support and payment workflows. Four payment unit tests and 41 non-database backend tests passed. The 71 PostgreSQL cases were skipped because the local Docker service was unavailable. Hosted staff acceptance remains pending.

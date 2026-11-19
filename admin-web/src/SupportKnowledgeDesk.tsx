@@ -13,6 +13,10 @@ const copy = {
     configured: 'Provider configured', unavailable: 'Provider unavailable', cooldown: 'Retry after',
     attempts: 'Provider attempts today', messages: 'Chat responses today', none: 'No activity today.',
     faqStatus: 'Publication status', ticketStatus: 'Ticket status', assignee: 'Assigned to', unassigned: 'Unassigned', update: 'Save ticket changes', inbox: 'Ticket inbox',
+    aiSettings: 'AI settings', workspace: 'Support views', mine: 'Assigned to me', assigned: 'Assigned', allAssignments: 'All assignments',
+    results: 'Tickets shown', ticketDetails: 'Ticket details', backToInbox: 'Back to inbox', learnerId: 'Learner ID',
+    reviewStatus: 'Payment review', previous: 'Previous page', next: 'Next page',
+    categories: { ACCOUNT: 'Account', ACCESS: 'Access', REVIEW: 'Review', APP: 'App and offline practice' } as Record<string, string>,
   },
   my: {
     title: 'အကူအညီ အဖြေစာရင်း', search: 'မေးခွန်း၊ အဖြေ သို့မဟုတ် အဓိကစကားလုံး ရှာရန်',
@@ -25,6 +29,11 @@ const copy = {
     attempts: 'ယနေ့ AI တောင်းဆိုမှုများ', messages: 'ယနေ့ စကားပြော အဖြေများ', none: 'ယနေ့ အသုံးပြုမှု မရှိသေးပါ။',
     faqStatus: 'ထုတ်ပြန်မှု အခြေအနေ', ticketStatus: 'တောင်းဆိုမှု အခြေအနေ', assignee: 'တာဝန်ပေးထားသူ', unassigned: 'တာဝန် မပေးရသေးပါ',
     update: 'ပြောင်းလဲချက် သိမ်းရန်', inbox: 'အကူအညီ တောင်းဆိုမှုများ',
+    aiSettings: 'AI ဆက်တင်များ', workspace: 'အကူအညီကဏ္ဍများ', mine: 'ကျွန်ုပ်ထံ တာဝန်ပေးထားမှု', assigned: 'တာဝန်ပေးထားပြီး',
+    allAssignments: 'တာဝန်အားလုံး', results: 'ပြထားသော တောင်းဆိုမှု', ticketDetails: 'တောင်းဆိုမှု အသေးစိတ်',
+    backToInbox: 'တောင်းဆိုမှု စာရင်းသို့', learnerId: 'သင်ယူသူ ID', reviewStatus: 'ငွေပေးချေမှု စစ်ဆေးချက်',
+    previous: 'ရှေ့စာမျက်နှာ', next: 'နောက်စာမျက်နှာ',
+    categories: { ACCOUNT: 'အကောင့်', ACCESS: 'အသုံးပြုခွင့်', REVIEW: 'စစ်ဆေးမှု', APP: 'အက်ပ်နှင့် အော့ဖ်လိုင်း လေ့ကျင့်မှု' } as Record<string, string>,
   },
 } as const;
 export const ticketStates = ['OPEN', 'IN_PROGRESS', 'RESOLVED'] as const;
@@ -61,14 +70,12 @@ export function SupportKnowledgeDesk() {
   const [filter, setFilter] = useState({ term: '', status: '', language: '', offset: 0 });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState<Page>();
-  const [loaded, setLoaded] = useState(false);
   const [revision, setRevision] = useState(0);
   const [editor, setEditor] = useState<{ faq?: Faq; values: Fields }>();
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
-    if (!loaded) return;
     const controller = new AbortController();
     void api<Page>(query('/admin/support/faqs', {
       q: filter.term, status: filter.status, language: filter.language, offset: String(filter.offset),
@@ -77,7 +84,7 @@ export function SupportKnowledgeDesk() {
       if (!controller.signal.aborted) setError(message(failure));
     });
     return () => controller.abort();
-  }, [loaded, filter, revision]);
+  }, [filter, revision]);
 
   function edit(faq: Faq) {
     const { category, language, question, answer, keywords, priority } = faq;
@@ -114,8 +121,8 @@ export function SupportKnowledgeDesk() {
   }
 
   return (
-    <details className="panel stack" onToggle={(event) => { if (event.currentTarget.open) setLoaded(true); }}>
-      <summary className="cursor-pointer font-semibold">{labels.title}</summary>
+    <section className="panel stack">
+      <h2>{labels.title}</h2>
       <div className="stack mt-4">
         <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
           event.preventDefault();
@@ -191,7 +198,7 @@ export function SupportKnowledgeDesk() {
           </form>
         )}
       </div>
-    </details>
+    </section>
   );
 }
 
@@ -218,8 +225,8 @@ export function SupportAiDesk() {
     }
   }
   return (
-    <details className="panel stack">
-      <summary className="cursor-pointer font-semibold">{labels.ai}</summary>
+    <section className="panel stack">
+      <h2>{labels.ai}</h2>
       <div className="stack mt-4">
         <div className="actions">
           <Button type="button" variant="outline" disabled={pending} onClick={() => void refresh()}>{labels.load}</Button>
@@ -244,6 +251,6 @@ export function SupportAiDesk() {
           </div>
         </>}
       </div>
-    </details>
+    </section>
   );
 }

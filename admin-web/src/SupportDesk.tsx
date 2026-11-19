@@ -1,284 +1,231 @@
-import { useEffect, useState } from 'react';
-import {
-  LifeBuoy,
-  MessageSquare,
-  Send,
-  Clock,
-  User,
-  CheckCircle2,
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  ShieldCheck
-} from 'lucide-react';
-import { api, message } from './api';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ChevronRight, Send } from 'lucide-react';
+import { api, message, query } from './api';
+import { type QueueLocation } from './adminLocation';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
 import { SupportAiDesk, SupportKnowledgeDesk, ticketStates, useSupportLabels, type TicketState } from './SupportKnowledgeDesk';
 
-type Ticket = {
-  id: string;
-  userId: string;
-  category: string;
-  message: string;
-  response: string | null;
-  createdAt: string;
-  access: string;
-  reviewStatus: string | null;
-  assignedToId: string | null;
-  status: TicketState;
-  version: number;
+type TicketRow = {
+  id: string; category: string; message: string; createdAt: string; assignedToId: string | null; status: TicketState;
 };
-type Page = { items: Ticket[]; next: number | null };
+type Ticket = TicketRow & { userId: string; response: string | null; access: string; reviewStatus: string | null; version: number };
+type Page = { items: TicketRow[]; next: number | null };
 
-function TicketControls({ row, agents, busy, save }: {
-  row: Ticket; agents: { id: string }[]; busy: boolean; save: (status: TicketState, assignedToId: string | null) => void;
+function useTicketData<T>(path: string | undefined, revision: number) {
+  const key = path && path + '#' + revision;
+  const [result, setResult] = useState<{ key: string; data?: T; error?: string }>();
+  useEffect(() => {
+    if (!key || !path) return;
+    const controller = new AbortController();
+    setResult(undefined);
+    void api<T>(path, { signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setResult({ key, data }); })
+      .catch(failure => { if (!controller.signal.aborted) setResult({ key, error: message(failure) }); });
+    return () => controller.abort();
+  }, [key, path]);
+  return key && result?.key === key ? result : undefined;
+}
+
+type DeskProps = QueueLocation & { userId: string };
+
+export function SupportDesk(props: DeskProps) {
+  const labels = useSupportLabels();
+  const requested = props.search.get('view');
+  const view = requested === 'knowledge' || requested === 'ai' ? requested : 'inbox';
+  const [visited, setVisited] = useState(() => new Set([view]));
+  useEffect(() => { setVisited(current => current.has(view) ? current : new Set([...current, view])); }, [view]);
+  const tabs = [['inbox', labels.inbox], ['knowledge', labels.title], ['ai', labels.aiSettings]] as const;
+  return <section className="stack">
+    <div className="support-tabs" role="group" aria-label={labels.workspace}>
+      {tabs.map(([id, label]) => <button type="button" key={id} aria-current={view === id ? 'page' : undefined}
+        onClick={() => props.updateSearch({ view: id === 'inbox' ? undefined : id })}>{label}</button>)}
+    </div>
+    {(view === 'knowledge' || visited.has('knowledge')) && <div hidden={view !== 'knowledge'}><SupportKnowledgeDesk /></div>}
+    {(view === 'ai' || visited.has('ai')) && <div hidden={view !== 'ai'}><SupportAiDesk /></div>}
+    {(view === 'inbox' || visited.has('inbox')) && <div hidden={view !== 'inbox'}><TicketInbox {...props} /></div>}
+  </section>;
+}
+
+function TicketInbox({ search, updateSearch, userId }: DeskProps) {
+  const { t, formatDate } = useI18n();
+  const labels = useSupportLabels();
+  const [revision, setRevision] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const status = ticketStates.find(value => value === search.get('status')) ?? '';
+  const assignment = search.get('assignment');
+  const filterAssignment = assignment === 'mine' || assignment === 'unassigned' ? assignment : '';
+  const offset = Math.max(0, Math.min(10_000, Number.parseInt(search.get('offset') ?? '0', 10) || 0));
+  const picked = search.get('record') ?? undefined;
+  const detailPanel = useRef<HTMLElement>(null);
+  const previousPick = useRef(picked);
+  useEffect(() => {
+    if (picked) detailPanel.current?.focus();
+    else if (previousPick.current) document.getElementById('support-ticket-' + previousPick.current)?.focus();
+    previousPick.current = picked;
+  }, [picked]);
+  const list = useTicketData<Page>(query('/admin/support/tickets', {
+    status, assignment: filterAssignment, summary: 'true', offset: String(offset),
+  }), revision);
+  const detail = useTicketData<Ticket>(picked ? '/admin/support/tickets/' + encodeURIComponent(picked) : undefined, revision);
+  const retry = () => setRevision(value => value + 1);
+  const disabled = !list?.data || saving;
+  const items = list?.data?.items ?? [];
+  const changeFilter = (key: string, value: string) => updateSearch({ [key]: value, offset: undefined, record: undefined });
+
+  return <section className="support-inbox register" aria-labelledby="ticket-inbox-heading">
+    <div className="support-inbox-toolbar">
+      <h2 id="ticket-inbox-heading">{labels.inbox}</h2>
+      <div className="support-filters">
+        <label>{labels.ticketStatus}<select value={status} disabled={saving} onChange={event => changeFilter('status', event.target.value)}>
+          <option value="">{labels.all}</option>
+          {ticketStates.map(value => <option key={value} value={value}>{labels.states[value]}</option>)}
+        </select></label>
+        <label>{labels.assignee}<select value={filterAssignment} disabled={saving} onChange={event => changeFilter('assignment', event.target.value)}>
+          <option value="">{labels.allAssignments}</option><option value="mine">{labels.mine}</option>
+          <option value="unassigned">{labels.unassigned}</option>
+        </select></label>
+      </div>
+    </div>
+    <div className={picked ? 'support-inbox-grid has-ticket' : 'support-inbox-grid'}>
+      <section className="support-queue" aria-label={labels.inbox}>
+        <p className="support-queue-status muted" role="status">
+          {!list ? t('loading') : list.data ? labels.results + ' ' + items.length : null}
+        </p>
+        {list?.error && <div className="stack support-request-error">
+          <p role="alert">{list.error}</p><Button variant="outline" onClick={retry}>{t('retry')}</Button>
+        </div>}
+        {list?.data && !items.length && <p className="support-queue-status">{t('noTickets')}</p>}
+        <ul className="support-ticket-list" aria-busy={!list}>
+          {items.map(row => <li key={row.id}>
+            <button type="button" id={'support-ticket-' + row.id} className="support-ticket-row" aria-current={picked === row.id ? 'true' : undefined}
+              disabled={disabled} onClick={() => updateSearch({ record: row.id })}>
+              <span className="support-ticket-summary">
+                <strong>{row.message}</strong>
+                <span className="muted">{labels.categories[row.category] ?? row.category}
+                  {' · '}<time dateTime={row.createdAt}>{formatDate(row.createdAt)}</time></span>
+              </span>
+              <span className="support-ticket-meta">
+                <TicketStatus status={row.status} />
+                <span className="muted" title={row.assignedToId ?? undefined}>
+                  {row.assignedToId === userId ? labels.mine : row.assignedToId
+                    ? <>{labels.assigned} <code>{row.assignedToId.slice(0, 8)}</code></> : labels.unassigned}
+                </span>
+              </span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          </li>)}
+        </ul>
+        {(offset > 0 || list?.data?.next != null) && <div className="support-pagination actions">
+          <Button variant="outline" disabled={!offset || disabled}
+            onClick={() => updateSearch({ offset: String(Math.max(0, offset - 20)), record: undefined })}>{labels.previous}</Button>
+          <Button variant="outline" disabled={list?.data?.next == null || disabled}
+            onClick={() => updateSearch({ offset: String(list?.data?.next), record: undefined })}>{labels.next}</Button>
+        </div>}
+      </section>
+      {picked && <section className="support-detail stack" aria-label={labels.ticketDetails} ref={detailPanel} tabIndex={-1}>
+        <Button variant="ghost" size="sm" disabled={saving} className="self-start"
+          onClick={() => updateSearch({ record: undefined })}><ArrowLeft size={16} aria-hidden="true" />{labels.backToInbox}</Button>
+        {!detail && <p role="status">{t('loading')}</p>}
+        {detail?.error && <><p role="alert">{detail.error}</p><Button variant="outline" onClick={retry}>{t('retry')}</Button></>}
+        {detail?.data && <TicketDetail key={picked} row={detail.data} userId={userId}
+          disabled={saving} setSaving={setSaving} refresh={retry} />}
+      </section>}
+    </div>
+  </section>;
+}
+
+function TicketStatus({ status }: { status: TicketState }) {
+  const labels = useSupportLabels();
+  return <span className={'support-ticket-status is-' + status.toLowerCase()}>{labels.states[status]}</span>;
+}
+
+function TicketDetail({ row, userId, disabled, setSaving, refresh }: {
+  row: Ticket; userId: string; disabled: boolean; setSaving: (value: boolean) => void; refresh: () => void;
+}) {
+  const labels = useSupportLabels();
+  const { formatDate, t } = useI18n();
+  const [reply, setReply] = useState<{ requestId: string; text: string }>();
+  const [error, setError] = useState('');
+  const [agents, setAgents] = useState<{ id: string }[]>();
+  useEffect(() => {
+    const controller = new AbortController();
+    void api<{ id: string }[]>('/admin/support/staff', { signal: controller.signal })
+      .then(value => { if (!controller.signal.aborted) setAgents(value); })
+      .catch(failure => { if (!controller.signal.aborted) setError(message(failure)); });
+    return () => controller.abort();
+  }, []);
+
+  async function save(path: string, method: string, body: unknown) {
+    if (disabled) return;
+    setSaving(true);
+    setError('');
+    try {
+      await api(path, { method, body });
+      if (method === 'POST') setReply(undefined);
+      refresh();
+    } catch (failure) {
+      setError(message(failure));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const path = '/admin/support/tickets/' + encodeURIComponent(row.id);
+  return <>
+    <div className="support-detail-heading">
+      <div><h3>{labels.categories[row.category] ?? row.category}</h3>
+        <time className="muted" dateTime={row.createdAt}>{formatDate(row.createdAt)}</time></div>
+      <TicketStatus status={row.status} />
+    </div>
+    <p className="support-message">{row.message}</p>
+    <dl className="support-detail-context">
+      <div><dt>{labels.learnerId}</dt><dd><code>{row.userId}</code></dd></div>
+      <div><dt>{t('accessLevel')}</dt><dd>{row.access}</dd></div>
+      {row.reviewStatus && <div><dt>{labels.reviewStatus}</dt><dd>{row.reviewStatus}</dd></div>}
+    </dl>
+    {error && <p role="alert" className="banner">{error}</p>}
+    <TicketControls key={row.version} row={row} agents={agents} userId={userId} disabled={disabled || Boolean(reply)}
+      save={(status, assignedToId) => void save(path, 'PATCH', { status, assignedToId, version: row.version })} />
+    {row.response ? <div className="support-reply"><h4>{t('responseLabel')}</h4><p className="support-message">{row.response}</p></div>
+      : row.status === 'RESOLVED' || (row.assignedToId && row.assignedToId !== userId) ? null
+      : reply ? <form className="support-reply stack" onSubmit={event => {
+        event.preventDefault();
+        if (reply.text.trim()) void save(path + '/reply', 'POST', { requestId: reply.requestId, response: reply.text.trim() });
+      }}>
+        <label>{t('replyInputLabel')}<textarea rows={4} required maxLength={1000} value={reply.text}
+          onChange={event => setReply({ ...reply, text: event.target.value })} /></label>
+        <div className="actions">
+          <Button type="submit" disabled={disabled || !reply.text.trim()}><Send size={16} aria-hidden="true" />{t('sendReplyBtn')}</Button>
+          <Button type="button" variant="ghost" disabled={disabled} onClick={() => setReply(undefined)}>{t('cancelBtn')}</Button>
+        </div>
+      </form> : <Button className="self-start" disabled={disabled}
+        onClick={() => setReply({ requestId: crypto.randomUUID(), text: '' })}>{t('replyBtn')}</Button>}
+  </>;
+}
+
+function TicketControls({ row, agents, userId, disabled, save }: {
+  row: Ticket; agents?: { id: string }[]; userId: string; disabled: boolean;
+  save: (status: TicketState, assignedToId: string | null) => void;
 }) {
   const labels = useSupportLabels();
   const [assigned, setAssigned] = useState(row.assignedToId ?? '');
   const [status, setStatus] = useState(row.status);
-  return <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
+  return <form className="support-ticket-controls" onSubmit={event => {
     event.preventDefault();
-    save(status, assigned || null);
+    if (!disabled) save(status, assigned || null);
   }}>
-    <label>{labels.ticketStatus} <select value={status} disabled={busy || Boolean(row.response)}
-      onChange={(event) => setStatus(event.target.value as TicketState)}>
-      {ticketStates.map((option) => <option key={option} value={option}>{labels.states[option]}</option>)}
+    <label>{labels.ticketStatus}<select value={status} disabled={disabled || Boolean(row.response)}
+      onChange={event => setStatus(event.target.value as TicketState)}>
+      {ticketStates.map(value => <option key={value} value={value}>{labels.states[value]}</option>)}
     </select></label>
-    <label className="min-w-0">{labels.assignee} <select value={assigned} disabled={busy} onChange={(event) => setAssigned(event.target.value)}>
+    <label>{labels.assignee}<select value={assigned} disabled={disabled || !agents}
+      onChange={event => setAssigned(event.target.value)}>
       <option value="">{labels.unassigned}</option>
-      {assigned && !agents.some((agent) => agent.id === assigned) && <option value={assigned}>{assigned}</option>}
-      {agents.map((agent) => <option key={agent.id} value={agent.id}>{agent.id}</option>)}
+      {assigned && !agents?.some(agent => agent.id === assigned) && <option value={assigned}>{assigned}</option>}
+      {agents?.map(agent => <option key={agent.id} value={agent.id}>{agent.id === userId ? labels.mine : agent.id}</option>)}
     </select></label>
     <Button type="submit" size="sm" variant="outline"
-      disabled={busy || (status === row.status && assigned === (row.assignedToId ?? ''))}>{labels.update}</Button>
+      disabled={disabled || (status === row.status && assigned === (row.assignedToId ?? ''))}>{labels.update}</Button>
   </form>;
-}
-
-export function SupportDesk() {
-  const { t, formatDate } = useI18n();
-  const labels = useSupportLabels();
-  const [data, setData] = useState<Page>();
-  const [offset, setOffset] = useState(0);
-  const [revision, setRevision] = useState(0);
-  const [reply, setReply] = useState<{ id: string; requestId: string }>();
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [filter, setFilter] = useState<TicketState | ''>('');
-  const [agents, setAgents] = useState<{ id: string }[]>([]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void api<Page>('/admin/support/tickets?offset=' + offset + (filter ? '&status=' + filter : ''), { signal: controller.signal })
-      .then(setData)
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setError(message(error));
-      });
-    return () => controller.abort();
-  }, [offset, revision, filter]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void api<{ id: string }[]>('/admin/support/staff', { signal: controller.signal })
-      .then(setAgents).catch((failure: unknown) => {
-        if (!controller.signal.aborted) setError(message(failure));
-      });
-    return () => controller.abort();
-  }, []);
-
-  async function updateTicket(row: Ticket, status: TicketState, assignedToId: string | null) {
-    setBusy(true);
-    setError('');
-    try {
-      await api('/admin/support/tickets/' + row.id, { method: 'PATCH', body: { status, assignedToId, version: row.version } });
-      setRevision((value) => value + 1);
-    } catch (failure) {
-      setError(message(failure));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className="register stack" aria-labelledby="support-title">
-      <div className="section-head">
-        <div className="flex items-center gap-2">
-          <LifeBuoy className="w-5 h-5 text-blue-600" />
-          <h2 id="support-title">{t('supportTitle')}</h2>
-        </div>
-      </div>
-
-      <SupportKnowledgeDesk />
-      <SupportAiDesk />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h3>{labels.inbox}</h3>
-        <label>{labels.ticketStatus} <select value={filter} onChange={(event) => {
-          setOffset(0); setFilter(event.target.value as TicketState | '');
-        }}>
-          <option value="">{labels.all}</option>
-          {ticketStates.map((status) => <option key={status} value={status}>{labels.states[status]}</option>)}
-        </select></label>
-      </div>
-
-      {error && (
-        <div className="banner flex items-center gap-2" role="alert">
-          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {data?.items.length === 0 && (
-        <div className="text-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-          <MessageSquare className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-          <p className="muted font-medium">{t('noTickets')}</p>
-        </div>
-      )}
-
-      <div className="grid gap-3">
-        {data?.items.map((row) => (
-          <article
-            key={row.id}
-            className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs stack transition-all hover:border-slate-300"
-          >
-            <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                  {row.category}
-                </span>
-                <span className="text-xs text-slate-500 flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
-                  {formatDate(row.createdAt)}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-slate-600 font-mono">
-                <User className="w-3.5 h-3.5 text-slate-400" />
-                <span>{row.userId}</span>
-              </div>
-            </div>
-
-            <div className="py-1">
-              <p className="text-sm font-medium text-slate-900 leading-relaxed whitespace-pre-wrap">
-                {row.message}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3 text-xs text-slate-500 pt-1">
-              <span className="flex items-center gap-1 font-medium">
-                <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
-                {t('accessLevel')} - {row.access}
-              </span>
-              {row.reviewStatus && (
-                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
-                  {row.reviewStatus}
-                </span>
-              )}
-            </div>
-
-            <TicketControls key={row.version} row={row} agents={agents} busy={busy}
-              save={(status, assignedToId) => void updateTicket(row, status, assignedToId)} />
-
-            {row.response ? (
-              <div className="mt-2 p-3 rounded-lg bg-emerald-50/70 border border-emerald-200/80 text-emerald-900 text-sm flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 block mb-0.5">
-                    {t('responseLabel')}
-                  </span>
-                  <p className="whitespace-pre-wrap leading-relaxed">{row.response}</p>
-                </div>
-              </div>
-            ) : row.status === 'RESOLVED' ? null : reply?.id === row.id ? (
-              <form
-                className="stack mt-2 p-3 bg-slate-50 rounded-lg border border-slate-200"
-                onSubmit={async (event) => {
-                  event.preventDefault();
-                  const fields = new FormData(event.currentTarget);
-                  setBusy(true);
-                  setError('');
-                  try {
-                    await api('/admin/support/tickets/' + row.id + '/reply', {
-                      method: 'POST',
-                      body: {
-                        requestId: reply.requestId,
-                        response: String(fields.get('response') ?? '').trim(),
-                      },
-                    });
-                    setReply(undefined);
-                    setRevision((key) => key + 1);
-                  } catch (failure) {
-                    setError(message(failure));
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                <label>
-                  <span>{t('replyInputLabel')}</span>
-                  <textarea
-                    name="response"
-                    required
-                    maxLength={1000}
-                    placeholder={t('replyPlaceholder')}
-                    rows={3}
-                  />
-                </label>
-                <div className="flex items-center gap-2">
-                  <Button type="submit" size="sm" disabled={busy} className="gap-1.5">
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{t('sendReplyBtn')}</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => setReply(undefined)}
-                  >
-                    {t('cancelBtn')}
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <div className="pt-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5 text-blue-600 hover:text-blue-700"
-                  onClick={() => setReply({ id: row.id, requestId: crypto.randomUUID() })}
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>{t('replyBtn')}</span>
-                </Button>
-              </div>
-            )}
-          </article>
-        ))}
-      </div>
-
-      <div className="actions pt-3 border-t border-slate-100">
-        {offset > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOffset(Math.max(0, offset - 20))}
-            className="gap-1"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            <span>{t('prevPageBtn')}</span>
-          </Button>
-        )}
-        {data?.next != null && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOffset(data.next!)}
-            className="gap-1"
-          >
-            <span>{t('nextPageBtn')}</span>
-            <ChevronRight className="w-4 h-4" />
-          </Button>
-        )}
-      </div>
-    </section>
-  );
 }

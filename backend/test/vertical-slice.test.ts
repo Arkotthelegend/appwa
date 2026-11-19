@@ -241,6 +241,11 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       questionId: original.questionId, revisionId: original.id, assigneeId: accounts.explainer, note: 'ကိန်းစုံကို ရှင်းပြပါ။',
     }).expect(201)).body;
     const taskPath = '/v1/admin/explanation-assignments/' + task.id;
+    const myAssignments = '/v1/admin/explanation-assignments?mine=true';
+    await api.get(myAssignments).set(...explainer).expect(200).expect(({ body }) =>
+      expect(body.items).toContainEqual(expect.objectContaining({ id: task.id })));
+    await api.get(myAssignments).set(...manager).expect(200).expect(({ body }) =>
+      expect(body.items).not.toContainEqual(expect.objectContaining({ id: task.id })));
     await api.get(path).set(...explainer).expect(403);
     await api.patch(taskPath).set(...explainer).send({
       action: 'save', version: task.version, explanation: 'x', prompt: 'Tampered',
@@ -306,6 +311,11 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     const assigned = (await api.patch(adminReport).set(...manager).send({
       version: report.version ?? 1, assigneeId: accounts.reviewer, priority: 'HIGH',
     }).expect(200)).body;
+    const myOpenReports = '/v1/admin/reports?mine=true&status=OPEN';
+    await api.get(myOpenReports).set(...reviewer).expect(200).expect(({ body }) =>
+      expect(body.items).toContainEqual(expect.objectContaining({ id: report.id })));
+    await api.get(myOpenReports).set(...manager).expect(200).expect(({ body }) =>
+      expect(body.items).not.toContainEqual(expect.objectContaining({ id: report.id })));
     await api.post(adminReport + '/resolve').set(...reviewer).send({
       version: assigned.version, status: 'RESOLVED', note: 'စစ်ဆေးပြီးပါပြီ။',
     }).expect(201);

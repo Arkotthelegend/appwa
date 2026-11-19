@@ -71,13 +71,14 @@ export const questionQuery = z.strictObject({
   readiness: z.enum(['ready', 'needs_explanation', 'assigned']).optional(),
 }).refine(({ status, readiness }) => !readiness || status === 'DRAFT', 'Draft readiness requires draft status');
 export const pageQuery = z.strictObject({ after: id.optional() });
+export const assignmentQuery = pageQuery.extend({ mine: z.literal('true').optional() });
 export const duplicateInput = z.strictObject({ prompt: contentText(3000), questionId: id.optional() });
 export const reportInput = z.strictObject({
   revisionId: id, reason: z.enum(ReportReason), details: note.optional(),
 });
 export const reportQuery = pageQuery.extend({
   status: z.enum(ReportStatus).optional(), reason: z.enum(ReportReason).optional(),
-  priority: z.enum(ReportPriority).optional(), subjectId: id.optional(), questionId: id.optional(),
+  priority: z.enum(ReportPriority).optional(), subjectId: id.optional(), questionId: id.optional(), mine: z.literal('true').optional(),
   from: z.iso.datetime({ offset: true }).optional(), to: z.iso.datetime({ offset: true }).optional(),
 }).refine(({ from, to }) => !from || !to || Date.parse(from) <= Date.parse(to), 'Date range is reversed');
 export const assignReportInput = z.strictObject({

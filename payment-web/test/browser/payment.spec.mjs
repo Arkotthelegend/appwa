@@ -84,7 +84,7 @@ test('support staff publish a FAQ and disable AI routing from the existing admin
   await login(page, 5173);
   await page.getByRole('button', { name: 'English', exact: true }).click();
   await page.getByRole('navigation').getByRole('button', { name: 'Support Desk', exact: true }).click();
-  await page.getByText('Knowledge base', { exact: true }).click();
+  await page.getByRole('button', { name: 'Knowledge base', exact: true }).click();
   await page.getByRole('button', { name: 'New FAQ' }).click();
   await page.getByLabel('Question', { exact: true }).fill('How do I open the offline library?');
   await page.getByLabel('Answer', { exact: true }).fill('Open Offline Library in Reed.');
@@ -95,12 +95,93 @@ test('support staff publish a FAQ and disable AI routing from the existing admin
   }
   await expect(page.getByText('Published', { exact: false }).last()).toBeVisible();
   expect(faq).toMatchObject({ status: 'PUBLISHED', language: 'en', keywords: ['offline', 'library'] });
-  await page.getByText('AI routing and usage', { exact: true }).click();
+  await page.getByRole('button', { name: 'AI settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load statistics' }).click();
   await expect(page.getByText('TIMEOUT', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Disable AI routing' }).click();
   await expect(page.getByRole('button', { name: 'Enable AI routing' })).toBeVisible();
   expect(enabled).toBe(false);
+});
+
+test('support inbox filters safely and restores a ticket after reload and Back', async ({ page }) => {
+  const first = { id, category: 'APP', message: 'A downloaded result is missing', createdAt, status: 'OPEN', assignedToId: null };
+  const mine = { ...first, id: evidenceId, message: 'An offline pack has stalled', assignedToId: reviewerId };
+  let finish;
+  let allowMine = false;
+  const delay = new Promise(resolve => { finish = resolve; });
+  await firebase(page);
+  await api(page, async (url) => {
+    if (url.pathname === '/v1/me') return { json: { id: reviewerId, permissions: ['admin:read', 'support.manage'] } };
+    if (url.pathname === '/v1/admin/catalog') return { json: [] };
+    if (url.pathname === '/v1/admin/dashboard') return { json: { published: 0, drafts: 0, awaitingReview: 0,
+      recent: [], openReports: null, assigned: { explanations: 0, reports: 0 } } };
+    if (url.pathname === '/v1/admin/support/tickets') {
+      if (url.searchParams.get('assignment') === 'mine') {
+        if (!allowMine) await delay;
+        return { json: { items: [mine], next: null } };
+      }
+      return { json: { items: [first], next: null } };
+    }
+    if (url.pathname === '/v1/admin/support/tickets/' + mine.id) return { json: { ...mine, userId: productId,
+      response: null, version: 1, access: 'FREE', reviewStatus: null } };
+    if (url.pathname === '/v1/admin/support/staff') return { json: [{ id: reviewerId }] };
+    return { status: 404, json: {} };
+  });
+  await login(page, 5173);
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Support Desk', exact: true }).click();
+  await expect(page.getByText(first.message)).toBeVisible();
+  await page.getByRole('combobox', { name: 'Assigned to', exact: true }).selectOption('mine');
+  try {
+    await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toBeVisible();
+    await expect(page.getByText(first.message)).toHaveCount(0);
+  } finally {
+    allowMine = true;
+    finish();
+  }
+  await expect(page.getByRole('status').filter({ hasText: 'Tickets shown 1' })).toBeVisible();
+  await page.getByRole('button', { name: new RegExp(mine.message) }).click();
+  const detail = page.getByRole('region', { name: 'Ticket details' });
+  await expect(detail.getByText(mine.message)).toBeVisible();
+  await expect(page).toHaveURL(new RegExp('assignment=mine.*record=' + mine.id));
+  await page.reload();
+  await expect(detail.getByText(mine.message)).toBeVisible();
+  await page.goBack();
+  await expect(detail).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Assigned to', exact: true })).toHaveValue('mine');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: new RegExp(mine.message) }).click();
+  await expect(detail.getByText(mine.message)).toBeVisible();
+  await expect(detail).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await detail.getByRole('button', { name: 'Back to inbox' }).click();
+  await expect(page.getByRole('button', { name: new RegExp(mine.message) })).toBeFocused();
+});
+
+test('overview task shortcuts open the assigned queues and browser history restores them', async ({ page }) => {
+  await firebase(page);
+  await api(page, (url) => {
+    if (url.pathname === '/v1/me') return { json: { id: reviewerId,
+      permissions: ['admin:read', 'question.read', 'question.review', 'report.read'] } };
+    if (url.pathname === '/v1/admin/catalog') return { json: [] };
+    if (url.pathname === '/v1/admin/dashboard') return { json: { published: 12, drafts: 3, awaitingReview: 2,
+      recent: [], openReports: 3, assigned: { explanations: 1, reports: 2 } } };
+    if (['/v1/admin/reports', '/v1/admin/explanation-assignments'].includes(url.pathname)) return { json: { items: [], next: null } };
+    return { status: 404, json: {} };
+  });
+  await login(page, 5173);
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  const tasks = page.getByRole('region', { name: 'My Assigned Tasks', exact: true });
+  const reports = page.waitForRequest(request => request.url().endsWith('/v1/admin/reports?status=OPEN&mine=true'));
+  await tasks.getByRole('button', { name: /User Reports/ }).click();
+  await reports;
+  await expect(page).toHaveURL(/desk=reports&mine=true&status=OPEN/);
+  await page.goBack();
+  const explanations = page.waitForRequest(request => request.url().endsWith('/v1/admin/explanation-assignments?mine=true'));
+  await tasks.getByRole('button', { name: /Explanations/ }).click();
+  await explanations;
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: 'Assigned to' })).toHaveValue('true');
 });
 
 test('payment portal requires sign-in, keeps a failed evidence upload retryable, and renders history in Myanmar', async ({ page }) => {
@@ -395,6 +476,8 @@ test('review opens on the answer preview and returned feedback is visible in the
   await login(page, 5173, 'Sign In');
   await page.getByRole('button', { name: 'Open Review Queue', exact: true }).click();
   await page.getByRole('button', { name: /Which number is even/ }).click();
+  await expect(page).toHaveURL(/status=IN_REVIEW.*record=/);
+  await page.reload();
   const editor = page.locator('.editor');
   await expect(page.locator('.question-desk > .register')).toBeHidden();
   await expect(editor.locator('.question-workflow [aria-current=step]')).toHaveText('In Review');

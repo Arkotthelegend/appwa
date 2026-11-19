@@ -25,7 +25,8 @@ import {
   CheckCircle2,
   RefreshCw,
 } from 'lucide-react';
-import { api, auth, message, type Dashboard, type Revision, type Status, type Subject } from './api';
+import { api, auth, message, type Dashboard, type Revision, type Subject } from './api';
+import type { SearchChanges } from './adminLocation';
 import { Button } from './components/ui/button';
 import { AdminOverview } from './AdminOverview';
 import { Catalog } from './Catalog';
@@ -183,11 +184,14 @@ function Workspace({ email }: { email: string | null }) {
   const [account, setAccount] = useState<{ id: string; permissions: string[] }>();
   const [dashboard, setDashboard] = useState<Dashboard>();
   const [catalog, setCatalog] = useState<Subject[]>([]);
-  const [page, setPage] = useState<Section>('dashboard');
+  const [location, setLocation] = useState(window.location.search);
+  const acceptedLocation = useRef(location);
+  const search = new URLSearchParams(location);
+  const page = search.get('desk') ?? 'dashboard';
   const [navOpen, setNavOpen] = useState(false);
-  const [initialQuestionStatus, setInitialQuestionStatus] = useState<Status>();
-  const [editor, setEditor] = useState<Revision | null>();
-  const [questionId, setQuestionId] = useState<string>();
+  const [loadedEditor, setEditor] = useState<Revision>();
+  const dirtyEditor = useRef(false);
+  const onDirtyChange = useCallback((dirty: boolean) => { dirtyEditor.current = dirty; }, []);
   const [revisionKey, setRevisionKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [opening, setOpening] = useState(false);
@@ -197,6 +201,40 @@ function Workspace({ email }: { email: string | null }) {
   const registerOrigin = useRef('register-title');
   const heading = useRef<HTMLHeadingElement>(null);
   const can = (permission: string) => account?.permissions.includes(permission) ?? false;
+
+  function writeLocation(params: URLSearchParams, replace = false) {
+    const next = params.size ? '?' + params.toString() : '';
+    if (next === acceptedLocation.current) return;
+    window.history[replace ? 'replaceState' : 'pushState'](null, '', window.location.pathname + next);
+    acceptedLocation.current = next;
+    setLocation(next);
+  }
+
+  function updateSearch(changes: SearchChanges, replace = false) {
+    const params = new URLSearchParams(acceptedLocation.current);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
+    writeLocation(params, replace);
+  }
+
+  useEffect(() => {
+    const restore = () => {
+      const next = window.location.search;
+      if (next === acceptedLocation.current) return;
+      if (dirtyEditor.current && !window.confirm(t('unsavedWarning'))) {
+        window.history.pushState(null, '', window.location.pathname + acceptedLocation.current);
+        return;
+      }
+      acceptedLocation.current = next;
+      setLocation(next);
+      setNotice(undefined);
+      setNavOpen(false);
+    };
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, [t]);
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
     const current = await api<{ id: string; permissions: string[] }>('/me', { signal });
@@ -222,17 +260,20 @@ function Workspace({ email }: { email: string | null }) {
     return () => { request.abort(); window.removeEventListener('focus', load); };
   }, [refresh]);
 
-  async function open(id: string) {
+  function open(id: string) {
     registerOrigin.current = 'register-question-' + id;
-    setOpening(true);
     setError('');
     setNotice(undefined);
-    try {
-      setEditor(await api<Revision>('/admin/questions/' + id));
-      if (page !== 'questions') showPage('questions');
-    }
-    catch (failure) { setError(message(failure)); }
-    finally { setOpening(false); }
+    setEditor(undefined);
+    if (page === 'questions') updateSearch({ record: id });
+    else showPage('questions', { record: id });
+  }
+
+  function newQuestion() {
+    registerOrigin.current = 'register-new-question';
+    setNotice(undefined);
+    if (page === 'questions') updateSearch({ record: 'new' });
+    else showPage('questions', { record: 'new' });
   }
 
   function afterChange() {
@@ -242,16 +283,17 @@ function Workspace({ email }: { email: string | null }) {
 
   function saved(revision: Revision, warning?: string) {
     setEditor(revision);
+    dirtyEditor.current = false;
+    if (search.get('record') === 'new') updateSearch({ record: revision.questionId }, true);
     setNotice({ text: warning ?? statusText[revision.status] + ' · ' + t('savedNotice'), warning: Boolean(warning) });
     afterChange();
   }
 
-  function showPage(value: Section, questionStatus?: Status) {
-    setPage(value);
+  function showPage(value: Section, changes: SearchChanges = {}) {
+    writeLocation(new URLSearchParams(Object.entries({ desk: value === 'dashboard' ? undefined : value, ...changes })
+      .flatMap(([key, item]) => item ? [[key, item]] : [])));
     setNavOpen(false);
-    setInitialQuestionStatus(questionStatus);
     setNotice(undefined);
-    setQuestionId(undefined);
     requestAnimationFrame(() => heading.current?.focus());
     if (value === 'dashboard') void refresh().catch((failure) => setError(message(failure)));
   }
@@ -275,7 +317,28 @@ function Workspace({ email }: { email: string | null }) {
   const activeSection = sections.find((section) => section.value === page && section.enabled) ?? overviewSection;
   const activePage = activeSection.value;
   const hasWorkspace = !loading && !!account?.permissions.includes('admin:read');
-  const navigationLocked = opening || (editor !== undefined && activePage === 'questions');
+  const record = hasWorkspace && activePage === 'questions' ? search.get('record') : null;
+  const editor = record === 'new' && can('question.create') ? null
+    : record && loadedEditor?.questionId === record ? loadedEditor : undefined;
+  const navigationLocked = opening || editor !== undefined;
+  const queueLocation = { search, updateSearch };
+
+  useEffect(() => {
+    if (!record || record === 'new' || loadedEditor?.questionId === record) {
+      setOpening(false);
+      if (!record) setEditor(undefined);
+      return;
+    }
+    registerOrigin.current = 'register-question-' + record;
+    const request = new AbortController();
+    setOpening(true);
+    setError('');
+    void api<Revision>('/admin/questions/' + encodeURIComponent(record), { signal: request.signal })
+      .then(result => { if (!request.signal.aborted) setEditor(result); })
+      .catch(failure => { if (!request.signal.aborted) setError(message(failure)); })
+      .finally(() => { if (!request.signal.aborted) setOpening(false); });
+    return () => request.abort();
+  }, [record, loadedEditor?.questionId, revisionKey]);
 
   return <>
     <a className="skip" href="#workspace">{t('skipContent')}</a>
@@ -364,11 +427,7 @@ function Workspace({ email }: { email: string | null }) {
           {hasWorkspace && activePage === 'dashboard' && canReadQuestions && can('question.create') && (
             <Button
               disabled={opening || !catalog.some((subject) => subject.topics.length > 0)}
-              onClick={() => {
-                showPage('questions');
-                registerOrigin.current = 'register-new-question';
-                setEditor(null);
-              }}
+              onClick={newQuestion}
               className="gap-1.5 shadow-sm"
             >
               <Plus className="w-4 h-4" />
@@ -422,9 +481,9 @@ function Workspace({ email }: { email: string | null }) {
               dashboard={dashboard}
               opening={opening}
               onQuestion={canReadQuestions ? (id) => void open(id) : undefined}
-              onReview={canReadQuestions ? () => showPage('questions', 'IN_REVIEW') : undefined}
-              onExplanations={canOpenExplanations ? () => showPage('explanations') : undefined}
-              onReports={canReadReports ? () => showPage('reports') : undefined}
+              onReview={canReadQuestions ? () => showPage('questions', { status: 'IN_REVIEW' }) : undefined}
+              onExplanations={canOpenExplanations ? () => showPage('explanations', { mine: 'true' }) : undefined}
+              onReports={canReadReports ? () => showPage('reports', { mine: 'true', status: 'OPEN' }) : undefined}
             />
           )}
 
@@ -432,16 +491,15 @@ function Workspace({ email }: { email: string | null }) {
             {activePage === 'catalog' && <Catalog catalog={catalog} writable={can('catalog:write')} reload={() => refresh()} />}
             {activePage === 'questions' && <div className={editor === undefined ? 'question-desk' : 'question-desk with-editor'}>
               <QuestionRegister
-                key={initialQuestionStatus ?? 'all'}
-                initialStatus={initialQuestionStatus}
+                {...queueLocation}
                 catalog={catalog}
                 can={can}
                 userId={account.id}
                 locked={editor !== undefined || opening}
                 selectedId={editor?.questionId}
                 revisionKey={revisionKey}
-                onNew={() => { registerOrigin.current = 'register-new-question'; setNotice(undefined); setEditor(null); }}
-                onOpen={(id) => void open(id)}
+                onNew={newQuestion}
+                onOpen={open}
                 onBatch={afterChange}
               />
               {editor !== undefined && <QuestionEditor
@@ -451,9 +509,11 @@ function Workspace({ email }: { email: string | null }) {
                 can={can}
                 userId={account.id}
                 onSaved={saved}
-                onReports={(id) => { setEditor(undefined); showPage('reports'); setQuestionId(id); }}
+                onDirtyChange={onDirtyChange}
+                onReports={(id) => { setEditor(undefined); showPage('reports', { questionId: id }); }}
                 onClose={() => {
                   setEditor(undefined);
+                  updateSearch({ record: undefined });
                   setNotice(undefined);
                   requestAnimationFrame(() => {
                     const origin = document.getElementById(registerOrigin.current);
@@ -463,14 +523,13 @@ function Workspace({ email }: { email: string | null }) {
                 }}
               />}
             </div>}
-            {activePage === 'reports' && <ReportInbox can={can} catalog={catalog} questionId={questionId}
-              onClearRelated={() => setQuestionId(undefined)} onEdit={(id) => void open(id)} />}
-            {activePage === 'explanations' && <ExplanationDesk can={can} userId={account.id} onEdit={(id) => void open(id)} />}
+            {activePage === 'reports' && <ReportInbox {...queueLocation} can={can} catalog={catalog} onEdit={open} />}
+            {activePage === 'explanations' && <ExplanationDesk {...queueLocation} can={can} userId={account.id} onEdit={open} />}
             {activePage === 'people' && <People userId={account.id} />}
             {activePage === 'audit' && <AuditLog />}
             {activePage === 'competitions' && <CompetitionDesk subjects={catalog} />}
-            {activePage === 'payments' && <PaymentDesk can={can} actor={account.id} subjects={catalog} />}
-            {activePage === 'support' && <SupportDesk />}
+            {activePage === 'payments' && <PaymentDesk {...queueLocation} can={can} actor={account.id} subjects={catalog} />}
+            {activePage === 'support' && <SupportDesk {...queueLocation} userId={account.id} />}
           </Suspense>
         </>}
       </main>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Filter,
   RotateCcw,
@@ -19,8 +19,10 @@ import {
 } from './api';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
+import { pickSearch, type QueueLocation } from './adminLocation';
 
 const queues = ['DRAFT', 'IN_REVIEW', 'CHANGES_REQUESTED', 'APPROVED', 'PUBLISHED', 'ARCHIVED'] as const;
+const filterKeys = ['q', 'status', 'subjectId', 'topicId', 'type', 'difficulty', 'tag', 'readiness'] as const;
 
 export function QuestionRegister({
   catalog,
@@ -29,27 +31,26 @@ export function QuestionRegister({
   locked,
   selectedId,
   revisionKey,
-  initialStatus,
+  search,
+  updateSearch,
   onNew,
   onOpen,
   onBatch,
-}: {
+}: QueueLocation & {
   catalog: Subject[];
   can: (permission: string) => boolean;
   userId: string;
   locked: boolean;
   selectedId?: string;
   revisionKey: number;
-  initialStatus?: Status;
   onNew: () => void;
   onOpen: (id: string) => void;
   onBatch: () => void;
 }) {
   const { t, statusText, typeText, difficultyText } = useI18n();
-  const initialFilters: Record<string, string> = initialStatus ? { status: initialStatus } : {};
-  const [draftFilters, setDraftFilters] = useState<Record<string, string>>(initialFilters);
-  const [filters, setFilters] = useState<Record<string, string>>(initialFilters);
-  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
+  const filters = pickSearch(search, filterKeys);
+  const [draftFilters, setDraftFilters] = useState(filters);
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(Boolean(filters.subjectId || filters.topicId || filters.type || filters.difficulty || filters.tag));
   const [list, setList] = useState<QuestionList>({ items: [], next: null });
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(true);
@@ -57,11 +58,13 @@ export function QuestionRegister({
   const [retry, setRetry] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
   const [notice, setNotice] = useState('');
+  const queueRequest = useRef<AbortController | null>(null);
   const filterPath = query('/admin/questions', filters);
   const topics = Object.fromEntries(catalog.flatMap((subject) => subject.topics.map((topic) => [topic.id, topic.name])));
 
   useEffect(() => {
     const request = new AbortController();
+    queueRequest.current = request;
     setBusy(true);
     setError('');
     setSelected([]);
@@ -78,10 +81,15 @@ export function QuestionRegister({
     return () => request.abort();
   }, [filterPath, revisionKey, retry]);
 
+  useEffect(() => {
+    setDraftFilters(filters);
+    if (filters.subjectId || filters.topicId || filters.type || filters.difficulty || filters.tag) setMoreFiltersOpen(true);
+  }, [filterPath]);
+
   function filter(event: FormEvent) {
     event.preventDefault();
     setNotice('');
-    setFilters(Object.fromEntries(Object.entries(draftFilters).map(([key, value]) => [key, value.trim()])));
+    updateSearch(Object.fromEntries(filterKeys.map(key => [key, draftFilters[key]?.trim()])));
   }
 
   function edit(key: string, value: string) {
@@ -94,12 +102,12 @@ export function QuestionRegister({
     });
     setNotice('');
     setDraftFilters(selectQueue);
-    setFilters(selectQueue);
+    updateSearch(selectQueue(filters));
   }
 
   function clearFilters() {
     setDraftFilters({});
-    setFilters({});
+    updateSearch(Object.fromEntries(filterKeys.map(key => [key, undefined])));
     setNotice('');
   }
 
@@ -108,15 +116,17 @@ export function QuestionRegister({
 
   async function more() {
     if (!list.next || busy) return;
+    const signal = queueRequest.current?.signal;
+    if (!signal || signal.aborted) return;
     setError('');
     setBusy(true);
     try {
-      const result = await api<QuestionList>(query('/admin/questions', { ...filters, after: list.next }));
-      setList({ items: [...list.items, ...result.items], next: result.next });
+      const result = await api<QuestionList>(query('/admin/questions', { ...filters, after: list.next }), { signal });
+      if (!signal.aborted) setList({ items: [...list.items, ...result.items], next: result.next });
     } catch (failure) {
-      setError(message(failure));
+      if (!signal.aborted) setError(message(failure));
     } finally {
-      setBusy(false);
+      if (!signal.aborted) setBusy(false);
     }
   }
 

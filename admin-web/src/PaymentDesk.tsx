@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError, message, paymentEvidence, query, type Subject } from './api';
 import { Button } from './components/ui/button';
 import { displayDate } from './RevisionHistory';
+import type { QueueLocation } from './adminLocation';
 
 type Product = { id: string; sku: string; name: string; descriptionMm: string; descriptionEn: string;
   scope: string; scopeKey: string | null; priceMmk: number; durationDays: number | null; isActive: boolean; version: number };
@@ -144,11 +145,16 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
   </section>;
 }
 
-function PaymentQueue({ can, actor }: { can: (code: string) => boolean; actor: string }) {
+function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { can: (code: string) => boolean; actor: string }) {
   const [filters, setFilters] = useState<Record<string, string>>({});
-  const [offset, setOffset] = useState(0);
+  const offset = Math.max(0, Math.min(10_000, Number.parseInt(search.get('offset') ?? '0', 10) || 0));
   const [data, setData] = useState<Queue>();
-  const [picked, setPicked] = useState<string>();
+  const picked = search.get('record');
+  const status = search.get('status') ?? '';
+  const productId = search.get('productId') ?? '';
+  const [draftStatus, setDraftStatus] = useState(status);
+  const [draftProduct, setDraftProduct] = useState(productId);
+  useEffect(() => { setDraftStatus(status); setDraftProduct(productId); }, [status, productId]);
   const [payment, setPayment] = useState<Payment>();
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
@@ -156,13 +162,15 @@ function PaymentQueue({ can, actor }: { can: (code: string) => boolean; actor: s
     const controller = new AbortController();
     setError('');
     setData(undefined);
-    void api<Queue>(query('/admin/payments', { ...filters, offset: String(offset) }), { signal: controller.signal }).then(setData)
+    void api<Queue>(query('/admin/payments', { ...filters, status, productId, offset: String(offset) }), { signal: controller.signal })
+      .then(value => { if (!controller.signal.aborted) setData(value); })
       .catch((error: unknown) => { if (!controller.signal.aborted) setError(message(error)); });
     return () => controller.abort();
-  }, [filters, offset, revision]);
+  }, [filters, status, productId, offset, revision]);
   useEffect(() => {
     const controller = new AbortController();
-    if (picked) void api<Payment>('/admin/payments/' + picked, { signal: controller.signal }).then(setPayment)
+    if (picked) void api<Payment>('/admin/payments/' + encodeURIComponent(picked), { signal: controller.signal })
+      .then(value => { if (!controller.signal.aborted) setPayment(value); })
       .catch((error: unknown) => { if (!controller.signal.aborted) { setError(message(error)); setPayment(undefined); } });
     return () => controller.abort();
   }, [picked, revision]);
@@ -175,21 +183,21 @@ function PaymentQueue({ can, actor }: { can: (code: string) => boolean; actor: s
       const values: Record<string, string> = {};
       for (const [key, raw] of fields.entries()) {
         const text = String(raw).trim();
-        if (text) values[key] = (key.endsWith('From') || key.endsWith('To')) ?
+        if (text && key !== 'status' && key !== 'productId') values[key] = (key.endsWith('From') || key.endsWith('To')) ?
           timestamp(text, key.endsWith('To') ? ':59' : ':00') : text;
       }
-      setPicked(undefined); setPayment(undefined);
-      setOffset(0); setFilters(values);
+      setPayment(undefined); setFilters(values);
+      updateSearch({ record: undefined, offset: undefined, status: draftStatus, productId: draftProduct.trim() });
     }}>
       <div className="payment-detail">
-        <label>အခြေအနေ<select name="status"><option value="">အားလုံး</option>
+        <label>အခြေအနေ<select name="status" value={draftStatus} onChange={event => setDraftStatus(event.target.value)}><option value="">အားလုံး</option>
           {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         <label>ရှာရန်<input name="q" placeholder="အစီအစဉ်၊ အမှတ်စဉ်၊ UUID" /></label>
       </div>
       <details className="question-more-filters">
         <summary>အသေးစိတ် စစ်ထုတ်ရန်</summary>
         <div className="payment-detail">
-        <label>အစီအစဉ် UUID<input name="productId" /></label><label>အသုံးပြုသူ UUID<input name="userId" /></label>
+        <label>အစီအစဉ် UUID<input name="productId" value={draftProduct} onChange={event => setDraftProduct(event.target.value)} /></label><label>အသုံးပြုသူ UUID<input name="userId" /></label>
         <label>စစ်ဆေးသူ UUID<input name="reviewerId" /></label><label>ငွေလွှဲ အမှတ်စဉ်<input name="reference" /></label>
         <label>လွှဲထားသည့် ငွေပမာဏ<input type="number" min={1} name="amount" /></label>
         {[['paymentFrom', 'လွှဲသည့် အစချိန်'], ['paymentTo', 'လွှဲသည့် အဆုံးချိန်'],
@@ -199,20 +207,21 @@ function PaymentQueue({ can, actor }: { can: (code: string) => boolean; actor: s
       </details>
       <div className="actions"><Button type="submit">ရှာရန်</Button>
         <Button type="reset" variant="ghost" onClick={() => {
-          setPicked(undefined); setPayment(undefined); setOffset(0); setFilters({});
+          setPayment(undefined); setFilters({}); setDraftStatus(''); setDraftProduct('');
+          updateSearch({ record: undefined, offset: undefined, status: undefined, productId: undefined });
         }}>စစ်ထုတ်မှု ရှင်းရန်</Button></div>
     </form>
     {error && <p role="alert" className="error">{error}</p>}
     {picked && payment?.id === picked && <Review key={picked} row={payment} can={can} actor={actor}
-      close={() => { setPicked(undefined); setPayment(undefined); }} changed={() => setRevision((key) => key + 1)} />}
+      close={() => { updateSearch({ record: undefined }); setPayment(undefined); }} changed={() => setRevision((key) => key + 1)} />}
     <section className="register stack"><h3>ငွေလွှဲ မှတ်တမ်းများ</h3>
       {!data && !error && <p role="status">ဖွင့်နေသည်…</p>}
       {data?.items.length === 0 && <p>မှတ်တမ်း မတွေ့ပါ။</p>}
-      {data?.items.map((row) => <button key={row.id} className="question-row" aria-current={picked === row.id || undefined} onClick={() => setPicked(row.id)}>
+      {data?.items.map((row) => <button key={row.id} className="question-row" aria-current={picked === row.id || undefined} onClick={() => updateSearch({ record: row.id })}>
         <strong>{row.productSnapshot.name}</strong><span>{statuses[row.status]} · {mmk(row.amountClaimedMmk)} · {row.submittedAt && displayDate(row.submittedAt)}</span>
         <span className="muted">{row.claimedReference ?? row.id}</span>
       </button>)}
-      <Paging offset={offset} next={data?.next} set={setOffset} />
+      <Paging offset={offset} next={data?.next} set={value => updateSearch({ offset: String(value), record: undefined })} />
     </section>
   </div>;
 }
@@ -390,8 +399,8 @@ function PaymentAuditDesk() {
   </section>;
 }
 
-export function PaymentDesk({ can, actor, subjects }: { can: (code: string) => boolean; actor: string; subjects: Subject[] }) {
-  const [tab, setTab] = useState(can('payment.read') ? 'queue' : 'products');
+export function PaymentDesk({ can, actor, subjects, search, updateSearch }: QueueLocation & { can: (code: string) => boolean; actor: string; subjects: Subject[] }) {
+  const tab = search.get('view') ?? (can('payment.read') ? 'queue' : 'products');
   return <section className="stack"><h2>ငွေပေးချေမှု စီမံရန်</h2>
     <nav className="actions" aria-label="ငွေပေးချေမှု">
       {[
@@ -400,9 +409,10 @@ export function PaymentDesk({ can, actor, subjects }: { can: (code: string) => b
         { key: 'entitlements', label: 'အသုံးပြုခွင့်', allowed: can('entitlement.read') && can('admin.manage') },
         { key: 'audit', label: 'စီမံမှု မှတ်တမ်း', allowed: can('payment.audit.read') && can('admin.manage') },
       ].filter((item) => item.allowed).map(({ key, label }) =>
-        <Button key={key} variant={tab === key ? 'default' : 'outline'} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</Button>)}
+        <Button key={key} variant={tab === key ? 'default' : 'outline'} aria-pressed={tab === key}
+          onClick={() => updateSearch({ view: key, record: undefined })}>{label}</Button>)}
     </nav>
-    {tab === 'queue' && can('payment.read') && <PaymentQueue can={can} actor={actor} />}
+    {tab === 'queue' && can('payment.read') && <PaymentQueue can={can} actor={actor} search={search} updateSearch={updateSearch} />}
     {tab === 'products' && can('product.manage') && <Products subjects={subjects} />}
     {tab === 'entitlements' && can('entitlement.read') && can('admin.manage') && <AccessDesk can={can} />}
     {tab === 'audit' && can('payment.audit.read') && can('admin.manage') && <PaymentAuditDesk />}

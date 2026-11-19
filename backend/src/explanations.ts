@@ -17,12 +17,13 @@ const include = {
 export class Explanations {
   constructor(@Inject(Database) private readonly db: Database, @Inject(Questions) private readonly questions: Questions) {}
 
-  async list(actorId: string, after?: string) {
+  async list(actorId: string, after?: string, mine = false) {
     const codes = await codesFor(this.db, actorId);
     const canManage = codes.includes(p.assignExplanation) || codes.includes(p.review);
     if (!canManage) requireCode(codes, p.explanation);
     const rows = await this.db.explanationAssignment.findMany({
-      where: { ...(canManage ? {} : { assigneeId: actorId }), ...(after ? { id: { gt: after } } : {}) },
+      where: { assigneeId: !canManage || mine ? actorId : undefined,
+        status: mine ? { in: activeAssignmentStates } : undefined, ...(after ? { id: { gt: after } } : {}) },
       orderBy: { id: 'asc' }, take: 21, include,
     });
     return { items: rows.slice(0, 20), next: rows.length > 20 ? rows[19]?.id : null };

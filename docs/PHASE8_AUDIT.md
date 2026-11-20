@@ -1,5 +1,10 @@
 # Phase 8 beta readiness audit
 
+## Reed AI help
+
+November 20, 2026. Local mocked-provider checks verified that the backend accepts approved help indices and rejects free-form provider replies. Local chat-service checks exercised off-topic requests and Reed workflows with the option on. The Android consent test compiled. A live Groq response, database integration and the updated toggle on a hosted APK remain open acceptance checks. [Support checks](CUSTOMER_SUPPORT_AI.md#manual-android-check)
+
+
 ## November 18, 2026 offline result follow-up
 
 The [offline result sync verification](PHASE_PROGRESS.md#offline-result-sync-verification) records the local Android build and checks for per-session sync status. The signed beta build still needs a physical-device check for the status change on reconnection and a single result in account history.

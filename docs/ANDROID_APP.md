@@ -61,7 +61,7 @@ The leaderboard puts your rank and score together. On the first page, **Top rank
 
 Open **Account → Account access** to see current access. Use **Account → Help** to browse FAQs or request support and check for staff replies. Help also includes FAQs that work offline. For an online conversation, open **Support chat** from Account or Help. [Customer support](CUSTOMER_SUPPORT_AI.md) · [Premium entitlements](PREMIUM_ENTITLEMENTS.md)
 
-Ask Support chat how to use Reed or which subjects and chapters are available to you. For general conversation, tap **Try everyday AI chat → Turn on** when available. Reed may share your message and recent everyday exchanges from that chat with its AI provider. Leave out private details. Replies marked **AI reply** can be followed up in the same chat. [Customer support](CUSTOMER_SUPPORT_AI.md)
+Ask Support chat how to use Reed or which subjects and chapters are available to you. Tap **Turn on Reed AI help → Turn on** when available to help Reed match unclear questions to its approved answers. Reed may share your current question and help topic titles with its AI provider. Leave out private details. You can ask a follow-up about a Reed feature in the same chat. [Customer support](CUSTOMER_SUPPORT_AI.md)
 
 In **Your support requests**, each request shows its topic, date, and current status above the original message. Staff responses appear below the message under **Support reply**. Tap **Reload status** by the section heading to check for updates, or **More requests** below the list to see older requests.
 

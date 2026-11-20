@@ -100,7 +100,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     expect(replay.body).toEqual(matched.body);
     expect(choose).toHaveBeenCalledTimes(1);
     const daily = await send('owner', 'offline options', privateConversation).expect(201);
-    expect(daily.body).toMatchObject({ source: 'ESCALATE', notice: 'USER_LIMIT' });
+    expect(daily.body).toMatchObject({ source: 'CLARIFY', notice: 'USER_LIMIT' });
     const contenders = await Promise.all([send('second', 'offline options').expect(201), send('third', 'offline options').expect(201)]);
     expect(contenders.filter((result) => result.body.source === 'AI')).toHaveLength(1);
     expect(contenders.filter((result) => result.body.notice === 'GLOBAL_LIMIT')).toHaveLength(1);
@@ -435,7 +435,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     expect(choose).toHaveBeenCalledTimes(attempts);
   });
 
-  it('requires opt-in, carries only everyday history, and shares the provider cooldown', async () => {
+  it('redirects unrelated prompts without quota and shares the Reed AI provider cooldown', async () => {
     await db.supportAiUsage.deleteMany({ where: { userId: { in: Object.values(actors) } } });
     const conversationId = randomUUID();
     const requestId = randomUUID();
@@ -451,35 +451,32 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     expect((await api().get('/v1/support/usage').set(...auth('everydayLearner')).expect(200)).body.conversationEnabled).toBe(true);
 
     const first = await chat('Write a birthday card for my friend.', true, requestId);
-    expect(first.body).toMatchObject({ source: 'CONVERSATION', answer: 'Let’s chat.' });
-    expect(converse.mock.lastCall?.[0]).toMatchObject({ history: [], reedOnly: false });
+    expect(first.body).toMatchObject({ source: 'CLARIFY', answer: expect.stringContaining('help you use Reed') });
     expect((await chat('Write a birthday card for my friend.', true, requestId)).body).toEqual(first.body);
-    expect((await chat('Make it shorter.', true)).body.notice).toBe('USER_LIMIT');
-    expect(converse).toHaveBeenCalledTimes(1);
+    expect(converse).not.toHaveBeenCalled();
 
-    await db.supportAiUsage.deleteMany({ where: { userId: actors.everydayLearner } });
     converse.mockResolvedValueOnce({ outcome: 'RATE_LIMIT', retryAfter: 60 });
-    expect((await chat('What topics should I bring up on a first date?', true)).body.notice).toBe('PROVIDER_LIMIT');
-    expect(converse.mock.lastCall?.[0]).toMatchObject({
-      history: [{ question: 'Write a birthday card for my friend.', answer: 'Let’s chat.' }],
+    expect((await chat('Reed offline options', true)).body.notice).toBe('PROVIDER_LIMIT');
+    expect(converse.mock.lastCall?.[0]).toEqual({
+      message: 'Reed offline options', language: 'en', choices: expect.any(Array), allowPair: false,
     });
     expect((await send('everydayOther', 'offline options').expect(201)).body.notice).toBe('PROVIDER_LIMIT');
     expect((await send('everydayOther', 'offline').expect(201)).body.source).toBe('GUIDE');
   });
 
-  it('atomically shares a token budget across routing and everyday chat', async () => {
+  it('atomically shares a token budget across both FAQ routing modes', async () => {
     await db.supportAiUsage.deleteMany({ where: { userId: { in: Object.values(actors) } } });
     await db.supportAiConfig.update({ where: { id: 'support' }, data: { enabled: true, cooldownUntil: null } });
     const config = loadSupportAiConfig({
       AI_PROVIDER: 'mock', AI_ENABLED: 'true', AI_FALLBACK_ENABLED: 'true', AI_CONVERSATION_ENABLED: 'true',
-      AI_GLOBAL_MINUTE_TOKEN_BUDGET: 1700,
+      AI_GLOBAL_MINUTE_TOKEN_BUDGET: 1400,
     });
     const provider = new MockSupportAi();
     const ai = new SupportAi(db, config, provider);
     const route: RoutingInput = { language: 'en', topics: ['apk'], choices: [{ index: 0, topics: ['apk'] }] };
     const results = await Promise.all([
       ai.route(actors.everydayOther, route),
-      ai.converse(actors.everydayLearner, { language: 'my', message: 'မင်္ဂလာပါ', history: [], choices: [], reedOnly: false }),
+      ai.converse(actors.everydayLearner, { language: 'my', message: 'Reed အကြောင်း', choices: ['Reed အကြောင်း'], allowPair: false }),
     ]);
     expect(results.filter((result) => result.notice === 'PROVIDER_LIMIT')).toHaveLength(1);
     const usage = await db.supportAiUsage.findMany({ where: { userId: { in: [actors.everydayLearner, actors.everydayOther] } } });
@@ -487,15 +484,14 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     expect(usage[0]!.reservedTokens).toBeGreaterThan(500);
   });
 
-  it('uses published help text when everyday chat selects a Reed answer', async () => {
+  it('uses published help text when Reed AI help selects an answer', async () => {
     await db.supportAiUsage.deleteMany({ where: { userId: { in: Object.values(actors) } } });
     let expectedAnswer: string | undefined;
     const titles = await db.supportFaq.findMany({
       where: { status: 'PUBLISHED', language: 'en' }, select: { question: true, answer: true },
     });
     converse.mockImplementationOnce(async (input) => {
-      expect(input.reedOnly).toBe(true);
-      expect(input.history).toEqual([]);
+      expect(input.message).toBe('Reed offline options');
       expectedAnswer = titles.find((faq) => faq.question === input.choices[0])?.answer;
       return { outcome: 'OK', index: 0 };
     });

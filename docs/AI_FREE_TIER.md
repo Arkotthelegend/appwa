@@ -29,9 +29,9 @@ SUPPORT_CHAT_MAX_TURNS=24
 SUPPORT_CHAT_MAX_CONVERSATIONS=5
 ~~~
 
-The three enable flags default to false. Set `AI_CONVERSATION_ENABLED=false` to offer FAQ routing only. The database-backed switch in **Support Desk → AI settings** controls both modes for subsequent requests. The app offers everyday chat only when it is enabled, and a learner opts in before sharing text with the provider.
+The three enable flags default to false. Set `AI_CONVERSATION_ENABLED=false` to disable Reed AI help and keep regular FAQ routing available. The database-backed switch in **Support Desk → AI settings** controls both modes for subsequent requests. Learners opt in before Reed AI help can share eligible question text with the provider.
 
-Verified workflow guides, strong published FAQ matches, live catalog summaries and own-account reads use zero Groq tokens. FAQ selection uses the 64-token output cap. Everyday chat uses the separate 220-token cap and a short input with up to two recent everyday exchanges and five help titles. Compare attempts, timeout and 429 counts in **Support Desk → AI settings** after a staged rollout.
+Verified workflow guides, strong published FAQ matches, live catalog summaries and own-account reads use zero Groq tokens. Regular FAQ selection uses the 64-token output cap. Reed AI help uses the separate 220-token cap for title selection and sends the current question and up to five public help titles. Both routes accept only valid candidate indices. Compare attempts, timeout and 429 counts in **Support Desk → AI settings** after a staged rollout.
 
 Reed reserves each provider attempt atomically in PostgreSQL against rolling-minute and UTC-day request and estimated-token budgets shared by both modes. Defaults are 10 attempts and 7,000 estimated tokens per minute, 150 attempts and 170,000 estimated tokens per UTC day, and 10 attempts per learner per UTC day. The reservation uses the UTF-8 byte size of the prompt and payload, framing allowance and maximum output as a conservative estimate. Other applications in the Groq organization can also consume its quota. Use the organization’s [Groq Limits page](https://console.groq.com/settings/limits) to select suitable budgets.
 

@@ -93,23 +93,22 @@ describe('OpenAI-compatible support routing', () => {
     await expect(respond('{"choices":[0,7]}').choose(pair)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
   });
 
-  it('validates everyday replies and limits Reed answers to listed passages', async () => {
+  it('accepts only listed Reed passages and rejects free-form provider replies', async () => {
     const everyday: ConversationInput = {
-      language: 'my', message: 'ပျော်စရာအကြောင်းလေး ပြောပါ', history: [], choices: ['Reed အကြောင်း'], reedOnly: false,
+      language: 'my', message: 'ပျော်စရာအကြောင်းလေး ပြောပါ', choices: ['Reed အကြောင်း'], allowPair: false,
     };
     const respond = (content: object) => new OpenAiSupportAdapter(config, async (_url, options) => {
       const body = JSON.parse(String(options?.body));
       expect(body.max_completion_tokens).toBe(220);
-      expect(JSON.parse(body.messages[1].content).language).toBe('my');
+      expect(JSON.parse(body.messages[1].content)).toEqual(everyday);
       return Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
     });
     await expect(respond({ answer: 'ပျော်စရာ စကားပြောကြရအောင်။' }).converse(everyday))
-      .resolves.toMatchObject({ outcome: 'OK', answer: 'ပျော်စရာ စကားပြောကြရအောင်။' });
-    await expect(respond({ answer: 'Invented app feature.' }).converse({ ...everyday, reedOnly: true }))
       .resolves.toEqual({ outcome: 'BAD_RESPONSE' });
     await expect(respond({ answer: 'Go to https://example.org' }).converse(everyday)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
     await expect(respond({ answer: 'Reed offers free video lessons.' }).converse(everyday)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
     await expect(respond({ choice: 1 }).converse(everyday)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
-    await expect(respond({ choice: 0 }).converse({ ...everyday, reedOnly: true })).resolves.toEqual({ outcome: 'OK', index: 0 });
+    await expect(respond({ choice: null }).converse(everyday)).resolves.toEqual({ outcome: 'NO_MATCH' });
+    await expect(respond({ choice: 0 }).converse(everyday)).resolves.toEqual({ outcome: 'OK', index: 0 });
   });
 });

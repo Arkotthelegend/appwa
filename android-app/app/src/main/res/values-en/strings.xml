@@ -260,9 +260,9 @@
     <string name="support_chat_entry_summary">Ask about Reed and get help</string>
     <string name="support_chat_welcome">Hi, I’m Reed!</string>
     <string name="support_chat_intro">Ask me about the app, your practice, or your account.</string>
-    <string name="support_chat_everyday_enable">Try everyday AI chat</string>
-    <string name="support_chat_everyday_on">Everyday AI chat is on · Turn off</string>
-    <string name="support_chat_everyday_consent">For everyday chat, Reed may send your message and recent everyday messages and replies from this chat to its AI provider. Leave out personal information, passwords, and payment details.</string>
+    <string name="support_chat_everyday_enable">Turn on Reed AI help</string>
+    <string name="support_chat_everyday_on">Reed AI help is on · Turn off</string>
+    <string name="support_chat_everyday_consent">Reed AI help finds answers about using the app. Reed may send your current question and some help topic titles to its AI provider to find the best match. Leave out personal information, passwords, and payment details.</string>
     <string name="support_chat_everyday_confirm">Turn on</string>
     <string name="support_chat_everyday_cancel">Keep off</string>
     <string name="support_chat_ai_reply">AI reply</string>

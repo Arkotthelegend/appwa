@@ -22,6 +22,7 @@ See [payment verification](PAYMENT_VERIFICATION.md), [deployment](DEPLOYMENT.md)
 
 The API records the available name and email from Firebase after authenticating the account. The account directory requires `admin.manage` and uses `Cache-Control: no-store`. The dashboard shows aggregate counts to staff with `admin:read`. [Admin account API](API.md#admin-account-activity)
 
-## Everyday support chat
+## Reed AI help
 
 Sending eligible everyday chat to the configured AI provider requires learner opt-in. The API filters common sensitive patterns and limits conversation context to recent successful everyday exchanges from the same chat. Reed resolves account status, question catalog access and approved Help copy on the server. [Support routing and privacy](CUSTOMER_SUPPORT_AI.md#routing-and-privacy)
+Reed AI help requires learner opt-in before eligible text can go to the configured provider. The API filters common sensitive patterns and sends the current question and public help titles. The provider selects candidate indices. Reed keeps conversation history and resolves authenticated account status, catalog permissions, FAQ publication and chat ownership on the server. [Support routing and privacy](CUSTOMER_SUPPORT_AI.md#routing-and-privacy)

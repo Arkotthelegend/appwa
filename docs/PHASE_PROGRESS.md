@@ -1,5 +1,10 @@
 # Phase progress
 
+## Reed AI help
+
+On November 20, 2026, the local Windows working tree based on `8b447bc` passed backend TypeScript checks and 61 tests. Regression cases covered bilingual redirects, an unrelated question with an app keyword, local workflow follow-ups and rejection of provider-written replies. Android debug unit tests passed and the updated consent instrumentation package compiled. The database-dependent tests and hosted acceptance remain pending. [Beta audit](PHASE8_AUDIT.md#reed-ai-help)
+
+
 ## Phase 1
 
 The original Android practice and saved-results flow, catalog and question authoring, PostgreSQL persistence, CI definitions and free-hosting configuration are retained. See [Phase 1 verification](PHASE_1.md).

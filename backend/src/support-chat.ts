@@ -4,6 +4,7 @@ import { id } from './contracts';
 import { Database } from './database';
 import { SUPPORT_AI_ENV, SupportAi, type RoutingInput, type SupportAiConfig } from './support-ai';
 import { asksAboutQuestionCatalog, supportCatalogOverview } from './support-catalog';
+import { clarifyFragment, localStudyAnswer } from './support-local';
 import { detailedGuide, guideAnswer, isFollowUp, matchingGuides, priorGuide, supportGuides, timingQuestion, workflowGuide, type SupportEntry } from './support-guides';
 import { faqEvidence, faqLanguage, normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, SupportKnowledge, supportFacets, supportFaqQuery, supportIntents, type FaqLanguage } from './support-knowledge';
 
@@ -15,10 +16,9 @@ export const chatInput = z.strictObject({
 const copy = {
   en: {
     greeting: 'Hi! What can I help you with in Reed? You can ask about installing or updating the app, practice, or your account.',
-    everydayGreeting: 'Hi! How’s your day going? We can chat, or I can help you find something in Reed.',
     smallTalk: 'I’m here and ready to chat. How are you doing?',
     thanks: 'You’re welcome!',
-    everydayUnavailable: 'I can help with Reed questions while everyday chat is unavailable.',
+    reedOnly: 'I’m here to help you use Reed. You can ask me about practice, timed exams, offline downloads, or your account. What would you like help with?',
     escalate: 'I couldn’t match that to a Reed help answer. Tell me which screen you were using and what you were trying to do, or tap Request support below.',
     clarify: 'Which Reed feature do you mean? Tell me the screen or what you’re trying to do.',
     clarifyDownload: 'Are you trying to download the Reed app or a question pack for offline practice?',
@@ -33,10 +33,9 @@ const copy = {
   },
   my: {
     greeting: 'မင်္ဂလာပါ။ Reed အက်ပ် ထည့်သွင်းနည်း၊ အပ်ဒိတ်လုပ်နည်း၊ လေ့ကျင့်မှုနဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။ ဘာကူညီပေးရမလဲ။',
-    everydayGreeting: 'မင်္ဂလာပါ။ ဒီနေ့ ဘယ်လိုနေလဲ။ စကားပြောလို့ရသလို Reed အကြောင်းလည်း မေးနိုင်ပါတယ်။',
     smallTalk: 'စကားပြောဖို့ အသင့်ပါပဲ။ သင်ရော နေကောင်းလား။',
     thanks: 'ရပါတယ်။',
-    everydayUnavailable: 'နေ့စဉ်စကားပြော ဝန်ဆောင်မှု မရနိုင်သေးချိန်မှာ Reed အကြောင်း မေးလို့ရပါတယ်။',
+    reedOnly: 'Reed အသုံးပြုပုံကို ကူညီပေးနိုင်ပါတယ်။ လေ့ကျင့်မှု၊ အချိန်ကန့်သတ် စာမေးပွဲ၊ အော့ဖ်လိုင်း ဒေါင်းလုဒ် ဒါမှမဟုတ် သင့်အကောင့်အကြောင်း မေးနိုင်ပါတယ်။ ဘာကူညီပေးရမလဲ။',
     escalate: 'ဒီမေးခွန်းအတွက် ကိုက်ညီတဲ့ အဖြေ မတွေ့သေးပါ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်ချင်တာလဲ ပြောပြပါ။ Reed အကူအညီအဖွဲ့ကို ဆက်သွယ်ချင်ရင် အောက်က «အကူအညီ တောင်းရန်» ကို နှိပ်ပါ။',
     clarify: 'Reed ရဲ့ ဘယ်လုပ်ဆောင်ချက်ကို ဆိုလိုတာလဲ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်ချင်တာလဲ ပြောပြပါ။',
     clarifyDownload: 'Reed အက်ပ်ကို ဒေါင်းလုဒ်လုပ်ချင်တာလား၊ အော့ဖ်လိုင်း လေ့ကျင့်ဖို့ မေးခွန်းအစု ဒေါင်းလုဒ်လုပ်ချင်တာလား။',
@@ -72,7 +71,7 @@ function unsupported(text: string) {
 }
 
 export type SupportAccountReader = (userId: string) => Promise<{ access: { access: string }; reviews: { status: string }[] }>;
-type Reply = { answer: string; source: 'FAQ' | 'AI' | 'CONVERSATION' | 'GUIDE' | 'ACCOUNT' | 'CATALOG' | 'GREETING' | 'CLARIFY' | 'ESCALATE'; notice?: string };
+type Reply = { answer: string; source: 'FAQ' | 'AI' | 'GUIDE' | 'ACCOUNT' | 'CATALOG' | 'GREETING' | 'CLARIFY' | 'ESCALATE'; notice?: string };
 type PriorTurn = { question: string; source: string; answer: string | null; notice: string | null };
 const transcript = { id: true, requestId: true, question: true, answer: true, source: true, notice: true, createdAt: true } as const;
 const accountReview = /\b(?:my payment|my receipt|payment status|receipt status|payment review status|kpay status|kbzpay status)\b|ငွေပေးချေမှု.*အခြေအနေ|ငွေလွှဲ.*အခြေအနေ/u;
@@ -83,17 +82,14 @@ const referencesCatalog = /\b(?:there|in (?:it|that|this subject))\b|အဲဒ�
 const explicitReed = /\b(?:reed|the app|account access|timed exam|ranked competition|offline (?:library|pack)|question pack|support (?:chat|ticket)|kbzpay|kpay)\b|အက်ပ်|ပရီမီယံ|မေးခွန်းအစု/u;
 const smallTalk = /^(?:how are you(?: doing)?|how s it going|how is your day|နေကောင်းလား|နေကောင်းပါသလား)$/u;
 const thanks = /^(?:many thanks|thanks(?: a lot)?|thank you(?: so much)?|ကျေးဇူးတင်(?:ပါတယ်|ပါသည်)?|ကျေးဇူးပါ)$/u;
+const stillStuck = /^(?:still (?:stuck|broken|not working)|same (?:error|problem)|မရသေးဘူး|မရသေးပါဘူး)$/u;
+const firstChoice = /^(?:(?:the )?first(?: one)?|ပထမ|ပထမတစ်ခု)$/u;
+const secondChoice = /^(?:(?:the )?second(?: one)?|ဒုတိယ|ဒုတိယတစ်ခု)$/u;
+const confirmsTopic = /^(?:yes|yep|yeah|that one|ဟုတ်|ဟုတ်ကဲ့|ဟုတ်တယ်)$/u;
 
-function everydayHistory(recent: PriorTurn[]) {
-  const turns: { question: string; answer: string }[] = [];
-  for (const row of recent) {
-    if (!row.answer || row.source !== 'CONVERSATION' || row.notice ||
-      !safeSupportCopy(row.question) || !safeSupportCopy(row.answer) || unsupported(normalizeSupport(row.question))) continue;
-    const turn = { question: row.question, answer: row.answer };
-    if (Buffer.byteLength(JSON.stringify([...turns, turn])) <= 800) turns.push(turn);
-    if (turns.length === 2) break;
-  }
-  return turns.reverse();
+function confirmFaq(title: string, language: FaqLanguage) {
+  return language === 'my' ? `“${title}” ကို မေးချင်တာလား။ ဟုတ်ရင် “ဟုတ်ကဲ့” လို့ ပြန်ဖြေပါ။`
+    : `Did you mean “${title}”? If so, reply “yes”.`;
 }
 
 function inferenceFocus(text: string): RoutingInput['focus'] {
@@ -113,7 +109,8 @@ export class SupportChat {
     const safe = safeSupportQuestion(input.message);
     const normalized = normalizeSupport(input.message);
     const everyday = input.everydayChat === true && this.env.AI_CONVERSATION_ENABLED && safeSupportCopy(input.message);
-    const needsContext = safe && !input.faqId && (everyday || isFollowUp(normalized) ||
+    const needsContext = safe && !input.faqId && (isFollowUp(normalized) || stillStuck.test(normalized) ||
+      firstChoice.test(normalized) || secondChoice.test(normalized) || confirmsTopic.test(normalized) ||
       (referencesCatalog.test(normalized) && asksAboutQuestionCatalog(normalized)));
     const message = !safe ? copy[input.language].omitted
       : safeSupportCopy(input.message) ? input.message : copy[input.language].paymentQuestion;
@@ -167,11 +164,51 @@ export class SupportChat {
       const faq = await this.knowledge.selected(faqId, language);
       return faq ? { answer: faq.answer, source: 'FAQ' } : { answer: messages.escalate, source: 'ESCALATE' };
     }
-    if (greetings.has(normal)) return { answer: everyday ? messages.everydayGreeting : messages.greeting, source: 'GREETING' };
-    if (smallTalk.test(normal)) return { answer: messages.smallTalk, source: 'GREETING' };
+    if (greetings.has(normal)) return { answer: messages.greeting, source: 'GREETING' };
+    if (smallTalk.test(normal)) return { answer: everyday ? messages.reedOnly : messages.smallTalk, source: 'GREETING' };
     if (thanks.test(normal)) return { answer: messages.thanks, source: 'GREETING' };
-    const previous = recent.find((item) => item.source !== 'GREETING' && item.source !== 'PENDING' &&
-      (item.source === 'CONVERSATION' || !isFollowUp(normalizeSupport(item.question))));
+    const local = everyday ? undefined : localStudyAnswer(message, normal, language);
+    if (local) return { answer: local, source: 'GUIDE' };
+    const last = recent[0];
+    if (last?.source === 'CLARIFY' && confirmsTopic.test(normal)) {
+      const previousText = normalizeSupport(last.question);
+      const guides = matchingGuides(previousText);
+      if (guides.length === 1 && guides[0] && clarifyFragment(previousText, language) === last.answer) {
+        return { answer: guideAnswer(guides[0], language, normal, entry), source: 'GUIDE' };
+      }
+      const search = supportFaqQuery(previousText);
+      const choices = await this.knowledge.lookup(search, language);
+      const confirmed = choices.filter(row => confirmFaq(row.question, language) === last.answer);
+      if (confirmed.length === 1 && confirmed[0]) return { answer: confirmed[0].answer, source: 'FAQ' };
+      return { answer: messages.clarify, source: 'CLARIFY' };
+    }
+    if (stillStuck.test(normal)) {
+      const topic = last && priorGuide(last.question);
+      if (topic) {
+        const title = supportGuides[topic].title[language];
+        return { answer: language === 'my' ? `“${title}” မှာ ဘယ်အဆင့်အထိ ရောက်သွားလဲ။ နောက်ဆုံး နှိပ်ခဲ့တဲ့ ခလုတ်နဲ့ ပေါ်လာတဲ့ စာသားကို ပြောပြပါ။ ကိုယ်ရေးအချက်အလက်တွေ ချန်ထားခဲ့ပါ။`
+          : `For “${title}”, which button did you last tap, and what appeared next? Leave out private details.`, source: 'CLARIFY' };
+      }
+      return { answer: messages.clarifyProblem, source: 'CLARIFY' };
+    }
+    if (last?.source === 'CLARIFY' && (firstChoice.test(normal) || secondChoice.test(normal))) {
+      const first = firstChoice.test(normal);
+      if (Object.values(copy).some(labels => labels.clarifyDownload === last.answer)) {
+        if (!first) return { answer: guideAnswer('offline', language, normal, entry), source: 'GUIDE' };
+        const search = supportFaqQuery('apk');
+        const faq = reliableFaq(search, await this.knowledge.lookup(search, language));
+        if (faq) return { answer: faq.answer, source: 'FAQ' };
+        return { answer: messages.escalate, source: 'ESCALATE' };
+      }
+      const previousText = normalizeSupport(last.question);
+      if (Object.keys(copy).some(lang => clarifyFragment(previousText, lang as FaqLanguage) === last.answer)) {
+        const options = matchingGuides(previousText);
+        const topic = options[first ? 0 : 1];
+        if (options.length >= 2 && topic) return { answer: guideAnswer(topic, language, normal, entry), source: 'GUIDE' };
+      }
+    }
+    const previous = recent.find((item) => ['GUIDE', 'FAQ', 'AI', 'ACCOUNT', 'CATALOG'].includes(item.source) &&
+      !isFollowUp(normalizeSupport(item.question)));
     if (/^(?:download|how (?:to|(?:do|can) i) download|ဒေါင်းလုဒ်|ဘယ်လို ဒေါင်းလုဒ်လုပ်ရမလဲ)$/u.test(normal)) {
       return { answer: messages.clarifyDownload, source: 'CLARIFY' };
     }
@@ -187,7 +224,7 @@ export class SupportChat {
       if (guide && (!timingQuestion.test(normal) || guide === 'payment')) {
         return { answer: guideAnswer(guide === 'about' && /\bstart\b/u.test(normal) ? 'practice' : guide, language, normal, entry), source: 'GUIDE' };
       }
-      if (!everyday || previous?.source !== 'CONVERSATION') return { answer: messages.clarify, source: 'CLARIFY' };
+      return { answer: messages.clarify, source: 'CLARIFY' };
     }
     if (asksAboutQuestionCatalog(message)) {
       const earlier = previous?.source === 'CATALOG' ? previous.question : undefined;
@@ -228,23 +265,28 @@ export class SupportChat {
       const choices = [...faqChoices, ...(guide ? [{
         title: supportGuides[guide].title[language], answer: async () => guideAnswer(guide, language, normal, entry),
       }] : [])];
+      if (!choices.length) return { answer: messages.reedOnly, source: 'CLARIFY' };
       const selected = await this.ai.converse(userId, {
-        language, message, history: reedOnly ? [] : everydayHistory(recent), reedOnly,
+        language, message, allowPair,
         choices: choices.map(({ title }) => Array.from(title).slice(0, 90).join('')),
       });
-      if (selected.answer) return { answer: selected.answer, source: 'CONVERSATION' };
       if (selected.index !== undefined) {
         const indices = selected.also === undefined ? [selected.index] : [selected.index, selected.also];
         const answers = await Promise.all(indices.map((index) => choices[index]?.answer()));
         if (answers.every(Boolean)) return { answer: answers.join('\n\n'), source: 'AI' };
       }
-      if (guide && !allowPair) return { answer: guideAnswer(guide, language, normal, entry), source: 'GUIDE' };
-      if (!reedOnly && !matches.length && selected.notice) {
-        return { answer: messages.everydayUnavailable, source: 'CONVERSATION', notice: selected.notice };
-      }
-      return { answer: messages.escalate, source: 'ESCALATE', notice: selected.notice };
+      return { answer: reedOnly ? messages.escalate : messages.reedOnly,
+        source: reedOnly ? 'ESCALATE' : 'CLARIFY', notice: selected.notice };
     }
-    if (!topics.length) return { answer: messages.escalate, source: 'ESCALATE' };
+    const unmatched = (): Reply => {
+      if (matches.length === 1 && matches[0] && faqEvidence(search, matches[0]).score > 0) {
+        return { answer: confirmFaq(matches[0].question, language), source: 'CLARIFY' };
+      }
+      const question = clarifyFragment(normal, language);
+      if (question) return { answer: question, source: 'CLARIFY' };
+      return { answer: messages.escalate, source: 'ESCALATE' };
+    };
+    if (!topics.length) return unmatched();
     const facets = supportFacets(normal);
     const candidates = matches.map((row) => {
       const localText = normalizeSupport(row.question + ' ' + row.keywords.join(' '));
@@ -256,7 +298,7 @@ export class SupportChat {
       };
     }).filter((candidate) => candidate.topics.length > 0)
       .sort((a, b) => b.facetMatches - a.facetMatches || b.score - a.score || b.specificity - a.specificity).slice(0, 5);
-    if (!candidates.length) return { answer: messages.escalate, source: 'ESCALATE' };
+    if (!candidates.length) return unmatched();
     const selected = await this.ai.route(userId, { language, topics: topics.slice(0, 5), facets, focus, allowPair,
       choices: candidates.map(({ topics, facets, score, specificity }, index) => ({
         index, topics: topics.slice(0, 4), facets, keywordScore: score, phraseLength: specificity,
@@ -274,7 +316,8 @@ export class SupportChat {
         if (firstFaq && secondFaq) return { answer: firstFaq.answer + '\n\n' + secondFaq.answer, source: 'AI' };
       }
     }
-    return { answer: messages.escalate, source: 'ESCALATE', notice: selected.notice };
+    const fallback = unmatched();
+    return { ...fallback, notice: selected.notice };
   }
 
   async list(userId: string, offset: number) {

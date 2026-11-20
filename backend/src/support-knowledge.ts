@@ -15,8 +15,14 @@ const version = z.number().int().min(1).max(2_147_483_646);
 
 export function normalizeSupport(value: string) {
   return value.normalize('NFKC').toLowerCase().replace(/[\p{Cf}]/gu, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()
-    .replace(/\b(?:offine|off line)\b/g, 'offline')
-    .replace(/\b(?:downlod|down load|downloads|downloading)\b/g, 'download')
+    .replace(/\b(?:offine|ofline|off line)\b/g, 'offline')
+    .replace(/\b(?:downlod|dwnload|downlaod|down load|downloads|downloading)\b/g, 'download')
+    .replace(/\b(?:practce|practise|pratice|pracitce)\b/g, 'practice')
+    .replace(/\b(?:pasword|passwrod)\b/g, 'password')
+    .replace(/\b(?:langauge|languge)\b/g, 'language')
+    .replace(/\b(?:acount|accnt)\b/g, 'account')
+    .replace(/\bcant\b/g, 'cannot')
+    .replace(/\b(?:pls|plz)\b/g, 'please')
     .replace(/\b(?:logn|loging|log in)\b/g, 'login')
     .replace(/\b(?:sig in|signin)\b/g, 'sign in')
     .replace(/\bpremuim\b/g, 'premium')

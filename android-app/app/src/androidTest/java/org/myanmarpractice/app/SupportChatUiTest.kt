@@ -39,11 +39,11 @@ class SupportChatUiTest {
                 EverydayChatToggle(active = optedIn, enabled = true, change = { optedIn = it })
             }
         }
-        compose.onNodeWithText("Try everyday AI chat").performClick()
+        compose.onNodeWithText("Turn on Reed AI help").performClick()
         compose.onNodeWithText("AI provider", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Keep off").performClick()
         compose.runOnIdle { assertEquals(false, optedIn) }
-        compose.onNodeWithText("Try everyday AI chat").performClick()
+        compose.onNodeWithText("Turn on Reed AI help").performClick()
         compose.onNodeWithText("Turn on").performClick()
         compose.runOnIdle { assertEquals(true, optedIn) }
         compose.onNodeWithText("Turn off", substring = true).performClick()

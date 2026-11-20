@@ -32,7 +32,7 @@ Set `ENABLE_SWAGGER=true` for the OpenAPI JSON at `/docs/openapi.json`. Request 
 
 See [Customer support chat](CUSTOMER_SUPPORT_AI.md) for the learner chat, published FAQ, and staff usage and configuration routes.
 
-`GET /v1/support/usage` reports `conversationEnabled` when everyday chat is configured and enabled. `POST /v1/support/chat` accepts optional boolean `everydayChat`, which clients send as `true` after learner opt-in. Ordinary support requests can omit it. Everyday responses use source `CONVERSATION`. A `CONVERSATION` response without a notice is generated text. The existing quota notices and request ID idempotency apply to both modes.
+`GET /v1/support/usage` reports `conversationEnabled` when Reed AI help is configured and enabled. `POST /v1/support/chat` accepts optional boolean `everydayChat`, which clients send as `true` after learner opt-in. Ordinary support requests can omit it. AI-selected Reed help uses source `AI`, and the server uses `CLARIFY` for redirects. Existing transcripts can contain historical `CONVERSATION` responses. Quota notices and request ID idempotency apply to both modes.
 
 List endpoints that use `offset` return `items` and a nullable `next` offset. Review and ticket mutations accept UUID request IDs for retries. Dates use ISO 8601 with an explicit offset.
 

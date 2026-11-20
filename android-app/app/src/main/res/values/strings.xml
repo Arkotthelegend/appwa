@@ -258,9 +258,9 @@
     <string name="support_chat_entry_summary">Reed အသုံးပြုပုံ မေးမြန်းရန်</string>
     <string name="support_chat_welcome">မင်္ဂလာပါ၊ Reed ပါ။</string>
     <string name="support_chat_intro">Reed အသုံးပြုပုံ၊ လေ့ကျင့်မှုနဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။</string>
-    <string name="support_chat_everyday_enable">AI နှင့် နေ့စဉ် စကားပြောရန်</string>
-    <string name="support_chat_everyday_on">နေ့စဉ် AI စကားပြောခန်း ဖွင့်ထားပါတယ် · ပိတ်ရန်</string>
-    <string name="support_chat_everyday_consent">နေ့စဉ် AI စကားပြောခန်း သုံးတဲ့အခါ Reed က သင်ပို့မယ့်စာနဲ့ ဒီစကားပြောခန်းထဲက လတ်တလော နေ့စဉ်စကားပြောစာတွေနဲ့ အဖြေတွေကို AI ဝန်ဆောင်မှုပေးသူထံ ပို့နိုင်ပါတယ်။ ကိုယ်ရေးအချက်အလက်၊ စကားဝှက်နဲ့ ငွေပေးချေမှု အသေးစိတ်တွေ မထည့်ပါနဲ့။</string>
+    <string name="support_chat_everyday_enable">Reed AI အကူအညီ ဖွင့်ရန်</string>
+    <string name="support_chat_everyday_on">Reed AI အကူအညီ ဖွင့်ထားပါတယ် · ပိတ်ရန်</string>
+    <string name="support_chat_everyday_consent">Reed AI အကူအညီက အက်ပ်အသုံးပြုပုံနဲ့ ပတ်သက်တဲ့ အဖြေတွေကို ရှာပေးပါတယ်။ သင့်မေးခွန်းနဲ့ ကိုက်ညီတဲ့ အဖြေကို ရှာဖို့ Reed က အခုမေးတဲ့ မေးခွန်းနဲ့ အကူအညီ ခေါင်းစဉ်တချို့ကို AI ဝန်ဆောင်မှုပေးသူထံ ပို့နိုင်ပါတယ်။ ကိုယ်ရေးအချက်အလက်၊ စကားဝှက်နဲ့ ငွေပေးချေမှု အသေးစိတ်တွေ မထည့်ပါနဲ့။</string>
     <string name="support_chat_everyday_confirm">ဖွင့်ရန်</string>
     <string name="support_chat_everyday_cancel">ပိတ်ထားရန်</string>
     <string name="support_chat_ai_reply">AI အဖြေ</string>

@@ -163,6 +163,16 @@ export const supportGuides = {
     },
     related: ['improve', 'offline'],
   },
+  sounds: {
+    screen: 'Account → Account settings → Practice sounds',
+    title: { en: 'Practice sounds', my: 'လေ့ကျင့်မှု အသံများ' },
+    feature: /\b(?:practice sounds?|quiz sounds?|no sound|mute practice|turn (?:on|off) (?:the )?sound)\b|လေ့ကျင့်မှု\s*အသံ|အသံမကြား/u,
+    answer: {
+      en: 'Open Account → Account settings → Practice sounds. Turn it on for feedback during regular practice, including downloaded questions. If you still hear nothing, check that your phone is in normal sound mode.',
+      my: 'အကောင့် → အကောင့် ဆက်တင်များ → လေ့ကျင့်မှု အသံများကို ဖွင့်ပါ။ ဒေါင်းလုဒ်လုပ်ထားတဲ့ မေးခွန်းတွေအပါအဝင် ပုံမှန်လေ့ကျင့်ချိန်မှာ အသံကြားရပါမယ်။ အသံမကြားသေးရင် ဖုန်းကို အသံတိတ်ထားသလား စစ်ကြည့်ပါ။',
+    },
+    related: ['practice', 'offline'],
+  },
   syncReview: {
     screen: 'Offline practice result → Help',
     title: { en: 'Offline result sync status', my: 'အော့ဖ်လိုင်း ရလဒ် ချိန်ကိုက်မှု အခြေအနေ' },
@@ -192,7 +202,9 @@ const shorts: Partial<Record<GuideId, readonly string[]>> = {
     'တိုးတက်အောင် ဘယ်လိုလုပ်ရမလဲ', 'ရမှတ် တိုးတက်အောင်', 'အမှတ်တိုးချင်တယ်'],
   practice: ['practice', 'practise', 'quiz', 'quizzes', 'start', 'start practice', 'စဖြေ', 'လေ့ကျင့်', 'ပုံမှန် လေ့ကျင့်'],
   exam: ['exam', 'timed exam', 'စာမေးပွဲ', 'အချိန်ကန့်သတ် စာမေးပွဲ'],
-  offline: ['offline', 'offline practice', 'offline library', 'question pack', 'question packs', 'အော့ဖ်လိုင်း', 'မေးခွန်းအစု'],
+  offline: ['offline', 'offline practice', 'offline library', 'question pack', 'question packs', 'practice without internet',
+    'study without internet', 'practice without wifi', 'quiz no wifi', 'no internet quiz', 'အော့ဖ်လိုင်း', 'မေးခွန်းအစု',
+    'လိုင်းမရှိဘဲ လေ့ကျင့်ချင်တယ်', 'လိုင်းမရှိဘဲ ဖြေလို့ရလား'],
   progress: ['progress', 'my progress', 'your progress', 'result', 'results', 'history', 'တိုးတက်မှု', 'လေ့ကျင့်မှု မှတ်တမ်း'],
   leaderboard: ['leaderboard', 'leaderboards', 'standings', 'အဆင့်စာရင်း', 'အဆင့်ဇယား'],
   ranked: ['ranked', 'competition', 'competitions', 'ranked competitions', 'ပြိုင်ပွဲ'],
@@ -216,7 +228,7 @@ export function matchingGuides(text: string): GuideId[] {
 }
 
 export function detailedGuide(text: string) {
-  return (['chapters', 'missed', 'syncReview'] as const).find((id) => supportGuides[id].feature.test(text));
+  return (['chapters', 'missed', 'syncReview', 'sounds'] as const).find((id) => supportGuides[id].feature.test(text));
 }
 
 export function workflowGuide(text: string): GuideId | undefined {

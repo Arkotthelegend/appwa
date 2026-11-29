@@ -296,11 +296,12 @@ test('payment portal requires sign-in, keeps a failed evidence upload retryable,
 });
 
 const basePermissions = ['admin:read', 'payment.read', 'payment.review', 'payment.approve', 'payment.reject', 'payment.assign', 'payment.audit.read'];
-async function admin(page, permissions, decision, source = 'SCREENSHOT') {
+async function admin(page, permissions, decision, source = 'SCREENSHOT', own = false) {
   let row = { ...submission, source, status: 'UNDER_REVIEW', assignedReviewerId: reviewerId,
     amountClaimedMmk: source === 'SCREENSHOT' ? 3000 : null,
     claimedReference: source === 'ANDROID_REFERENCE' ? 'TEST1234' : submission.claimedReference,
-    evidence: source === 'SCREENSHOT' ? [{ id: evidenceId, createdAt }] : [] };
+    evidence: source === 'SCREENSHOT' ? [{ id: evidenceId, createdAt }] : [],
+    ...(own && { userId: reviewerId, status: 'SUBMITTED', assignedReviewerId: null }) };
   let action;
   await firebase(page);
   await api(page, (url, request) => {
@@ -368,6 +369,7 @@ test('admin filters the queue, previews assigned evidence, and only approves aft
   for (const field of await page.locator('input[type=checkbox][required]').all()) await field.check();
   page.once('dialog', (dialog) => dialog.accept());
   await approve.click();
+  await page.getByText('စစ်ဆေးမှု မှတ်တမ်း', { exact: true }).click();
   await expect(page.getByText('Verified fixture', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'အတည်ပြုရန်', exact: true })).toHaveCount(0);
   expect(action()).toBe('approve');
@@ -417,6 +419,23 @@ test('admin holds an unmatched Android KPay reference and later verifies it to g
   await expect(page.getByRole('heading', { name: 'သင်္ချာ Premium · အတည်ပြုပြီး' })).toBeVisible();
   await expect(page.locator('dd').filter({ hasText: 'သင်္ချာ Premium' })).toBeVisible();
   expect(action()).toBe('approve');
+});
+
+test('payment details explain why a reviewer cannot claim their own submission', async ({ page }) => {
+  await admin(page, basePermissions, 'approve', 'ANDROID_REFERENCE', true);
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await page.getByRole('button', { name: 'Payments', exact: true }).click();
+  await page.locator('.payment-queue-row').click();
+  await expect(page.getByText('This is your own submission.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Take ownership' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
+  await expect(page.getByText('Expected amount', { exact: true })).toBeVisible();
+  await expect(page.getByText('Submission details', { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByText('This is your own submission.', { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Back to payments', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Payment queue', exact: true })).toBeVisible();
 });
 
 test('admin mobile navigation closes on selection and the overview opens the review queue', async ({ page }) => {

@@ -68,4 +68,9 @@ Open **Payments → Submission method → KPay reference from Android**. Claim t
 
 ## Android KPay review
 
-In **Payments**, filter **Submission method** to **KPay reference from Android**. Claim the submission and compare the reference, amount and recipient with the official receiving account. Choose **Put payment on hold** if the transfer cannot be matched. The learner receives **Payment not received** and can see optional feedback in KPay history. When a held transfer is verified, use **Verify transfer and grant Premium** on the same review. The learner receives a confirmation after the grant takes effect. [Reviewer guide](PAYMENT_VERIFICATION.md)
+
+Open **Payments → Reviews**. Use **Status**, **Search**, and **Submission method** to find a payment. Expand **More filters** for account, reviewer, amount, reference, or date filters.
+
+Open an Android KPay submission to see its expected amount, reference, and recipient. **Take ownership** appears when the payment is unassigned and you can review it. An explanation appears for your own submission or one assigned to someone else. A Super Admin can assign a different reviewer under **Submission details**. Expand **Review history** for prior decisions.
+
+Compare the reference, amount and recipient with the receiving account’s official KPay history. If the transfer cannot be matched, choose **Put payment on hold**. When the transfer is verified, use **Verify transfer and grant Premium**. [Reviewer guide](PAYMENT_VERIFICATION.md)

@@ -8,6 +8,7 @@ import { gradeChoices, itemView, updateProgress } from './practice';
 import { scoringRules } from './competition-rules';
 import { readableRevision } from './entitlements';
 import { LearningClock } from './learning-clock';
+import { Membership } from './membership';
 export { LearningClock } from './learning-clock';
 
 const selectionView = { select: { optionId: true } } as const;
@@ -44,7 +45,8 @@ export function sessionStatus(mode: LearningMode, completedAt: Date | null, dead
 
 @Injectable()
 export class LearningSessions {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(LearningClock) private readonly clock: LearningClock) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(LearningClock) private readonly clock: LearningClock,
+    @Inject(Membership) private readonly membership: Membership) {}
 
   async startExam(userId: string, input: z.infer<typeof examInput>) {
     await this.expire(userId);
@@ -62,6 +64,7 @@ export class LearningSessions {
       const revisions = await chooseRevisions(tx, userId, input, input.questionCount);
       const durationSeconds = input.durationMinutes * 60;
       const createdAt = await this.clock.now(tx);
+      await this.membership.charge(tx, userId, revisions.length, createdAt);
       await tx.practiceSession.create({ data: {
         id: input.requestId, userId, subjectId: input.subjectId, mode: 'EXAM', durationSeconds, createdAt,
         deadline: new Date(createdAt.getTime() + durationSeconds * 1000),

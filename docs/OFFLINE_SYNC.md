@@ -77,3 +77,9 @@ On API 28 and newer, downloads can request unmetered Wi-Fi explicitly. A debug l
 | Room storage and local practice | `Cache.kt`, `OfflineStorage.kt`, `OfflinePractice.kt` |
 | Downloads, networking and account-scoped work | `OfflineApi.kt`, `OfflineDownloads.kt`, `OfflineWork.kt`, `Network.kt`, `SavedSignIn.kt` |
 | Navigation, offline screens and shared practice UI | `PracticeViewModel.kt`, `MainActivity.kt`, `OfflineUi.kt`, `OfflineScreens.kt`, `LearningScreens.kt` |
+
+## Offline question allowances
+
+When the membership policy is enabled, connect and select **Prepare offline questions** in the Offline Library or pack setup. The API reserves a Free learner’s remaining daily slots for one device through Myanmar midnight. Those slots are counted against online use when reserved, and sync consumes the signed permit without charging the same slots again. Unused slots reset at midnight. A Premium permit is limited to 24 hours and the active grant’s expiration. Reconnect after a reboot to revalidate the device’s saved permit.
+
+Room stores the available slots and debits them atomically when creating a new session. The server verifies ownership, time and remaining slots at sync. Existing offline sessions can still be resumed and reviewed locally. Synchronize queued sessions from older builds before enabling the policy.

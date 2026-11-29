@@ -10,9 +10,12 @@ import { LearningClock } from './learning-clock';
 import { permissions as p } from './permissions';
 import * as input from './payment-contracts';
 import { checkEvidence, EvidenceStore } from './payment-evidence';
+import { OfflineCursors } from './offline-cursors';
 
 const day = 86_400_000;
 const pageSize = 20;
+const quoteScope = 'android-kpay-quote';
+const recipientSelect = { id: true, displayName: true, transferIdentifier: true } as const;
 const ownerView = {
   id: true, productId: true, productSnapshot: true, amountExpectedMmk: true, amountClaimedMmk: true,
   claimedReference: true, paymentMethod: true, source: true, paymentDate: true, status: true, customerFeedback: true,
@@ -45,8 +48,8 @@ export async function paymentAudit(tx: Prisma.TransactionClient, actorId: string
   await tx.paymentAuditLog.create({ data: { actorId, action, entityId, requestId, metadata } });
 }
 
-type Action = 'assign' | 'request-info' | 'reject' | 'approve';
-type ActionInput = z.infer<typeof input.assignment | typeof input.decision | typeof input.approval>;
+type Action = 'assign' | 'request-info' | 'hold' | 'reject' | 'approve';
+type ActionInput = z.infer<typeof input.assignment | typeof input.decision | typeof input.hold | typeof input.approval>;
 type ReviewDetails = Partial<Pick<Prisma.PaymentReviewEventUncheckedCreateInput,
   'notes' | 'verifiedAmountMmk' | 'verificationConfirmed' | 'metadata'>>;
 
@@ -57,6 +60,7 @@ export class Payments {
     @Inject(EvidenceStore) private readonly store: EvidenceStore,
     @Inject(LearningClock) private readonly clock: LearningClock,
     @Inject(ENV) private readonly env: Environment,
+    @Inject(OfflineCursors) private readonly cursors: OfflineCursors,
   ) {}
 
   products(activeOnly = true) {
@@ -115,11 +119,27 @@ export class Payments {
     return this.createSubmission(userId, data);
   }
 
-  async submitReference(userId: string, data: z.infer<typeof input.androidReference>) {
-    return referenceSummary(await this.createSubmission(userId, data, data.claimedReference));
+  async referenceOptions(userId: string) {
+    const [products, recipient, now] = await Promise.all([
+      this.db.premiumProduct.findMany({ where: { isActive: true, scope: 'ALL' }, orderBy: { sku: 'asc' }, take: 250 }),
+      this.db.paymentRecipientAccount.findFirst({ where: { isActive: true }, orderBy: { updatedAt: 'desc' }, select: recipientSelect }),
+      this.clock.now(this.db),
+    ]);
+    return { recipient, products: await Promise.all(products.map(async (product) => {
+      const { id, version, name, priceMmk } = product;
+      const quote = recipient ? await this.cursors.sign({ owner: userId, scope: quoteScope,
+        value: JSON.stringify({ productId: id, version, recipientId: recipient.id, snapshot: packageSnapshot(product) }),
+        expiresAt: now.getTime() + day,
+      }) : null;
+      return { id, version, name, priceMmk, quote };
+    })) };
   }
 
-  private createSubmission(userId: string, data: z.infer<typeof input.draft>, claimedReference?: string) {
+  async submitReference(userId: string, data: z.infer<typeof input.androidReference>) {
+    return referenceSummary(await this.createSubmission(userId, data, data.claimedReference, data.quote));
+  }
+
+  private createSubmission(userId: string, data: z.infer<typeof input.draft>, claimedReference?: string, token?: string) {
     const source = claimedReference ? 'ANDROID_REFERENCE' : 'SCREENSHOT';
     return this.db.serializable(async (tx) => {
       const prior = await tx.paymentSubmission.findUnique({
@@ -136,23 +156,39 @@ export class Payments {
       if (await tx.paymentSubmission.count({ where: { userId, createdAt: { gte: new Date(now.getTime() - day) } } }) >= 12) {
         throw new HttpException('Daily payment request limit reached', 429);
       }
-      const product = await tx.premiumProduct.findFirst({ where: { id: data.productId, isActive: true } });
-      if (!product) throw new NotFoundException('Package unavailable');
-      if (product.version !== data.version) throw new ConflictException('Package changed. Refresh the package list before transferring.');
-      const recipient = await tx.paymentRecipientAccount.findFirst({ where: { isActive: true }, orderBy: { updatedAt: 'desc' } });
-      if (!recipient || (!claimedReference && (!this.env.SUPABASE_STORAGE_URL || !this.env.SUPABASE_STORAGE_KEY))) {
+      const terms = token ? await this.quotedTerms(userId, data, token, now) : await this.currentTerms(tx, data, source);
+      if (!terms || (!claimedReference && (!this.env.SUPABASE_STORAGE_URL || !this.env.SUPABASE_STORAGE_KEY))) {
         throw new ServiceUnavailableException('Payment submissions are temporarily unavailable');
       }
-      const { sku, name, descriptionMm, descriptionEn, priceMmk, scope, scopeKey, durationDays } = product;
       const row = await tx.paymentSubmission.create({
-        data: { userId, requestId: data.requestId, recipientId: recipient.id, productId: product.id, amountExpectedMmk: priceMmk,
-          productSnapshot: { sku, name, descriptionMm, descriptionEn, priceMmk, scope, scopeKey, durationDays }, source,
+        data: { userId, requestId: data.requestId, recipientId: terms.recipientId, productId: data.productId,
+          amountExpectedMmk: terms.snapshot.priceMmk, productSnapshot: terms.snapshot, source,
           ...(claimedReference && { claimedReference, status: 'SUBMITTED', submittedAt: now }) },
         select: ownerView,
       });
       if (claimedReference) await this.event(tx, userId, row.id, data.requestId, 'DRAFT', 'SUBMITTED', 'submit');
       return row;
     }, true);
+  }
+
+  private async currentTerms(tx: Prisma.TransactionClient, data: z.infer<typeof input.draft>, source: string) {
+    if (source === 'ANDROID_REFERENCE' && this.env.MEMBERSHIP_POLICY_ENABLED) {
+      throw new ConflictException('Open the latest Reed app to get updated payment instructions');
+    }
+    const product = await tx.premiumProduct.findFirst({ where: { id: data.productId, isActive: true } });
+    if (!product) throw new NotFoundException('Package unavailable');
+    if (product.version !== data.version) throw new ConflictException('Package changed. Refresh the package list before transferring.');
+    const recipient = await tx.paymentRecipientAccount.findFirst({ where: { isActive: true }, orderBy: { updatedAt: 'desc' }, select: { id: true } });
+    return recipient && { recipientId: recipient.id, snapshot: packageSnapshot(product) };
+  }
+
+  private async quotedTerms(userId: string, data: z.infer<typeof input.draft>, token: string, now: Date) {
+    const quote = await this.cursors.verify(token, userId, quoteScope).catch(() => null);
+    if (quote?.expiresAt && quote.expiresAt > now.getTime()) {
+      const terms = input.paymentQuote.safeParse(JSON.parse(quote.value));
+      if (terms.success && terms.data.productId === data.productId && terms.data.version === data.version) return terms.data;
+    }
+    throw new ConflictException({ code: 'PAYMENT_QUOTE_EXPIRED', message: 'Payment instructions changed. Refresh the package details.' });
   }
 
   async mine(userId: string, offset: number) {
@@ -165,6 +201,16 @@ export class Payments {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: offset, take: pageSize + 1 });
     const result = page(rows, offset);
     return { ...result, items: result.items.map(referenceSummary) };
+  }
+
+  notices(userId: string) {
+    return this.db.paymentNotice.findMany({ where: { userId, seenAt: null }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: 20,
+      select: { id: true, submissionId: true, status: true, feedback: true } });
+  }
+
+  async noticeSeen(userId: string, id: string) {
+    await this.db.paymentNotice.updateMany({ where: { id, userId, seenAt: null }, data: { seenAt: new Date() } });
+    return { seen: true };
   }
 
   async owned(userId: string, id: string, tx: Prisma.TransactionClient = this.db) {
@@ -316,7 +362,8 @@ export class Payments {
     try {
       return await this.db.serializable(async (tx) => {
         const codes = await codesFor(tx, actor);
-        requireCode(codes, { assign: p.paymentAssign, 'request-info': p.paymentReview, reject: p.paymentReject, approve: p.paymentApprove }[action]);
+        requireCode(codes, { assign: p.paymentAssign, 'request-info': p.paymentReview, hold: p.paymentReview,
+          reject: p.paymentReject, approve: p.paymentApprove }[action]);
         await tx.$queryRaw`SELECT id FROM "PaymentSubmission" WHERE id = ${id}::uuid FOR UPDATE`;
         // A retry by the same actor can return the committed result after reassignment.
         const retry = await tx.paymentReviewEvent.findUnique({ where: {
@@ -333,7 +380,7 @@ export class Payments {
         let changes: Prisma.PaymentSubmissionUncheckedUpdateInput;
         let details: ReviewDetails = {};
         if (action === 'assign') {
-          if (!['SUBMITTED', 'UNDER_REVIEW', 'MORE_INFO_REQUIRED'].includes(row.status)) throw new ConflictException('This request is closed');
+          if (!['SUBMITTED', 'UNDER_REVIEW', 'MORE_INFO_REQUIRED', 'ON_HOLD'].includes(row.status)) throw new ConflictException('This request is closed');
           const reviewer = ('reviewerId' in data && data.reviewerId) || actor;
           if (reviewer !== actor) requireCode(codes, p.manageAdmin);
           if (reviewer === row.userId) throw new ForbiddenException('A reviewer cannot review their own payment');
@@ -343,7 +390,9 @@ export class Payments {
           details = { metadata: { reviewerId: reviewer } };
         } else {
           if (row.assignedReviewerId !== actor || actor === row.userId) throw new ForbiddenException('Claim this payment before reviewing it');
-          if (row.status !== 'UNDER_REVIEW') throw new ConflictException('Payment must be under review');
+          if (row.status !== 'UNDER_REVIEW' && !(row.status === 'ON_HOLD' && (action === 'approve' || action === 'reject'))) {
+            throw new ConflictException('Payment must be under review');
+          }
           if (action === 'approve' && 'checklist' in data) {
             if (data.verifiedAmountMmk !== row.amountExpectedMmk) {
               throw new BadRequestException('Verified funds must equal the original price');
@@ -363,11 +412,18 @@ export class Payments {
             if (reused) throw this.duplicate();
             await this.grant(tx, row, actor, now);
             status = 'APPROVED';
-            changes = { verifiedReference: data.verifiedReference ?? null, receiptFingerprint: fingerprint, reviewedAt: now, verificationAt: now };
+            changes = { verifiedReference: data.verifiedReference ?? null, receiptFingerprint: fingerprint, reviewedAt: now, verificationAt: now,
+              ...(row.source === 'ANDROID_REFERENCE' && { customerFeedback: null }) };
             details = { notes: data.notes, verifiedAmountMmk: data.verifiedAmountMmk, verificationConfirmed: true, metadata: {
               checklist: data.checklist, verifiedReference: data.verifiedReference ?? null, receivedAt: receivedAt.toISOString(),
               referenceUnavailableReviewed: data.referenceUnavailableReviewed ?? false,
             } };
+          } else if (action === 'hold') {
+            if (row.source !== 'ANDROID_REFERENCE') throw new ConflictException('Only Android references can be put on hold');
+            const feedback = 'feedback' in data ? data.feedback : undefined;
+            status = 'ON_HOLD';
+            changes = { customerFeedback: feedback ?? null };
+            details = { notes: 'notes' in data ? data.notes : undefined, metadata: { customerFeedback: feedback ?? null } };
           } else if ('feedback' in data) {
             if (action === 'request-info' && row.source === 'ANDROID_REFERENCE') {
               throw new ConflictException('Reject with feedback if the learner needs to submit a corrected reference');
@@ -378,7 +434,14 @@ export class Payments {
           } else throw new BadRequestException('Missing review details');
         }
         await tx.paymentSubmission.update({ where: { id }, data: { ...changes, status } });
-        await this.event(tx, actor, id, data.requestId, row.status, status, action, details);
+        const event = await this.event(tx, actor, id, data.requestId, row.status, status, action, details);
+        if (row.source === 'ANDROID_REFERENCE' && action !== 'assign') {
+          await tx.paymentNotice.updateMany({ where: { submissionId: id, seenAt: null }, data: { seenAt: now } });
+          if (status === 'ON_HOLD' || (status === 'APPROVED' && input.snapshot.parse(row.productSnapshot).scope === 'ALL')) {
+            await tx.paymentNotice.create({ data: { id: event.id, userId: row.userId, submissionId: id, status,
+              feedback: typeof changes.customerFeedback === 'string' ? changes.customerFeedback : null } });
+          }
+        }
         return { id, status };
       });
     } catch (error) {
@@ -421,7 +484,13 @@ export class Payments {
 
   private async event(tx: Prisma.TransactionClient, actorId: string, submissionId: string, requestId: string, previousStatus: PaymentStatus,
     newStatus: PaymentStatus, decision: string, details: ReviewDetails = {}) {
-    await tx.paymentReviewEvent.create({ data: { submissionId, requestId, actorId, previousStatus, newStatus, decision, ...details } });
+    const event = await tx.paymentReviewEvent.create({ data: { submissionId, requestId, actorId, previousStatus, newStatus, decision, ...details } });
     await paymentAudit(tx, actorId, 'payment.' + decision, submissionId, requestId, { previousStatus, newStatus });
+    return event;
   }
+}
+
+function packageSnapshot({ sku, name, descriptionMm, descriptionEn, priceMmk, scope, scopeKey, durationDays }:
+z.infer<typeof input.snapshot>) {
+  return { sku, name, descriptionMm, descriptionEn, priceMmk, scope, scopeKey, durationDays };
 }

@@ -12,6 +12,8 @@ import { LearningProgress } from './learning-progress';
 import { LearningSessions } from './learning-sessions';
 import { Practice } from './practice';
 import { pageQuery } from './workflow-contracts';
+import { Membership } from './membership';
+import { cancellation } from './payment-contracts';
 
 @ApiTags('learning')
 @ApiBearerAuth()
@@ -24,6 +26,7 @@ export class LearningController {
     @Inject(LearningSessions) private readonly sessions: LearningSessions,
     @Inject(LearningProgress) private readonly progress: LearningProgress,
     @Inject(CompetitionRateLimit) private readonly rate: CompetitionRateLimit,
+    @Inject(Membership) private readonly membership: Membership,
   ) {}
 
   @Get('subjects/:id/topics')
@@ -34,7 +37,20 @@ export class LearningController {
   @ApiQuery({ name: 'topicIds', type: String, required: false, description: 'Comma-separated topic UUIDs' })
   @ApiQuery({ name: 'difficulties', type: String, required: false, description: 'Comma-separated EASY, MEDIUM, HARD' })
   async available(@CurrentUser() user: Identity, @Query() query: unknown) {
-    return { count: await available(this.db, user.id, read(countQuery, query)) };
+    const [count, { remaining, resetsAt }] = await Promise.all([
+      available(this.db, user.id, read(countQuery, query)), this.membership.status(user.id),
+    ]);
+    return remaining === null ? { count } : { count: Math.min(count, remaining), remaining, resetsAt };
+  }
+
+  @Get('membership')
+  membershipStatus(@CurrentUser() user: Identity) { return this.membership.status(user.id); }
+
+  @Post('membership/offline')
+  @BodyContract(cancellation)
+  reserveOffline(@CurrentUser() user: Identity, @Body() body: unknown) {
+    this.rate.check(user.id, 'write');
+    return this.membership.reserveOffline(user.id, read(cancellation, body).requestId);
   }
 
   @Get('learning/active')

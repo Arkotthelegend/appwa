@@ -6,6 +6,12 @@
 | **Study** (လေ့လာရန်) | Your progress, bookmarked questions, wrong-answer review, the offline library, and ranked competitions. |
 | **Account** (အကောင့်) | Your profile, Leaderboard, Account access, My reports (သင့်တိုင်ကြားချက်များ), Help, Support chat, and account settings. |
 
+## Free and Premium
+
+With the membership policy enabled, Free accounts share 10 new question attempts per Myanmar calendar day across practice, exam, ranked, offline, and collection starts. Session setup shows the balance. An open attempt can be resumed and past results can be reviewed. A ranked event needs enough questions left for its complete set. An active full Premium plan removes the question cap and makes Everyday AI available when enabled. Regular Reed chat is available to both plans.
+
+Before going offline, use **Prepare offline questions** (အော့ဖ်လိုင်း မေးခွန်း ပြင်ဆင်ရန်) with a connection. A Free reservation sets aside your remaining questions for this device until midnight Myanmar time. Premium permits are valid for up to 24 hours. Reconnect after restarting the phone to validate the permit again. [Offline practice](OFFLINE_SYNC.md#offline-question-allowances)
+
 ## Normal practice
 
 Open **Today → Start practice** and choose a grade or subject. On **Choose chapters**, tap one or more chapters or leave the list unchecked to include them all. The bottom bar shows **All chapters** or the selected count and keeps **Continue** visible as you scroll. Choose difficulty and a question count on the next screen. Availability updates as difficulty changes. If fewer questions match, setup shows the number that can be served.
@@ -66,6 +72,12 @@ After paying in KPay, open **Account → Profile → Account access**, choose **
 Open **Account → Profile → Add profile photo** (အကောင့် → ကိုယ်ရေးအချက်အလက် → ကိုယ်ရေးပုံ ထည့်ရန်) and pick an image. Reed saves a centered square crop to your account. Use **Change profile photo** (ကိုယ်ရေးပုံ ပြောင်းရန်) to replace it or **Remove photo** (ပုံ ဖယ်ရန်) and confirm to restore the default icon. Connect to the internet to load or update the photo.
 
 Turn on **Show my photo in rankings** (အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ပြရန်) to let other signed-in learners see your photo beside your name wherever you appear on the Daily, Weekly, or Elo leaderboards. The switch starts off for each new or replacement photo. When you turn it off or remove the photo, refreshed rankings show the default icon. [Leaderboard refresh behavior](LEADERBOARDS.md)
+
+## KPay payments
+
+Open **Account → Profile → Account access → KPay payments** (အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့် → KPay ငွေပေးချေမှု). Select a package and confirm the KPay recipient name, transfer number and amount. After paying in KPay, enter the reference from the voucher and tap **Send for review** (စစ်ဆေးရန် ပို့ရန်). Use **Check access again** to refresh the payment and access status. Keep your PIN and one-time verification codes private.
+
+If review places the payment on hold, Reed displays **Payment not received** (ငွေပေးချေမှု မရရှိသေးပါ) and any instructions from staff. When staff approve the payment, Reed refreshes access and displays **You’re now a Premium user** (သင် ပရီမီယံ အသုံးပြုသူ ဖြစ်ပါပြီ). Acknowledged decisions are available in KPay payment history. [Payment workflow](PAYMENT_SYSTEM.md#android-reference-submissions)
 
 ## Account access and support
 

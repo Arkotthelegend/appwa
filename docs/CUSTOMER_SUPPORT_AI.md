@@ -99,3 +99,7 @@ All routes below use the existing Firebase bearer token and application account 
 7. In both app languages, tap **Turn on Reed AI help** and dismiss the disclosure. Reopen it and select **Turn on**. Ask for a birthday message and verify that Reed redirects you to app help without a provider call. Ask an ambiguous Reed help question and verify that the mock selects an approved answer. Ask a local follow-up, then switch chats and verify the option starts off. With the option on, check your own payment status and ask how many questions are available on a fixture topic. Confirm neither uses provider quota.
 
 [Provider setup and quotas](AI_FREE_TIER.md) · [Deployment order](DEPLOYMENT.md) · [Evaluation and implementation report](chatbot-implementation-report.md)
+
+## Membership and KPay notices
+
+When the membership policy is enabled, Everyday AI is available to learners with an active full Premium grant. The API rejects a Free account’s explicit Everyday AI request while regular Reed chat remains available. Use bilingual guidance for the 10-question daily allowance, Myanmar midnight reset, and Premium eligibility. For KPay questions direct learners to **Account → Profile → Account access → KPay payments** (KPay ငွေပေးချေမှု). Explain what **Payment not received** (ငွေပေးချေမှု မရရှိသေးပါ) means and direct learners to payment history for staff instructions.

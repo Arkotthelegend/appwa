@@ -2,6 +2,12 @@
 
 Apply migrations from `backend/` with `DATABASE_URL` and `DIRECT_URL` pointing to the private `quiz` schema.
 
+## Membership and payment notices
+
+Migration `20261129030000_membership_policy` adds `DailyQuestionAllowance`, keyed by learner and Myanmar calendar day, and `OfflineQuestionPermit`, keyed by learner and request ID. An online charge or offline reservation updates the daily balance in the same transaction as its reservation or session. Each accepted offline start debits the issued permit once. Room version 5 adds a local permit and balance while keeping installed packs, sessions and outbox rows.
+
+The migration adds the `ON_HOLD` payment state and `PaymentNotice`. Hold and full-plan approval notices reference the corresponding immutable review event. The approval, entitlement grant and notice commit together. Existing grants, payment histories and portal submissions retain their existing scope and duration. [Migration](../backend/prisma/migrations/20261129030000_membership_policy/migration.sql)
+
 ## Profile photos
 
 `ProfilePhoto` holds one row per internal `AppUser.id`. A database constraint caps the full WebP `BYTEA` at 64 KiB, the foreign key cascades account deletion, and one upsert replaces the bytes atomically. Removing the photo deletes its live row. The additive migration requires no backfill. Existing accounts display the default icon until they upload. PostgreSQL backups include saved photos. [Profile photo migration](../backend/prisma/migrations/20261129000000_profile_photo/migration.sql)

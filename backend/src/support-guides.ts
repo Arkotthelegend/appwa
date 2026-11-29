@@ -138,8 +138,8 @@ export const supportGuides = {
     title: { en: 'KPay payment review', my: 'KPay ငွေပေးချေမှု စစ်ဆေးခြင်း' },
     feature: /\b(?:kpay|kbzpay|payments?|receipts?|vouchers?|transaction (?:reference|id)|no premium packages)\b|ငွေပေးချေ|ငွေလွှဲ|ငွေ\s*စစ်ဆေး/u,
     answer: {
-      en: 'After a completed transfer, open Account → Profile → Account access. If Submit a KPay payment appears, select your Premium package, enter the transaction reference from the KPay voucher, then tap Send for review. A staff reviewer verifies the transfer before granting Premium. Check KPay payment history for updates. Keep your PIN and one-time verification codes private.',
-      my: 'ငွေလွှဲပြီးရင် အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်ကို ဖွင့်ပါ။ KPay ငွေပေးချေမှု တင်သွင်းရန် ပေါ်ရင် ပရီမီယံ အစီအစဉ်ကို ရွေး၊ KPay ပြေစာထဲက ငွေလွှဲအမှတ်ကို ထည့်ပြီး စစ်ဆေးရန် ပို့ရန်ကို နှိပ်ပါ။ တာဝန်ရှိသူက ငွေလွှဲမှုကို စစ်ဆေးပြီးမှ ပရီမီယံ အသုံးပြုခွင့် ပေးပါမယ်။ အခြေအနေကို KPay ငွေပေးချေမှု မှတ်တမ်းမှာ ကြည့်ပါ။ PIN နဲ့ တစ်ကြိမ်သုံး အတည်ပြုကုဒ်တွေကို သီးသန့်ထားပါ။',
+      en: 'Open Account → Profile → Account access, then KPay payments if the tab appears. Choose a Premium package and check the displayed recipient and amount before transferring in KPay. Enter the transaction reference from the KPay voucher in Submit a KPay payment, then tap Send for review. A staff reviewer verifies the transfer before granting Premium. Check KPay payment history for updates or instructions if you see Payment not received. Keep your PIN and one-time verification codes private.',
+      my: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်ကို ဖွင့်ပြီး KPay ငွေပေးချေမှု tab ပေါ်လျှင် ဖွင့်ပါ။ ပရီမီယံ အစီအစဉ်ကို ရွေးပြီး ဖော်ပြထားသော ငွေလက်ခံသူနှင့် ပမာဏကို စစ်ကာ KPay ဖြင့် လွှဲပါ။ KPay ငွေပေးချေမှု တင်သွင်းရန်တွင် ပြေစာထဲက ငွေလွှဲအမှတ် ထည့်ပြီး စစ်ဆေးရန် ပို့ရန်ကို နှိပ်ပါ။ တာဝန်ရှိသူက စစ်ဆေးပြီးမှ ပရီမီယံ အသုံးပြုခွင့် ပေးပါမယ်။ ငွေပေးချေမှု မရရှိသေးပါ ဟု ပေါ်လျှင် KPay ငွေပေးချေမှု မှတ်တမ်းတွင် လမ်းညွှန်ချက်ကို ကြည့်ပါ။ PIN နဲ့ တစ်ကြိမ်သုံး အတည်ပြုကုဒ်တွေကို သီးသန့်ထားပါ။',
     },
     related: ['access', 'support'],
   },

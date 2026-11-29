@@ -1,9 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { audit } from './audit';
 import { codesFor, requireCode } from './auth';
 import { Database } from './database';
+import { Membership } from './membership';
 import { permissions as p } from './permissions';
 import type { FaqLanguage, SupportFacet, SupportIntent } from './support-knowledge';
 
@@ -205,7 +206,8 @@ export function supportAiProvider(config: SupportAiConfig): SupportAiProvider {
 export class SupportAi {
   constructor(@Inject(Database) private readonly db: Database,
     @Inject(SUPPORT_AI_ENV) private readonly env: SupportAiConfig,
-    @Inject(SUPPORT_AI_PROVIDER) private readonly provider: SupportAiProvider) {}
+    @Inject(SUPPORT_AI_PROVIDER) private readonly provider: SupportAiProvider,
+    @Optional() @Inject(Membership) private readonly membership?: Membership) {}
 
   get configured() {
     return this.env.AI_ENABLED && this.env.AI_FALLBACK_ENABLED &&
@@ -250,7 +252,9 @@ export class SupportAi {
 
   async converse(userId: string, input: ConversationInput):
     Promise<{ index?: number; also?: number; notice?: AiNotice }> {
-    if (!this.env.AI_CONVERSATION_ENABLED) return { notice: 'DISABLED' };
+    if (!this.env.AI_CONVERSATION_ENABLED || this.membership && !await this.membership.permitsEverydayAi(userId)) {
+      return { notice: 'DISABLED' };
+    }
     if (!input.choices.length) return {};
     const tokens = tokenReservation(conversationSystemPrompt, input, this.env.AI_CONVERSATION_OUTPUT_TOKENS);
     return this.attempt(userId, tokens, () => this.provider.converse(input));
@@ -282,13 +286,15 @@ export class SupportAi {
 
   async usage(userId: string) {
     const day = utcDay();
-    const [used, settings] = await Promise.all([
+    const [used, settings, everydayAllowed] = await Promise.all([
       this.db.supportAiUsage.count({ where: { userId, createdAt: { gte: day } } }),
       this.db.supportAiConfig.findUniqueOrThrow({ where: flagData }),
+      this.membership?.permitsEverydayAi(userId) ?? true,
     ]);
     const enabled = settings.enabled && this.configured;
     return { used, limit: this.env.AI_DAILY_USER_LIMIT, resetsAt: new Date(day.getTime() + dayMs),
-      enabled, conversationEnabled: enabled && this.env.AI_CONVERSATION_ENABLED, maxInput: this.env.SUPPORT_CHAT_MAX_INPUT };
+      enabled, conversationEnabled: enabled && this.env.AI_CONVERSATION_ENABLED && everydayAllowed,
+      ...(!everydayAllowed && { everydayPremiumRequired: true }), maxInput: this.env.SUPPORT_CHAT_MAX_INPUT };
   }
 
   async report() {

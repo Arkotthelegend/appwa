@@ -10,6 +10,7 @@ import { ENV, loadEnvironment } from '../src/config';
 import { Database } from '../src/database';
 import { FirebaseAuth } from '../src/auth';
 import { checkEvidence, EvidenceStore, maxEvidenceBytes } from '../src/payment-evidence';
+import { LearningClock } from '../src/learning-clock';
 
 describe('receipt image validation', () => {
   it('accepts static JPEG, PNG and WebP, verifies decoding and rejects mismatched MIME and large uploads', async () => {
@@ -45,7 +46,8 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
   const prefix = randomUUID().slice(0, 8);
   const sku = 'TEST_' + prefix.toUpperCase();
   const ids = { root: randomUUID(), reviewer: randomUUID(), second: randomUUID(), content: randomUUID(),
-    learner: randomUUID(), stranger: randomUUID(), support: randomUUID(), referenceLearner: randomUUID(), referenceReviewer: randomUUID() };
+    learner: randomUUID(), stranger: randomUUID(), support: randomUUID(), referenceLearner: randomUUID(),
+    referenceReviewer: randomUUID(), membershipLearner: randomUUID(), membershipReviewer: randomUUID() };
   const project = 'payment-integration';
   const auth = (actor: keyof typeof ids) => ['Authorization', 'Bearer fixture.' + prefix + actor + '.signature'] as const;
   const data = { sku, name: 'သင်္ချာ Premium', descriptionMm: 'မေးခွန်းအစုကို လေ့ကျင့်နိုင်ပါသည်။',
@@ -95,6 +97,10 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     vi.stubEnv('SUPABASE_STORAGE_URL', 'https://phase7-fixture.supabase.co');
     vi.stubEnv('SUPABASE_STORAGE_KEY', 'fixture_key_without_real_credentials');
     vi.stubEnv('ENABLE_SWAGGER', 'true');
+    vi.stubEnv('AI_PROVIDER', 'mock');
+    vi.stubEnv('AI_ENABLED', 'true');
+    vi.stubEnv('AI_FALLBACK_ENABLED', 'true');
+    vi.stubEnv('AI_CONVERSATION_ENABLED', 'true');
     const env = loadEnvironment();
     const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(ENV).useValue(env)
       .overrideProvider(FirebaseAuth).useValue({ verify: async (token: string) => ({ uid: token.split('.')[1] }) })
@@ -108,6 +114,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
       { userId: ids.root, roleCode: 'SUPER_ADMIN' }, { userId: ids.reviewer, roleCode: 'PAYMENT_REVIEWER' },
       { userId: ids.second, roleCode: 'PAYMENT_REVIEWER' }, { userId: ids.support, roleCode: 'SUPPORT_AGENT' },
       { userId: ids.referenceReviewer, roleCode: 'PAYMENT_REVIEWER' },
+      { userId: ids.membershipReviewer, roleCode: 'PAYMENT_REVIEWER' },
       { userId: ids.content, roleCode: 'CONTENT_MANAGER' },
     ] });
     const topic = await db.topic.create({ data: { name: 'Chapter', subject: { create: { name: 'ငွေပေးချေမှု ' + prefix } } } });
@@ -388,5 +395,112 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     expect(history.body.items).toMatchObject([
       { id: reused, status: 'REJECTED', customerFeedback: 'This transfer was already used.' }, { id, status: 'APPROVED' },
     ]);
+  });
+
+  it('shares the Free allowance across sessions and offline devices, then unlocks Premium after verified KPay approval', async () => {
+    const env = app.get<ReturnType<typeof loadEnvironment>>(ENV);
+    const original = env.MEMBERSHIP_POLICY_ENABLED;
+    env.MEMBERSHIP_POLICY_ENABLED = true;
+    let now = new Date('2026-10-11T17:29:59.000Z');
+    const clock = vi.spyOn(app.get(LearningClock), 'now').mockImplementation(async () => now);
+    const learner = auth('membershipLearner');
+    const reviewer = auth('membershipReviewer');
+    const owner = ids.membershipLearner;
+    const status = () => api().get('/v1/membership').set(...learner).expect(200);
+    const start = (requestId = randomUUID()) => api().post('/v1/practice/sessions').set(...learner)
+      .send({ subjectId: subject, questionCount: 1, requestId });
+    const aiWhere = { id: 'support' };
+    const aiState = await db.supportAiConfig.findUniqueOrThrow({ where: aiWhere, select: { enabled: true, cooldownUntil: true } });
+    try {
+      await db.supportAiConfig.update({ where: aiWhere, data: { enabled: true, cooldownUntil: null } });
+      const firstId = randomUUID();
+      await start(firstId).expect(201);
+      await start(firstId).expect(201);
+      expect((await status()).body).toMatchObject({ premium: false, remaining: 9, resetsAt: '2026-10-11T17:30:00.000Z' });
+      const exam = await api().post('/v1/exams').set(...learner)
+        .send({ subjectId: subject, questionCount: 1, durationMinutes: 1, requestId: randomUUID() }).expect(201);
+      await api().get('/v1/exams/' + exam.body.id).set(...learner).expect(200);
+      for (let i = 0; i < 7; i++) await start().expect(201);
+      const last = await Promise.all([start(), start()]);
+      expect(last.map((response) => response.status).sort()).toEqual([201, 409]);
+      expect(last.find((response) => response.status === 409)?.body.code).toBe('DAILY_QUESTION_LIMIT');
+      expect((await status()).body.remaining).toBe(0);
+      expect((await api().get('/v1/questions/available-count').set(...learner).query({ subjectId: subject }).expect(200)).body.count).toBe(0);
+
+      now = new Date('2026-10-11T17:30:01.000Z');
+      expect((await status()).body.remaining).toBe(10);
+      const offlineRequest = randomUUID();
+      const reserve = (requestId: string) => api().post('/v1/membership/offline').set(...learner).send({ requestId });
+      const permit = (await reserve(offlineRequest).expect(201)).body;
+      expect(permit.remaining).toBe(10);
+      expect((await reserve(offlineRequest).expect(201)).body.token).toBe(permit.token);
+      await reserve(randomUUID()).expect(409);
+      await start().expect(409);
+      const event = { type: 'PRACTICE_START', eventId: randomUUID(), sessionId: randomUUID(), subjectId: subject,
+        startedAt: now.toISOString(), items: [{ itemId: randomUUID(), revisionId: freeRevision }], questionPermit: permit.token };
+      const sync = (actor: keyof typeof ids, input: object) => api().post('/v1/sync/events').set(...auth(actor)).send({ events: [input] }).expect(201);
+      expect((await sync('stranger', event)).body.results[0].code).toBe('OFFLINE_QUESTION_ALLOWANCE_INVALID');
+      expect((await sync('membershipLearner', event)).body.results[0].status).toBe('ACCEPTED');
+      expect((await sync('membershipLearner', event)).body.results[0].status).toBe('ACCEPTED');
+      expect((await db.offlineQuestionPermit.findUniqueOrThrow({ where: { userId_requestId: { userId: owner, requestId: offlineRequest } } })).remaining).toBe(9);
+
+      const help = (everydayChat: boolean) => api().post('/v1/support/chat').set(...learner).send({
+        conversationId: randomUUID(), requestId: randomUUID(), message: 'Hello', language: 'en', everydayChat,
+      }).expect(201);
+      const usage = () => api().get('/v1/support/usage').set(...learner).expect(200);
+      expect((await usage()).body).toMatchObject({ enabled: true, conversationEnabled: false, everydayPremiumRequired: true });
+      expect((await help(true)).body.notice).toBe('PREMIUM_REQUIRED');
+      expect((await help(false)).body.source).toBe('GREETING');
+
+      const product = (await api().post('/v1/admin/products').set(...auth('root'))
+        .send({ ...data, sku: sku + '_ALL', scope: 'ALL', scopeKey: null }).expect(201)).body;
+      const route = '/v1/payments/references';
+      await api().get(route + '/options').expect(401);
+      const options = (await api().get(route + '/options').set(...learner).expect(200)).body;
+      expect(options.recipient.transferIdentifier).toMatch(/^09/);
+      const quoted = options.products.find((item: { id: string }) => item.id === product.id);
+      expect(quoted.priceMmk).toBe(3000);
+      await api().patch('/v1/admin/products/' + product.id).set(...auth('root'))
+        .send({ ...data, sku: product.sku, scope: 'ALL', scopeKey: null, version: product.version, priceMmk: 3500 }).expect(200);
+      const newRecipient = (await api().post('/v1/admin/payment-recipients').set(...auth('root')).send({
+        displayName: 'Replacement fixture receiver', transferIdentifier: '092' + String(parseInt(prefix, 16)).slice(0, 7).padEnd(7, '0'),
+        requestId: randomUUID(), isActive: true,
+      }).expect(201)).body;
+      expect(newRecipient.id).not.toBe(options.recipient.id);
+      const fields = { productId: product.id, version: quoted.version, quote: quoted.quote, requestId: randomUUID(), claimedReference: 'MEMBER' + prefix };
+      await api().post(route).set(...auth('stranger')).send(fields).expect(409);
+      const id = (await api().post(route).set(...learner).send(fields).expect(201)).body.id;
+      const row = await db.paymentSubmission.findUniqueOrThrow({ where: { id } });
+      expect(row).toMatchObject({ recipientId: options.recipient.id, amountExpectedMmk: 3000 });
+      await api().patch(review(id, '/assign')).set(...reviewer).send({ requestId: randomUUID() }).expect(200);
+      const hold = { requestId: randomUUID(), feedback: 'Check your transfer.' };
+      await api().post(review(id, '/hold')).set(...auth('second')).send(hold).expect(404);
+      await api().post(review(id, '/hold')).set(...reviewer).send(hold).expect(201, { id, status: 'ON_HOLD' });
+      await api().post(review(id, '/hold')).set(...reviewer).send(hold).expect(201);
+      const notices = () => api().get(route + '/notices').set(...learner).expect(200);
+      const unpaid = (await notices()).body;
+      expect(unpaid).toMatchObject([{ status: 'ON_HOLD', feedback: hold.feedback }]);
+      await api().post(route + '/notices/' + unpaid[0].id + '/seen').set(...auth('stranger')).expect(201);
+      expect((await notices()).body).toHaveLength(1);
+      const decision = approval(fields.claimedReference, '2025-06-24T01:04:03.000Z');
+      const verify = () => api().post(review(id, '/approve')).set(...reviewer).send(decision).expect(201);
+      await Promise.all([verify(), verify()]);
+      expect(await db.userEntitlement.count({ where: { sourceSubmissionId: id } })).toBe(1);
+      expect((await status()).body).toMatchObject({ premium: true, remaining: null });
+      await start().expect(201);
+      expect((await usage()).body).toMatchObject({ conversationEnabled: true });
+      expect((await help(true)).body.source).toBe('GREETING');
+      const approved = (await notices()).body;
+      expect(approved).toMatchObject([{ status: 'APPROVED', feedback: null }]);
+      await api().post(route + '/notices/' + approved[0].id + '/seen').set(...learner).expect(201);
+      expect((await notices()).body).toEqual([]);
+      now = new Date(now.getTime() + 31 * 86_400_000);
+      expect((await status()).body).toMatchObject({ premium: false, remaining: 10 });
+      expect((await usage()).body.conversationEnabled).toBe(false);
+    } finally {
+      clock.mockRestore();
+      env.MEMBERSHIP_POLICY_ENABLED = original;
+      await db.supportAiConfig.update({ where: aiWhere, data: aiState });
+    }
   });
 });

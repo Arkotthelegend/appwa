@@ -4,6 +4,7 @@ import type { Identity } from './auth';
 import { Database } from './database';
 import { LearningClock, LearningSessions } from './learning-sessions';
 import { scoringRules } from './competition-rules';
+import { Membership } from './membership';
 
 export const liveStates: CompetitionStatus[] = ['SCHEDULED', 'ACTIVE', 'FINALIZING'];
 export const visibleEvent = {
@@ -40,6 +41,7 @@ export class Competitions {
     @Inject(Database) private readonly db: Database,
     @Inject(LearningClock) private readonly clock: LearningClock,
     @Inject(LearningSessions) private readonly sessions: LearningSessions,
+    @Inject(Membership) private readonly membership: Membership,
   ) {}
 
   async list(offset: number) {
@@ -101,6 +103,7 @@ export class Competitions {
         where: { userId: user.id, mode: 'EXAM', completedAt: null }, select: { id: true },
       })) throw new ConflictException('Finish the other active exam first');
       if (!event.questions.length) throw new ConflictException('Competition question set unavailable');
+      await this.membership.charge(tx, user.id, event.questions.length, now);
       const session = await tx.practiceSession.create({ data: {
         userId: user.id, subjectId: event.subjectId, competitionEventId: id, mode: 'EXAM',
         createdAt: now, durationSeconds: event.durationSeconds, deadline, items: { create: event.questions },

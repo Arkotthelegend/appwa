@@ -33,6 +33,13 @@ Apply `20261119010000_support_ai_token_budget` and `20261120000000_support_myanm
 
 Verify the production quiz backup and Prisma status. Apply the Android KPay migration `20261129020000_android_payment_reference` and any pending approved stock FAQ migrations before deploying the API. Deploy the Admin CMS after API readiness, then build the private APK. This release keeps the installed clients’ existing difficulty contract. Leave the screenshot portal on its existing release. [Payment verification](PAYMENT_VERIFICATION.md) · [Support checks](CUSTOMER_SUPPORT_AI.md#manual-android-check)
 
+## Membership policy rollout
+
+1. Back up production and apply `20261129030000_membership_policy` before deploying the updated API. Keep `MEMBERSHIP_POLICY_ENABLED=false` for rollout and compatibility checks.
+2. Deploy the matching Admin CMS and distribute the updated private Android APK. Confirm a full-access product and authorized KPay recipient are configured. Ask beta learners to sync queued offline starts on older builds before activation.
+3. Enable `MEMBERSHIP_POLICY_ENABLED=true` on the API after testing the updated APK. Verify an account-wide 10-question cap, an offline reservation, a KPay hold and approval, and Free versus Premium Everyday AI. Everyday AI also requires the existing provider configuration and opt-in.
+4. To suspend enforcement while diagnosing a release, set `MEMBERSHIP_POLICY_ENABLED=false` and redeploy the current API build. Keep the additive migration and the CMS support for existing held payments.
+
 ## Profile photo rollout
 
 1. In the API release checkout, point the backend migration commands at the private production `quiz` schema. Run `npx prisma migrate status` from `backend/` and confirm the pending migrations match the release. Use a TLS direct or session-pooler connection to save a restricted custom-format backup of `quiz` with `pg_dump`. Verify its manifest with `pg_restore --list` and record the checksum.

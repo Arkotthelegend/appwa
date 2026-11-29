@@ -9,6 +9,7 @@ import type { UploadedImage } from './assets';
 import { AuthGuard, CurrentUser, type Identity, PermissionGuard, Requires } from './auth';
 import { BodyContract, id, read } from './contracts';
 import { Entitlements } from './entitlements';
+import { Membership } from './membership';
 import * as input from './payment-contracts';
 import { maxEvidenceBytes } from './payment-evidence';
 import { Payments } from './payments';
@@ -91,6 +92,17 @@ export class PaymentController {
     return this.payments.references(user.id, read(input.pages, query).offset);
   }
 
+  @Get('references/options')
+  referenceOptions(@CurrentUser() user: Identity) { return this.payments.referenceOptions(user.id); }
+
+  @Get('references/notices')
+  notices(@CurrentUser() user: Identity) { return this.payments.notices(user.id); }
+
+  @Post('references/notices/:id/seen')
+  noticeSeen(@CurrentUser() user: Identity, @Param('id') notice: string) {
+    return this.payments.noticeSeen(user.id, read(id, notice));
+  }
+
   @Get('submissions/:id')
   detail(@CurrentUser() user: Identity, @Param('id') payment: string) { return this.payments.owned(user.id, read(id, payment)); }
 
@@ -123,15 +135,18 @@ export class PaymentController {
 @UseGuards(AuthGuard, PaymentRateLimit)
 @Controller('v1/entitlements/me')
 export class EntitlementController {
-  constructor(@Inject(Entitlements) private readonly entitlements: Entitlements) {}
+  constructor(@Inject(Entitlements) private readonly entitlements: Entitlements,
+    @Inject(Membership) private readonly membership: Membership) {}
 
   @Get()
   mine(@CurrentUser() user: Identity) { return this.entitlements.mine(user.id); }
 
   @Get('status')
   async status(@CurrentUser() user: Identity) {
-    const { items: _items, ...status } = await this.entitlements.mine(user.id);
-    return status;
+    const [{ items: _items, ...status }, membership] = await Promise.all([
+      this.entitlements.mine(user.id), this.membership.status(user.id),
+    ]);
+    return { ...status, ...(membership.enabled && { membership }) };
   }
 
   @Get('scopes')
@@ -210,6 +225,13 @@ export class PaymentAdminController {
   @BodyContract(input.decision)
   request(@CurrentUser() user: Identity, @Param('id') payment: string, @Body() body: unknown) {
     return this.payments.action(user.id, read(id, payment), 'request-info', read(input.decision, body));
+  }
+
+  @Post('payments/:id/hold')
+  @Requires(p.paymentRead, p.paymentReview)
+  @BodyContract(input.hold)
+  hold(@CurrentUser() user: Identity, @Param('id') payment: string, @Body() body: unknown) {
+    return this.payments.action(user.id, read(id, payment), 'hold', read(input.hold, body));
   }
 
   @Post('payments/:id/reject')

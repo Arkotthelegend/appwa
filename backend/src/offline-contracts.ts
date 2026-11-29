@@ -22,7 +22,7 @@ const options = z.array(id).min(1).max(8).refine((ids) => new Set(ids).size === 
 const sessionItem = z.strictObject({ itemId: id, revisionId: id });
 const start = z.strictObject({
   type: z.literal('PRACTICE_START'), eventId: id, sessionId: id, subjectId: id, startedAt: timestamp,
-  accessToken: cursorInput.optional(),
+  accessToken: cursorInput.optional(), questionPermit: cursorInput.optional(),
   items: z.array(sessionItem).min(1).max(50).refine((items) =>
     new Set(items.map(({ itemId }) => itemId)).size === items.length &&
     new Set(items.map(({ revisionId }) => revisionId)).size === items.length),

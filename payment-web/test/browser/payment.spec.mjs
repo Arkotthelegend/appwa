@@ -319,6 +319,13 @@ async function admin(page, permissions, decision, source = 'SCREENSHOT') {
     if (path.endsWith('/review-history')) return { json: { next: null, items: action ? [
       { id: evidenceId, actorId: reviewerId, decision: action, newStatus: row.status, createdAt, notes: 'Verified fixture' },
     ] : [] } };
+    if (source === 'ANDROID_REFERENCE' && path.endsWith('/hold')) {
+      const body = request.postDataJSON();
+      expect(body.feedback).toBe('Check your KPay history.');
+      action = 'hold';
+      row = { ...row, status: 'ON_HOLD', customerFeedback: body.feedback };
+      return { status: 201, json: { id, status: row.status } };
+    }
     if (path.endsWith('/' + decision)) {
       action = decision;
       const body = request.postDataJSON();
@@ -382,7 +389,7 @@ test('staff without payment permissions see no payment entry, and authorized rev
   await reviewer.close();
 });
 
-test('admin filters Android KPay references and verifies one to grant Premium', async ({ page }) => {
+test('admin holds an unmatched Android KPay reference and later verifies it to grant Premium', async ({ page }) => {
   const action = await admin(page, basePermissions, 'approve', 'ANDROID_REFERENCE');
   await page.getByRole('button', { name: 'ငွေပေးချေမှု', exact: true }).click();
   await page.locator('select[name=source]').selectOption('ANDROID_REFERENCE');
@@ -391,6 +398,11 @@ test('admin filters Android KPay references and verifies one to grant Premium', 
   await expect(row.getByText('TEST1234', { exact: true })).toBeVisible();
   await row.click();
   await expect(page.getByRole('button', { name: 'အချက်အလက် တောင်းရန်', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'ငွေပေးချေမှု ဆိုင်းငံ့ရန်', exact: true }).click();
+  await page.locator('[name=feedback]').fill('Check your KPay history.');
+  await page.getByRole('button', { name: 'စစ်ဆေးမှုရလဒ် သိမ်းရန်', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'သင်္ချာ Premium · ငွေမရရှိသေး၍ ဆိုင်းငံ့ထားသည်' })).toBeVisible();
+  expect(action()).toBe('hold');
   await page.getByRole('button', { name: 'အတည်ပြုရန်', exact: true }).click();
   await expect(page.locator('[name=noReference]')).toHaveCount(0);
   await page.locator('[name=amount]').last().fill('3000');

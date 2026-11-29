@@ -1,7 +1,8 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { z } from 'zod';
 import { id } from './contracts';
 import { Database } from './database';
+import { Membership } from './membership';
 import { SUPPORT_AI_ENV, SupportAi, type RoutingInput, type SupportAiConfig } from './support-ai';
 import { asksAboutQuestionCatalog, supportCatalogOverview } from './support-catalog';
 import { clarifyFragment, localStudyAnswer } from './support-local';
@@ -32,6 +33,8 @@ const copy = {
     androidReview: 'Your latest Android payment review status is ',
     premium: 'Premium access is active on your account. Open Account access for the current details.',
     free: 'Your account currently has free access. Open Account access for the current details.',
+    premiumAi: 'Everyday AI is included with Premium. You can still use regular Reed chat.',
+    plans: 'Free accounts have 10 questions total per day across all categories. The allowance resets at midnight Myanmar time. Premium removes the question cap and includes Everyday AI when it is available. Regular Reed chat works on both plans.',
   },
   my: {
     greeting: 'မင်္ဂလာပါ။ Reed အက်ပ် ထည့်သွင်းနည်း၊ အပ်ဒိတ်လုပ်နည်း၊ လေ့ကျင့်မှုနဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။ ဘာကူညီပေးရမလဲ။',
@@ -51,6 +54,8 @@ const copy = {
     androidReview: 'Android မှ တင်ထားတဲ့ သင့်ငွေပေးချေမှု နောက်ဆုံး စစ်ဆေးချက်မှာ ',
     premium: 'သင့်အကောင့်မှာ Premium အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «အကောင့် အသုံးပြုခွင့်» မှာ ကြည့်နိုင်ပါတယ်။',
     free: 'သင့်အကောင့်မှာ လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «အကောင့် အသုံးပြုခွင့်» မှာ ကြည့်နိုင်ပါတယ်။',
+    premiumAi: 'နေ့စဉ် AI ကို ပရီမီယံဖြင့် အသုံးပြုနိုင်ပါတယ်။ ပုံမှန် Reed စကားပြောစနစ်ကို အသုံးပြုနိုင်ပါတယ်။',
+    plans: 'အခမဲ့ အကောင့်ဖြင့် အမျိုးအစားအားလုံးအတွက် တစ်နေ့ မေးခွန်း စုစုပေါင်း ၁၀ ခု ဖြေနိုင်ပါတယ်။ မြန်မာစံတော်ချိန် ညသန်းခေါင်မှာ ပြန်စပါတယ်။ ပရီမီယံမှာ မေးခွန်း အကန့်အသတ် မရှိဘဲ ရရှိနိုင်ချိန်တွင် နေ့စဉ် AI ကို သုံးနိုင်ပါတယ်။ ပုံမှန် Reed စကားပြောစနစ်ကို အကောင့်နှစ်မျိုးလုံး သုံးနိုင်ပါတယ်။',
   },
 } as const;
 
@@ -64,6 +69,7 @@ const reviewLabels: Record<string, Record<FaqLanguage, string>> = {
   SUBMITTED: { en: 'submitted', my: 'တင်သွင်းပြီး' },
   UNDER_REVIEW: { en: 'under review', my: 'စစ်ဆေးနေသည်' },
   MORE_INFO_REQUIRED: { en: 'more information needed', my: 'အချက်အလက် ထပ်လိုအပ်သည်' },
+  ON_HOLD: { en: 'on hold because the payment was not received', my: 'ငွေမရရှိသေးသဖြင့် ဆိုင်းငံ့ထားသည်' },
   APPROVED: { en: 'approved', my: 'အတည်ပြုပြီး' },
   REJECTED: { en: 'rejected', my: 'ပယ်ချပြီး' },
 };
@@ -79,6 +85,7 @@ type Reply = { answer: string; source: 'FAQ' | 'AI' | 'GUIDE' | 'ACCOUNT' | 'CAT
 type PriorTurn = { question: string; source: string; answer: string | null; notice: string | null };
 const transcript = { id: true, requestId: true, question: true, answer: true, source: true, notice: true, createdAt: true } as const;
 const accountAccess = /\b(?:my premium|my access|am i premium|my entitlement|account status)\b|(?:ငါ့|ကျွန်ုပ်၏|ကိုယ့်).*အသုံးပြုခွင့်/u;
+const membershipPlans = /\b(?:free (?:plan|tier|limit)|premium (?:plan|tier)|question (?:limit|allowance)|questions? per day|daily question|everyday ai|daily ai assist|free vs premium|premium vs free)\b|အခမဲ့.*(?:ပရီမီယံ|မေးခွန်း)|နေ့စဉ်\s*ai|မေးခွန်း.*ကန့်သတ်/u;
 const comparison = /\b(?:compare|versus|difference between|vs)\b|ဘာကွာ|ကွာခြား/u;
 const referencesCatalog = /\b(?:there|in (?:it|that|this subject))\b|အဲဒီ|ဒီဘာသာရပ်/u;
 const explicitReed = /\b(?:reed|the app|account access|timed exam|ranked competition|offline (?:library|pack)|question pack|support (?:chat|ticket)|kbzpay|kpay)\b|အက်ပ်|ပရီမီယံ|မေးခွန်းအစု/u;
@@ -104,7 +111,8 @@ function inferenceFocus(text: string): RoutingInput['focus'] {
 @Injectable()
 export class SupportChat {
   constructor(@Inject(Database) private readonly db: Database, @Inject(SupportKnowledge) private readonly knowledge: SupportKnowledge,
-    @Inject(SupportAi) private readonly ai: SupportAi, @Inject(SUPPORT_AI_ENV) private readonly env: SupportAiConfig) {}
+    @Inject(SupportAi) private readonly ai: SupportAi, @Inject(SUPPORT_AI_ENV) private readonly env: SupportAiConfig,
+    @Optional() @Inject(Membership) private readonly membership?: Membership) {}
 
   async send(userId: string, input: z.infer<typeof chatInput>, account: SupportAccountReader, entry?: SupportEntry) {
     if (input.message.length > this.env.SUPPORT_CHAT_MAX_INPUT) throw new BadRequestException('Support message is too long');
@@ -147,8 +155,11 @@ export class SupportChat {
     if (turn.existing && (turn.existing.source !== 'PENDING' || Date.now() - turn.existing.createdAt.getTime() < 60_000)) {
       return turn.existing;
     }
+    const premiumRequired = input.everydayChat === true && !input.faqId &&
+      this.membership && !await this.membership.permitsEverydayAi(userId);
     const reply: Reply = turn.existing
       ? { answer: copy[input.language].escalate, source: 'ESCALATE', notice: 'UNAVAILABLE' }
+      : premiumRequired ? { answer: copy[input.language].premiumAi, source: 'GUIDE', notice: 'PREMIUM_REQUIRED' }
       : safe ? await this.answer(userId, input, normalized, account, everyday, turn.recent, entry) : { answer: copy[input.language].unsafe, source: 'ESCALATE' };
     await this.db.supportMessage.updateMany({ where: { id: turn.id, source: 'PENDING' }, data: reply });
     const saved = await this.db.supportMessage.findUnique({ where: { id: turn.id }, select: transcript });
@@ -169,6 +180,7 @@ export class SupportChat {
     if (greetings.has(normal)) return { answer: messages.greeting, source: 'GREETING' };
     if (smallTalk.test(normal)) return { answer: messages.smallTalk, source: 'GREETING' };
     if (thanks.test(normal)) return { answer: messages.thanks, source: 'GREETING' };
+    if (this.membership?.enabled && membershipPlans.test(normal)) return { answer: messages.plans, source: 'GUIDE' };
     const local = localStudyAnswer(message, normal, language);
     if (local) return { answer: local, source: 'GUIDE' };
     const last = recent[0];

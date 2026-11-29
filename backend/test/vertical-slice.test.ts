@@ -751,10 +751,26 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       expect(active).toMatchObject({ id: event.id, status: 'ACTIVE', startsAt: now.toISOString(),
         endsAt: '2026-09-13T17:30:00.000Z', canEnter: true });
       expect(active).not.toHaveProperty('questions');
-      const [first, replay] = await Promise.all([
-        api.post(url + '/enter').set(...learner).expect(201),
-        api.post(url + '/enter').set(...learner).expect(201),
-      ]);
+      const config = app!.get<ReturnType<typeof loadEnvironment>>(ENV);
+      const priorPolicy = config.MEMBERSHIP_POLICY_ENABLED;
+      config.MEMBERSHIP_POLICY_ENABLED = true;
+      const [first, replay] = await (async () => {
+        try {
+          await db.dailyQuestionAllowance.create({ data: { userId: accounts.rankedLate, day: new Date(day), used: 10 } });
+          const blocked = await api.post(url + '/enter').set(...authHeaders('rankedLate')).expect(409);
+          expect(blocked.body.code).toBe('DAILY_QUESTION_LIMIT');
+          return await Promise.all([
+            api.post(url + '/enter').set(...learner).expect(201),
+            api.post(url + '/enter').set(...learner).expect(201),
+          ]);
+        } finally {
+          config.MEMBERSHIP_POLICY_ENABLED = priorPolicy;
+        }
+      })();
+      const spent = await db.dailyQuestionAllowance.findUniqueOrThrow({
+        where: { userId_day: { userId: accounts[ranked[0]], day: new Date(day) } },
+      });
+      expect(spent.used).toBe(1);
       expect(replay.body.id).toBe(first.body.id);
       expect(first.body).toMatchObject({ competitionEventId: event.id, deadline: '2026-09-12T17:31:00.000Z' });
       const sessions = [first.body];

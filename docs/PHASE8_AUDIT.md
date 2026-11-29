@@ -44,3 +44,7 @@ API and both Admin deployments passed public smoke tests for commit `5ec5b6e`. S
 ## November 29, 2026 profile photo rollout
 
 The production database upgrade and Render deployment for `fa97830` passed readiness and unsigned route checks. For physical-device acceptance, use Android 0.1.19 and a designated learner account to save a photo, reopen Profile and confirm persistence. Enable sharing and check the thumbnail with a second signed-in learner before confirming that it disappears after opt-out. [Verification](PHASE_PROGRESS.md#profile-photo-server-verification) · [Rollout](DEPLOYMENT.md#profile-photo-rollout)
+
+## November 29, 2026 membership policy follow-up
+
+The local membership candidate adds an account-wide 10-question Free allowance, signed offline reservations, Premium-only Everyday AI, and KPay hold and approval notices. The emulator verified the payment form and offline accounting. Simulated browser tests verified holding and approving an Android reference. The hosted release still needs its approved receiving account and package, updated API and Admin, and signed Android acceptance with a designated learner and reviewer. [Verification](PHASE_PROGRESS.md#free-and-premium-verification) · [Rollout](DEPLOYMENT.md#membership-policy-rollout)

@@ -21,7 +21,8 @@ export const draft = z.strictObject({ productId: id, requestId: id, version: z.n
 const timestamp = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
 const reference = line(80).transform((value) => value.normalize('NFKC').toUpperCase().replace(/[\s-]/gu, ''))
   .pipe(z.string().regex(/^[A-Z0-9]{4,80}$/));
-export const androidReference = draft.extend({ claimedReference: reference });
+export const androidReference = draft.extend({ claimedReference: reference, quote: z.string().min(1).max(24000).optional() });
+export const paymentQuote = z.strictObject({ productId: id, version: z.number().int().positive(), recipientId: id, snapshot });
 const boundedDate = timestamp.refine((value) => value.getTime() <= Date.now() + 300_000, 'Enter a transfer time that has already passed');
 export const upload = z.strictObject({
   requestId: id, amountClaimedMmk: mmk, claimedReference: reference.optional(), paymentDate: boundedDate,
@@ -32,6 +33,7 @@ export const amend = z.strictObject({ requestId: id, notes: note(1000) });
 export const cancellation = z.strictObject({ requestId: id });
 export const assignment = cancellation.extend({ reviewerId: id.optional() });
 export const decision = cancellation.extend({ feedback: note(500), notes: note(1500).optional() });
+export const hold = cancellation.extend({ feedback: note(500).optional(), notes: note(1500).optional() });
 export const approval = cancellation.extend({
   verifiedReference: reference.optional(), verifiedAmountMmk: mmk, receivedAt: boundedDate,
   notes: note(1500), checklist: z.strictObject({
@@ -46,7 +48,7 @@ export const entitlementChange = cancellation.extend({ reason: note(500), confir
 export const entitlementExtension = entitlementChange.extend({ days: z.number().int().min(1).max(3650) });
 const offset = z.coerce.number().int().min(0).max(10_000).default(0);
 export const pages = z.strictObject({ offset });
-export const paymentStatuses = ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'MORE_INFO_REQUIRED', 'APPROVED', 'REJECTED', 'CANCELLED'] as const;
+export const paymentStatuses = ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'MORE_INFO_REQUIRED', 'ON_HOLD', 'APPROVED', 'REJECTED', 'CANCELLED'] as const;
 export const paymentSources = ['SCREENSHOT', 'ANDROID_REFERENCE'] as const;
 export const queue = pages.extend({
   status: z.enum(paymentStatuses).optional(), source: z.enum(paymentSources).optional(), productId: id.optional(),

@@ -121,6 +121,8 @@ model AppUser {
   bookmarkVersion BigInt @default(0)
   bookmarkChanges BookmarkSyncState[]
   syncReceipts SyncEventReceipt[]
+  dailyQuestionAllowances DailyQuestionAllowance[]
+  offlineQuestionPermits OfflineQuestionPermit[]
   competitionEntries CompetitionEntry[]
   ratings UserRating[]
   ratingEvents RatingEvent[]
@@ -130,6 +132,7 @@ model AppUser {
   paymentSubmissions PaymentSubmission[] @relation("PaymentOwner")
   assignedPayments PaymentSubmission[] @relation("PaymentReviewer")
   paymentEvents PaymentReviewEvent[]
+  paymentNotices PaymentNotice[]
   paymentAudit PaymentAuditLog[]
   entitlements UserEntitlement[] @relation("EntitlementOwner")
   entitlementGrants UserEntitlement[] @relation("EntitlementGrant")
@@ -319,6 +322,28 @@ model PracticeSession {
   @@unique([competitionEventId, userId])
   @@unique([id, competitionEventId, userId])
   @@index([userId, mode, completedAt, createdAt, id])
+}
+
+model DailyQuestionAllowance {
+  userId String @db.Uuid
+  day    DateTime @db.Date
+  used   Int
+  user   AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+}
+
+model OfflineQuestionPermit {
+  userId    String @db.Uuid
+  requestId String @db.Uuid
+  issuedAt  DateTime
+  expiresAt DateTime
+  remaining Int?
+  allowance Int?
+  user      AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, requestId])
+  @@index([expiresAt])
 }
 
 model CompetitionSeason {
@@ -695,6 +720,7 @@ enum PaymentStatus {
   SUBMITTED
   UNDER_REVIEW
   MORE_INFO_REQUIRED
+  ON_HOLD
   APPROVED
   REJECTED
   CANCELLED
@@ -781,6 +807,7 @@ model PaymentSubmission {
   recipient             PaymentRecipientAccount @relation(fields: [recipientId], references: [id], onDelete: Restrict)
   evidence              PaymentEvidence[]
   events                PaymentReviewEvent[]
+  notices               PaymentNotice[]
   entitlement           UserEntitlement?
 
   @@unique([userId, requestId])
@@ -825,9 +852,25 @@ model PaymentReviewEvent {
   createdAt             DateTime @default(now())
   submission            PaymentSubmission @relation(fields: [submissionId], references: [id], onDelete: Restrict)
   actor                 AppUser @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  notice                PaymentNotice?
 
   @@unique([submissionId, actorId, requestId])
   @@index([submissionId, createdAt])
+}
+
+model PaymentNotice {
+  id           String @id @db.Uuid
+  userId       String @db.Uuid
+  submissionId String @db.Uuid
+  status       PaymentStatus
+  feedback     String?
+  createdAt    DateTime @default(now())
+  seenAt       DateTime?
+  user         AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  submission   PaymentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  event        PaymentReviewEvent @relation(fields: [id], references: [id], onDelete: Cascade)
+
+  @@index([userId, seenAt, createdAt])
 }
 
 model UserEntitlement {

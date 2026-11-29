@@ -15,3 +15,7 @@ Free packs continue to work offline under the existing policy. A Premium pack co
 The local app checks before starting, resuming, answering, displaying protected review items, and loading images. An open question view is cleared when its permit expires. Results retain their scores. The server checks signed permits for late offline progress uploads, including owner and revision membership, and accepts session starts from the signed window within a 30-day sync grace period. Offline activity is regular practice. It does not affect rated competition.
 
 Revocation may take effect only when the offline permit expires or the device reconnects and refreshes. The permit is a limit enforced by the app, not DRM. Downloaded files and answers exist locally and should be treated accordingly.
+
+## Full-access membership
+
+With the membership policy enabled, an active `ALL` grant gives Premium membership, unlimited question attempts and eligibility for Everyday AI. Free learners share 10 attempts per Myanmar calendar day. Existing subject and pack grants continue to unlock their purchased content and follow the Free question allowance. The updated Android KPay tab offers full-access packages.

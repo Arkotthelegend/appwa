@@ -7,6 +7,7 @@ import type { Environment } from '../src/config';
 import { permissions } from '../src/permissions';
 
 const config: Environment = {
+  MEMBERSHIP_POLICY_ENABLED: false,
   FIREBASE_PROJECT_ID: 'sample-project', FIREBASE_API_KEY: 'firebase_api_key_test_fixture',
   DATABASE_URL: 'postgresql://localhost/test?schema=quiz', DIRECT_URL: 'postgresql://localhost/test?schema=quiz',
   PORT: 3000, CORS_ORIGINS: [], ENABLE_SWAGGER: false,

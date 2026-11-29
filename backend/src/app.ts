@@ -28,6 +28,7 @@ import { CompetitionRankings } from './competition-rankings';
 import { CompetitionReconcile } from './competition-reconcile';
 import { Competitions } from './competitions';
 import { Entitlements } from './entitlements';
+import { Membership } from './membership';
 import { PaymentController, PaymentAdminController, PaymentRateLimit, ProductsController, EntitlementController } from './payment-controller';
 import { EvidenceStore } from './payment-evidence';
 import { Payments } from './payments';
@@ -46,7 +47,7 @@ import { SupportKnowledge } from './support-knowledge';
     LearningClock, LearningSessions, LearningProgress,
     OfflineRateLimit, OfflineCursors, OfflinePacks, OfflineSync,
     Competitions, CompetitionAdmin, CompetitionRateLimit, CompetitionRankings, CompetitionReconcile,
-    Payments, Entitlements, EvidenceStore, PaymentRateLimit, Support, SupportKnowledge, SupportChat, SupportAi,
+    Payments, Entitlements, Membership, EvidenceStore, PaymentRateLimit, Support, SupportKnowledge, SupportChat, SupportAi,
     { provide: SUPPORT_AI_ENV, useFactory: loadSupportAiConfig },
     { provide: SUPPORT_AI_PROVIDER, useFactory: supportAiProvider, inject: [SUPPORT_AI_ENV] },
   ],

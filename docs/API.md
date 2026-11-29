@@ -19,6 +19,14 @@ Uploads accept static JPEG, PNG, or WebP up to the 1 MiB multipart limit and wit
 
 Authenticated requests to `/v1/leaderboards/daily`, `/weekly`, and `/elo` with `X-Reed-Ranking-Photos: true` include an optional `photoThumbnail` for shared rows and the corresponding `me` row. The value is base64-encoded 80 × 80 WebP, at most 8 KiB before encoding. Rows without a shared photo omit the field. The board uses the current sharing choice even for past events and exposes no photo URL or account ID.
 
+## Membership policy
+
+`GET /v1/membership` returns rollout status, full-plan eligibility, remaining Free questions and the next Myanmar midnight. `GET /v1/entitlements/me/status` includes the same membership fields when the policy is enabled. `GET /v1/questions/available-count` caps the result at the Free balance and includes `remaining` and `resetsAt` for Free learners. New practice, exam, collection and ranked starts enforce the same balance and return HTTP 409 with `DAILY_QUESTION_LIMIT` when the requested session exceeds it.
+
+`POST /v1/membership/offline` accepts a UUID `requestId` and returns a signed, account-bound permit with its validity window and reserved amount. A retry with the same request ID returns the same permit. Include the token as `questionPermit` in the offline `PRACTICE_START` event. Expired or exhausted permits and starts without a permit under the enabled policy return the event error `OFFLINE_QUESTION_ALLOWANCE_INVALID`.
+
+`GET /v1/payments/references/options` returns the active KPay recipient and full Premium packages. Each payable option carries a signed quote bound to the learner, package version, original price and recipient for 24 hours. Pass it as `quote` when posting the transaction reference. `POST /v1/admin/payments/:id/hold` accepts `requestId` and optional `feedback` and `notes` from the assigned reviewer. `GET /v1/payments/references/notices` returns the learner’s pending hold and approval notices. `POST /v1/payments/references/notices/:id/seen` acknowledges a notice, idempotently and within the caller’s account.
+
 ## Phase 7 payments, access and support
 
 | Method and path | Result |

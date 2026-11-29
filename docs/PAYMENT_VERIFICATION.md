@@ -20,3 +20,7 @@ The no-reference confirmation applies to portal screenshot submissions. Compare 
 | Support Agent | Read ticket messages and limited status summaries, send replies, and close tickets |
 
 The PostgreSQL transaction locks the submission, validates permissions and receipt identity, creates one entitlement, marks approval, and appends decision and audit records. A failed write rolls back the transaction. A retried approval returns the committed result. Unique constraints cover verified references per recipient, the conservative receipt fingerprint, and fulfillment per submission.
+
+## Android references on hold
+
+If the reference or incoming funds cannot be matched, choose **Put payment on hold**. Add correction instructions if useful. Reed displays **Payment not received** to the learner and keeps the submission available to its assigned reviewer. Once the original transfer is independently verified, approve the same submission using its original recipient, expected amount and matching reference. If the learner submitted a mistyped reference, use the dashboard feedback to direct them to the correction workflow. A verified full-plan approval activates Premium and creates one learner notice.

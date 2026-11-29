@@ -4,6 +4,7 @@ import { Database } from './database';
 import type { CollectionStart, LearningStart } from './contracts';
 import { chooseRevisions, publicPublication, retryRevisions, type QuestionPool } from './learning-catalog';
 import { readableRevision } from './entitlements';
+import { Membership } from './membership';
 
 export const itemView = {
   id: true, position: true,
@@ -49,7 +50,7 @@ export function updateProgress(
 
 @Injectable()
 export class Practice {
-  constructor(@Inject(Database) private readonly db: Database) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Membership) private readonly membership: Membership) {}
 
   async subjects(userId: string, allowMultiple = false) {
     return this.db.subject.findMany({
@@ -82,6 +83,7 @@ export class Practice {
         select: { id: true },
       });
       if (!revisions.length) throw new NotFoundException('This subject has no published questions');
+      await this.membership.charge(tx, userId, revisions.length);
       return tx.practiceSession.create({
         data: { id: requestId, userId, subjectId, items: {
           create: revisions.map((revision, position) => ({ revisionId: revision.id, position })),
@@ -108,6 +110,7 @@ export class Practice {
         ? await this.missedRevisions(tx, userId, subjectId, input.retrySessionId)
         : await chooseRevisions(tx, userId, input, input.questionCount ?? 10, pool,
           'questionId' in input ? input.questionId : undefined, 'allowMultiple' in input ? input.allowMultiple ?? true : true);
+      await this.membership.charge(tx, userId, revisions.length);
       return tx.practiceSession.create({
         data: { id: requestId, userId, subjectId, items: {
           create: revisions.map((revision, position) => ({ revisionId: revision.id, position })),

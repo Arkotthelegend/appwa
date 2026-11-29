@@ -48,3 +48,7 @@ The production database upgrade and Render deployment for `fa97830` passed readi
 ## November 29, 2026 membership policy follow-up
 
 The local membership candidate adds an account-wide 10-question Free allowance, signed offline reservations, Premium-only Everyday AI, and KPay hold and approval notices. The emulator verified the payment form and offline accounting. Simulated browser tests verified holding and approving an Android reference. The updated API and Admin are live. Signed-in Android 0.1.20 showed the allowance, active package and configured recipient. Live hold, approval and Premium AI acceptance remain open with designated accounts. [Production verification](PHASE_PROGRESS.md#production-membership-rollout) [Verification](PHASE_PROGRESS.md#free-and-premium-verification) · [Rollout](DEPLOYMENT.md#membership-policy-rollout)
+
+## November 29, 2026 payment review follow-up
+
+The simplified payment queue and review are live on both Admin hosts. Windows Edge fixture coverage and a signed-in Render check verified the release at `1c5670c`. [Verification](PHASE_PROGRESS.md#admin-payment-review-simplification)

@@ -35,3 +35,7 @@ Implemented and verified locally in the Windows working tree on November 29, 202
 - **Learner notification.** On the next app open or refresh, show **Payment not received** for a new hold or **You're now a Premium user** for a new approval. Show each decision once and keep the current status in payment history. Refresh access immediately after approval. Provide English and Myanmar copy for the app, Admin CMS and regular Reed support chat.
 
 Verify the updated API, Admin and signed APK together on the intended hosted release. Record the tenth and eleventh question, Myanmar midnight reset, device and offline behavior, Free and Premium chat, recipient changes, hold and approval notices, and access expiry. [Local verification](PHASE_PROGRESS.md#free-and-premium-verification) · [Beta audit](PHASE8_AUDIT.md#november-29-2026-membership-policy-follow-up) · [Rollout](DEPLOYMENT.md#membership-policy-rollout)
+
+## Admin payment review
+
+Admin release `1c5670c` simplifies the queue and moves payment decisions into a focused review. Both Admin hosts serve it. [Verification](PHASE_PROGRESS.md#admin-payment-review-simplification) · [Reviewer guide](PAYMENT_VERIFICATION.md)

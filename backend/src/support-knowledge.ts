@@ -34,7 +34,9 @@ export function normalizeSupport(value: string) {
 
 export function hasSensitiveSupportText(value: string) {
   const normalized = value.normalize('NFKC').replace(/[\p{Cf}]/gu, '');
-  return /[\w%+.-]+@[\w.-]+\.[a-z]{2,}|\p{Nd}(?:[\p{Nd}\s-]*\p{Nd}){5}|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+|(?:password|token|otp|pin|စကားဝှက်)\s*[:=]/iu.test(normalized);
+  const paymentReference = /(?:\b(?:reference|transaction (?:id|code)|payment code|voucher code)\b|ငွေလွှဲ\s*အမှတ်)(?:\s*[:=]\s*[a-z\d-]{4,}|(?:\s+is)?\s+(?=[a-z\d-]*\d)[a-z\d-]{4,})/iu;
+  return /[\w%+.-]+@[\w.-]+\.[a-z]{2,}|\p{Nd}(?:[\p{Nd}\s-]*\p{Nd}){5}|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+|(?:password|token|otp|pin|စကားဝှက်)\s*[:=]/iu.test(normalized) ||
+    paymentReference.test(normalized);
 }
 
 export function containsPurchaseDirections(value: string) {
@@ -83,7 +85,7 @@ const sort = [{ priority: 'desc' }, { updatedAt: 'desc' }, { id: 'asc' }] as con
 
 export const intentWords = {
   signin: ['sign in', 'login', 'log in', 'register', 'account', 'password', 'အကောင့်', 'စကားဝှက်'],
-  practice: ['practice', 'quiz', 'subject', 'topic', 'chapter', 'difficulty', 'လေ့ကျင့်', 'ဘာသာရပ်', 'ခေါင်းစဉ်', 'ခက်ခဲ'],
+  practice: ['practice', 'quiz', 'subject', 'topic', 'chapter', 'လေ့ကျင့်', 'ဘာသာရပ်', 'ခေါင်းစဉ်'],
   exams: ['exam', 'timed', 'timer', 'deadline', 'စာမေးပွဲ', 'အချိန်ကန့်သတ်'],
   downloads: ['offline', 'download', 'question pack', 'storage', 'အော့ဖ်လိုင်း', 'ဒေါင်းလုဒ်', 'မေးခွန်းအစု', 'နေရာလွတ်'],
   apk: ['apk', 'install', 'app version', 'app update', 'အက်ပ်တင်', 'အပ်ဒိတ်', 'ဗားရှင်း'],

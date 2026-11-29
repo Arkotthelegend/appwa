@@ -296,9 +296,11 @@ test('payment portal requires sign-in, keeps a failed evidence upload retryable,
 });
 
 const basePermissions = ['admin:read', 'payment.read', 'payment.review', 'payment.approve', 'payment.reject', 'payment.assign', 'payment.audit.read'];
-async function admin(page, permissions, decision) {
-  let row = { ...submission, status: 'UNDER_REVIEW', assignedReviewerId: reviewerId,
-    evidence: [{ id: evidenceId, createdAt }] };
+async function admin(page, permissions, decision, source = 'SCREENSHOT') {
+  let row = { ...submission, source, status: 'UNDER_REVIEW', assignedReviewerId: reviewerId,
+    amountClaimedMmk: source === 'SCREENSHOT' ? 3000 : null,
+    claimedReference: source === 'ANDROID_REFERENCE' ? 'TEST1234' : submission.claimedReference,
+    evidence: source === 'SCREENSHOT' ? [{ id: evidenceId, createdAt }] : [] };
   let action;
   await firebase(page);
   await api(page, (url, request) => {
@@ -309,7 +311,9 @@ async function admin(page, permissions, decision) {
       openReports: null, assigned: { explanations: 0, reports: 0 } } };
     if (path === '/v1/admin/payments') {
       const filter = url.searchParams.get('status');
-      return { json: { items: !filter || filter === row.status ? [row] : [], next: null, counts: { [row.status]: 1 } } };
+      const method = url.searchParams.get('source');
+      return { json: { items: (!filter || filter === row.status) && (!method || method === source) ? [row] : [],
+        next: null, counts: { [row.status]: 1 } } };
     }
     if (path.endsWith('/evidence/' + evidenceId)) return { contentType: 'image/png', body: png };
     if (path.endsWith('/review-history')) return { json: { next: null, items: action ? [
@@ -322,8 +326,10 @@ async function admin(page, permissions, decision) {
         expect(body.verifiedAmountMmk).toBe(3000);
         expect(Object.values(body.checklist)).toEqual([true, true, true, true, true]);
         expect(body.verifiedReference).toBe('TEST1234');
+        expect(body.referenceUnavailableReviewed).toBeUndefined();
       } else expect(body.feedback).toBe('No matching transfer.');
-      row = { ...row, status: decision === 'approve' ? 'APPROVED' : 'REJECTED' };
+      row = decision === 'approve' ? { ...row, status: 'APPROVED', verifiedReference: body.verifiedReference,
+        activeEntitlements: [{ name: row.productSnapshot.name, expiresAt: null }] } : { ...row, status: 'REJECTED' };
       return { status: 201, json: { id, status: row.status } };
     }
     if (path.endsWith(id)) return { json: row };
@@ -370,10 +376,35 @@ test('staff without payment permissions see no payment entry, and authorized rev
   await reviewer.locator('.question-row').click();
   await reviewer.getByRole('button', { name: 'ပယ်ချရန်', exact: true }).click();
   await reviewer.locator('[name=feedback]').fill('No matching transfer.');
-  await reviewer.getByRole('button', { name: 'ဆုံးဖြတ်ချက် သိမ်းရန်', exact: true }).click();
+  await reviewer.getByRole('button', { name: 'စစ်ဆေးမှုရလဒ် သိမ်းရန်', exact: true }).click();
   await expect(reviewer.getByRole('heading', { name: 'သင်္ချာ Premium · ပယ်ချပြီး' })).toBeVisible();
   expect(action()).toBe('reject');
   await reviewer.close();
+});
+
+test('admin filters Android KPay references and verifies one to grant Premium', async ({ page }) => {
+  const action = await admin(page, basePermissions, 'approve', 'ANDROID_REFERENCE');
+  await page.getByRole('button', { name: 'ငွေပေးချေမှု', exact: true }).click();
+  await page.locator('select[name=source]').selectOption('ANDROID_REFERENCE');
+  await page.getByRole('button', { name: 'ရှာရန်', exact: true }).click();
+  const row = page.locator('.question-row').filter({ hasText: 'Android မှ KPay ငွေလွှဲအမှတ်' });
+  await expect(row.getByText('TEST1234', { exact: true })).toBeVisible();
+  await row.click();
+  await expect(page.getByRole('button', { name: 'အချက်အလက် တောင်းရန်', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'အတည်ပြုရန်', exact: true }).click();
+  await expect(page.locator('[name=noReference]')).toHaveCount(0);
+  await page.locator('[name=amount]').last().fill('3000');
+  await page.locator('[name=receivedAt]').fill('2025-08-15T09:30:05');
+  const reference = page.locator('[name=reference]').last();
+  await expect(reference).toHaveAttribute('required', '');
+  await reference.fill('TEST1234');
+  await page.locator('[name=notes]').fill('Verified fixture');
+  for (const field of await page.locator('input[type=checkbox][required]').all()) await field.check();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'ငွေလွှဲမှု အတည်ပြုပြီး ပရီမီယံ အသုံးပြုခွင့်ပေးရန်' }).click();
+  await expect(page.getByRole('heading', { name: 'သင်္ချာ Premium · အတည်ပြုပြီး' })).toBeVisible();
+  await expect(page.locator('dd').filter({ hasText: 'သင်္ချာ Premium' })).toBeVisible();
+  expect(action()).toBe('approve');
 });
 
 test('admin mobile navigation closes on selection and the overview opens the review queue', async ({ page }) => {

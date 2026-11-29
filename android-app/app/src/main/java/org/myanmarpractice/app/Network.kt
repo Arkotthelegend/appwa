@@ -67,6 +67,15 @@ interface PracticeApi {
     @GET("v1/entitlements/me/status")
     suspend fun access(@Header("Authorization") bearer: String): AccountAccess
 
+    @GET("v1/products")
+    suspend fun paymentProducts(): List<PaymentProduct>
+
+    @GET("v1/payments/references")
+    suspend fun paymentReferences(@Header("Authorization") bearer: String, @Query("offset") offset: Int): PaymentReferencePage
+
+    @POST("v1/payments/references")
+    suspend fun submitPaymentReference(@Header("Authorization") bearer: String, @Body input: PaymentReferenceInput): PaymentReference
+
     @GET("v1/subjects/premium-access")
     suspend fun premiumSubjects(@Header("Authorization") bearer: String): List<PremiumSubject>
 

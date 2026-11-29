@@ -21,6 +21,7 @@ export const draft = z.strictObject({ productId: id, requestId: id, version: z.n
 const timestamp = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
 const reference = line(80).transform((value) => value.normalize('NFKC').toUpperCase().replace(/[\s-]/gu, ''))
   .pipe(z.string().regex(/^[A-Z0-9]{4,80}$/));
+export const androidReference = draft.extend({ claimedReference: reference });
 const boundedDate = timestamp.refine((value) => value.getTime() <= Date.now() + 300_000, 'Enter a transfer time that has already passed');
 export const upload = z.strictObject({
   requestId: id, amountClaimedMmk: mmk, claimedReference: reference.optional(), paymentDate: boundedDate,
@@ -46,8 +47,10 @@ export const entitlementExtension = entitlementChange.extend({ days: z.number().
 const offset = z.coerce.number().int().min(0).max(10_000).default(0);
 export const pages = z.strictObject({ offset });
 export const paymentStatuses = ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'MORE_INFO_REQUIRED', 'APPROVED', 'REJECTED', 'CANCELLED'] as const;
+export const paymentSources = ['SCREENSHOT', 'ANDROID_REFERENCE'] as const;
 export const queue = pages.extend({
-  status: z.enum(paymentStatuses).optional(), productId: id.optional(), userId: id.optional(), reviewerId: id.optional(),
+  status: z.enum(paymentStatuses).optional(), source: z.enum(paymentSources).optional(), productId: id.optional(),
+  userId: id.optional(), reviewerId: id.optional(),
   reference: reference.optional(), amount: z.coerce.number().pipe(mmk).optional(), q: line(100).optional(),
   paymentFrom: timestamp.optional(), paymentTo: timestamp.optional(), submittedFrom: timestamp.optional(), submittedTo: timestamp.optional(),
 });

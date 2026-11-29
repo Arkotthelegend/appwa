@@ -1,14 +1,14 @@
 # Review a KBZPay submission
 
-1. Open the CMS payment queue. A Payment Reviewer claims an unassigned submission or a Super Admin assigns it. A reviewer cannot review their own submission.
-2. Check the original package price, submission details, and evidence revisions. Sign in independently to the legitimate receiving account using the provider's supported process. Find the incoming entry in its actual transaction history.
-3. Compare the destination, received amount, transaction reference, transfer time, and sender context. Compare the transaction with previously approved receipts. Resolve discrepancies before approving. Ask the customer for more information when the official record and submission cannot be matched. If the transfer never arrived or evidence is fraudulent, reject with a customer-facing reason.
-4. Enter the amount and actual received time in Myanmar time, using the seconds displayed by the ledger. Enter the independently verified reference when available. Check every verification item, enter a private review note, and confirm approval.
+1. Open the CMS payment queue. Use **Submission method** to find **KPay reference from Android** (Android မှ KPay ငွေလွှဲအမှတ်) or portal screenshot submissions. A Payment Reviewer claims an unassigned submission or a Super Admin assigns it. A reviewer cannot review their own submission.
+2. Check the learner account, original package price, receiving account and submitted reference or screenshot. Open the official KPay transaction history for the receiving account and find the incoming transfer independently.
+3. Compare the destination, received amount, transaction reference and transfer time with the available submission details. Check prior approvals across both submission methods. Reject an Android submission with actionable feedback if the reference is wrong or cannot be matched. Use the amendment action for a portal screenshot that needs more evidence.
+4. Enter the amount and actual received time in Myanmar time, using the seconds displayed by the ledger. For an Android reference, enter the independently verified matching reference. Check every verification item, enter a private review note, and confirm approval with **Verify transfer and grant Premium** for an Android submission.
 5. Check that the payment is approved and the account has the expected scope and expiration. The review and audit history identifies the actor and action.
 
 ## When there is no reliable reference
 
-Use the no-reference confirmation only after comparing actual recipient ledger entries at the same amount and time and reviewing prior use. Record how the specific incoming transfer was identified. A receiver, amount, and second-level timestamp form a conservative duplicate guard. It can flag two distinct same-amount transfers recorded at the same second. Resolve ambiguous matches through the manual process and leave the payment unapproved until the receipt can be reliably identified. Screenshot hashes track stored evidence integrity and never establish receipt identity.
+The no-reference confirmation applies to portal screenshot submissions. Compare actual recipient ledger entries at the same amount and time and review prior use. Record how the specific incoming transfer was identified. A receiver, amount, and second-level timestamp form a conservative duplicate guard. It can flag two distinct same-amount transfers recorded at the same second. Leave ambiguous transfers unapproved until the receipt can be reliably identified. Screenshot hashes track stored evidence integrity.
 
 ## Permissions
 

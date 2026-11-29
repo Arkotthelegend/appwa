@@ -17,6 +17,11 @@ class PracticeRepository @Inject constructor(
     suspend fun restoreSignIn() = sessions.restore()
     suspend fun localAccount() = sessions.localAccount()
     suspend fun access(owner: String) = sessions.authorized(owner) { api.access(it) }
+    suspend fun paymentProducts() = api.paymentProducts()
+    suspend fun paymentReferences(owner: String, offset: Int = 0) = sessions.authorized(owner) { api.paymentReferences(it, offset) }
+    suspend fun submitPaymentReference(owner: String, input: PaymentReferenceInput) = sessions.authorized(owner) {
+        api.submitPaymentReference(it, input)
+    }
     suspend fun premiumSubjects() = sessions.authorized { api.premiumSubjects(it) }
     suspend fun support(owner: String) = sessions.authorized(owner) { api.support(it) }
     suspend fun supportFaqs(owner: String, language: String) = sessions.authorized(owner) { api.supportFaqs(it, language).items }

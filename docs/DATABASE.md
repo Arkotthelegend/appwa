@@ -72,3 +72,6 @@ For an existing Supabase deployment, verify the Firebase project and UID for eac
 
 Migration `20261119000000_account_activity` adds nullable `displayName`, `email` and `lastActiveDay` to `AppUser`, with an index on `lastActiveDay`. Apply it before starting the updated API. Existing internal account IDs and roles stay in place. The API fills these fields when an account next authenticates. The activity field stores the most recent `Asia/Yangon` calendar date per account. The dashboard derives the current day's count from that date. [Deployment](DEPLOYMENT.md#render-admin-update)
 
+## Android KPay reference records
+
+The Android KPay migration adds an immutable `PaymentSubmission.source` field. Existing rows default to `SCREENSHOT`. Android records use `ANDROID_REFERENCE` and require a reference and submission time. Approval uses the existing receipt and entitlement uniqueness constraints. [Migration](../backend/prisma/migrations/20261129020000_android_payment_reference/migration.sql)

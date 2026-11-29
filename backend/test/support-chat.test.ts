@@ -17,6 +17,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     evaluationLearner: randomUUID(), evaluationSecond: randomUUID(), evaluationFollowUp: randomUUID(),
     shortQuestions: randomUUID(), shortQuestionsMyanmar: randomUUID(),
     everydayLearner: randomUUID(), everydayOther: randomUUID(),
+    paymentLearner: randomUUID(), paymentOther: randomUUID(),
   };
   type Actor = keyof typeof actors;
   const auth = (actor: Actor) => ['Authorization', 'Bearer test.' + actors[actor] + '.signature'] as const;
@@ -298,16 +299,16 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     ['my', 'Quiz ကို ဘယ်နေရာက စဖြေရမလဲ။', /ယနေ့.*ပုံမှန် လေ့ကျင့်ရန်/s],
     ['en', 'Where do I start a timed exam?', /Today.*Timed exam.*Start exam/s],
     ['my', 'Timed exam ကို ဘယ်မှာ စရမလဲ', /ယနေ့.*အချိန်ကန့်သတ် စာမေးပွဲ/s],
-    ['en', 'How do I downlod offine questions?', /Study.*Available packs/s],
+    ['en', 'How do I downlod offine questions?', /Study.*Find packs/s],
     ['my', 'အော့ ဖ် လိုင်း မေးခွန်း ဘယ်လို ဒေါင်းလုပ် လုပ်မလဲ', /လေ့လာရန်.*ဒေါင်းလုဒ်လုပ်ရန်/s],
     ['en', 'Where can I see my progress?', /Study.*Your progress/s],
     ['my', 'Leaderboard ဘယ်မှာကြည့်ရမလဲ', /အကောင့်.*အဆင့်စာရင်း/s],
     ['en', 'Where can I find ranked competitions?', /Study.*Ranked competitions/s],
     ['en', 'Where do I open Help?', /Account.*Help.*Request support/s],
     ['en', 'Where can I check my account access?', /Account access/],
-    ['en', 'How do I buy a subject?', /payment portal.*reviewer/s],
-    ['en', 'How do I pay with KPay?', /payment portal.*reviewer/s],
-    ['my', 'KPay ငွေလွှဲပြီးရင် ဘာလုပ်ရမလဲ', /ငွေလွှဲမှတ်တမ်း.*စစ်ဆေး/s],
+    ['en', 'How do I buy a subject?', /Account access.*transaction reference.*reviewer/s],
+    ['en', 'How do I pay with KPay?', /Account access.*transaction reference.*reviewer/s],
+    ['my', 'KPay ငွေလွှဲပြီးရင် ဘာလုပ်ရမလဲ', /အကောင့် အသုံးပြုခွင့်.*ငွေလွှဲအမှတ်.*စစ်ဆေး/s],
     ['en', 'How long does KPay verification take?', /no published review time/i],
     ['en', 'What if my payment is approved but access is still locked?', /same.*account.*Account access/s],
     ['en', 'I can’t logn to Reed', /email.*password/s],
@@ -356,7 +357,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     expect(await from('invalid')).toMatchObject({ source: 'GUIDE', answer: expect.stringMatching(/^Open Account/) });
   });
 
-  it('reads review status only for the verified learner', async () => {
+  it('reads the verified learner’s latest review and uses Android scope only when asked', async () => {
     const product = await db.premiumProduct.create({ data: {
       sku: 'SUPPORT_EVAL_' + randomUUID(), name: 'Fixture', priceMmk: 100, scope: 'ALL',
       descriptionMm: 'စမ်းသပ်', descriptionEn: 'Fixture',
@@ -366,17 +367,30 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
       isActive: false,
     } });
     const record = await db.paymentSubmission.create({ data: {
-      userId: actors.evaluationFollowUp, requestId: randomUUID(), productId: product.id, recipientId: recipient.id,
+      userId: actors.paymentLearner, requestId: randomUUID(), productId: product.id, recipientId: recipient.id,
       productSnapshot: {}, amountExpectedMmk: 100, claimedReference: 'PRIVATE_FIXTURE_REFERENCE', status: 'UNDER_REVIEW',
     } });
+    const earlier = new Date('2025-01-01T00:00:00Z');
+    const android = await db.paymentSubmission.create({ data: {
+      userId: actors.paymentLearner, requestId: randomUUID(), productId: product.id, recipientId: recipient.id,
+      productSnapshot: {}, amountExpectedMmk: 100, claimedReference: 'PRIVATEANDROIDREF', status: 'SUBMITTED',
+      source: 'ANDROID_REFERENCE', submittedAt: earlier, updatedAt: earlier,
+    } });
     try {
-      const own = await send('evaluationFollowUp', 'What is my payment status?').expect(201);
+      const own = await send('paymentLearner', 'What is my payment status?').expect(201);
       expect(own.body).toMatchObject({ source: 'ACCOUNT', answer: expect.stringContaining('under review') });
       expect(own.body.answer).not.toMatch(/PRIVATE_FIXTURE_REFERENCE|100/);
-      const other = await send('evaluationSecond', 'What is my payment status?', evaluationConversations.evaluationSecond).expect(201);
+      const androidOnly = await send('paymentLearner', 'Was my Android KPay transfer approved?').expect(201);
+      expect(androidOnly.body).toMatchObject({ source: 'ACCOUNT', answer: 'Your latest Android payment review status is submitted.' });
+      expect(JSON.stringify(androidOnly.body)).not.toContain(android.claimedReference);
+      const directions = await send('paymentLearner', 'Where can I see my KPay payment status?').expect(201);
+      expect(directions.body).toMatchObject({ source: 'GUIDE', answer: expect.stringContaining('KPay payment history') });
+      const other = await send('paymentOther', 'What is my payment status?').expect(201);
       expect(other.body).toMatchObject({ source: 'ACCOUNT', answer: expect.stringContaining('no payment review updates') });
+      const otherAndroid = await send('paymentOther', 'What is my Android payment status?').expect(201);
+      expect(otherAndroid.body).toMatchObject({ source: 'ACCOUNT', answer: expect.stringContaining('no Android payment review updates') });
     } finally {
-      await db.paymentSubmission.delete({ where: { id: record.id } });
+      await db.paymentSubmission.deleteMany({ where: { id: { in: [record.id, android.id] } } });
       await db.paymentRecipientAccount.delete({ where: { id: recipient.id } });
       await db.premiumProduct.delete({ where: { id: product.id } });
     }
@@ -408,7 +422,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     ['my', 'မေးခွန်းတွေ', 'CATALOG', /မေးခွန်းများ/],
     ['en', 'quiz', 'GUIDE', /Today.*Start practice/s],
     ['my', 'timed exam', 'GUIDE', /အချိန်ကန့်သတ် စာမေးပွဲ/],
-    ['en', 'offline', 'GUIDE', /Available packs/],
+    ['en', 'offline', 'GUIDE', /Find packs/],
     ['en', 'sign up', 'GUIDE', /Create account/],
     ['my', 'ပရီမီယံ', 'GUIDE', /အခမဲ့/],
     ['en', 'download', 'CLARIFY', /app or a question pack/],
@@ -418,7 +432,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     ['en', 'not working', 'CLARIFY', /What stopped working/],
     ['en', 'tell me about bookmarks in Reed', 'FAQ', /bookmark/i],
     ['en', 'What does it mean when I leave the chapters unchecked?', 'GUIDE', /All chapters.*Continue/s],
-    ['my', 'လွတ်သွားသည့် မေးခွန်းတွေ ပြန်ဖြေချင်တယ်', 'GUIDE', /ရမှတ်အောက်က/],
+    ['my', 'လွတ်သွားသည့် မေးခွန်းတွေ ပြန်ဖြေချင်တယ်', 'GUIDE', /အနှစ်ချုပ်.*ပြန်ဖြေရန်/],
     ['my', 'ဖုန်းထဲတွင် သိမ်းထားပြီး • အကောင့်သို့ ပို့ရာတွင် စစ်ဆေးရန် လိုသည်', 'GUIDE', /ရလဒ်ပေါ်က အကူအညီ/],
     ['en', 'what is Reed API key', 'ESCALATE', /couldn’t match/],
     ['my', 'payment status', 'ACCOUNT', /စစ်ဆေးချက်/],

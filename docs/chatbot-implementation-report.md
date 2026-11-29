@@ -1,5 +1,11 @@
 # Reed chatbot implementation report
 
+## November 29, 2026 feature refresh
+
+The audit found that the bot already explained basic KPay submission and profile photo controls. Payment navigation could still read the latest account status instead of showing where to tap, and an Android-specific status request could return a portal review. The refresh distinguishes those requests and adds bilingual guides for missing or rejected references, ranking photo visibility, the current results screen and question setup, the theme toggle, and the loading study tip. These guides use Reed’s local routing, including when AI Assist is enabled. [Verification](PHASE_PROGRESS.md#support-chat-current-feature-verification) · [Current guidance](CUSTOMER_SUPPORT_AI.md#verified-application-knowledge)
+
+## Earlier baseline
+
 The updated bot passed **23 of 23 support scenarios** against a disposable PostgreSQL database. The original backend at `cadf024` passed **3 of 23** on the comparison suite. The improvements cover specific Reed controls, KPay verification, learner phrasing and same-chat references. The full backend regression suite passed **83 tests**, including the database upgrade from the legacy fixture. [Initial architecture audit](chatbot-architecture-audit.md)
 
 ## Changes by layer

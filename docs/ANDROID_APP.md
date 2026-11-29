@@ -57,6 +57,10 @@ Results show verified points, answer counts, time, rank and Elo status. The rank
 
 The leaderboard puts your rank and score together. On the first page, **Top ranks** shows up to three ranked learners on a podium. At larger text sizes the podium becomes a stacked list. **Around me** shows nearby ranks in order.
 
+## KPay references in the private build
+
+After paying in KPay, open **Account → Profile → Account access**, choose **Submit a KPay payment**, and send the transaction reference from your voucher for review. **Check access again** refreshes the review history and account access. In Support chat, ask where to submit a reference, what to do if it was rejected, or “What’s new in Reed?”. [Payment flow](PAYMENT_SYSTEM.md)
+
 ## Account access and support
 
 Open **Account → Account access** to see current access. Use **Account → Help** to browse FAQs or request support and check for staff replies. Help also includes FAQs that work offline. For an online conversation, open **Support chat** from Account or Help. [Customer support](CUSTOMER_SUPPORT_AI.md) · [Premium entitlements](PREMIUM_ENTITLEMENTS.md)

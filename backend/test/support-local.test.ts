@@ -60,7 +60,9 @@ describe('opt-in Reed AI help', () => {
   it('answers Reed workflows and local follow-ups without calling AI', async () => {
     const converse = vi.fn<SupportAi['converse']>();
     const send = fixture(undefined, { converse });
-    expect(await send('offline', 'en', true)).toMatchObject({ source: 'GUIDE', answer: expect.stringContaining('Available packs') });
+    expect(await send('What is spaced repetition?', 'en', true)).toEqual(expect.objectContaining({ source: 'GUIDE', answer: expect.stringContaining('three days') }));
+    expect(await send('၁၂ × ၃', 'my', true)).toMatchObject({ source: 'GUIDE', answer: '၁၂ × ၃ = ၃၆' });
+    expect(await send('offline', 'en', true)).toMatchObject({ source: 'GUIDE', answer: expect.stringContaining('Find packs') });
     expect(await send('still stuck', 'en', true)).toMatchObject({ source: 'CLARIFY', answer: expect.stringContaining('which button') });
     expect(converse).not.toHaveBeenCalled();
   });
@@ -70,13 +72,61 @@ describe('default chat without provider access', () => {
   it.each([
     ['cant logn pls', 'en', /sign.in/i], ['pratice', 'en', /Start practice/],
     ['login မရဘူး', 'my', /အကောင့်/], ['အသံမကြားဘူး', 'my', /အသံတိတ်/],
-    ['quiz no wifi', 'en', /Available packs/], ['လိုင်းမရှိဘဲ ဖြေလို့ရလား', 'my', /အော့ဖ်လိုင်း/],
+    ['How do I remove my profile picture?', 'en', /Remove photo and confirm/],
+    ['ကိုယ်ရေးပုံ ဘယ်လိုပြောင်းရမလဲ', 'my', /ကိုယ်ရေးပုံ ပြောင်းရန်/],
+    ['Can I show my photo on the leaderboard?', 'en', /Show my photo in rankings/],
+    ['အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ဘယ်လိုပြရမလဲ', 'my', /အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ပြရန်/],
+    ['quiz no wifi', 'en', /Find packs/], ['လိုင်းမရှိဘဲ ဖြေလို့ရလား', 'my', /အော့ဖ်လိုင်း/],
     ['What is spaced repetition?', 'en', /three days/], ['စာကျက်ချိန်ဇယား', 'my', /မိနစ်/],
     ['၁၂ × ၃', 'my', /၃၆/], ['1 / 3', 'en', /≈ 0.333333/], ['8 / 0', 'en', /undefined/],
     ['???', 'en', /word or two/], ['asdfghjkl', 'my', /ထပ်ပြော/],
   ] as const)('responds to %s', async (message, language, answer) => {
     expect((await fixture()(message, language))?.answer).toMatch(answer);
   });
+
+  it.each([
+    ['Where do I paste the transaction ID from my voucher?', 'en', /Submit a KPay payment.*Send for review/],
+    ['Where do I submit my KPay reference for review?', 'en', /Submit a KPay payment.*Send for review/],
+    ['I’ve already paid, what’s next?', 'en', /Submit a KPay payment.*Send for review/],
+    ['KPay ပြေစာက ငွေလွှဲအမှတ် ဘယ်လိုထည့်ရမလဲ', 'my', /တင်သွင်းရန်.*စစ်ဆေးရန် ပို့ရန်/],
+    ['How do I check my KPay payment status?', 'en', /Check access again.*KPay payment history.*Review status/],
+    ['KPay ငွေပေးချေမှု အခြေအနေ ဘယ်မှာကြည့်ရမလဲ', 'my', /အသုံးပြုခွင့် ပြန်စစ်ရန်.*ငွေပေးချေမှု မှတ်တမ်း/],
+    ['I can’t see Submit a KPay payment', 'en', /private Android beta.*New request/],
+    ['KPay ငွေပေးချေမှု တင်သွင်းရန် မပေါ်ဘူး', 'my', /beta.*အသုံးပြုခွင့် ပြန်စစ်ရန်/],
+    ['My KPay reference was rejected', 'en', /reviewer’s feedback.*corrected reference/],
+    ['KPay ငွေလွှဲအမှတ် ပယ်ချခံရတယ်', 'my', /စစ်ဆေးသူရဲ့ မှတ်ချက်.*အသစ်ပြန်တင်/],
+    ['Where did the practice difficulty filter go?', 'en', /difficulty filter was removed.*All chapters/],
+    ['အခက်အခဲအဆင့် ဘယ်မှာ ရွေးရမလဲ', 'my', /ရွေးချယ်မှုကို ဖယ်ထားပါတယ်.*အခန်း/],
+    ['How do I review my quiz results?', 'en', /Study → History.*Summary.*Questions.*Question list.*Show questions to practice again/],
+    ['လေ့ကျင့်မှုရလဒ်ထဲက မေးခွန်းများ ပြန်ကြည့်ချင်တယ်', 'my', /မှတ်တမ်း.*အနှစ်ချုပ်.*မေးခွန်းများ.*မေးခွန်းစာရင်း/],
+    ['Can I hide my photo from the leaderboards?', 'en', /sharing off.*Daily, Weekly and Elo.*hide it when rankings refresh/],
+    ['အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ဖျောက်ချင်တယ်', 'my', /မျှဝေမှု ပိတ်ထား.*အဆင့်စာရင်း အသစ်ပြန်ဖွင့်/],
+    ['What does A moment to grow mean?', 'en', /two seconds.*Return to screen/],
+    ['ပိုမိုတိုးတက်ဖို့ ခဏတာ ဆိုတာဘာလဲ', 'my', /နှစ်စက္ကန့်.*မျက်နှာပြင်သို့ ပြန်သွားမည်/],
+    ['How do I change dark mode?', 'en', /theme toggle in the app header/],
+    ['အမှောင်မုဒ် ဘယ်လိုပြောင်းရမလဲ', 'my', /အက်ပ်အပေါ်ဘက်က မုဒ်ပြောင်းခလုတ်/],
+    ['What’s new in Reed?', 'en', /profile photos.*Study → History.*KPay/],
+    ['Reed မှာ ဘာတွေ ပြောင်းသွားလဲ', 'my', /ကိုယ်ရေးပုံ.*မှတ်တမ်း.*KPay/],
+  ] as const)('answers current workflow %s without using AI Assist', async (message, language, answer) => {
+    const lookup = vi.fn();
+    const converse = vi.fn<SupportAi['converse']>();
+    const send = fixture(lookup, { converse });
+    for (const everydayChat of [false, true]) {
+      expect(await send(message, language, everydayChat)).toMatchObject({ source: 'GUIDE', answer: expect.stringMatching(answer) });
+    }
+    expect(lookup).not.toHaveBeenCalled();
+    expect(converse).not.toHaveBeenCalled();
+  });
+
+  it.each(['My payment code is Q7X4.', 'Voucher code: A1B2', 'ငွေလွှဲအမှတ်: A1B2'])(
+    'omits labeled transfer references from the chat history', async (message) => {
+      const converse = vi.fn<SupportAi['converse']>();
+      expect(await fixture(undefined, { converse })(message, 'en', true)).toMatchObject({
+        question: 'Message omitted for privacy.', source: 'ESCALATE', answer: expect.stringContaining('Leave out links, payment references'),
+      });
+      expect(converse).not.toHaveBeenCalled();
+    },
+  );
   it('resolves the second suggested topic and asks for the failing step', async () => {
     const send = fixture();
     expect((await send('quiz exam hmm'))?.answer).toMatch(/practice quiz.*Timed exam/);

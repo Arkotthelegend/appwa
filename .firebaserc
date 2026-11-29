@@ -1,0 +1,16 @@
+{
+  "projects": {},
+  "targets": {
+    "reed-774b9": {
+      "hosting": {
+        "admin": [
+          "reed-774b9"
+        ],
+        "payment": [
+          "reed-774b9-payment"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

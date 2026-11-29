@@ -70,14 +70,17 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            buildConfigField("boolean", "KPAY_REFERENCE_SUBMISSION", "true")
             buildConfigField("String", "API_URL", buildConfigString(baseUrl("PRACTICE_API_DEBUG", "http://10.0.2.2:3000", debug = true)))
         }
         release {
+            buildConfigField("boolean", "KPAY_REFERENCE_SUBMISSION", "false")
             buildConfigField("String", "API_URL", buildConfigString(baseUrl("PRACTICE_API_RELEASE", "https://unconfigured.invalid")))
         }
         create("beta") {
             initWith(getByName("release"))
             applicationIdSuffix = ".beta"
+            buildConfigField("boolean", "KPAY_REFERENCE_SUBMISSION", "true")
             versionNameSuffix = "-beta"
             matchingFallbacks += "release"
             signingConfig = signingConfigs.findByName("beta")

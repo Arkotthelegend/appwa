@@ -86,6 +86,10 @@ internal fun AccountAccessScreen(state: PracticeState, vm: PracticeViewModel) {
     }
     if (state.offline) Text(stringResource(R.string.access_online_required))
     Action(stringResource(R.string.check_access_again), !state.busy, click = vm::accountAccess)
+    if (BuildConfig.KPAY_REFERENCE_SUBMISSION) {
+        PaymentReferences(state.paymentReferenceUi, state.account?.id, state.busy, state.offline,
+            vm::submitPaymentReference, vm::morePaymentReferences)
+    }
 }
 
 private enum class HelpTopic(

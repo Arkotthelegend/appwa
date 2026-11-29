@@ -29,10 +29,10 @@ function learnerTicket(row: { id: string; category: string; message: string; res
 export class Support {
   constructor(@Inject(Database) private readonly db: Database, @Inject(Entitlements) private readonly entitlements: Entitlements) {}
 
-  async context(userId: string) {
+  async context(userId: string, source?: 'ANDROID_REFERENCE') {
     const [access, reviews] = await Promise.all([
       this.entitlements.mine(userId),
-      this.db.paymentSubmission.findMany({ where: { userId, status: { notIn: ['DRAFT', 'CANCELLED'] } },
+      this.db.paymentSubmission.findMany({ where: { userId, source, status: { notIn: ['DRAFT', 'CANCELLED'] } },
         orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], take: 5,
         select: { id: true, status: true, updatedAt: true } }),
     ]);
@@ -137,7 +137,7 @@ export class SupportController {
   @BodyContract(chatInput)
   send(@CurrentUser() user: Identity, @Body() body: unknown, @Headers('x-reed-support-entry') entry?: string) {
     const origin = entry === 'account' || entry === 'help' ? entry : undefined;
-    return this.chat.send(user.id, read(chatInput, body), (owner) => this.support.context(owner), origin);
+    return this.chat.send(user.id, read(chatInput, body), (owner, source) => this.support.context(owner, source), origin);
   }
 
   @Get('conversations')

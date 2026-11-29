@@ -45,7 +45,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
   const prefix = randomUUID().slice(0, 8);
   const sku = 'TEST_' + prefix.toUpperCase();
   const ids = { root: randomUUID(), reviewer: randomUUID(), second: randomUUID(), content: randomUUID(),
-    learner: randomUUID(), stranger: randomUUID(), support: randomUUID() };
+    learner: randomUUID(), stranger: randomUUID(), support: randomUUID(), referenceLearner: randomUUID(), referenceReviewer: randomUUID() };
   const project = 'payment-integration';
   const auth = (actor: keyof typeof ids) => ['Authorization', 'Bearer fixture.' + prefix + actor + '.signature'] as const;
   const data = { sku, name: 'သင်္ချာ Premium', descriptionMm: 'မေးခွန်းအစုကို လေ့ကျင့်နိုင်ပါသည်။',
@@ -107,6 +107,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     await db.userRole.createMany({ data: [
       { userId: ids.root, roleCode: 'SUPER_ADMIN' }, { userId: ids.reviewer, roleCode: 'PAYMENT_REVIEWER' },
       { userId: ids.second, roleCode: 'PAYMENT_REVIEWER' }, { userId: ids.support, roleCode: 'SUPPORT_AGENT' },
+      { userId: ids.referenceReviewer, roleCode: 'PAYMENT_REVIEWER' },
       { userId: ids.content, roleCode: 'CONTENT_MANAGER' },
     ] });
     const topic = await db.topic.create({ data: { name: 'Chapter', subject: { create: { name: 'ငွေပေးချေမှု ' + prefix } } } });
@@ -121,7 +122,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
       const rev = await db.questionRevision.create({ data: {
         questionId: question.id, topicId: topic.id, number: 1, prompt: isPremium ? 'Protected Burmese မြန်မာ' : 'Free practice',
         explanation: 'Answer explanation', status: 'PUBLISHED', publishedAt: new Date(), approvedAt: new Date(),
-        publisherId: ids.root, reviewerId: ids.content, type: 'SINGLE_CHOICE', difficulty: 'EASY',
+        publisherId: ids.root, reviewerId: ids.content, type: 'SINGLE_CHOICE',
         ...(isPremium && { imageId: premiumAsset }), options: { create: [
           { position: 0, text: 'Yes', isCorrect: true }, { position: 1, text: 'No', isCorrect: false },
         ] },
@@ -340,5 +341,52 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     const audit = await api().get('/v1/admin/payment-audit').set(...auth('root')).expect(200);
     expect(audit.body.items.find((row: { entityId: string; action: string }) => row.entityId === firstEvidence && row.action === 'evidence.delete'))
       .toBeDefined();
+  });
+
+  it('reviews Android references without uploads and prevents reusing a verified portal receipt', async () => {
+    const route = '/v1/payments/references';
+    const learner = auth('referenceLearner');
+    const reviewer = auth('referenceReviewer');
+    const { version } = await db.premiumProduct.findUniqueOrThrow({ where: { id: productId } });
+    const submitted = { productId, version, requestId: randomUUID(), claimedReference: ' code-' + prefix + ' ' };
+    const create = (fields = submitted) => api().post(route).set(...learner).send(fields);
+    await api().post(route).send(submitted).expect(401);
+    await create({ ...submitted, claimedReference: '???' }).expect(400);
+    await create({ ...submitted, version: version - 1 }).expect(409);
+    const writesBefore = fakeStore.put.mock.calls.length;
+    const [first, retry] = await Promise.all([create().expect(201), create().expect(201)]);
+    const id = first.body.id as string;
+    expect(retry.body.id).toBe(id);
+    expect(first.body).toMatchObject({ status: 'SUBMITTED', productName: data.name, referenceEnding: prefix.slice(-4).toUpperCase() });
+    expect(first.body).not.toHaveProperty('claimedReference');
+    expect(fakeStore.put).toHaveBeenCalledTimes(writesBefore);
+    await create({ ...submitted, claimedReference: 'OTHER' }).expect(409);
+    expect((await api().get(route).set(...auth('stranger')).expect(200)).body.items).toEqual([]);
+    expect((await api().get('/v1/payments/my-submissions').set(...learner).expect(200)).body.items).toEqual([]);
+    expect((await api().get('/v1/entitlements/me/status').set(...learner).expect(200)).body.access).toBe('FREE');
+    const queue = await api().get('/v1/admin/payments?source=ANDROID_REFERENCE&userId=' + ids.referenceLearner).set(...reviewer).expect(200);
+    expect(queue.body.items).toEqual([expect.objectContaining({ id, userId: ids.referenceLearner, source: 'ANDROID_REFERENCE',
+      claimedReference: 'CODE' + prefix.toUpperCase(), amountExpectedMmk: 3000, amountClaimedMmk: null, evidence: [] })]);
+    await api().patch(review(id, '/assign')).set(...reviewer).send({ requestId: randomUUID() }).expect(200);
+    const decide = (path: string, fields: object) => api().post(review(id, path)).set(...reviewer).send(fields);
+    await decide('/approve', approval()).expect(400);
+    await decide('/approve', approval('WRONG')).expect(400);
+    await decide('/request-info', { requestId: randomUUID(), feedback: 'Check the reference.' }).expect(409);
+    const verified = approval(submitted.claimedReference, '2025-06-24T01:02:03.000Z');
+    await Promise.all([decide('/approve', verified).expect(201), decide('/approve', verified).expect(201)]);
+    expect(await db.userEntitlement.count({ where: { sourceSubmissionId: id } })).toBe(1);
+    expect((await api().get('/v1/entitlements/me/status').set(...learner).expect(200)).body.access).toBe('PREMIUM');
+
+    const reused = (await create({ ...submitted, requestId: randomUUID(), claimedReference: 'KPay-' + prefix }).expect(201)).body.id;
+    await api().patch(review(reused, '/assign')).set(...reviewer).send({ requestId: randomUUID() }).expect(200);
+    const duplicate = await api().post(review(reused, '/approve')).set(...reviewer)
+      .send(approval('KPay-' + prefix, '2025-06-24T01:02:04.000Z')).expect(409);
+    expect(duplicate.body.code).toBe('DUPLICATE_RECEIPT');
+    await api().post(review(reused, '/reject')).set(...reviewer)
+      .send({ requestId: randomUUID(), feedback: 'This transfer was already used.' }).expect(201);
+    const history = await api().get(route).set(...learner).expect(200);
+    expect(history.body.items).toMatchObject([
+      { id: reused, status: 'REJECTED', customerFeedback: 'This transfer was already used.' }, { id, status: 'APPROVED' },
+    ]);
   });
 });

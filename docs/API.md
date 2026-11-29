@@ -204,3 +204,6 @@ Routes below use the existing `/v1` prefix. They require authentication. Admin r
 
 Use the shared exam state and `PUT /v1/exams/:id/answers/:itemId` to resume and save selections. Ranked responses omit question feedback. Boards accept `limit` from 1–100, `offset` from 0–5000 and `near=true`. Daily accepts `eventId` or a Myanmar `day` in YYYY-MM-DD, weekly accepts `day`, and Elo accepts `seasonId`. Histories accept `offset` and optional `seasonId`. See `/docs/openapi.json` in development.
 
+## Android KPay reference review
+
+Authenticated `POST /v1/payments/references` accepts `productId`, the product `version`, UUID `requestId`, and `claimedReference`. The new record is submitted immediately. `GET /v1/payments/references` returns the signed-in learner’s paged reference history and the last four reference characters. Staff can filter the existing payment queue with `source=ANDROID_REFERENCE`. Approval requires an independently verified matching reference. [Payment workflow](PAYMENT_SYSTEM.md)

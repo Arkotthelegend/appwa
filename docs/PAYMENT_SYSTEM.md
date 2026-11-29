@@ -1,8 +1,16 @@
 # Manual KBZPay payments
 
-The separate `payment-web` application uses the same Firebase email/password account as Android. The API maps the verified Firebase project and UID to the existing application account. Supabase holds the private evidence objects, and PostgreSQL holds payment and access records. Browser Firebase sessions for the payment portal are scoped to the browser tab session. The portal uses first-party email/password sign-in.
+Reed supports manual verification of completed KBZPay transfers. The private Android build accepts the transaction reference on the learner’s existing account. The separate `payment-web` application still accepts screenshots. Both paths send submissions to the same CMS queue and use the same Premium entitlement rules. PostgreSQL holds payment and access records. The portal signs in with Firebase email/password and stores its browser session per tab. Its screenshot objects are held privately in Supabase.
 
-## Customer flow
+## Android reference submissions
+
+1. After completing the transfer in KPay, open **Account → Profile → Account access** while signed in to Reed.
+2. In **Submit a KPay payment**, choose the Premium package and paste the transaction reference from the completed transfer voucher. Tap **Send for review**.
+3. In **KPay payment history**, check the review status and any feedback. Tap **Check access again** to refresh the history and effective access. Submit a corrected reference as a new request if staff reject a mistyped one.
+
+The API snapshots the chosen package and configured receiving account, records the authenticated owner, and places the submission directly in the queue. Staff verify the reference, amount and time against the official incoming transfer before granting access. Android accepts the transaction reference as text. The form does not process transfers or require a screenshot or portal visit. [Android learner guide](ANDROID_APP.md#account-access-and-support)
+
+## Portal screenshot submissions
 
 1. Sign in, select an active package, and open its payment draft. The draft records the package version, original integer MMK price, access scope, duration, and receiving account.
 2. In KBZPay, verify the recipient and manually transfer the expected amount. Return to the portal and record the claimed amount, transfer time in Myanmar time, any transaction reference, and a screenshot. Sender name, the last four phone digits, and notes are optional.
@@ -13,16 +21,17 @@ Only the backend sets the expected amount, payment state, user ID, and grant. Th
 
 ## Admin setup and accounting
 
-In the CMS **ငွေပေးချေမှု** section, configure an authorized KBZPay recipient and activate packages only after creating the relevant content and completing test reviews. Save the recipient's display name and transfer phone number. Review lists identify the recipient by name and masked number. Switching active recipients leaves previous drafts tied to their original destination. Verify both accounts can be monitored during a changeover. The system stores no bank login credentials.
+In the CMS **Payments** (ငွေပေးချေမှု) section, configure an authorized KBZPay recipient and activate packages for the intended Premium content. Save the recipient’s display name and transfer phone number. Reviews identify the recipient by name and masked number. Switching recipients leaves existing submissions tied to their original destination. New Android submissions use the recipient active when they are submitted. During a changeover, review transfers sent to the previous recipient through the original portal draft if one exists, or handle them through support. The system stores no bank login credentials.
 
 Example SKUs are `PREMIUM_30D`, `PREMIUM_90D`, and `PREMIUM_LIFETIME`. Create them in the CMS with deliberate prices and Burmese and English descriptions. A blank duration represents permanent access under the published terms. Payment status and entitlement status are tracked separately. A refund or reversal happens with the payment provider, followed by an audited entitlement revocation with a reason referencing the approved submission.
 
 | From | Action | To |
 | --- | --- | --- |
 | Draft | Customer submits valid evidence | Submitted |
+| Completed transfer | Learner submits its KPay reference in Android | Submitted |
 | Draft or submitted | Customer cancels | Cancelled |
 | Submitted | Reviewer claims or Super Admin assigns | Under review |
-| Under review | Assigned reviewer requests an amendment | More information required |
+| Under review | Assigned reviewer requests an amendment on a portal submission | More information required |
 | More information required | Customer adds new evidence | Under review |
 | Under review | Assigned reviewer independently verifies and approves | Approved |
 | Under review | Assigned reviewer gives a rejection reason | Rejected |

@@ -184,3 +184,7 @@ The Admin TypeScript and Vite production build passed. A local Edge session with
 On November 20, the Windows working tree based on `8b447bc` also built the hosted debug APK `org.myanmarpractice.app.debug` version 0.1.8, version code 9. All 14 Android unit tests passed. The APK signature verified and matched the signer of the local debug build. Packaged checks confirmed the Render HTTPS origin, Firebase authentication configuration and updated Myanmar labels. The hosted APK SHA-256 was `dc03931cf57421cdc3d44f51ac8b3f3f4c29c07e16cb0c8b81e35f34ce26d108`. The public Render readiness endpoint returned HTTP 200. Installation and fresh sign-in on a physical device remain pending for this artifact.
 
 The isolated Git candidate based on `f642158` rebuilt hosted debug 0.1.8, passed Android lint and all 14 Android unit tests, and passed the Admin build and Edge language and entitlement checks with simulated staff data. The backend generated Prisma Client, built successfully and passed all 43 non-database tests. The 78 PostgreSQL-backed tests were skipped in this run.
+
+## Android KPay and support release verification
+
+On November 29, 2026, the release worktree based on `f225320` preserved the difficulty API and schema for existing installations. The backend passed all 169 tests on PostgreSQL 17 after upgrading a populated Phase 1 fixture. Four focused payment browser tests passed in Edge with simulated responses. The debug unit and APK builds passed. [Rollout procedure](DEPLOYMENT.md#android-kpay-and-support-chat-rollout)

@@ -12,3 +12,7 @@ Last updated November 20, 2026.
 ## Private Android beta
 
 Verify the stock Myanmar FAQ migration on disposable PostgreSQL and run the hosted support checks with designated learner and staff accounts. Check installation, sign-in, Myanmar text wrapping at larger sizes and offline behavior on physical devices with the intended release build. [Release checks](TESTING.md) · [Audit follow-up](PHASE8_AUDIT.md#november-20-2026-myanmar-copy-follow-up)
+
+## November 29 KPay and support rollout
+
+The scoped release includes Android KPay references, CMS review and bilingual support guidance. The question-difficulty migration and profile photo rollout belong to separate releases. [Verification](PHASE_PROGRESS.md#android-kpay-and-support-release-verification)

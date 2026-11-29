@@ -78,6 +78,19 @@ export class PaymentController {
   @Offset()
   list(@CurrentUser() user: Identity, @Query() query: unknown) { return this.payments.mine(user.id, read(input.pages, query).offset); }
 
+  @Post('references')
+  @BodyContract(input.androidReference)
+  @ApiOperation({ summary: 'Submit a KPay transaction reference for manual verification' })
+  submitReference(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.payments.submitReference(user.id, read(input.androidReference, body));
+  }
+
+  @Get('references')
+  @Offset()
+  references(@CurrentUser() user: Identity, @Query() query: unknown) {
+    return this.payments.references(user.id, read(input.pages, query).offset);
+  }
+
   @Get('submissions/:id')
   detail(@CurrentUser() user: Identity, @Param('id') payment: string) { return this.payments.owned(user.id, read(id, payment)); }
 
@@ -140,6 +153,7 @@ export class PaymentAdminController {
   @Requires(p.paymentRead)
   @Offset()
   @ApiQuery({ name: 'status', enum: input.paymentStatuses, required: false })
+  @ApiQuery({ name: 'source', enum: input.paymentSources, required: false })
   @ApiQuery({ name: 'q', type: String, required: false })
   @ApiQuery({ name: 'productId', type: String, required: false })
   @ApiQuery({ name: 'userId', type: String, required: false })

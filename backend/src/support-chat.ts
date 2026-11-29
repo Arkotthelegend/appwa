@@ -5,7 +5,7 @@ import { Database } from './database';
 import { SUPPORT_AI_ENV, SupportAi, type RoutingInput, type SupportAiConfig } from './support-ai';
 import { asksAboutQuestionCatalog, supportCatalogOverview } from './support-catalog';
 import { clarifyFragment, localStudyAnswer } from './support-local';
-import { detailedGuide, guideAnswer, isFollowUp, matchingGuides, priorGuide, supportGuides, timingQuestion, workflowGuide, type SupportEntry } from './support-guides';
+import { asksAboutAndroidPayment, asksForPaymentStatus, detailedGuide, guideAnswer, isFollowUp, matchingGuides, priorGuide, supportGuides, timingQuestion, workflowGuide, type SupportEntry } from './support-guides';
 import { faqEvidence, faqLanguage, normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, SupportKnowledge, supportFacets, supportFaqQuery, supportIntents, type FaqLanguage } from './support-knowledge';
 
 export const chatInput = z.strictObject({
@@ -24,10 +24,12 @@ const copy = {
     clarifyDownload: 'Are you trying to download the Reed app or a question pack for offline practice?',
     clarifyProblem: 'What stopped working in Reed? Tell me the screen and what happens when you try.',
     omitted: 'Message omitted for privacy.',
-    unsafe: 'Ask about using Reed or checking your existing access. Leave out links, receipts and private details.',
+    unsafe: 'Ask about using Reed or checking your existing access. Leave out links, payment references, receipts and private details.',
     noReview: 'Your account has no payment review updates.',
+    noAndroidReview: 'Your account has no Android payment review updates.',
     paymentQuestion: 'How does KPay payment verification work?',
     review: 'Your latest payment review status is ',
+    androidReview: 'Your latest Android payment review status is ',
     premium: 'Premium access is active on your account. Open Account access for the current details.',
     free: 'Your account currently has free access. Open Account access for the current details.',
   },
@@ -41,10 +43,12 @@ const copy = {
     clarifyDownload: 'Reed အက်ပ်ကို ဒေါင်းလုဒ်လုပ်ချင်တာလား၊ အော့ဖ်လိုင်း လေ့ကျင့်ဖို့ မေးခွန်းအစု ဒေါင်းလုဒ်လုပ်ချင်တာလား။',
     clarifyProblem: 'Reed မှာ ဘာအခက်အခဲ ကြုံနေရလဲ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်လိုက်တဲ့အခါ ဘာဖြစ်သွားလဲ ပြောပြပါ။',
     omitted: 'ကိုယ်ရေးအချက်အလက် ကာကွယ်ရန် မက်ဆေ့ချ်ကို မသိမ်းထားပါ။',
-    unsafe: 'Reed အသုံးပြုပုံ သို့မဟုတ် လက်ရှိ အသုံးပြုခွင့်အကြောင်း မေးနိုင်ပါသည်။ လင့်ခ်၊ ငွေလွှဲမှတ်တမ်းနှင့် ကိုယ်ရေးအချက်အလက် မထည့်ပါနှင့်။',
+    unsafe: 'Reed အသုံးပြုပုံ သို့မဟုတ် လက်ရှိ အသုံးပြုခွင့်အကြောင်း မေးနိုင်ပါသည်။ လင့်ခ်၊ ငွေလွှဲအမှတ်၊ ပြေစာနဲ့ ကိုယ်ရေးအချက်အလက်တွေ မထည့်ပါနဲ့။',
     noReview: 'သင့်အကောင့်အတွက် ငွေပေးချေမှု စစ်ဆေးချက် မရှိသေးပါ။',
+    noAndroidReview: 'သင့်အကောင့်အတွက် Android မှ တင်ထားတဲ့ ငွေပေးချေမှု စစ်ဆေးချက် မရှိသေးပါ။',
     paymentQuestion: 'KPay ငွေပေးချေမှု ဘယ်လို စစ်ဆေးပါသလဲ။',
     review: 'သင့်ငွေပေးချေမှု နောက်ဆုံး စစ်ဆေးချက်မှာ ',
+    androidReview: 'Android မှ တင်ထားတဲ့ သင့်ငွေပေးချေမှု နောက်ဆုံး စစ်ဆေးချက်မှာ ',
     premium: 'သင့်အကောင့်မှာ Premium အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «အကောင့် အသုံးပြုခွင့်» မှာ ကြည့်နိုင်ပါတယ်။',
     free: 'သင့်အကောင့်မှာ လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «အကောင့် အသုံးပြုခွင့်» မှာ ကြည့်နိုင်ပါတယ်။',
   },
@@ -70,12 +74,10 @@ function unsupported(text: string) {
     /\b\w+ s (?:payment status|receipt status|entitlement|account status)\b/u.test(text);
 }
 
-export type SupportAccountReader = (userId: string) => Promise<{ access: { access: string }; reviews: { status: string }[] }>;
+export type SupportAccountReader = (userId: string, source?: 'ANDROID_REFERENCE') => Promise<{ access: { access: string }; reviews: { status: string }[] }>;
 type Reply = { answer: string; source: 'FAQ' | 'AI' | 'GUIDE' | 'ACCOUNT' | 'CATALOG' | 'GREETING' | 'CLARIFY' | 'ESCALATE'; notice?: string };
 type PriorTurn = { question: string; source: string; answer: string | null; notice: string | null };
 const transcript = { id: true, requestId: true, question: true, answer: true, source: true, notice: true, createdAt: true } as const;
-const accountReview = /\b(?:my payment|my receipt|payment status|receipt status|payment review status|kpay status|kbzpay status)\b|ငွေပေးချေမှု.*အခြေအနေ|ငွေလွှဲ.*အခြေအနေ/u;
-const statusLookup = /\b(?:status|(?:was|has|is) my (?:kpay |kbzpay )?(?:payment|receipt)|check my (?:payment|receipt))\b|အခြေအနေ/u;
 const accountAccess = /\b(?:my premium|my access|am i premium|my entitlement|account status)\b|(?:ငါ့|ကျွန်ုပ်၏|ကိုယ့်).*အသုံးပြုခွင့်/u;
 const comparison = /\b(?:compare|versus|difference between|vs)\b|ဘာကွာ|ကွာခြား/u;
 const referencesCatalog = /\b(?:there|in (?:it|that|this subject))\b|အဲဒီ|ဒီဘာသာရပ်/u;
@@ -165,9 +167,9 @@ export class SupportChat {
       return faq ? { answer: faq.answer, source: 'FAQ' } : { answer: messages.escalate, source: 'ESCALATE' };
     }
     if (greetings.has(normal)) return { answer: messages.greeting, source: 'GREETING' };
-    if (smallTalk.test(normal)) return { answer: everyday ? messages.reedOnly : messages.smallTalk, source: 'GREETING' };
+    if (smallTalk.test(normal)) return { answer: messages.smallTalk, source: 'GREETING' };
     if (thanks.test(normal)) return { answer: messages.thanks, source: 'GREETING' };
-    const local = everyday ? undefined : localStudyAnswer(message, normal, language);
+    const local = localStudyAnswer(message, normal, language);
     if (local) return { answer: local, source: 'GUIDE' };
     const last = recent[0];
     if (last?.source === 'CLARIFY' && confirmsTopic.test(normal)) {
@@ -218,7 +220,7 @@ export class SupportChat {
     if (isFollowUp(normal)) {
       const previousText = previous && normalizeSupport(previous.question);
       const guide = previous && (
-        previous.source === 'ACCOUNT' && previousText && accountReview.test(previousText) ? 'payment' :
+        previous.source === 'ACCOUNT' && previousText && asksForPaymentStatus(previousText) ? 'payment' :
           ['GUIDE', 'FAQ', 'AI'].includes(previous.source) ? priorGuide(previous.question) : undefined
       );
       if (guide && (!timingQuestion.test(normal) || guide === 'payment')) {
@@ -232,14 +234,17 @@ export class SupportChat {
       if (answer) return { answer, source: 'CATALOG' };
     }
     const guide = workflowGuide(normal);
-    if (guide === 'access' || (guide === 'payment' && (timingQuestion.test(normal) || !statusLookup.test(normal)))) {
+    if (guide === 'access' || guide === 'payment') {
       return { answer: guideAnswer(guide, language, normal, entry), source: 'GUIDE' };
     }
-    if (accountReview.test(normal) || (guide === 'payment' && statusLookup.test(normal))) {
-      const data = await account(userId);
+    if (asksForPaymentStatus(normal)) {
+      const android = asksAboutAndroidPayment(normal);
+      const data = await account(userId, android ? 'ANDROID_REFERENCE' : undefined);
       const state = data.reviews[0]?.status;
       const label = state ? reviewLabels[state]?.[language] : undefined;
-      return { answer: label ? messages.review + label + (language === 'my' ? ' ဖြစ်ပါသည်။' : '.') : messages.noReview, source: 'ACCOUNT' };
+      const prefix = android ? messages.androidReview : messages.review;
+      const empty = android ? messages.noAndroidReview : messages.noReview;
+      return { answer: label ? prefix + label + (language === 'my' ? ' ဖြစ်ပါသည်။' : '.') : empty, source: 'ACCOUNT' };
     }
     if (accountAccess.test(normal)) {
       const data = await account(userId);
@@ -265,7 +270,7 @@ export class SupportChat {
       const choices = [...faqChoices, ...(guide ? [{
         title: supportGuides[guide].title[language], answer: async () => guideAnswer(guide, language, normal, entry),
       }] : [])];
-      if (!choices.length) return { answer: messages.reedOnly, source: 'CLARIFY' };
+      if (!choices.length) return { answer: clarifyFragment(normal, language) ?? messages.reedOnly, source: 'CLARIFY' };
       const selected = await this.ai.converse(userId, {
         language, message, allowPair,
         choices: choices.map(({ title }) => Array.from(title).slice(0, 90).join('')),

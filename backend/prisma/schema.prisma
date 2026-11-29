@@ -698,6 +698,11 @@ enum PremiumScope {
   PACK
 }
 
+enum PaymentSubmissionSource {
+  SCREENSHOT
+  ANDROID_REFERENCE
+}
+
 enum EntitlementStatus {
   ACTIVE
   REVOKED
@@ -746,6 +751,7 @@ model PaymentSubmission {
   amountExpectedMmk     Int
   amountClaimedMmk      Int?
   paymentMethod         String @default("KPay")
+  source                PaymentSubmissionSource @default(SCREENSHOT)
   claimedReference      String?
   verifiedReference     String?
   receiptFingerprint    String?

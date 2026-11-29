@@ -11,7 +11,7 @@ type Guide = {
 };
 
 // Navigation from LearningScreens.kt, OfflineScreens.kt and SupportChatScreen.kt.
-// Payment guidance from PAYMENT_SYSTEM.md and the payment portal's learner history.
+// Payment guidance from PAYMENT_SYSTEM.md and the Android learner guide.
 export const supportGuides = {
   about: {
     screen: 'Today / Study / Account',
@@ -22,6 +22,16 @@ export const supportGuides = {
       my: 'Reed ဟာ မြန်မာနိုင်ငံက သင်ယူသူတွေအတွက် Android လေ့ကျင့်ရေးအက်ပ်ပါ။ ဘာသာရပ်နဲ့ အခန်းအလိုက် မေးခွန်းတွေကို လေ့ကျင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်သလို အင်တာနက်မရှိချိန် လေ့ကျင့်ဖို့ မေးခွန်းအစုတွေကို ဒေါင်းလုဒ်လုပ်ထားနိုင်ပါတယ်။ ဖြေမှားခဲ့တဲ့ မေးခွန်းတွေကိုလည်း ပြန်လေ့ကျင့်နိုင်ပါတယ်။ စလေ့ကျင့်ဖို့ ယနေ့ → ပုံမှန် လေ့ကျင့်ရန်ကို နှိပ်ပါ။ ဘာတွေ လေ့ကျင့်လို့ရလဲ သိချင်ရင် «ဘယ်လို မေးခွန်းအမျိုးအစားတွေ ရှိလဲ» လို့ မေးပါ။',
     },
     related: ['practice', 'improve', 'offline'],
+  },
+  updates: {
+    screen: 'Today / Study / Account',
+    title: { en: 'What’s new in Reed', my: 'Reed ရဲ့ လုပ်ဆောင်ချက်အသစ်များ' },
+    feature: /^(?:what s new|what is new|new features|recent changes)$|\b(?:what(?: s| is) new in reed|reed (?:new features|recent changes)|new reed features|what changed in reed)\b|reed.{0,16}(?:ဘာအသစ်|ဘာတွေ\s*ပြောင်း|လုပ်ဆောင်ချက်\s*အသစ်)/u,
+    answer: {
+      en: 'Recent Reed builds can include profile photos and optional sharing on Daily, Weekly and Elo leaderboards. In Study → History, open a result and tap Questions if that tab is available. Practice setup uses your subject, chapters and question count. The private Android beta also lets you submit the reference from a completed KPay transfer in Account access.',
+      my: 'Reed ဗားရှင်းအသစ်တွေမှာ ကိုယ်ရေးပုံ ထည့်ပြီး နေ့စဉ်၊ အပတ်စဉ်နဲ့ Elo အဆင့်စာရင်းမှာ ပြမပြ ရွေးနိုင်ပါတယ်။ လေ့လာရန် → မှတ်တမ်းထဲက ရလဒ်တစ်ခု ဖွင့်ပြီး မေးခွန်းများ ပေါ်ရင် အဖြေတစ်ခုချင်း ပြန်ကြည့်နိုင်ပါတယ်။ လေ့ကျင့်မှုအတွက် ဘာသာရပ်၊ အခန်းနဲ့ မေးခွန်းအရေအတွက်ကို ရွေးပါ။ သီးသန့် Android beta မှာ KPay ပြေစာထဲက ငွေလွှဲအမှတ်ကို အကောင့် အသုံးပြုခွင့်မှာ တင်နိုင်ပါတယ်။',
+    },
+    related: ['profilePhoto', 'resultReview', 'payment'],
   },
   improve: {
     screen: 'Study → Your progress / Review wrong answers',
@@ -68,8 +78,8 @@ export const supportGuides = {
     title: { en: 'Download offline questions', my: 'အော့ဖ်လိုင်း မေးခွန်းများ' },
     feature: /\b(?:download|offline|question pack)\b|အော့ဖ်လိုင်း|ဒေါင်းလုဒ်|မေးခွန်းအစု/u,
     answer: {
-      en: '1. While online, open Study → Offline library.\n2. Under Available packs, open a question pack and tap Download.\n3. While offline, open Offline library on Today and select the pack under Downloaded packs. To continue an active offline session, tap Resume offline practice on Today.',
-      my: '၁။ အင်တာနက် ချိတ်ထားချိန်မှာ လေ့လာရန် → အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပါ။\n၂။ ဒေါင်းလုဒ်ရနိုင်သော အစုများထဲက အစုတစ်ခုကို ဖွင့်ပြီး ဒေါင်းလုဒ်လုပ်ရန်ကို နှိပ်ပါ။\n၃။ အင်တာနက်မရှိချိန်မှာ ယနေ့က အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပြီး ဒေါင်းလုဒ်လုပ်ထားသော အစုများထဲက အစုကို ရွေးပါ။ မပြီးသေးတဲ့ လေ့ကျင့်မှုကို ဆက်လုပ်ဖို့ ယနေ့မှာ အော့ဖ်လိုင်း လေ့ကျင့်မှု ဆက်ရန်ကို နှိပ်ပါ။',
+      en: '1. While online, open Study → Offline library.\n2. Open Find packs, choose a question pack and tap Download.\n3. While offline, open Offline library on Today and select the pack in Downloaded. To continue an active offline session, tap Resume offline practice on Today.',
+      my: '၁။ အင်တာနက် ချိတ်ထားချိန်မှာ လေ့လာရန် → အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပါ။\n၂။ မေးခွန်းအုပ် ရှာရန်ကို ဖွင့်ပြီး အစုတစ်ခုကို ရွေးကာ ဒေါင်းလုဒ်လုပ်ရန်ကို နှိပ်ပါ။\n၃။ အင်တာနက်မရှိချိန်မှာ ယနေ့က အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပြီး ဒေါင်းလုဒ်များထဲက အစုကို ရွေးပါ။ မပြီးသေးတဲ့ လေ့ကျင့်မှုကို ဆက်လုပ်ဖို့ ယနေ့မှာ အော့ဖ်လိုင်း လေ့ကျင့်မှု ဆက်ရန်ကို နှိပ်ပါ။',
     },
     related: ['practice', 'progress'],
   },
@@ -78,8 +88,8 @@ export const supportGuides = {
     title: { en: 'Your progress', my: 'လေ့ကျင့်မှု တိုးတက်ချက်' },
     feature: /\b(?:progress|practice history|past results)\b|တိုးတက်(?:မှု|ချက်)|လေ့ကျင့်မှု\s*မှတ်တမ်း/u,
     answer: {
-      en: 'Open Study → Your progress. To open an individual practice result, go to Today, then tap View all in the recent practice section.',
-      my: 'လေ့လာရန် → လေ့ကျင့်မှု တိုးတက်ချက်ကို ဖွင့်ပါ။ ဖြေခဲ့တဲ့ လေ့ကျင့်မှုတစ်ခုရဲ့ ရလဒ်ကို ကြည့်ချင်ရင် ယနေ့မှာ မကြာသေးခင် လေ့ကျင့်မှုအောက်က အားလုံးကြည့်ရန်ကို နှိပ်ပါ။',
+      en: 'Open Study → Your progress for your overall progress. To open an individual result, use Study → History or tap View all under Recent practice on Today. Choose the session, then open Questions to review your answers.',
+      my: 'လေ့ကျင့်မှု တိုးတက်ချက်ကို ကြည့်ဖို့ လေ့လာရန် → လေ့ကျင့်မှု တိုးတက်ချက်ကို ဖွင့်ပါ။ ရလဒ်တစ်ခုကို ကြည့်ဖို့ လေ့လာရန် → မှတ်တမ်းကို ဖွင့်ပါ။ ယနေ့မှာ မကြာသေးမီ လေ့ကျင့်မှုများအောက်က အားလုံးကြည့်ရန်ကိုလည်း နှိပ်နိုင်ပါတယ်။ လေ့ကျင့်မှုတစ်ခု ရွေးပြီး မေးခွန်းများမှာ ကိုယ်ဖြေထားတာကို ပြန်ကြည့်ပါ။',
     },
     related: ['practice', 'exam'],
   },
@@ -88,8 +98,8 @@ export const supportGuides = {
     title: { en: 'Leaderboard', my: 'အဆင့်စာရင်း' },
     feature: /\b(?:leaderboard|standings)\b|အဆင့်စာရင်း|အဆင့်ဇယား/u,
     answer: {
-      en: 'Open Account → Leaderboard. You can also open Leaderboard from Study → Ranked competitions.',
-      my: 'အကောင့် → အဆင့်စာရင်းကို ဖွင့်ပါ။ လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများထဲကနေလည်း အဆင့်စာရင်းကို ဖွင့်နိုင်ပါတယ်။',
+      en: 'Open Account → Profile → Leaderboard. You can also find it under Study → Ranked competitions → Rankings.',
+      my: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → အဆင့်စာရင်းကို ဖွင့်ပါ။ လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများ → အဆင့်များထဲကနေလည်း ဖွင့်နိုင်ပါတယ်။',
     },
     related: ['ranked'],
   },
@@ -108,8 +118,8 @@ export const supportGuides = {
     title: { en: 'Account access', my: 'အကောင့် အသုံးပြုခွင့်' },
     feature: /\b(?:account access|premium access|subscription|entitlement)\b|အကောင့်\s*အသုံးပြုခွင့်|ပရီမီယံ\s*အသုံးပြုခွင့်/u,
     answer: {
-      en: 'Open Account → Account access to see your current access.',
-      my: 'လက်ရှိ အသုံးပြုခွင့်ကို အကောင့် → အကောင့် အသုံးပြုခွင့်မှာ ကြည့်ပါ။',
+      en: 'Open Account → Profile → Account access to see your current access.',
+      my: 'လက်ရှိ အသုံးပြုခွင့်ကို အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်မှာ ကြည့်ပါ။',
     },
     related: ['payment', 'signin', 'support'],
   },
@@ -124,12 +134,12 @@ export const supportGuides = {
     related: ['access', 'support'],
   },
   payment: {
-    screen: 'Payment portal → history',
+    screen: 'Account → Profile → Account access',
     title: { en: 'KPay payment review', my: 'KPay ငွေပေးချေမှု စစ်ဆေးခြင်း' },
-    feature: /\b(?:kpay|kbzpay|payment|receipt|verification)\b|ငွေပေးချေ|ငွေလွှဲ|ငွေ\s*စစ်ဆေး/u,
+    feature: /\b(?:kpay|kbzpay|payments?|receipts?|vouchers?|transaction (?:reference|id)|no premium packages)\b|ငွေပေးချေ|ငွေလွှဲ|ငွေ\s*စစ်ဆေး/u,
     answer: {
-      en: 'Reed’s separate payment portal shows available packages under the same account you use in Reed. After a KPay transfer, the portal collects the amount, transfer time, reference if available, and a screenshot. A staff reviewer checks the transfer independently before activating access. You can see updates in the portal’s payment history (ငွေလွှဲမှတ်တမ်း).',
-      my: 'Reed ရဲ့ ငွေပေးချေမှု ဝက်ဘ်ဆိုက်မှာ Reed အကောင့်နဲ့ ဝင်တဲ့အခါ ရနိုင်တဲ့ အစီအစဉ်တွေကို ကြည့်နိုင်ပါတယ်။ KPay နဲ့ လွှဲပြီးနောက် ပမာဏ၊ လွှဲခဲ့တဲ့အချိန်၊ ရှိရင် ငွေလွှဲအမှတ်နဲ့ screenshot ကို အဲဒီဝက်ဘ်ဆိုက်မှာ တင်ရပါတယ်။ တင်ပြီးရင် ငွေလွှဲမှတ်တမ်းမှာ အခြေအနေကြည့်နိုင်ပါတယ်။ တာဝန်ရှိသူက ငွေလွှဲဝင်တာကို သီးခြား စစ်ဆေးအတည်ပြုပြီးမှ အသုံးပြုခွင့် ရပါမယ်။',
+      en: 'After a completed transfer, open Account → Profile → Account access. If Submit a KPay payment appears, select your Premium package, enter the transaction reference from the KPay voucher, then tap Send for review. A staff reviewer verifies the transfer before granting Premium. Check KPay payment history for updates. Keep your PIN and one-time verification codes private.',
+      my: 'ငွေလွှဲပြီးရင် အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်ကို ဖွင့်ပါ။ KPay ငွေပေးချေမှု တင်သွင်းရန် ပေါ်ရင် ပရီမီယံ အစီအစဉ်ကို ရွေး၊ KPay ပြေစာထဲက ငွေလွှဲအမှတ်ကို ထည့်ပြီး စစ်ဆေးရန် ပို့ရန်ကို နှိပ်ပါ။ တာဝန်ရှိသူက ငွေလွှဲမှုကို စစ်ဆေးပြီးမှ ပရီမီယံ အသုံးပြုခွင့် ပေးပါမယ်။ အခြေအနေကို KPay ငွေပေးချေမှု မှတ်တမ်းမှာ ကြည့်ပါ။ PIN နဲ့ တစ်ကြိမ်သုံး အတည်ပြုကုဒ်တွေကို သီးသန့်ထားပါ။',
     },
     related: ['access', 'support'],
   },
@@ -138,18 +148,18 @@ export const supportGuides = {
     title: { en: 'Help and support', my: 'အကူအညီ' },
     feature: /\b(?:help|support|support chat|support ticket|contact reed)\b|အကူအညီ|ဆက်သွယ်/u,
     answer: {
-      en: 'Open Account → Help. Use the Request support section to send the Reed team a message. If Request support appears below a chat reply, tap it to open Help.',
-      my: 'အကောင့် → အကူအညီကို ဖွင့်ပါ။ အကူအညီ တောင်းရန် အပိုင်းမှာ Reed အဖွဲ့ထံ စာပို့နိုင်ပါတယ်။ စကားပြောခန်း အဖြေအောက်မှာ အကူအညီ တောင်းရန် ပေါ်လာရင် နှိပ်ပြီး အကူအညီ စာမျက်နှာကို ဖွင့်နိုင်ပါတယ်။',
+      en: 'Open Account → Support → Help → New request to message the Reed team. Open Requests to check replies. If Request support appears below a chat reply, tap it to open New request.',
+      my: 'အကောင့် → အကူအညီရယူရန် → အကူအညီ → တောင်းဆိုမှုအသစ်မှာ Reed အဖွဲ့ထံ စာပို့နိုင်ပါတယ်။ အကြောင်းပြန်ချက်ကို တောင်းဆိုမှုများမှာ ကြည့်ပါ။ စကားပြောခန်း အဖြေအောက်က အကူအညီ တောင်းရန်ကို နှိပ်ရင် တောင်းဆိုမှုအသစ်ကို ဖွင့်ပေးပါတယ်။',
     },
     related: ['signin', 'access'],
   },
   chapters: {
     screen: 'Today → Start practice / Timed exam → Choose chapters',
-    title: { en: 'Choosing chapters and difficulty', my: 'အခန်းနှင့် အခက်အခဲအဆင့် ရွေးချယ်ခြင်း' },
+    title: { en: 'Choosing chapters', my: 'အခန်းများ ရွေးချယ်ခြင်း' },
     feature: /\b(?:choose chapters|all chapters|leave (?:the )?chapters (?:unchecked|blank)|(?:chapter|chapters) (?:checkboxes|unchecked|selected))\b|အခန်း(?:များ)?\s*အားလုံး|အခန်း.{0,20}(?:မရွေး|မခြစ်)/u,
     answer: {
-      en: 'On Choose chapters, select the chapters you want, or leave all boxes clear to include All chapters. Tap Continue in the bottom bar. The next screen shows how many questions match your difficulty. If the count is too low, choose more chapters, allow more difficulty levels, or reduce your requested count.',
-      my: 'အခန်းများ ရွေးပါ စာမျက်နှာမှာ လေ့ကျင့်ချင်တဲ့ အခန်းတွေကို ရွေးပါ။ အခန်းအားလုံး ပါစေချင်ရင် ဘာတစ်ခုမှ မခြစ်ဘဲ အောက်က ဆက်ရန်ကို နှိပ်ပါ။ နောက်စာမျက်နှာမှာ အခက်အခဲအဆင့်နဲ့ ကိုက်တဲ့ မေးခွန်းအရေအတွက်ကို တွေ့ရပါမယ်။ မေးခွန်းနည်းနေရင် အခန်း သို့မဟုတ် အခက်အခဲအဆင့် ပိုရွေးပါ၊ ဒါမှမဟုတ် ဖြေမယ့်အရေအတွက်ကို လျှော့ပါ။',
+      en: 'On Choose chapters, select the chapters you want, or leave all boxes clear to include All chapters. Tap Continue in the bottom bar. The next screen shows how many questions are available in those chapters. If the count is too low, choose more chapters or reduce your requested count.',
+      my: 'အခန်းများ ရွေးပါ စာမျက်နှာမှာ လေ့ကျင့်ချင်တဲ့ အခန်းတွေကို ရွေးပါ။ အခန်းအားလုံး ပါစေချင်ရင် ဘာတစ်ခုမှ မခြစ်ဘဲ အောက်က ဆက်ရန်ကို နှိပ်ပါ။ နောက်စာမျက်နှာမှာ ရွေးထားတဲ့ အခန်းတွေအတွက် ရနိုင်တဲ့ မေးခွန်းအရေအတွက်ကို တွေ့ရပါမယ်။ မေးခွန်းနည်းနေရင် အခန်း ပိုရွေးပါ၊ ဒါမှမဟုတ် ဖြေမယ့်အရေအတွက်ကို လျှော့ပါ။',
     },
     related: ['practice', 'exam'],
   },
@@ -158,18 +168,68 @@ export const supportGuides = {
     title: { en: 'Retrying missed practice questions', my: 'မှားခဲ့တဲ့၊ မဖြေခဲ့တဲ့ မေးခွန်းများ ပြန်ဖြေရန်' },
     feature: /\b(?:retry (?:\d+ )?missed questions?|retry unanswered questions|retry (?:the )?(?:questions (?:i )?(?:missed|skipped)|skipped questions)|practi[cs]e (?:the )?questions i skipped)\b|လွတ်သွားသည့်\s*မေးခွန်း|မဖြေခဲ့တဲ့\s*မေးခွန်း.{0,18}ပြန်ဖြေ/u,
     answer: {
-      en: 'On a completed practice result, tap Retry missed questions below the score. Reed starts a new session with available incorrect and unanswered questions from that result. For downloaded practice, Reed uses the eligible questions still on this device. The action appears when at least one question is available to retry.',
-      my: 'လေ့ကျင့်မှု ပြီးဆုံးတဲ့အခါ ရမှတ်အောက်က “မှားခဲ့တဲ့၊ မဖြေခဲ့တဲ့ မေးခွန်း … ခု ပြန်ဖြေရန်” ခလုတ်ကို နှိပ်ပါ။ Reed က ဖြေမှားခဲ့တဲ့ မေးခွန်းတွေနဲ့ မဖြေခဲ့တဲ့ မေးခွန်းတွေထဲက လက်ရှိ ပြန်ဖြေလို့ရတာတွေကို စုပြီး လေ့ကျင့်မှုအသစ် ဖွင့်ပေးပါတယ်။ အော့ဖ်လိုင်း လေ့ကျင့်မှုအတွက် ဒီဖုန်းထဲမှာ ရှိသေးတဲ့ မေးခွန်းတွေကို သုံးပါတယ်။ ပြန်ဖြေလို့ရတဲ့ မေးခွန်း အနည်းဆုံးတစ်ခုရှိရင် ခလုတ်ပေါ်ပါမယ်။',
+      en: 'On a completed practice result, open Summary and tap Retry missed questions. Reed starts a new session with available incorrect and unanswered questions from that result. For downloaded practice, Reed uses the eligible questions still on this device. The action appears when at least one question is available to retry.',
+      my: 'လေ့ကျင့်မှုရလဒ်မှာ အနှစ်ချုပ်ကို ဖွင့်ပြီး “မှားခဲ့တဲ့၊ မဖြေခဲ့တဲ့ မေးခွန်း … ခု ပြန်ဖြေရန်” ကို နှိပ်ပါ။ Reed က ဖြေမှားခဲ့တဲ့ မေးခွန်းတွေနဲ့ မဖြေခဲ့တဲ့ မေးခွန်းတွေထဲက လက်ရှိ ပြန်ဖြေလို့ရတာတွေကို စုပြီး လေ့ကျင့်မှုအသစ် ဖွင့်ပေးပါတယ်။ အော့ဖ်လိုင်း လေ့ကျင့်မှုအတွက် ဒီဖုန်းထဲမှာ ရှိသေးတဲ့ မေးခွန်းတွေကို သုံးပါတယ်။ ပြန်ဖြေလို့ရတဲ့ မေးခွန်း အနည်းဆုံးတစ်ခုရှိရင် ခလုတ်ပေါ်ပါမယ်။',
     },
     related: ['improve', 'offline'],
   },
+  resultReview: {
+    screen: 'Study → History → Result → Questions',
+    title: { en: 'Review a practice result', my: 'လေ့ကျင့်မှုရလဒ် ပြန်ကြည့်ရန်' },
+    feature: /\b(?:review (?:my |a |the )?(?:(?:practice|quiz) )?results?|questions tab|result questions|(?:see|review|show).{0,24}(?:questions i got wrong|my (?:practice|quiz) answers)|(?:result|summary).{0,24}(?:question picker|question review))\b|(?:လေ့ကျင့်မှု|ဖြေခဲ့တဲ့).{0,16}ရလဒ်.{0,20}(?:ပြန်ကြည့်|မေးခွန်း)|ရလဒ်.{0,24}(?:မေးခွန်းများ|အဖြေပြန်ကြည့်)/u,
+    answer: {
+      en: 'Open Study → History and select a completed practice session. The result opens on Summary. Tap Questions and use Question list, Previous question or Next question to review one answer at a time. Turn on Show questions to practice again to see only incorrect and unanswered questions. If Questions is unavailable on your build, scroll down the result to review answers.',
+      my: 'လေ့လာရန် → မှတ်တမ်းမှာ ပြီးဆုံးခဲ့တဲ့ လေ့ကျင့်မှုတစ်ခု ရွေးပါ။ ရလဒ်က အနှစ်ချုပ်မှာ စဖွင့်ပါမယ်။ မေးခွန်းများကို နှိပ်ပြီး မေးခွန်းစာရင်း၊ ရှေ့မေးခွန်း သို့မဟုတ် နောက်မေးခွန်းကို သုံးပြီး အဖြေတစ်ခုချင်း ပြန်ကြည့်ပါ။ မှားခဲ့တဲ့၊ မဖြေခဲ့တဲ့ မေးခွန်းတွေကိုပဲ ကြည့်ဖို့ ပြန်လေ့ကျင့်ရန် လိုသည့် မေးခွန်းများသာကို ဖွင့်ပါ။ မေးခွန်းများ အပိုင်း မပေါ်ရင် ရလဒ်အောက်ဘက်ကို ဆွဲပြီး အဖြေတွေကို ကြည့်ပါ။',
+    },
+    related: ['progress', 'missed'],
+  },
+  difficulty: {
+    screen: 'Start practice or Timed exam → Choose chapters → Setup',
+    title: { en: 'Question selection in the current app', my: 'လက်ရှိအက်ပ်မှာ မေးခွန်း ရွေးချယ်ရန်' },
+    feature: /\b(?:difficulty (?:filter|level|setting)|(?:question|practice|quiz|exam) difficulty|(?:choose|change|select|set|find).{0,20}difficulty|(?:easy|medium|hard) (?:mode|level|filter))\b|အခက်အခဲ\s*အဆင့်|အခက်အခဲ.{0,16}(?:ဘယ်မှာ|ရွေး|ပျောက်)/u,
+    answer: {
+      en: 'The current Reed setup uses a grade or subject, chapters and a question count. The difficulty filter was removed in newer builds. If your version still shows difficulty, select it in Setup. On Choose chapters, leave every chapter unchecked to include All chapters. If too few questions are available, choose more chapters or lower the question count.',
+      my: 'လက်ရှိ Reed မှာ အတန်း သို့မဟုတ် ဘာသာရပ်၊ အခန်းနဲ့ မေးခွန်းအရေအတွက်ကို ရွေးနိုင်ပါတယ်။ ဗားရှင်းအသစ်မှာ အခက်အခဲအဆင့် ရွေးချယ်မှုကို ဖယ်ထားပါတယ်။ သင့်ဗားရှင်းမှာ ရှိသေးရင် ပြင်ဆင်ရန်မှာ ရွေးပါ။ အခန်းအားလုံး ပါစေချင်ရင် အခန်းများ ရွေးပါ မှာ ဘာမှ မခြစ်ပါနဲ့။ မေးခွန်းနည်းရင် အခန်း ပိုရွေးပါ သို့မဟုတ် ဖြေမယ့် အရေအတွက်ကို လျှော့ပါ။',
+    },
+    related: ['chapters', 'practice', 'exam'],
+  },
+  profilePhoto: {
+    screen: 'Account → Profile',
+    title: { en: 'Profile photo', my: 'ကိုယ်ရေးပုံ' },
+    feature: /\b(?:profile (?:photo|picture|image|pic)|avatars?|leaderboard (?:photo|picture)|(?:photo|picture).{0,22}(?:leaderboards?|rankings))\b|ကိုယ်ရေး\s*(?:ပုံ|ဓာတ်ပုံ)|ပရိုဖိုင်\s*(?:ပုံ|ဓာတ်ပုံ)/u,
+    answer: {
+      en: 'While online, open Account → Profile and tap Add profile photo or Change profile photo. Choose an image. If the photo controls are missing, your installed build may not include them. New and replacement photos start with sharing off. Turn on Show my photo in rankings to share it with other signed-in learners on Daily, Weekly and Elo leaderboards. Turn the switch off to hide it when rankings refresh, or tap Remove photo and confirm to remove it from your account.',
+      my: 'အင်တာနက် ချိတ်ပြီး အကောင့် → ကိုယ်ရေးအချက်အလက်ကို ဖွင့်ပါ။ ကိုယ်ရေးပုံ ထည့်ရန် သို့မဟုတ် ကိုယ်ရေးပုံ ပြောင်းရန်ကို နှိပ်ပြီး ပုံရွေးပါ။ ပုံခလုတ်တွေ မပေါ်ရင် သင့်ဗားရှင်းမှာ မပါသေးတာ ဖြစ်နိုင်ပါတယ်။ ပုံအသစ်ထည့်တိုင်း မျှဝေမှု ပိတ်ထားပါတယ်။ နေ့စဉ်၊ အပတ်စဉ်နဲ့ Elo အဆင့်စာရင်းမှာ အကောင့်ဝင်ထားတဲ့ အခြားသင်ယူသူတွေကို ပြချင်ရင် အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ပြရန်ကို ဖွင့်ပါ။ ပြန်ပိတ်ရင် အဆင့်စာရင်း အသစ်ပြန်ဖွင့်တဲ့အခါ မူလပုံ ပြပါမယ်။ အကောင့်ကနေ ဖယ်ချင်ရင် ပုံ ဖယ်ရန်ကို နှိပ်ပြီး အတည်ပြုပါ။',
+    },
+    related: ['access', 'support'],
+  },
+  theme: {
+    screen: 'App header → Theme toggle',
+    title: { en: 'Light and dark mode', my: 'အလင်းမုဒ်နှင့် အမှောင်မုဒ်' },
+    feature: /\b(?:dark mode|light mode|theme toggle|(?:change|switch) (?:the )?(?:app )?theme)\b|အမှောင်\s*မုဒ်|အလင်း\s*မုဒ်/u,
+    answer: {
+      en: 'Use the theme toggle in the app header to switch between light and dark mode. Reed follows the phone’s theme until you choose a mode and saves your choice for next time.',
+      my: 'အလင်းမုဒ်နဲ့ အမှောင်မုဒ် ပြောင်းဖို့ အက်ပ်အပေါ်ဘက်က မုဒ်ပြောင်းခလုတ်ကို နှိပ်ပါ။ မရွေးရသေးရင် ဖုန်းသတ်မှတ်ချက်အတိုင်း သုံးပါတယ်။ ရွေးထားတဲ့ မုဒ်ကို Reed က နောက်တစ်ခါအတွက် မှတ်ထားပေးပါတယ်။',
+    },
+    related: ['sounds'],
+  },
+  loading: {
+    screen: 'Loading → Return to screen',
+    title: { en: 'Study tips while loading', my: 'ဖွင့်နေချိန် လေ့လာမှု အကြံပြုချက်' },
+    feature: /\b(?:a moment to grow|study encouragement|study tip.{0,24}loading|loading.{0,24}study tip|return to screen)\b|ပိုမိုတိုးတက်ဖို့\s*ခဏတာ|မျက်နှာပြင်သို့\s*ပြန်သွားမည်/u,
+    answer: {
+      en: 'After two seconds of continuous loading, Reed can show a short study tip. It closes when the request finishes. On the app-wide message, tap Return to screen to dismiss the tip while loading continues.',
+      my: 'နှစ်စက္ကန့် ဆက်တိုက် ဖွင့်နေရင် Reed က လေ့လာမှုအကြံပြုချက် အတိုလေး ပြနိုင်ပါတယ်။ ဖွင့်ပြီးရင် အလိုအလျောက် ပိတ်ပါတယ်။ အကြံပြုချက်ကို ပိတ်ချင်ရင် မျက်နှာပြင်သို့ ပြန်သွားမည်ကို နှိပ်ပါ။ ဖွင့်နေတဲ့ အလုပ်က ဆက်လုပ်ပါမယ်။',
+    },
+    related: ['support'],
+  },
   sounds: {
-    screen: 'Account → Account settings → Practice sounds',
+    screen: 'Account → Settings → Practice sounds',
     title: { en: 'Practice sounds', my: 'လေ့ကျင့်မှု အသံများ' },
     feature: /\b(?:practice sounds?|quiz sounds?|no sound|mute practice|turn (?:on|off) (?:the )?sound)\b|လေ့ကျင့်မှု\s*အသံ|အသံမကြား/u,
     answer: {
-      en: 'Open Account → Account settings → Practice sounds. Turn it on for feedback during regular practice, including downloaded questions. If you still hear nothing, check that your phone is in normal sound mode.',
-      my: 'အကောင့် → အကောင့် ဆက်တင်များ → လေ့ကျင့်မှု အသံများကို ဖွင့်ပါ။ ဒေါင်းလုဒ်လုပ်ထားတဲ့ မေးခွန်းတွေအပါအဝင် ပုံမှန်လေ့ကျင့်ချိန်မှာ အသံကြားရပါမယ်။ အသံမကြားသေးရင် ဖုန်းကို အသံတိတ်ထားသလား စစ်ကြည့်ပါ။',
+      en: 'Open Account → Settings → Practice sounds. Turn it on for feedback during regular practice, including downloaded questions. If you still hear nothing, check that your phone is in normal sound mode.',
+      my: 'အကောင့် → ဆက်တင်များ → လေ့ကျင့်မှု အသံများကို ဖွင့်ပါ။ ဒေါင်းလုဒ်လုပ်ထားတဲ့ မေးခွန်းတွေအပါအဝင် ပုံမှန်လေ့ကျင့်ချိန်မှာ အသံကြားရပါမယ်။ အသံမကြားသေးရင် ဖုန်းကို အသံတိတ်ထားသလား စစ်ကြည့်ပါ။',
     },
     related: ['practice', 'offline'],
   },
@@ -190,8 +250,13 @@ export const timingQuestion = /\b(?:how long|when (?:will|does)|how many (?:days
 const navigation = /\b(?:where|start|begin|navigate|how (?:do|can|to)|find)\b|ဘယ်မှာ|ဘယ်က|ဘယ်နေရာ|ဘယ်လို|စရမလဲ|စဖြေရမလဲ/u;
 const purchase = /\b(?:buy|purchase|pay for|pay with)\b.{0,40}\b(?:reed|subject|premium|kpay|kbzpay)\b|(?:ဘာသာရပ်|ပရီမီယံ).{0,35}ဝယ်/u;
 const paymentShortcut = /^(?:pay|payment|kpay|kbzpay|how (?:to|(?:do|can) i) pay|ငွေပေးချေ(?:မှု)?|ငွေလွှဲ|ငွေ\s*ဘယ်လို\s*ပေးရမလဲ|ဘယ်လို\s*ငွေပေးချေရမလဲ)$/u;
-const afterPayment = /\b(?:after (?:my |the )?(?:payment|transfer|i pay|i paid)|i (?:already )?paid)\b|ငွေ(?:လွှဲ|ပေးချေ).{0,24}ပြီး/u;
-const process = /\b(?:kpay|kbzpay|verification|submit (?:a |my )?receipt|payment process|payment work|payment verification)\b|ငွေလွှဲ.{0,30}(?:ပြီး|ဘယ်လို)|ငွေပေးချေ.{0,30}(?:ဘယ်လို|စစ်ဆေး)/u;
+const afterPayment = /\b(?:after (?:my |the )?(?:payment|transfer|paying|i pay|i paid)|i (?:ve )?(?:already )?paid)\b|ငွေ(?:လွှဲ|ပေး(?:ချေ)?).{0,24}ပြီး/u;
+const process = /\b(?:kpay|kbzpay|transaction (?:reference|id)|payment (?:reference|code|process|work|verification)|(?:submit|enter|paste|upload).{0,24}(?:receipt|voucher))\b|ငွေလွှဲ.{0,30}(?:ပြီး|ဘယ်လို|ထည့်|တင်)|ငွေပေးချေ.{0,30}(?:ဘယ်လို|စစ်ဆေး)/u;
+const missingPaymentForm = /\b(?:can t|cannot|unable to|don t) (?:find|see|open|submit)\b|\b(?:missing|unavailable|doesn t (?:appear|show)|not (?:showing|available)|no premium packages)\b|မတွေ့|မပေါ်|တင်လို့မရ|တင်မရ/u;
+const rejectedPayment = /\b(?:reference|payment|receipt|voucher) (?:was |got |is |has been )?rejected\b|\b(?:correct|fix|mistyped|wrong|invalid|resubmit).{0,24}(?:reference|payment code|voucher)\b|ပယ်ချခံရ|ပယ်ချပြီး|ငွေလွှဲအမှတ်.{0,12}(?:မှား|ပြင်|ပြန်တင်)/u;
+const paymentHistory = /\b(?:kpay|kbzpay|payment|receipt|review) history\b|\b(?:where|how (?:do|can) i (?:see|find|open|check))\b.{0,45}\b(?:status|feedback|review (?:updates|result))\b|ငွေပေးချေမှု\s*မှတ်တမ်း|(?:အခြေအနေ|စစ်ဆေးချက်|မှတ်ချက်).{0,20}ဘယ်မှာ|ဘယ်မှာ.{0,20}(?:အခြေအနေ|စစ်ဆေးချက်)/u;
+const paymentStatus = /\b(?:payment (?:review )?status|receipt status|(?:kpay|kbzpay)(?: payment| reference)? status|transaction status)\b|\b(?:was|has|is|did|check) my (?:android )?(?:(?:kpay|kbzpay) )?(?:payment|transaction|transfer|receipt|reference|voucher)\b|^my (?:android )?(?:(?:kpay|kbzpay) )?(?:payment|receipt)$|ငွေပေးချေမှု.*အခြေအနေ|ငွေလွှဲ.*အခြေအနေ|ငွေလွှဲ.{0,25}အတည်ပြု.{0,12}(?:ပြီလား|ပြီးလား)/u;
+const androidPayment = /\b(?:android|(?:in|on|through) (?:the )?(?:reed )?app)\b|အက်ပ်\s*ထဲ|reed\s*ထဲ/u;
 const blockedAccess = /\b(?:locked|still can t access|not activated|no access)\b.*\b(?:approved|paid)\b|\b(?:approved|paid)\b.*\b(?:locked|still can t access|not activated|no access)\b|အတည်ပြု.*(?:ဖွင့်မရ|မရသေး)/u;
 const loginProblem = /\b(?:can t|cannot|unable to|failed|won t|problem|trouble)\b|မရ|အမှား/u;
 const shorts: Partial<Record<GuideId, readonly string[]>> = {
@@ -223,18 +288,29 @@ export function asksAboutPayment(text: string) {
   return supportGuides.payment.feature.test(text) || purchase.test(text);
 }
 
+export function asksForPaymentStatus(text: string) {
+  return paymentStatus.test(text);
+}
+
+export function asksAboutAndroidPayment(text: string) {
+  return androidPayment.test(text);
+}
+
 export function matchingGuides(text: string): GuideId[] {
   return (Object.keys(supportGuides) as GuideId[]).filter((id) => supportGuides[id].feature.test(text));
 }
 
 export function detailedGuide(text: string) {
-  return (['chapters', 'missed', 'syncReview', 'sounds'] as const).find((id) => supportGuides[id].feature.test(text));
+  return (['updates', 'difficulty', 'chapters', 'missed', 'syncReview', 'resultReview', 'sounds', 'profilePhoto', 'theme', 'loading'] as const)
+    .find((id) => supportGuides[id].feature.test(text));
 }
 
 export function workflowGuide(text: string): GuideId | undefined {
   if (blockedAccess.test(text)) return 'access';
+  if (asksAboutPayment(text) && (timingQuestion.test(text) || paymentHistory.test(text) || missingPaymentForm.test(text) || rejectedPayment.test(text))) return 'payment';
+  if (asksForPaymentStatus(text)) return undefined;
   if (paymentShortcut.test(text) || purchase.test(text) || afterPayment.test(text) ||
-      (asksAboutPayment(text) && (process.test(text) || timingQuestion.test(text)))) return 'payment';
+      (asksAboutPayment(text) && process.test(text))) return 'payment';
   const shortcut = shortGuide(text);
   if (shortcut) return shortcut;
   const matches = matchingGuides(text);
@@ -251,20 +327,23 @@ export function isFollowUp(text: string) {
 
 export function guideAnswer(id: GuideId, language: FaqLanguage, message: string, entry?: SupportEntry) {
   if (id === 'access' && /^(?:(?:reed )?premium|is reed free|ပရီမီယံ)$/u.test(supportTopicText(message))) return language === 'my'
-    ? 'Reed မှာ အခမဲ့ လေ့ကျင့်နိုင်တဲ့ မေးခွန်းတွေနဲ့ ပရီမီယံ အသုံးပြုခွင့် လိုတဲ့ အကြောင်းအရာတွေ ရှိပါတယ်။ သင့်အကောင့်နဲ့ ဘာတွေသုံးနိုင်လဲ သိဖို့ အကောင့် → အကောင့် အသုံးပြုခွင့်ကို ကြည့်ပါ။'
-    : 'Reed offers free practice questions. Some content requires Premium access. Open Account → Account access to see what your account can use.';
+    ? 'Reed မှာ အခမဲ့ လေ့ကျင့်နိုင်တဲ့ မေးခွန်းတွေနဲ့ ပရီမီယံ အသုံးပြုခွင့် လိုတဲ့ အကြောင်းအရာတွေ ရှိပါတယ်။ သင့်အကောင့်နဲ့ ဘာတွေသုံးနိုင်လဲ သိဖို့ အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်ကို ကြည့်ပါ။'
+    : 'Reed offers free practice questions. Some content requires Premium access. Open Account → Profile → Account access to see what your account can use.';
   if (id === 'access' && blockedAccess.test(message)) return language === 'my'
-    ? 'အင်တာနက် ပြန်ချိတ်ပြီး ငွေပေးချေမှု ဝက်ဘ်ဆိုက်မှာ သုံးခဲ့တဲ့ Reed အကောင့်နဲ့ပဲ ဝင်ထားတာ သေချာပါစေ။ လက်ရှိ အသုံးပြုခွင့်ကို အကောင့် → အကောင့် အသုံးပြုခွင့်မှာ ကြည့်ပါ။'
-    : 'Reconnect and check you are signed in with the same Reed account used in the payment portal. Open Account → Account access to see your current access.';
+    ? 'အင်တာနက် ပြန်ချိတ်ပြီး ငွေပေးချေမှု တင်ခဲ့တဲ့ Reed အကောင့်နဲ့ ဝင်ပါ။ အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်မှာ အသုံးပြုခွင့် ပြန်စစ်ရန်ကို နှိပ်ပါ။ ဖွင့်ချင်တဲ့ ဘာသာရပ် သို့မဟုတ် မေးခွန်းအစု အကျုံးဝင်လား၊ သက်တမ်းရှိသေးလား ကြည့်ပါ။ မရသေးရင် ပိတ်နေတဲ့ အကြောင်းအရာကို ဖော်ပြပြီး အကူအညီ တောင်းပါ။'
+    : 'Reconnect and sign in with the same Reed account you used to submit the payment. Open Account → Profile → Account access and tap Check access again. Check that the grant covers the subject or pack and is still active. If it is still locked, use Request support and name the content.';
   if (id === 'payment' && timingQuestion.test(message)) return language === 'my'
-    ? 'Reed မှာ ငွေပေးချေမှု စစ်ဆေးကြာချိန်ကို ထုတ်ပြန်ထားတာ မရှိသေးပါ။ တာဝန်ရှိသူက ငွေလွှဲဝင်တာကို စစ်ဆေးပါတယ်။ လက်ရှိ အခြေအနေကို ငွေပေးချေမှု ဝက်ဘ်ဆိုက်ရဲ့ ငွေလွှဲမှတ်တမ်းမှာ ကြည့်ပါ။'
-    : 'Reed has no published review time. A staff reviewer checks the transfer. See the latest status in the payment portal’s payment history (ငွေလွှဲမှတ်တမ်း).';
-  if (id === 'payment' && afterPayment.test(message)) return language === 'my'
-    ? 'ငွေပေးချေမှု ဝက်ဘ်ဆိုက်မှာ ပမာဏ၊ လွှဲခဲ့တဲ့အချိန်၊ ရှိရင် ငွေလွှဲအမှတ်နဲ့ screenshot ကို တင်ပါ။ တင်ပြီးရင် ငွေလွှဲမှတ်တမ်းမှာ အခြေအနေကြည့်ပါ။ တာဝန်ရှိသူက ငွေလွှဲဝင်တာကို သီးခြား စစ်ဆေးပါတယ်။ အချက်အလက် ထပ်လိုရင် ငွေလွှဲမှတ်တမ်းမှာ တောင်းထားတာကို ဖြည့်ပေးပါ။'
-    : 'In the payment portal, submit the transfer amount, time, reference if available, and a screenshot. A staff reviewer checks that the money arrived. Open payment history (ငွေလွှဲမှတ်တမ်း) to see the status and provide more information if requested.';
-  if (id === 'payment' && /\bwhere\b|ဘယ်မှာ/u.test(message) && isFollowUp(message)) return language === 'my'
-    ? 'Reed အကောင့်နဲ့ ငွေပေးချေမှု ဝက်ဘ်ဆိုက်မှာ ဝင်ပြီး ငွေလွှဲမှတ်တမ်းကို ဖွင့်ပါ။ အဲဒီမှာ လက်ရှိ စစ်ဆေးမှု အခြေအနေကို ကြည့်နိုင်ပါတယ်။'
-    : 'Sign in to the payment portal with your Reed account. Open payment history (ငွေလွှဲမှတ်တမ်း) to see the review status.';
+    ? 'Reed မှာ ငွေပေးချေမှု စစ်ဆေးကြာချိန်ကို ထုတ်ပြန်ထားတာ မရှိသေးပါ။ တာဝန်ရှိသူက ငွေလွှဲဝင်တာကို စစ်ဆေးပါတယ်။ လက်ရှိ အခြေအနေကို အကူအညီထဲက ငွေပေးချေမှု စစ်ဆေးချက်မှာ ကြည့်ပါ။'
+    : 'Reed has no published review time. A staff reviewer checks the transfer. Open Review status in Help for the latest update.';
+  if (id === 'payment' && rejectedPayment.test(message)) return language === 'my'
+    ? 'အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်ထဲက KPay ငွေပေးချေမှု မှတ်တမ်းမှာ စစ်ဆေးသူရဲ့ မှတ်ချက်ကို ဖတ်ပါ။ ငွေလွှဲအမှတ် မှားရင် မူလပြေစာထဲက မှန်ကန်တဲ့ အမှတ်ကို သုံးပြီး အသစ်ပြန်တင်ပါ။ ငွေထပ်လွှဲစရာ မလိုပါ။ မရှင်းလင်းရင် အကူအညီ တောင်းပါ။'
+    : 'Open Account → Profile → Account access → KPay payment history and read the reviewer’s feedback. If the reference was mistyped, submit the corrected reference from the original voucher as a new request. There’s no need to pay again to correct a typo. If the feedback is unclear, use Request support.';
+  if (id === 'payment' && (paymentHistory.test(message) || (/\bwhere\b|ဘယ်မှာ/u.test(message) && isFollowUp(message)))) return language === 'my'
+    ? 'အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်မှာ အသုံးပြုခွင့် ပြန်စစ်ရန်ကို နှိပ်ပြီး KPay ငွေပေးချေမှု မှတ်တမ်းကို ကြည့်ပါ။ မှတ်တမ်းအပိုင်း မပေါ်ရင် အကောင့် → အကူအညီရယူရန် → အကူအညီ → အကြောင်းအရာများထဲက ငွေပေးချေမှု စစ်ဆေးချက်ကို ဖွင့်ပါ။'
+    : 'Open Account → Profile → Account access, tap Check access again, then look under KPay payment history. If that section is unavailable, go to Account → Support → Help → Topics and open Review status.';
+  if (id === 'payment' && missingPaymentForm.test(message)) return language === 'my'
+    ? 'KPay ငွေပေးချေမှု တင်သွင်းရန် ခလုတ်က သီးသန့် Android beta မှာ ရနိုင်ပါတယ်။ အင်တာနက်ချိတ်ပြီး အကောင့် အသုံးပြုခွင့်မှာ အသုံးပြုခွင့် ပြန်စစ်ရန်ကို နှိပ်ပါ။ ပုံစံ သို့မဟုတ် ပရီမီယံ အစီအစဉ် မပေါ်သေးရင် အကူအညီထဲက တောင်းဆိုမှုအသစ်ကနေ Reed အဖွဲ့ကို မေးပါ။'
+    : 'Submit a KPay payment is available in the private Android beta. Go online and tap Check access again in Account access. If the form or your Premium package still does not appear, open Help → New request and tell Reed support what you see.';
   if (id === 'support' && entry === 'help') return language === 'my'
     ? 'အကူအညီ စာမျက်နှာရဲ့ အကူအညီ တောင်းရန် အပိုင်းမှာ Reed အဖွဲ့ထံ စာပို့နိုင်ပါတယ်။'
     : 'On Help, use the Request support section to send the Reed team a message.';

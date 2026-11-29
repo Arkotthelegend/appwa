@@ -61,3 +61,7 @@ The `COMPETITION_MANAGER` role can manage seasons and events and create protecte
 Open **Ticket inbox** to triage learner requests. Filter by ticket status and assignment, including **Assigned to me** and **Unassigned**. Each row shows the request preview, status, date and assignment. Open a row to read the complete request, see the learner context and review or send the staff reply. Changing a filter replaces the results and announces loading and the displayed ticket count.
 
 Use **Knowledge base** to manage published guidance and **AI settings** to inspect usage or change routing. [Customer support guidance](CUSTOMER_SUPPORT_AI.md)
+
+## Android KPay reference review
+
+Open **Payments → Submission method → KPay reference from Android**. Claim the submission and verify its reference from the receiving account before approving the Premium grant. Rejected references can carry feedback that the learner can read in Android. [Reviewer guide](PAYMENT_VERIFICATION.md)

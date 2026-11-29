@@ -63,6 +63,7 @@ data class PracticeState(
     val canRetry: Boolean = false,
     val account: Account? = null,
     val access: AccountAccess? = null,
+    val paymentReferenceUi: PaymentReferenceUi = PaymentReferenceUi(),
     val premiumSubjects: List<PremiumSubject> = emptyList(),
     val support: SupportContext? = null,
     val supportFromOfflineResult: Boolean = false,
@@ -809,7 +810,53 @@ class PracticeViewModel @Inject constructor(
         if (offlineSettings.connected()) {
             updateAccess(owner)
             mutable.update { it.copy(offline = false) }
+            if (BuildConfig.KPAY_REFERENCE_SUBMISSION) loadPaymentReferences(owner)
         }
+    }
+
+    private suspend fun loadPaymentReferences(owner: String) {
+        try {
+            val (products, history) = coroutineScope {
+                val products = async { repository.paymentProducts() }
+                val history = async { repository.paymentReferences(owner) }
+                products.await() to history.await()
+            }
+            mutable.update { it.copy(paymentReferenceUi = PaymentReferenceUi(products, history.items, history.next)) }
+        } catch (error: HttpException) {
+            if (error.code() != 404) throw error
+            mutable.update { it.copy(paymentReferenceUi = PaymentReferenceUi(error = R.string.payment_reference_unavailable)) }
+        }
+    }
+
+    fun morePaymentReferences() = perform {
+        val current = mutable.value.paymentReferenceUi
+        val offset = current.next ?: return@perform
+        val history = repository.paymentReferences(owner(), offset)
+        mutable.update { it.copy(paymentReferenceUi = current.copy(
+            history = (current.history + history.items).distinctBy { row -> row.id }, next = history.next,
+        )) }
+    }
+
+    fun submitPaymentReference(input: PaymentReferenceInput, sent: () -> Unit) = perform(retryable = false) {
+        val current = mutable.value.paymentReferenceUi
+        mutable.update { it.copy(paymentReferenceUi = current.copy(error = null)) }
+        val row = try {
+            repository.submitPaymentReference(owner(), input)
+        } catch (error: HttpException) {
+            val message = when (error.code()) {
+                400 -> R.string.payment_reference_invalid
+                404, 409 -> R.string.payment_reference_refresh
+                429 -> R.string.rate_limited
+                503 -> R.string.payment_reference_unavailable
+                else -> throw error
+            }
+            mutable.update { it.copy(paymentReferenceUi = current.copy(error = message)) }
+            return@perform
+        }
+        mutable.update { it.copy(paymentReferenceUi = current.copy(
+            history = (listOf(row) + current.history).distinctBy { entry -> entry.id }, error = null,
+        )) }
+        sent()
     }
 
     fun support() = perform {

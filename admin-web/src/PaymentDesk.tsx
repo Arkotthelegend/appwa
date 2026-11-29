@@ -9,10 +9,11 @@ type Product = { id: string; sku: string; name: string; descriptionMm: string; d
   scope: string; scopeKey: string | null; priceMmk: number; durationDays: number | null; isActive: boolean; version: number };
 type Grant = { id: string; userId: string; name: string; scope: string; scopeKey: string | null; expiresAt: string | null; status: string };
 type Payment = { id: string; userId: string; productId: string; productSnapshot: Product; status: string; assignedReviewerId: string | null;
-  amountExpectedMmk: number; amountClaimedMmk: number; claimedReference: string | null; verifiedReference: string | null;
+  source: 'SCREENSHOT' | 'ANDROID_REFERENCE'; amountExpectedMmk: number; amountClaimedMmk: number | null;
+  claimedReference: string | null; verifiedReference: string | null;
   notes: string | null; customerFeedback: string | null; senderName: string | null; senderPhoneLast4: string | null;
   recipient: { displayName: string; maskedIdentifier: string }; evidence: { id: string; createdAt: string }[];
-  submittedAt: string; paymentDate: string; verificationAt: string | null; activeEntitlements?: Grant[] };
+  submittedAt: string; paymentDate: string | null; verificationAt: string | null; activeEntitlements?: Grant[] };
 type Event = { id: string; createdAt: string; actorId: string; decision: string; previousStatus: string; newStatus: string;
   notes: string | null; verifiedAmountMmk: number | null; verificationConfirmed: boolean; metadata?: Record<string, unknown> };
 type Page<T> = { items: T[]; next: number | null };
@@ -38,6 +39,15 @@ const checklist = {
   discrepanciesResolved: 'ကွဲလွဲချက်များကို ဖြေရှင်းပြီးပါပြီ။',
 };
 
+const paymentSourceCopy = {
+  en: { source: 'Submission method', all: 'All methods', reference: 'KPay reference from Android', screenshot: 'Portal screenshot',
+    verify: 'Find the reference in the receiving account’s official KPay history. Enter the reference, amount, and time from that record.',
+    required: 'Enter the matching reference from the receiving account.', approve: 'Verify transfer and grant Premium' },
+  my: { source: 'တင်သွင်းသည့်နည်းလမ်း', all: 'နည်းလမ်းအားလုံး', reference: 'Android မှ KPay ငွေလွှဲအမှတ်', screenshot: 'ဝက်ဘ်ဆိုက်မှ ဖန်သားပြင်ပုံ',
+    verify: 'ငွေလက်ခံအကောင့်၏ တရားဝင် KPay မှတ်တမ်းတွင် ငွေလွှဲအမှတ်ကို ရှာပါ။ ထိုမှတ်တမ်းမှ ငွေလွှဲအမှတ်၊ ပမာဏနှင့် အချိန်ကို ထည့်ပါ။',
+    required: 'ငွေလက်ခံအကောင့်မှ ကိုက်ညီသည့် ငွေလွှဲအမှတ်ကို ထည့်ပါ။', approve: 'ငွေလွှဲမှု အတည်ပြုပြီး ပရီမီယံ အသုံးပြုခွင့်ပေးရန်' },
+};
+
 function Paging({ offset, next, set }: { offset: number; next?: number | null; set: (offset: number) => void }) {
   return <div className="actions">
     {offset > 0 && <Button variant="outline" onClick={() => set(Math.max(0, offset - 20))}>ယခင်စာမျက်နှာ</Button>}
@@ -47,6 +57,9 @@ function Paging({ offset, next, set }: { offset: number; next?: number | null; s
 
 function Review({ row, can, actor, changed, close }: { row: Payment; can: (code: string) => boolean; actor: string;
   changed: () => void; close: () => void }) {
+  const { lang } = useI18n();
+  const copy = paymentSourceCopy[lang];
+  const isReference = row.source === 'ANDROID_REFERENCE';
   const [action, setAction] = useState('');
   const [offset, setOffset] = useState(0);
   const [history, setHistory] = useState<Page<Event>>();
@@ -81,8 +94,8 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
     const fields = new FormData(event.currentTarget);
     if (action === 'approve') {
       const reference = value(fields, 'reference');
-      if (!reference && !fields.has('noReference')) {
-        setError('ငွေလွှဲအမှတ်စဉ် သို့မဟုတ် ထပ်တူငွေလွှဲ ရှိမရှိ စစ်ဆေးချက် လိုအပ်သည်။'); return;
+      if (!reference && (isReference || !fields.has('noReference'))) {
+        setError(isReference ? copy.required : 'ငွေလွှဲအမှတ်စဉ် သို့မဟုတ် ထပ်တူငွေလွှဲ ရှိမရှိ စစ်ဆေးချက် လိုအပ်သည်။'); return;
       }
       if (!window.confirm('ငွေလက်ခံရရှိကြောင်း အတည်ပြုပြီး အသုံးပြုခွင့် ပေးမည်လား။')) return;
       void act(action, {
@@ -96,16 +109,17 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
   return <section className="register stack">
     <div className="section-head"><h3>{row.productSnapshot.name} · {statuses[row.status]}</h3><Button variant="ghost" onClick={close}>ပိတ်ရန်</Button></div>
     <dl className="payment-detail">
+      <div><dt>{copy.source}</dt><dd>{isReference ? copy.reference : copy.screenshot}</dd></div>
       <div><dt>သတ်မှတ်ငွေပမာဏ</dt><dd>{mmk(row.amountExpectedMmk)}</dd></div>
-      <div><dt>တင်ပြထားသည့် ငွေလွှဲပမာဏ</dt><dd>{mmk(row.amountClaimedMmk)}</dd></div>
+      {!isReference && <div><dt>တင်ပြထားသည့် ငွေလွှဲပမာဏ</dt><dd>{row.amountClaimedMmk == null ? '—' : mmk(row.amountClaimedMmk)}</dd></div>}
       <div><dt>ငွေလက်ခံသူ</dt><dd>{row.recipient.displayName} · {row.recipient.maskedIdentifier}</dd></div>
       <div><dt>အကောင့်</dt><dd>{row.userId}</dd></div>
       <div><dt>ပေးပို့သည့် အချိန်</dt><dd>{row.submittedAt && displayDate(row.submittedAt)}</dd></div>
-      <div><dt>ငွေလွှဲ အချိန်</dt><dd>{row.paymentDate && displayDate(row.paymentDate)}</dd></div>
+      {!isReference && <div><dt>ငွေလွှဲ အချိန်</dt><dd>{row.paymentDate && displayDate(row.paymentDate)}</dd></div>}
       <div><dt>ငွေလွှဲ အမှတ်စဉ်</dt><dd>{row.claimedReference ?? '—'}</dd></div>
       <div><dt>အတည်ပြုထားသည့် ငွေလွှဲအမှတ်စဉ်</dt><dd>{row.verifiedReference ?? '—'}</dd></div>
       <div><dt>စစ်ဆေးသူ</dt><dd>{row.assignedReviewerId ?? '—'}</dd></div>
-      <div><dt>ငွေလွှဲသူ</dt><dd>{row.senderName ?? '—'} {row.senderPhoneLast4 && '••••' + row.senderPhoneLast4}</dd></div>
+      {!isReference && <div><dt>ငွေလွှဲသူ</dt><dd>{row.senderName ?? '—'} {row.senderPhoneLast4 && '••••' + row.senderPhoneLast4}</dd></div>}
       <div><dt>လက်ရှိ အသုံးပြုခွင့်</dt><dd>{row.activeEntitlements?.map((item) => item.name + (item.expiresAt ? ' · ' + displayDate(item.expiresAt) : '')).join(', ') || '—'}</dd></div>
     </dl>
     {row.notes && <p>{row.notes}</p>}{row.customerFeedback && <p className="notice">{row.customerFeedback}</p>}
@@ -126,19 +140,20 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
         }}><label>စစ်ဆေးသူ UUID<input required name="reviewer" /></label><Button type="submit" variant="outline" disabled={busy}>တာဝန်ပေးရန်</Button></form>}
       </div>}
     {reviewing && <div className="actions">{[['approve', 'အတည်ပြုရန်'], ['request-info', 'အချက်အလက် တောင်းရန်'], ['reject', 'ပယ်ချရန်']]
-      .filter(([key]) => Boolean(key && perm(key) && can(perm(key)!))).map(([key, label]) =>
+      .filter(([key]) => Boolean(key && perm(key) && can(perm(key)!) && !(isReference && key === 'request-info'))).map(([key, label]) =>
         <Button key={key} variant={action === key ? 'default' : 'outline'} disabled={busy} onClick={() => setAction(key!)}>{label}</Button>)}</div>}
     {reviewing && action && <form className="inline-box stack" key={action} onSubmit={submit}>
       {action === 'approve' ? <>
-        <p className="notice">တရားဝင် လက်ခံသူ အကောင့်၏ ငွေဝင်မှတ်တမ်းကို ဖွင့်ပြီး စစ်ဆေးပါ။ ဖန်သားပြင်ပုံ တစ်ခုတည်းဖြင့် အတည်မပြုပါနှင့်။</p>
+        <p className="notice">{isReference ? copy.verify : 'တရားဝင် လက်ခံသူ အကောင့်၏ ငွေဝင်မှတ်တမ်းကို ဖွင့်ပြီး စစ်ဆေးပါ။ ဖန်သားပြင်ပုံ တစ်ခုတည်းဖြင့် အတည်မပြုပါနှင့်။'}</p>
         <label>အတည်ပြု ငွေပမာဏ<input type="number" name="amount" required min="1" max="100000000" /></label>
         <label>လက်ခံချိန် (မြန်မာစံတော်ချိန်)<input type="datetime-local" name="receivedAt" step="1" required /></label>
-        <label>လက်ခံမှတ်တမ်း ငွေလွှဲအမှတ်စဉ်<input name="reference" maxLength={80} /></label>
-        <label className="check"><input type="checkbox" name="noReference" /> အမှတ်စဉ် မရရှိပါ။ ပမာဏ၊ ရက်စွဲနှင့် အချိန်တူ အခြားမှတ်တမ်းများကို ထပ်မံတိုက်စစ်ပြီးပါပြီ။</label>
+        <label>လက်ခံမှတ်တမ်း ငွေလွှဲအမှတ်စဉ်<input name="reference" maxLength={80} required={isReference} /></label>
+        {!isReference && <label className="check"><input type="checkbox" name="noReference" /> အမှတ်စဉ် မရရှိပါ။ ပမာဏ၊ ရက်စွဲနှင့် အချိန်တူ အခြားမှတ်တမ်းများကို ထပ်မံတိုက်စစ်ပြီးပါပြီ။</label>}
         {Object.entries(checklist).map(([key, text]) => <label className="check" key={key}><input type="checkbox" name={key} required />{text}</label>)}
       </> : <label>အသုံးပြုသူ မြင်ရမည့် အကြောင်းပြချက်<textarea name="feedback" maxLength={500} required /></label>}
       <label>စစ်ဆေးသူ မှတ်ချက်<textarea name="notes" maxLength={1500} required={action === 'approve'} /></label>
-      <Button type="submit" disabled={busy}>{action === 'approve' ? 'ငွေလက်ခံမှု အတည်ပြုပြီး အသုံးပြုခွင့်ပေးရန်' : 'စစ်ဆေးမှုရလဒ် သိမ်းရန်'}</Button>
+      <Button type="submit" disabled={busy}>{action === 'approve'
+        ? (isReference ? copy.approve : 'ငွေလက်ခံမှု အတည်ပြုပြီး အသုံးပြုခွင့်ပေးရန်') : 'စစ်ဆေးမှုရလဒ် သိမ်းရန်'}</Button>
     </form>}
     {error && <p role="alert" className="error">{error}</p>}
     {history && <div className="stack"><h4>စစ်ဆေးမှု မှတ်တမ်း</h4>
@@ -153,6 +168,8 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
 }
 
 function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { can: (code: string) => boolean; actor: string }) {
+  const { lang } = useI18n();
+  const copy = paymentSourceCopy[lang];
   const [filters, setFilters] = useState<Record<string, string>>({});
   const offset = Math.max(0, Math.min(10_000, Number.parseInt(search.get('offset') ?? '0', 10) || 0));
   const [data, setData] = useState<Queue>();
@@ -200,6 +217,9 @@ function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { ca
         <label>အခြေအနေ<select name="status" value={draftStatus} onChange={event => setDraftStatus(event.target.value)}><option value="">အားလုံး</option>
           {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         <label>ရှာရန်<input name="q" placeholder="အစီအစဉ်၊ အမှတ်စဉ်၊ UUID" /></label>
+        <label>{copy.source}<select name="source"><option value="">{copy.all}</option>
+          <option value="ANDROID_REFERENCE">{copy.reference}</option><option value="SCREENSHOT">{copy.screenshot}</option>
+        </select></label>
       </div>
       <details className="question-more-filters">
         <summary>အသေးစိတ် စစ်ထုတ်ရန်</summary>
@@ -225,7 +245,9 @@ function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { ca
       {!data && !error && <p role="status">ဖွင့်နေသည်…</p>}
       {data?.items.length === 0 && <p>မှတ်တမ်း မတွေ့ပါ။</p>}
       {data?.items.map((row) => <button key={row.id} className="question-row" aria-current={picked === row.id || undefined} onClick={() => updateSearch({ record: row.id })}>
-        <strong>{row.productSnapshot.name}</strong><span>{statuses[row.status]} · {mmk(row.amountClaimedMmk)} · {row.submittedAt && displayDate(row.submittedAt)}</span>
+        <strong>{row.productSnapshot.name}</strong>
+        <span>{statuses[row.status]} · {mmk(row.amountClaimedMmk ?? row.amountExpectedMmk)} · {row.submittedAt && displayDate(row.submittedAt)}</span>
+        {row.source === 'ANDROID_REFERENCE' && <span>{copy.reference}</span>}
         <span className="muted">{row.claimedReference ?? row.id}</span>
       </button>)}
       <Paging offset={offset} next={data?.next} set={value => updateSearch({ offset: String(value), record: undefined })} />

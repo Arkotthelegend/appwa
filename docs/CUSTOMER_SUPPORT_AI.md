@@ -46,6 +46,12 @@ Ask about **All chapters**, **Retry missed questions**, or **Sync needs review**
 
 The `20261120000000_support_myanmar_ui_copy` migration aligns the stock Myanmar answers for question reports, staff replies, and starting a new chat with the Android labels. It matches the original published answer and version so staff edits remain intact. Review any customized translations under **Knowledge base** when preparing the release.
 
+## Current app workflows
+
+Ask “What’s new in Reed?” or “Reed မှာ ဘာတွေ ပြောင်းသွားလဲ” for the recent feature summary. The bot explains Account access and the private-beta KPay form, how to check or correct a submission, ranking-photo controls when available, result review, and differences in question setup across builds. The built-in answers use the English and Myanmar app labels.
+
+A payment navigation question gives screen directions. Explicit Android status requests check the signed-in learner’s Android reference submissions. The bot omits recognized labeled references from chat history. [Payment flow](PAYMENT_SYSTEM.md)
+
 ## Routing and privacy
 
 Explicit workflows, live catalog requests, own-account reads and strong published FAQ matches bypass inference. A dependent question can look at up to three recent entries from its authenticated conversation. For an unanswered reference, the bot asks for a feature or screen. Only the new question is interpreted as the new request.

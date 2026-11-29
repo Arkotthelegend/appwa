@@ -93,6 +93,48 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     expect(await db.appUser.count({ where: { firebaseProjectId: project, firebaseUid: 'fresh' } })).toBe(1);
   });
 
+  it('validates, replaces and removes private profile photos by authenticated owner', async () => {
+    const api = request(app!.getHttpServer());
+    const route = '/v1/me/profile-photo';
+    const owner = authHeaders('learner');
+    const stranger = authHeaders('stranger');
+    const png = await sharp({ create: { width: 1024, height: 640, channels: 3, background: '#304096' } })
+      .withMetadata({ exif: { IFD0: { Artist: 'Fixture photographer' } } }).png().toBuffer();
+    const jpeg = await sharp({ create: { width: 512, height: 512, channels: 3, background: '#dc5050' } }).jpeg().toBuffer();
+
+    await api.get(route).expect(401);
+    await api.put(route).attach('photo', png, 'profile.png').expect(401);
+    await api.delete(route).expect(401);
+    await api.get(route).set(...owner).expect(404);
+    const added = await api.put(route).set(...owner).attach('photo', png, 'profile.png').expect(200)
+      .expect('Content-Type', 'image/webp').expect('Cache-Control', 'no-store');
+    const metadata = await sharp(added.body).metadata();
+    expect(metadata).toMatchObject({ width: 256, height: 256, format: 'webp' });
+    expect(metadata.exif).toBeUndefined();
+    expect(added.body.length).toBeLessThanOrEqual(65536);
+    expect((await api.get(route).set(...owner).expect(200)).body).toEqual(added.body);
+    await api.get(route).query({ userId: accounts.learner }).set(...stranger).expect(404);
+    await api.delete(route).query({ userId: accounts.learner }).set(...stranger).expect(204);
+    await api.put(route).set(...owner).attach('photo', png, 'profile.jpg').expect(400);
+    await api.put(route).set(...owner).attach('photo', Buffer.from('invalid'), 'profile.png').expect(400);
+    await api.put(route).set(...owner).attach('photo', Buffer.alloc(1_048_577), 'profile.jpg').expect(413);
+    expect((await api.get(route).set(...owner).expect(200)).body).toEqual(added.body);
+
+    const [replacement, repeat] = await Promise.all([
+      api.put(route).set(...owner).attach('photo', jpeg, 'profile.jpg').expect(200),
+      api.put(route).set(...owner).attach('photo', jpeg, 'profile.jpg').expect(200),
+    ]);
+    expect(replacement.body).not.toEqual(added.body);
+    expect(repeat.body).toEqual(replacement.body);
+    expect((await api.get(route).set(...owner).expect(200)).body).toEqual(replacement.body);
+    expect(await db.profilePhoto.count({ where: { userId: accounts.learner } })).toBe(1);
+
+    await api.delete(route).set(...owner).expect(204);
+    await api.delete(route).set(...owner).expect(204);
+    await api.get(route).set(...owner).expect(404);
+    expect(await db.profilePhoto.count({ where: { userId: accounts.learner } })).toBe(0);
+  });
+
   it('counts unique online accounts by Myanmar day and restricts directory profiles', async () => {
     const api = request(app!.getHttpServer());
     const overview = '/v1/admin/dashboard';
@@ -771,6 +813,53 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       expect(newWeek).toMatchObject({ rows: [], startsAt: now.toISOString() });
       expect((await api.get('/v1/leaderboards/elo').set(...learner).query({ seasonId: season.id }).expect(200)).body.rows)
         .toMatchObject([{ rank: 1, rating: 1012, isMe: true }, { rank: 2, rating: 988, isMe: false }]);
+      const photoRoute = '/v1/me/profile-photo';
+      const sharingRoute = photoRoute + '/ranking-visibility';
+      const shareOwner = authHeaders('rankedB');
+      const photo = await sharp({ create: { width: 256, height: 256, channels: 3, background: '#304096' } }).png().toBuffer();
+      const upload = await api.put(photoRoute).set(...shareOwner).attach('photo', photo, 'profile.png').expect(200)
+        .expect('X-Reed-Photo-Shared', 'false');
+      const version = upload.headers.etag;
+      if (!version) throw new Error('Ranking photo upload must return an ETag');
+      const dailyPhotoBoard = () => api.get('/v1/leaderboards/daily').set(...learner).set('X-Reed-Ranking-Photos', 'true')
+        .query({ eventId: event.id }).expect(200);
+      expect((await dailyPhotoBoard()).body.rows.every((row: object) => !Object.hasOwn(row, 'photoThumbnail'))).toBe(true);
+      await api.put(sharingRoute).set(...learner).set('If-Match', version).send({ shared: true }).expect(404);
+      await api.put(sharingRoute).set(...shareOwner).send({ shared: true }).expect(409);
+      await api.put(sharingRoute).set(...shareOwner).set('If-Match', version).send({ shared: true }).expect(200, { shared: true });
+      await api.get(photoRoute).set(...shareOwner).expect('X-Reed-Photo-Shared', 'true').expect('ETag', version).expect(200);
+      await api.get(photoRoute).set(...learner).expect(404);
+      const sharedBoards = await Promise.all([
+        dailyPhotoBoard(),
+        api.get('/v1/leaderboards/weekly').set(...learner).set('X-Reed-Ranking-Photos', 'true').query({ day }).expect(200),
+        api.get('/v1/leaderboards/elo').set(...learner).set('X-Reed-Ranking-Photos', 'true').query({ seasonId: season.id }).expect(200),
+      ]);
+      for (const { body } of sharedBoards) {
+        const sharedRows = body.rows.filter((row: { photoThumbnail?: string }) => row.photoThumbnail);
+        expect(sharedRows).toHaveLength(1);
+        expect(sharedRows[0]).not.toHaveProperty('userId');
+        const thumbnail = Buffer.from(sharedRows[0].photoThumbnail, 'base64');
+        expect(thumbnail.length).toBeLessThan(upload.body.length);
+        expect(await sharp(thumbnail).metadata()).toMatchObject({ format: 'webp', width: 80, height: 80 });
+      }
+      const plain = await api.get('/v1/leaderboards/daily').set(...learner).query({ eventId: event.id }).expect(200);
+      expect(plain.body.rows).toEqual((await dailyPhotoBoard()).body.rows.map(({ photoThumbnail: _photo, ...row }: {
+        photoThumbnail?: string;
+      }) => row));
+      await api.put(sharingRoute).set(...shareOwner).send({ shared: false }).expect(200, { shared: false });
+      expect((await dailyPhotoBoard()).body.rows.every((row: object) => !Object.hasOwn(row, 'photoThumbnail'))).toBe(true);
+      await api.put(sharingRoute).set(...shareOwner).set('If-Match', version).send({ shared: true }).expect(200);
+      const replacement = await sharp(photo).negate().png().toBuffer();
+      const replaced = await api.put(photoRoute).set(...shareOwner).attach('photo', replacement, 'profile.png').expect(200)
+        .expect('X-Reed-Photo-Shared', 'false');
+      await api.put(sharingRoute).set(...shareOwner).set('If-Match', version).send({ shared: true }).expect(409);
+      expect((await dailyPhotoBoard()).body.rows.every((row: object) => !Object.hasOwn(row, 'photoThumbnail'))).toBe(true);
+      const replacementVersion = replaced.headers.etag;
+      if (!replacementVersion) throw new Error('Replacement photo must return an ETag');
+      await api.put(sharingRoute).set(...shareOwner).set('If-Match', replacementVersion).send({ shared: true }).expect(200);
+      // The previous API only updated the full bytes. A rollback must still clear the thumbnail on replacement.
+      await db.profilePhoto.update({ where: { userId: accounts.rankedB }, data: { bytes: new Uint8Array(upload.body) } });
+      expect((await dailyPhotoBoard()).body.rows.every((row: object) => !Object.hasOwn(row, 'photoThumbnail'))).toBe(true);
       expect((await api.get('/v1/ratings/me/history').set(...learner).expect(200)).body.items).toMatchObject([
         { ratingBefore: 1000, ratingAfter: 1012, delta: 12, calculationVersion: 1, outcome: 1, event: { id: event.id } },
       ]);

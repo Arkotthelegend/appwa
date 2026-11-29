@@ -61,6 +61,12 @@ The leaderboard puts your rank and score together. On the first page, **Top rank
 
 After paying in KPay, open **Account → Profile → Account access**, choose **Submit a KPay payment**, and send the transaction reference from your voucher for review. **Check access again** refreshes the review history and account access. In Support chat, ask where to submit a reference, what to do if it was rejected, or “What’s new in Reed?”. [Payment flow](PAYMENT_SYSTEM.md)
 
+## Profile photo
+
+Open **Account → Profile → Add profile photo** (အကောင့် → ကိုယ်ရေးအချက်အလက် → ကိုယ်ရေးပုံ ထည့်ရန်) and pick an image. Reed saves a centered square crop to your account. Use **Change profile photo** (ကိုယ်ရေးပုံ ပြောင်းရန်) to replace it or **Remove photo** (ပုံ ဖယ်ရန်) and confirm to restore the default icon. Connect to the internet to load or update the photo.
+
+Turn on **Show my photo in rankings** (အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ပြရန်) to let other signed-in learners see your photo beside your name wherever you appear on the Daily, Weekly, or Elo leaderboards. The switch starts off for each new or replacement photo. When you turn it off or remove the photo, refreshed rankings show the default icon. [Leaderboard refresh behavior](LEADERBOARDS.md)
+
 ## Account access and support
 
 Open **Account → Account access** to see current access. Use **Account → Help** to browse FAQs or request support and check for staff replies. Help also includes FAQs that work offline. For an online conversation, open **Support chat** from Account or Help. [Customer support](CUSTOMER_SUPPORT_AI.md) · [Premium entitlements](PREMIUM_ENTITLEMENTS.md)

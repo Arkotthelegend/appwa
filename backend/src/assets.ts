@@ -12,7 +12,7 @@ const maxUpload = 1_048_576;
 export const imageUploadLimits = { fileSize: maxUpload, files: 1, fields: 1, parts: 3, fieldSize: 2000 };
 const formats: Record<string, string> = { 'image/jpeg': 'jpeg', 'image/png': 'png', 'image/webp': 'webp' };
 
-export async function safeImage(file: UploadedImage | undefined) {
+export async function safeImage(file: UploadedImage | undefined, { size = 1280, maxBytes = 262144, square = false } = {}) {
   if (!file?.buffer.length || file.buffer.length > maxUpload || !Object.hasOwn(formats, file.mimetype)) {
     throw new BadRequestException('Choose a PNG, JPEG, or WebP image under 1 MiB');
   }
@@ -20,12 +20,15 @@ export async function safeImage(file: UploadedImage | undefined) {
     const decoder = sharp(file.buffer, { limitInputPixels: 8_000_000, failOn: 'warning' });
     const metadata = await decoder.metadata();
     if (metadata.format !== formats[file.mimetype] || (metadata.pages ?? 1) !== 1) throw new Error();
-    const bytes = await decoder.rotate().resize({ width: 1280, height: 1280, fit: 'inside', withoutEnlargement: true })
+    if (square) decoder.flatten({ background: '#eeeeee' });
+    const bytes = await decoder.rotate().resize({
+      width: size, height: size, fit: square ? 'cover' : 'inside', withoutEnlargement: !square,
+    })
       .webp({ quality: 76 }).toBuffer();
-    if (!bytes.length || bytes.length > 262144) throw new Error();
+    if (!bytes.length || bytes.length > maxBytes) throw new Error();
     return bytes;
   } catch {
-    throw new BadRequestException('Choose a valid static image. The processed image must fit within 256 KiB.');
+    throw new BadRequestException(`Choose a valid static image. The processed image must fit within ${maxBytes / 1024} KiB.`);
   }
 }
 

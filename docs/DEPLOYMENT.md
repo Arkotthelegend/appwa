@@ -33,6 +33,13 @@ Apply `20261119010000_support_ai_token_budget` and `20261120000000_support_myanm
 
 Verify the production quiz backup and Prisma status. Apply the Android KPay migration `20261129020000_android_payment_reference` and any pending approved stock FAQ migrations before deploying the API. Deploy the Admin CMS after API readiness, then build the private APK. This release keeps the installed clients’ existing difficulty contract. Leave the screenshot portal on its existing release. [Payment verification](PAYMENT_VERIFICATION.md) · [Support checks](CUSTOMER_SUPPORT_AI.md#manual-android-check)
 
+## Profile photo rollout
+
+1. In the API release checkout, point the backend migration commands at the private production `quiz` schema. Run `npx prisma migrate status` from `backend/` and confirm the pending migrations match the release. Use a TLS direct or session-pooler connection to save a restricted custom-format backup of `quiz` with `pg_dump`. Verify its manifest with `pg_restore --list` and record the checksum.
+2. Run `npm run db:migrate` from `backend/` to apply `20261129000000_profile_photo` and `20261129010000_ranking_profile_photos`. Check that Prisma reports the schema is up to date. Both migrations are additive and need no backfill. Their database objects can stay in place after an API rollback. [Database model](DATABASE.md#profile-photos)
+3. In Render, deploy the reviewed API commit. Check that `/health/ready` returns HTTP 200 and that an unsigned request to `/v1/me/profile-photo` returns HTTP 401.
+4. On a build with profile controls, use a designated learner to upload a photo, reopen Profile and verify the saved image, then remove it. To check leaderboard sharing, enable it for the current photo and verify a second signed-in learner can see the thumbnail on applicable boards. Refresh after replacement or removal to verify the default icon. [Learner guide](ANDROID_APP.md#profile-photo)
+
 ## Existing hosted test setup
 
 The original hosted test setup uses a Render Docker service for the API and Cloudflare Pages for the Vite sites. The Firebase Hosting steps above replace the Cloudflare Pages steps when using Firebase for the web frontends. [Render free services](https://render.com/docs/free) · [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/)

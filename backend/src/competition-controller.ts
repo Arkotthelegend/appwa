@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpException, Inject, Injectable, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpException, Inject, Injectable, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { AuthGuard, CurrentUser, type Identity, PermissionGuard, Requires } from './auth';
@@ -32,6 +32,7 @@ export class CompetitionRateLimit {
 
 const seasonQuery = z.strictObject({ seasonId: id.optional() });
 const candidateQuery = listQuery.omit({ seasonId: true }).extend({ subjectId: id });
+export const rankingPhotosHeader = 'X-Reed-Ranking-Photos';
 
 @ApiTags('competitions')
 @ApiBearerAuth()
@@ -106,9 +107,9 @@ export class CompetitionController {
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'offset', required: false, type: Number })
   @ApiQuery({ name: 'near', required: false, type: Boolean })
-  daily(@CurrentUser() user: Identity, @Query() query: unknown) {
+  daily(@CurrentUser() user: Identity, @Query() query: unknown, @Headers(rankingPhotosHeader.toLowerCase()) photos?: string) {
     this.rate.check(user.id);
-    return this.rankings.board(user.id, 'daily', read(rankingQuery, query));
+    return this.rankings.board(user.id, 'daily', read(rankingQuery, query), photos === 'true');
   }
 
   @Get('leaderboards/weekly')
@@ -116,9 +117,9 @@ export class CompetitionController {
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'offset', required: false, type: Number })
   @ApiQuery({ name: 'near', required: false, type: Boolean })
-  weekly(@CurrentUser() user: Identity, @Query() query: unknown) {
+  weekly(@CurrentUser() user: Identity, @Query() query: unknown, @Headers(rankingPhotosHeader.toLowerCase()) photos?: string) {
     this.rate.check(user.id);
-    return this.rankings.board(user.id, 'weekly', read(rankingQuery, query));
+    return this.rankings.board(user.id, 'weekly', read(rankingQuery, query), photos === 'true');
   }
 
   @Get('leaderboards/elo')
@@ -126,9 +127,9 @@ export class CompetitionController {
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'offset', required: false, type: Number })
   @ApiQuery({ name: 'near', required: false, type: Boolean })
-  elo(@CurrentUser() user: Identity, @Query() query: unknown) {
+  elo(@CurrentUser() user: Identity, @Query() query: unknown, @Headers(rankingPhotosHeader.toLowerCase()) photos?: string) {
     this.rate.check(user.id);
-    return this.rankings.board(user.id, 'elo', read(rankingQuery, query));
+    return this.rankings.board(user.id, 'elo', read(rankingQuery, query), photos === 'true');
   }
 
   @Get('leaderboards/me')

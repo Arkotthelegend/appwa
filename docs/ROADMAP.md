@@ -1,6 +1,6 @@
 # Reed development roadmap
 
-Last updated November 20, 2026.
+Last updated November 29, 2026.
 
 ## Android and support baseline
 
@@ -15,6 +15,10 @@ Verify the stock Myanmar FAQ migration on disposable PostgreSQL and run the host
 
 ## November 29 KPay and support rollout
 
-The scoped release includes Android KPay references, CMS review and bilingual support guidance. The question-difficulty migration and profile photo rollout belong to separate releases. [Verification](PHASE_PROGRESS.md#android-kpay-and-support-release-verification)
+The scoped release includes Android KPay references, CMS review and bilingual support guidance. See the separate profile photo rollout below. [Verification](PHASE_PROGRESS.md#android-kpay-and-support-release-verification)
 
 The API and both Admin sites are live on the November 29 release. Activating a Premium package and an authorized KPay receiving account precedes the payment acceptance test. [Hosted verification](PHASE_PROGRESS.md#android-kpay-and-support-release-verification)
+
+## November 29 profile photo rollout
+
+The API release adds private profile photos and optional ranking thumbnails for the installed Android 0.1.19 build. The upgrade and backend verification passed locally. Production and device acceptance are tracked in the audit. [Verification](PHASE_PROGRESS.md#profile-photo-server-verification) · [Audit](PHASE8_AUDIT.md#november-29-2026-profile-photo-rollout)

@@ -2,6 +2,12 @@
 
 Apply migrations from `backend/` with `DATABASE_URL` and `DIRECT_URL` pointing to the private `quiz` schema.
 
+## Profile photos
+
+`ProfilePhoto` holds one row per internal `AppUser.id`. A database constraint caps the full WebP `BYTEA` at 64 KiB, the foreign key cascades account deletion, and one upsert replaces the bytes atomically. Removing the photo deletes its live row. The additive migration requires no backfill. Existing accounts display the default icon until they upload. PostgreSQL backups include saved photos. [Profile photo migration](../backend/prisma/migrations/20261129000000_profile_photo/migration.sql)
+
+The ranking photo migration adds nullable `rankingThumbnail` bytes capped at 8 KiB. NULL means the photo is private. Existing photos stay private after upgrade. A database trigger clears the thumbnail when the full photo is overwritten, including by an earlier API version during rollback. The ranking query reads shared thumbnails for the current page and current learner using account IDs internally. [Ranking photo migration](../backend/prisma/migrations/20261129010000_ranking_profile_photos/migration.sql)
+
 Phase 7 adds the product, recipient, submission, evidence revision, review event, entitlement, payment audit, and support ticket tables, a Premium flag, and a nullable pack code on questions. Existing questions default to free. The incremental migration adds payment and support permissions, narrowly scoped receipt and fulfillment uniqueness, integer amount and scope constraints, and append-only review and audit records. The draft snapshot and approved submissions are protected from updates. Android Room automatically migrates existing databases to version 3 and retains learning records. Use the separate Supabase bucket setup script for financial files. [Phase 7 migration](../backend/prisma/migrations/20261114000000_phase_seven/migration.sql), [storage setup](DEPLOYMENT.md)
 
 ```sh

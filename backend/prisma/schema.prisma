@@ -99,6 +99,7 @@ model AppUser {
   displayName String?
   email String?
   lastActiveDay DateTime? @db.Date
+  profilePhoto ProfilePhoto?
   roles       UserRole[]
   sessions    PracticeSession[]
   progression Progression[]
@@ -141,6 +142,13 @@ model AppUser {
 
   @@unique([firebaseProjectId, firebaseUid])
   @@index([lastActiveDay])
+}
+
+model ProfilePhoto {
+  userId String @id @db.Uuid
+  bytes  Bytes
+  rankingThumbnail Bytes?
+  user   AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model AdminRole {

@@ -11,6 +11,7 @@ import { AdminController, HealthController, IdentityController, PracticeControll
 import { Database } from './database';
 import { ApiErrors } from './errors';
 import { Practice } from './practice';
+import { ProfilePhotoController, ProfilePhotoRateLimit, rankingPhotoVisibilityHeader } from './profile-photo';
 import { Questions } from './questions';
 import { Explanations } from './explanations';
 import { Reports } from './reports';
@@ -22,7 +23,7 @@ import { OfflineCursors } from './offline-cursors';
 import { OfflinePacks } from './offline-packs';
 import { OfflineSync } from './offline-sync';
 import { CompetitionAdmin } from './competition-admin';
-import { CompetitionAdminController, CompetitionController, CompetitionRateLimit } from './competition-controller';
+import { CompetitionAdminController, CompetitionController, CompetitionRateLimit, rankingPhotosHeader } from './competition-controller';
 import { CompetitionRankings } from './competition-rankings';
 import { CompetitionReconcile } from './competition-reconcile';
 import { Competitions } from './competitions';
@@ -36,12 +37,12 @@ import { SupportChat } from './support-chat';
 import { SupportKnowledge } from './support-knowledge';
 
 @Module({
-  controllers: [HealthController, IdentityController, AdminController, WorkflowController, PracticeController, LearningController,
+  controllers: [HealthController, IdentityController, ProfilePhotoController, AdminController, WorkflowController, PracticeController, LearningController,
     OfflineController, CompetitionController, CompetitionAdminController,
     PaymentController, PaymentAdminController, ProductsController, EntitlementController, SupportController, SupportAdminController],
   providers: [
     { provide: ENV, useFactory: loadEnvironment },
-    Database, Questions, Practice, Explanations, Reports, Administration, Assets, FirebaseAuth, FirebaseIdTokens, Access, AuthGuard, PermissionGuard,
+    Database, Questions, Practice, ProfilePhotoRateLimit, Explanations, Reports, Administration, Assets, FirebaseAuth, FirebaseIdTokens, Access, AuthGuard, PermissionGuard,
     LearningClock, LearningSessions, LearningProgress,
     OfflineRateLimit, OfflineCursors, OfflinePacks, OfflineSync,
     Competitions, CompetitionAdmin, CompetitionRateLimit, CompetitionRankings, CompetitionReconcile,
@@ -64,8 +65,8 @@ export function configureApp(app: INestApplication, config: Environment) {
   app.enableCors({
     origin: config.CORS_ORIGINS,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Authorization', 'Content-Type', 'X-Reed-Support-Entry'],
-    exposedHeaders: ['X-Request-Id'],
+    allowedHeaders: ['Authorization', 'Content-Type', 'If-Match', rankingPhotosHeader, 'X-Reed-Support-Entry'],
+    exposedHeaders: ['X-Request-Id', 'ETag', rankingPhotoVisibilityHeader],
   });
   app.useGlobalFilters(new ApiErrors());
   if (config.ENABLE_SWAGGER) {

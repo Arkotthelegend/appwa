@@ -40,3 +40,7 @@ Hosted debug APK 0.1.8, version code 9, passed the packaged endpoint, Firebase c
 ## November 29, 2026 Android KPay and support deployment
 
 API and both Admin deployments passed public smoke tests for commit `5ec5b6e`. Supabase Prisma status is current. Android reference submission requires an active package and a receiving account. The production counts for both were zero at rollout. The signed private beta and authenticated acceptance checks remain open. [Deployment evidence](PHASE_PROGRESS.md#android-kpay-and-support-release-verification)
+
+## November 29, 2026 profile photo rollout
+
+The release checkout verified the additive database upgrade and photo endpoints. For physical-device acceptance, use Android 0.1.19 and a designated learner account to save a photo, reopen Profile and confirm persistence. Enable sharing and check the thumbnail with a second signed-in learner before confirming that it disappears after opt-out. [Verification](PHASE_PROGRESS.md#profile-photo-server-verification) · [Rollout](DEPLOYMENT.md#profile-photo-rollout)

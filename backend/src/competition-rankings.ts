@@ -19,7 +19,7 @@ export class CompetitionRankings {
     @Inject(CompetitionReconcile) private readonly reconcile: CompetitionReconcile,
   ) {}
 
-  async board(owner: string, type: RankingType, query: RankingQuery) {
+  async board(owner: string, type: RankingType, query: RankingQuery, includePhotos = false) {
     await this.reconcile.next();
     const now = await this.clock.now(this.db);
     const scope = await this.scope(type, query, now);
@@ -38,14 +38,26 @@ export class CompetitionRankings {
     const start = rows[0]?.start ?? offset;
     const total = rows[0]?.total ?? 0;
     const cutoffs = scope.season?.leagues as number[] | undefined;
+    const page = rows.filter(({ rank }) => rank > start && rank <= start + limit);
+    const me = rows.find((row) => row.userId === owner);
+    const photos = new Map<string, string>();
+    if (includePhotos && (page.length || me)) {
+      const shared = await this.db.profilePhoto.findMany({
+        where: { userId: { in: [...page.map(({ userId }) => userId), ...(me ? [me.userId] : [])] }, rankingThumbnail: { not: null } },
+        select: { userId: true, rankingThumbnail: true },
+      });
+      for (const { userId, rankingThumbnail } of shared) {
+        if (rankingThumbnail) photos.set(userId, Buffer.from(rankingThumbnail).toString('base64'));
+      }
+    }
     const present = ({ userId, displayName, rank, points, participation, rating }: Rank) => ({
       displayName, rank, points, participation, rating, isMe: userId === owner,
       league: rating === null || !cutoffs ? null : leagueFor(rating, cutoffs).name,
+      photoThumbnail: photos.get(userId),
     });
-    const me = rows.find((row) => row.userId === owner);
     return {
       type, title: scope.title, status: scope.status, startsAt: scope.startsAt, endsAt: scope.endsAt,
-      rows: rows.filter(({ rank }) => rank > start && rank <= start + limit).map(present),
+      rows: page.map(present),
       me: me ? present(me) : null,
       next: start + limit < total && start + limit <= 5000 ? start + limit : null,
       previous: start > 0 ? Math.min(5000, Math.max(0, start - limit)) : null,

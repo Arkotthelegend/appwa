@@ -4,6 +4,21 @@ The API is versioned under `/v1`. The health probes and active product discovery
 
 Set `ENABLE_SWAGGER=true` for the OpenAPI JSON at `/docs/openapi.json`. Request schemas come from the same Zod definitions as runtime validation. Errors use `{ statusCode, code, message, details? }`. Validation details contain `path` and `message` entries. Responses include `X-Request-Id` for support correlation.
 
+## Profile photos
+
+Each method uses the owner from the verified Firebase identity. The route accepts no account selector. Responses carry `Cache-Control: no-store`.
+
+| Method and path | Result |
+| --- | --- |
+| GET `/v1/me/profile-photo` | HTTP 200 with `image/webp` bytes, `ETag`, and `X-Reed-Photo-Shared` set to `true` or `false`. Returns 404 for an account without a photo. |
+| PUT `/v1/me/profile-photo` | Upload one multipart file named `photo`. Returns the saved bytes and a new photo's headers (HTTP 200, sharing off). |
+| PUT `/v1/me/profile-photo/ranking-visibility` | Send `{ shared: boolean }`. Enabling requires `If-Match` with the `ETag` of the photo on display. Returns `{ shared }`, 404 when enabling without a photo, or 409 when the photo changed or the tag is missing. Turning sharing off is repeat-safe. |
+| DELETE `/v1/me/profile-photo` | Remove the caller’s photo. Returns 204 even if no photo exists. |
+
+Uploads accept static JPEG, PNG, or WebP up to the 1 MiB multipart limit and with at most 8 million decoded pixels. The API applies embedded orientation, makes a centered 256 × 256 crop, strips metadata, and limits the result to 64 KiB. Invalid images return 400, requests over the multipart limit return 413, and the in-process limit of ten changes per minute per account returns 429. The existing `/v1/me` JSON contract stays compatible with older clients.
+
+Authenticated requests to `/v1/leaderboards/daily`, `/weekly`, and `/elo` with `X-Reed-Ranking-Photos: true` include an optional `photoThumbnail` for shared rows and the corresponding `me` row. The value is base64-encoded 80 × 80 WebP, at most 8 KiB before encoding. Rows without a shared photo omit the field. The board uses the current sharing choice even for past events and exposes no photo URL or account ID.
+
 ## Phase 7 payments, access and support
 
 | Method and path | Result |

@@ -36,3 +36,7 @@ The [local verification record](PHASE_PROGRESS.md#everyday-chat-and-reed-knowled
 The [local verification record](PHASE_PROGRESS.md#myanmar-copy-verification) covers Android resource parity, 28 emulator UI tests and Admin rendering with simulated staff data. Before deployment, verify the stock FAQ copy migration on disposable PostgreSQL and check that it preserves staff edits. For release acceptance, check Myanmar wrapping at larger text sizes on a physical device and match Help instructions to the controls in the signed build. [Beta checklist](TESTING.md) · [Support checks](CUSTOMER_SUPPORT_AI.md#manual-android-check)
 
 Hosted debug APK 0.1.8, version code 9, passed the packaged endpoint, Firebase configuration and signature checks. Installation and fresh sign-in on a physical device remain pending. [Hosted debug verification](PHASE_PROGRESS.md#myanmar-copy-verification)
+
+## November 29, 2026 Android KPay and support deployment
+
+API and both Admin deployments passed public smoke tests for commit `5ec5b6e`. Supabase Prisma status is current. Android reference submission requires an active package and a receiving account. The production counts for both were zero at rollout. The signed private beta and authenticated acceptance checks remain open. [Deployment evidence](PHASE_PROGRESS.md#android-kpay-and-support-release-verification)

@@ -16,3 +16,5 @@ Verify the stock Myanmar FAQ migration on disposable PostgreSQL and run the host
 ## November 29 KPay and support rollout
 
 The scoped release includes Android KPay references, CMS review and bilingual support guidance. The question-difficulty migration and profile photo rollout belong to separate releases. [Verification](PHASE_PROGRESS.md#android-kpay-and-support-release-verification)
+
+The API and both Admin sites are live on the November 29 release. Activating a Premium package and an authorized KPay receiving account precedes the payment acceptance test. [Hosted verification](PHASE_PROGRESS.md#android-kpay-and-support-release-verification)

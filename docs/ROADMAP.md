@@ -21,4 +21,4 @@ The API and both Admin sites are live on the November 29 release. Activating a P
 
 ## November 29 profile photo rollout
 
-The API release adds private profile photos and optional ranking thumbnails for the installed Android 0.1.19 build. The upgrade and backend verification passed locally. Production and device acceptance are tracked in the audit. [Verification](PHASE_PROGRESS.md#profile-photo-server-verification) · [Audit](PHASE8_AUDIT.md#november-29-2026-profile-photo-rollout)
+The API release adds private profile photos and optional ranking thumbnails for the installed Android 0.1.19 build. The production database upgrade and API deployment passed health and route checks. Authenticated acceptance on Android 0.1.19 remains open. [Verification](PHASE_PROGRESS.md#profile-photo-server-verification) · [Audit](PHASE8_AUDIT.md#november-29-2026-profile-photo-rollout)

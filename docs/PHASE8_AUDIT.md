@@ -43,4 +43,4 @@ API and both Admin deployments passed public smoke tests for commit `5ec5b6e`. S
 
 ## November 29, 2026 profile photo rollout
 
-The release checkout verified the additive database upgrade and photo endpoints. For physical-device acceptance, use Android 0.1.19 and a designated learner account to save a photo, reopen Profile and confirm persistence. Enable sharing and check the thumbnail with a second signed-in learner before confirming that it disappears after opt-out. [Verification](PHASE_PROGRESS.md#profile-photo-server-verification) · [Rollout](DEPLOYMENT.md#profile-photo-rollout)
+The production database upgrade and Render deployment for `fa97830` passed readiness and unsigned route checks. For physical-device acceptance, use Android 0.1.19 and a designated learner account to save a photo, reopen Profile and confirm persistence. Enable sharing and check the thumbnail with a second signed-in learner before confirming that it disappears after opt-out. [Verification](PHASE_PROGRESS.md#profile-photo-server-verification) · [Rollout](DEPLOYMENT.md#profile-photo-rollout)

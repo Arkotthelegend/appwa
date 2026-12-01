@@ -22,6 +22,10 @@ See [payment verification](PAYMENT_VERIFICATION.md), [deployment](DEPLOYMENT.md)
 
 The API records the available name and email from Firebase after authenticating the account. The account directory requires `admin.manage` and uses `Cache-Control: no-store`. The dashboard shows aggregate counts to staff with `admin:read`. [Admin account API](API.md#admin-account-activity)
 
+## GitHub question import
+
+The server constructs requests to GitHub's API and raw content host from a validated repository URL and the pinned commit tree. Redirects are disabled. Requests have time and byte limits, and Reed verifies the downloaded file against its Git blob SHA. Optional API credentials stay on the server and are used for GitHub metadata requests. Confirmation uses the signed-in account's expiring preview and rechecks current permissions before writing. Import receipts are scoped to the importer, and imported content follows the existing draft, independent approval and publication checks. [Import API](API.md#github-question-imports)
+
 ## Reed AI help
 
 Sending eligible everyday chat to the configured AI provider requires learner opt-in. The API filters common sensitive patterns and limits conversation context to recent successful everyday exchanges from the same chat. Reed resolves account status, question catalog access and approved Help copy on the server. [Support routing and privacy](CUSTOMER_SUPPORT_AI.md#routing-and-privacy)

@@ -44,6 +44,17 @@ Super Admins can use **View accounts** or **Accounts** in the sidebar to see acc
 4. A reviewer can request changes with a note or approve. The revision author, editor and explanation author cannot approve that revision. Publish only after approval. To correct a live question, open a new draft. The current publication stays available until the replacement goes live. Use the revision history to compare the snapshots.
 5. Archive to remove the question from new practice. Existing attempts and reports keep their exact revision.
 
+## Import from GitHub
+
+1. Open **Questions → Import from GitHub** (**မေးခွန်းများ → GitHub မှ တင်သွင်းရန်**). Paste a public GitHub repository URL and choose **Find source files**. The screen shows the default branch and the commit it found.
+2. Choose the source grade, subject, chapter and subsection. Review the selected files. Use **Unrecognized files and study content** to inspect irregular paths and add them to the selection. Use **Confirm an irregular file mapping** to enter a source chapter that discovery could not identify. Files directly under quizzes can include shared content. Confirm their proposed grade against the repository.
+3. Select the destination subject and topic or review the suggested names. For the first pilot, choose Grade 11, Chemistry, Chapter 3, subsection 3.1. The default Reed destination is **Grade 11 Chemistry → Chapter 3.1**. Use a grade-specific topic. A Content Manager can approve creation of new catalog entries. A Question Writer can import into an existing destination.
+4. Choose **Preview questions** and check the commit, file counts, sample questions, answers, and item details. A failed download or malformed file has its own error and blocks confirmation of that selection. Fix the file in GitHub or deselect it and preview again. Use **Download source report** to retain pinned paths and item numbers for deferred content.
+5. If the preview calls for new catalog entries, check the creation approval. Choose **Import drafts**. Check the receipt for created question links and counts. **Recent imports** shows the 20 most recent receipts for your account.
+6. Use **Open draft queue**. Add explanations to drafts that need them and submit at most 20 ready drafts at a time. A separate reviewer approves the revisions and chooses **Publish**. Published questions appear through the existing Android subject and chapter selector.
+
+For the Chapter 3.1 pilot, expect 25 multiple-choice questions and 30 true/false questions eligible for drafts, plus 19 deferred fill-in-the-blank items on an empty catalog. Start with subsections 3.1 through 3.5 for this chapter. A whole-chapter preview checks for duplicates across previously mapped subsections. Formula, definition, grammar rewrite, notes and other unsupported formats remain in the report. Review conflicting answers in the existing Reed question and use a new revision to correct published content. [Rollout and recovery](DEPLOYMENT.md#github-question-import-rollout)
+
 ## Explanation work
 
 Open a draft and assign its revision to a user with the explanation permission. In **ရှင်းလင်းချက်များ**, the assignee can see the question and answer key, save a new explanation snapshot, preview it, and submit. The API rejects stem, option and grading key fields on the assignment route. The assignee can see review notes, address change requests, and resubmit. A content manager may cancel work that has yet to be submitted or was returned for changes.

@@ -16,7 +16,7 @@ npm run db:seed
 npm test
 ```
 
-The HTTP tests exercise real PostgreSQL with simulated Firebase Authentication responses. The Phase 3 cases cover exact-set scoring, deadlines, concurrent finalization, unauthorized access, answer key protection, historical revision changes, Yangon activity, bookmark ownership and review mastery.
+The HTTP tests exercise real PostgreSQL with simulated Firebase Authentication responses. With `RUN_DB_TESTS=1`, Vitest runs test files one at a time because they share the same PostgreSQL schema. Tests that send simultaneous requests still exercise concurrency. The Phase 3 cases cover exact-set scoring, deadlines, concurrent finalization, unauthorized access, answer key protection, historical revision changes, Yangon activity, bookmark ownership and review mastery.
 
 From `android-app/`, with Android SDK Platform 37.0 installed, run the following. The connected task requires a booted emulator or USB device.
 
@@ -42,6 +42,16 @@ The API 37 emulator checks use Espresso 3.7, which uses the supported Android in
 7. Publish a changed revision or archive a bookmarked question in the admin. Confirm the old result still shows its original revision and the collection handles the new publication state.
 
 For the online setup and APK flags, see [Deployment](DEPLOYMENT.md).
+
+## GitHub question import pilot
+
+Use a disposable PostgreSQL database. Set both Prisma URLs to it, run `npm run db:migrate`, and omit sample question seeding. Set `RUN_DB_TESTS=1` and `RUN_GITHUB_IMPORT_EMPTY=1` for the focused empty-catalog pilot. Optionally set `REED_GITHUB_IMPORT_FIXTURE` to a local checkout of the source repository so the GitHub HTTP fixture serves its actual committed JSON blobs. Run from `backend/`.
+
+```sh
+npm test -- test/github-question-source.test.ts test/github-question-import.test.ts
+```
+
+The pilot exercises the first Super Admin bootstrap and staff delegation, pinned source validation, preview isolation, permissions, atomic rollback, concurrent retry, receipt totals, draft visibility, three publication samples, and online and offline grading. Run the full suite separately with `RUN_GITHUB_IMPORT_EMPTY` unset. For browser and Android acceptance, follow the [rollout procedure](DEPLOYMENT.md#github-question-import-rollout) with distinct staff and learner accounts. [Dated evidence](PHASE_PROGRESS.md#github-question-import-verification)
 
 ## Phase 4 offline checks
 

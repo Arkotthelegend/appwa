@@ -32,12 +32,14 @@ import { AdminOverview } from './AdminOverview';
 import { Catalog } from './Catalog';
 import { SupportDesk } from './SupportDesk';
 import { QuestionRegister } from './QuestionRegister';
+import { githubImportLabels } from './githubImportLabels';
 import { AuditLog, ExplanationDesk, People, ReportInbox } from './WorkflowPanels';
 import { I18nProvider, LanguageToggle, useI18n, type Translations } from './i18n';
 
 const CompetitionDesk = lazy(() => import('./CompetitionDesk').then(({ CompetitionDesk }) => ({ default: CompetitionDesk })));
 const PaymentDesk = lazy(() => import('./PaymentDesk').then(({ PaymentDesk }) => ({ default: PaymentDesk })));
 const QuestionEditor = lazy(() => import('./QuestionEditor').then(({ QuestionEditor }) => ({ default: QuestionEditor })));
+const GitHubQuestionImport = lazy(() => import('./GitHubQuestionImport').then(({ GitHubQuestionImport }) => ({ default: GitHubQuestionImport })));
 
 function Brand() {
   const { t } = useI18n();
@@ -180,7 +182,7 @@ const sectionKeyMap: Record<Section, keyof Translations> = {
 };
 
 function Workspace({ email }: { email: string | null }) {
-  const { t, statusText } = useI18n();
+  const { t, lang, statusText } = useI18n();
   const [account, setAccount] = useState<{ id: string; permissions: string[] }>();
   const [dashboard, setDashboard] = useState<Dashboard>();
   const [catalog, setCatalog] = useState<Subject[]>([]);
@@ -265,7 +267,7 @@ function Workspace({ email }: { email: string | null }) {
     setError('');
     setNotice(undefined);
     setEditor(undefined);
-    if (page === 'questions') updateSearch({ record: id });
+    if (page === 'questions' && !githubImportOpen) updateSearch({ record: id });
     else showPage('questions', { record: id });
   }
 
@@ -317,7 +319,8 @@ function Workspace({ email }: { email: string | null }) {
   const activeSection = sections.find((section) => section.value === page && section.enabled) ?? overviewSection;
   const activePage = activeSection.value;
   const hasWorkspace = !loading && !!account?.permissions.includes('admin:read');
-  const record = hasWorkspace && activePage === 'questions' ? search.get('record') : null;
+  const githubImportOpen = activePage === 'questions' && search.get('import') === 'github' && can('question.create');
+  const record = hasWorkspace && activePage === 'questions' && !githubImportOpen ? search.get('record') : null;
   const editor = record === 'new' && can('question.create') ? null
     : record && loadedEditor?.questionId === record ? loadedEditor : undefined;
   const navigationLocked = opening || editor !== undefined;
@@ -490,7 +493,18 @@ function Workspace({ email }: { email: string | null }) {
 
           <Suspense fallback={<div role="status" aria-label={t('loading')} className="h-64 rounded-xl skeleton mt-6" />}>
             {activePage === 'catalog' && <Catalog catalog={catalog} writable={can('catalog:write')} reload={() => refresh()} />}
-            {activePage === 'questions' && <div className={editor === undefined ? 'question-desk' : 'question-desk with-editor'}>
+            {githubImportOpen && <GitHubQuestionImport
+              catalog={catalog}
+              canCatalog={can('catalog:write')}
+              onBack={() => {
+                updateSearch({ import: undefined });
+                requestAnimationFrame(() => document.getElementById('register-github-import')?.focus());
+              }}
+              onChange={afterChange}
+              onDrafts={(topicId) => showPage('questions', { status: 'DRAFT', topicId })}
+              onQuestion={open}
+            />}
+            {activePage === 'questions' && !githubImportOpen && <div className={editor === undefined ? 'question-desk' : 'question-desk with-editor'}>
               <QuestionRegister
                 {...queueLocation}
                 catalog={catalog}
@@ -500,6 +514,11 @@ function Workspace({ email }: { email: string | null }) {
                 selectedId={editor?.questionId}
                 revisionKey={revisionKey}
                 onNew={newQuestion}
+                githubImportLabel={githubImportLabels[lang].title}
+                onGitHubImport={() => {
+                  updateSearch({ import: 'github' });
+                  heading.current?.focus();
+                }}
                 onOpen={open}
                 onBatch={afterChange}
               />

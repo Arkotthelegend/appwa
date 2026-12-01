@@ -21,6 +21,7 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default('').transform((value) => value.split(',').map((item) => item.trim()).filter(Boolean))
     .pipe(z.array(origin)),
   ENABLE_SWAGGER: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
+  GITHUB_IMPORT_TOKEN: z.string().trim().min(1).optional(),
   MEMBERSHIP_POLICY_ENABLED: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
   SUPABASE_STORAGE_URL: z.url().refine((value) => {
     const url = new URL(value);

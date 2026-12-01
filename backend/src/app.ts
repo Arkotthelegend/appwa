@@ -36,14 +36,17 @@ import { Support, SupportAdminController, SupportController } from './support';
 import { loadSupportAiConfig, SUPPORT_AI_ENV, SUPPORT_AI_PROVIDER, SupportAi, supportAiProvider } from './support-ai';
 import { SupportChat } from './support-chat';
 import { SupportKnowledge } from './support-knowledge';
+import { GitHubImportController } from './github-import-controller';
+import { GitHubQuestionImports } from './github-question-imports';
+import { GitHubQuestionSource } from './github-question-source';
 
 @Module({
-  controllers: [HealthController, IdentityController, ProfilePhotoController, AdminController, WorkflowController, PracticeController, LearningController,
+  controllers: [HealthController, IdentityController, ProfilePhotoController, AdminController, GitHubImportController, WorkflowController, PracticeController, LearningController,
     OfflineController, CompetitionController, CompetitionAdminController,
     PaymentController, PaymentAdminController, ProductsController, EntitlementController, SupportController, SupportAdminController],
   providers: [
     { provide: ENV, useFactory: loadEnvironment },
-    Database, Questions, Practice, ProfilePhotoRateLimit, Explanations, Reports, Administration, Assets, FirebaseAuth, FirebaseIdTokens, Access, AuthGuard, PermissionGuard,
+    Database, Questions, GitHubQuestionImports, GitHubQuestionSource, Practice, ProfilePhotoRateLimit, Explanations, Reports, Administration, Assets, FirebaseAuth, FirebaseIdTokens, Access, AuthGuard, PermissionGuard,
     LearningClock, LearningSessions, LearningProgress,
     OfflineRateLimit, OfflineCursors, OfflinePacks, OfflineSync,
     Competitions, CompetitionAdmin, CompetitionRateLimit, CompetitionRankings, CompetitionReconcile,

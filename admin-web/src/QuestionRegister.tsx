@@ -34,6 +34,8 @@ export function QuestionRegister({
   search,
   updateSearch,
   onNew,
+  githubImportLabel,
+  onGitHubImport,
   onOpen,
   onBatch,
 }: QueueLocation & {
@@ -44,6 +46,8 @@ export function QuestionRegister({
   selectedId?: string;
   revisionKey: number;
   onNew: () => void;
+  githubImportLabel: string;
+  onGitHubImport: () => void;
   onOpen: (id: string) => void;
   onBatch: () => void;
 }) {
@@ -167,7 +171,8 @@ export function QuestionRegister({
           <HelpCircle className="w-5 h-5 text-blue-600" />
           <h2 id="register-title" tabIndex={-1}>{t('questionRegisterTitle')}</h2>
         </div>
-        {can('question.create') && (
+        {can('question.create') && <div className="actions">
+          <Button size="sm" variant="outline" id="register-github-import" disabled={locked} onClick={onGitHubImport}>{githubImportLabel}</Button>
           <Button
             size="sm"
             disabled={locked || !Object.keys(topics).length}
@@ -178,7 +183,7 @@ export function QuestionRegister({
             <Plus className="w-4 h-4" />
             <span>{t('newQuestionBtn')}</span>
           </Button>
-        )}
+        </div>}
       </div>
 
       <label className="question-queue-select">

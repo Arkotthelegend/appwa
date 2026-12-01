@@ -141,6 +141,20 @@ Submit a draft with an explanation, approve it as a different reviewer, and publ
 
 The register accepts `q`, `status`, `type`, `difficulty`, `subjectId`, `topicId`, `tag` and `after`. The report inbox accepts `status`, `reason`, `priority`, `subjectId`, `questionId`, `from`, `to` and `after`. Date filters take ISO 8601 timestamps. A collection page returns `{ items, next }`.
 
+### GitHub question imports
+
+Routes under `/v1/admin/question-imports/github` require `question.create`. Confirmation also checks `catalog:write` and explicit approval if the selected subject or topic must be created. Discovery and preview IDs are private to the creating account and expire after one hour. A completed confirmation can be retried with its original preview ID after expiration.
+
+| Method and suffix | Request and response |
+| --- | --- |
+| POST `/discover` | Send `{ repository }` with a public `https://github.com/owner/repo` root URL. Returns `discoveryId`, repository, default branch, commit SHA and files with pinned URLs, proposed source mappings, kinds and inferred-grade flags. |
+| POST `/preview` | Send `{ discoveryId, mapping, files, destination }`. Mapping has `grade` as `"10"`, `"11"` or `"12"`, `subject`, `chapter` and nullable `subsection`. Files have `path` and `kind`. Destination has `subject` and `topic`, each an object containing either `id` or `name` for creation. Returns the pinned commit, file counts and errors, item issues, draft samples, destination, counts, and either `previewId` and `expiresAt` or a `blocked` reason. |
+| POST `/confirm` | Send `{ previewId, approveCatalog }`. Returns the committed receipt with the batch ID, timestamp, source and destination, reconciled counts, and created question IDs with source positions. A repeat returns the original receipt ID, `repeated: true` and a zero created count for the request. |
+| GET the base path | Returns the signed-in importer's 20 most recent receipt summaries. |
+| GET `/:batchId` | Returns the original receipt for the signed-in importer, including file blob SHAs, pinned URLs and per-item results. |
+
+Discovery lists JSON blobs under `quizzes/` and `notes/`. File kinds are `mcq`, `true_false`, `fill_blank`, `grammar`, `formula`, `definition`, `notes` and `other`. Preview supports up to 12 files of 512 KiB each, 500 source items and 250 eligible drafts. Successful preview stores its verified data without writing to the catalog or question bank. Reed uses the existing validator and default `MEDIUM` difficulty. A failed file has a null count and blocks confirmation. Missing explanations are counted separately within eligible or created items. Confirmation revalidates against current permissions, catalog and questions before committing. A stale destination or newly eligible items require a fresh preview. Learner endpoints continue to read published revisions.
+
 ## Practice and timed exams
 
 A practice start returns `{ id, subjectId, items }`. Each item contains `id`, zero-based `position`, and `revision` with `id`, `prompt`, and `options`. Options contain `id` and `text`. Legacy requests choose up to ten published revisions, newest first. Configured requests add `questionCount` (1–50), optional `topicIds` and optional `difficulties` (`EASY`, `MEDIUM`, `HARD`). Omitted or empty filters include all values. The count endpoint takes the same filters as comma-separated query strings. Configured starts prefer unseen questions and can return fewer items if the pool is smaller. An empty pool returns 404. Both session modes use a client-generated UUID for retrying starts.

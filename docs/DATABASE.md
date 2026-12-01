@@ -2,6 +2,14 @@
 
 Apply migrations from `backend/` with `DATABASE_URL` and `DIRECT_URL` pointing to the private `quiz` schema.
 
+## GitHub question import
+
+Migration `20261201000000_github_question_import` adds `QuestionImportSession` for account-bound discovery and preview data and `QuestionImport` for durable receipts. Sessions expire after an hour. Import activity removes expired sessions. Receipts store the repository, commit, actor, destination, source mapping, file paths and blob SHAs, counts, item issues and created question IDs.
+
+Unique selection and preview keys make confirmation idempotent. The selection includes repository, commit, mapped source chapter and subsection, sorted files and destination topic. PostgreSQL serializes imports to the same subject. The confirmation transaction creates any approved catalog entries, first draft revisions with ordered options, audit entries and the receipt. Failed writes roll back together. Duplicate matching checks the mapped grade and chapter family in the destination subject as well as the selected topic. Existing head and published revisions and an imported question's original prompt help identify duplicates and answer conflicts. Question IDs and published revisions follow the existing revision workflow.
+
+The migration adds tables and indexes without a data backfill. The initial Super Admin can delegate importer and reviewer roles on a migrated database with zero subjects, topics and questions. [Migration](../backend/prisma/migrations/20261201000000_github_question_import/migration.sql) · [Rollout](DEPLOYMENT.md#github-question-import-rollout)
+
 ## Membership and payment notices
 
 Migration `20261129030000_membership_policy` adds `DailyQuestionAllowance`, keyed by learner and Myanmar calendar day, and `OfflineQuestionPermit`, keyed by learner and request ID. An online charge or offline reservation updates the daily balance in the same transaction as its reservation or session. Each accepted offline start debits the issued permit once. Room version 5 adds a local permit and balance while keeping installed packs, sessions and outbox rows.

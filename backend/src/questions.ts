@@ -159,18 +159,24 @@ export class Questions {
       if (rankedOnly) requireCode(codes, p.competition);
       await this.validateAttachments(tx, input, actorId);
       await this.assertTopic(tx, input.topicId);
-      const question = await tx.question.create({ data: { topicId: input.topicId, creatorId: actorId, rankedOnly } });
-      const revision = await tx.questionRevision.create({
-        data: {
-          ...writeContent({ ...input, changeSummary: input.changeSummary ?? 'မေးခွန်းအသစ် ဖန်တီးသည်။' }),
-          questionId: question.id, number: 1, authorId: actorId, editorId: actorId,
-          explanationAuthorId: input.explanation || input.explanationImageId ? actorId : null,
-        },
-      });
-      await tx.question.update({ where: { id: question.id }, data: { headRevisionId: revision.id } });
-      await audit(tx, actorId, 'question.create', 'question', question.id, { revisionId: revision.id, rankedOnly });
-      return this.head(tx, question.id);
+      const questionId = await this.createDraftIn(tx, input, actorId, rankedOnly);
+      return this.head(tx, questionId);
     });
+  }
+
+  // The caller checks permissions, topic and attachment ownership within the transaction.
+  async createDraftIn(tx: Prisma.TransactionClient, input: QuestionInput, actorId: string, rankedOnly = false) {
+    const question = await tx.question.create({ data: { topicId: input.topicId, creatorId: actorId, rankedOnly } });
+    const revision = await tx.questionRevision.create({
+      data: {
+        ...writeContent({ ...input, changeSummary: input.changeSummary ?? 'မေးခွန်းအသစ် ဖန်တီးသည်။' }),
+        questionId: question.id, number: 1, authorId: actorId, editorId: actorId,
+        explanationAuthorId: input.explanation || input.explanationImageId ? actorId : null,
+      },
+    });
+    await tx.question.update({ where: { id: question.id }, data: { headRevisionId: revision.id } });
+    await audit(tx, actorId, 'question.create', 'question', question.id, { revisionId: revision.id, rankedOnly });
+    return question.id;
   }
 
   save(questionId: string, patch: QuestionPatch, actorId: string) {

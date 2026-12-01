@@ -25,6 +25,37 @@ The existing Render targets are [Reed API](https://reed-v0z7.onrender.com) and [
 
 For the account activity release, verify a hosted database backup and apply `20261119000000_account_activity` through Prisma before deploying the API and then Render Admin. The current Docker image starts the API directly. Confirm the counts and directory access with designated staff and learner accounts. [Account activity guide](ADMIN_CMS.md#account-activity-and-directory)
 
+## GitHub question import rollout
+
+Rehearse in disposable PostgreSQL or staging confirmed for test writes. Use separate Firebase accounts for the Content Manager, Reviewer, and Android learner. For an empty-catalog pilot, run migrations and bootstrap the first Super Admin through the normal CMS setup. Verify zero subjects, topics and questions before the first preview. Skip sample question seeding in this environment. [Admin account setup](ADMIN_CMS.md#first-super-admin)
+
+### Back up, migrate and deploy
+
+1. Use the release checkout and verify the target environment with `npx prisma migrate status`. For the PostgreSQL tools, use the provider's direct or session-pooler PostgreSQL URI without Prisma parameters. Keep the backup in restricted storage and record its checksum.
+
+   ```sh
+   pg_dump --dbname="$POSTGRES_URL" --format=custom --schema=quiz --file=quiz-before-github-import.dump
+   pg_restore --list quiz-before-github-import.dump
+   pg_restore --dbname="$RECOVERY_POSTGRES_URL" --no-owner --exit-on-error quiz-before-github-import.dump
+   ```
+
+2. Restore-test into an isolated empty database. Verify the migration ledger, account UUID mappings, and catalog, draft and publication counts. Run `npm run db:migrate` from `backend/` against the release target to apply `20261201000000_github_question_import`. Recheck Prisma status. Deploy the API, verify `/health/ready` and staff authorization, then deploy the matching Admin build.
+3. The importer uses GitHub's public endpoints by default. If needed, set `GITHUB_IMPORT_TOKEN` on the API only to authenticate GitHub metadata requests. Use read-only access. Raw file retrieval is unauthenticated and the source must be public.
+
+### Import and reconcile
+
+1. Import Grade 11 Chemistry Chapter 3.1 as a local or staging pilot. Verify 74 source items, 55 drafts and 19 deferred items on an empty catalog. Open the receipt and retry the exact selection to verify zero additional drafts. Submit up to 20 draft revisions per operation, then have the separate reviewer approve and publish a sample.
+2. Rehearse a different chapter, such as Grade 11 Chemistry 4.1, and a source with known data issues, such as Grade 12 Biology 2.4 MCQ. Preview each chapter before importing. Prefer the verified Chapter 3 subsections. For other chapters, compare whole-chapter and subsection counts and sample content before choosing a source.
+3. Reconcile successful preview counts as source = eligible + already present + invalid + conflicts + deferred. Reconcile a committed receipt as source = created + already present + invalid + conflicts + deferred. Missing explanations are a subset of eligible or created items. File failures have unknown counts and require a fresh preview. Keep receipts and download the source report for deferred-only selections.
+4. Fix malformed JSON, answer keys, control characters and duplicate choices in GitHub. Discover again to pick up the corrected commit. For an imported question with a changed source answer or wording, use the existing Reed revision and review workflow to correct its stable question record.
+5. Check the intended Android build with a designated learner. Verify the mapped chapter, draft exclusion, a first-option MCQ, both true/false values, explanations, Myanmar text, offline download, and sync. Record the build, API commit, pinned source commit and outcome.
+
+### Recover or authorize production
+
+If confirmation times out, reopen its receipt or retry the same preview. Reconcile the committed question IDs and audit record before running another selection. For undesired drafts or publications, use the existing correction or archive workflow. For a migration or release problem, pause imports and prefer a forward fix that preserves new work. If a full restore is required, pause writes, reconcile any later records that must be retained, and restore the verified backup with the matching prior API and Admin builds.
+
+Production migration, deployment, question import and publication require explicit authorization after staging acceptance. Record the approved environment, chapter mapping, pinned commit and expected counts before each production batch. Fill-in-the-blank, grammar rewrite, notes, formula, definition and flashcards remain follow-up work. [CMS procedure](ADMIN_CMS.md#import-from-github) · [Testing record](PHASE_PROGRESS.md#github-question-import-verification)
+
 ## Customer support rollout
 
 Apply `20261119010000_support_ai_token_budget` and `20261120000000_support_myanmar_ui_copy` before restarting the updated API. Verify both readiness and the migrated FAQ labels with a designated learner and staff account. Everyday AI chat is off by default and requires `AI_CONVERSATION_ENABLED=true` alongside the existing AI switches and learner opt-in. Exercise the flow with the mock provider before enabling a live provider. [Support checks](CUSTOMER_SUPPORT_AI.md#manual-android-check) · [AI configuration](AI_FREE_TIER.md)

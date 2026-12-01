@@ -1,0 +1,31 @@
+import { z } from 'zod';
+import { nameInput } from './contracts';
+import { contentText, id } from './workflow-contracts';
+
+const repoPattern = /^https:\/\/github\.com\/([a-z\d](?:[a-z\d-]{0,37}[a-z\d])?)\/([a-z\d_.-]{1,100})\/?$/i;
+export const repository = z.string().trim().regex(repoPattern, 'Enter a public https://github.com/owner/repository URL')
+  .refine((value) => !['.', '..'].includes(repoPattern.exec(value)?.[2] ?? ''), 'Enter a repository name')
+  .transform((value) => value.replace(/\/$/, '').toLowerCase());
+
+export const sha = z.string().regex(/^[a-f0-9]{40}$/);
+export const sourceKind = z.enum(['mcq', 'true_false', 'fill_blank', 'grammar', 'formula', 'definition', 'notes', 'other']);
+export type SourceKind = z.infer<typeof sourceKind>;
+export const grade = z.enum(['10', '11', '12']);
+export const sourceMapping = z.strictObject({
+  grade, subject: contentText(60), chapter: contentText(45), subsection: contentText(45).nullable(),
+});
+export type SourceMapping = z.infer<typeof sourceMapping>;
+export const sourcePath = z.string().min(1).max(330)
+  .refine((path) => /^(quizzes|notes)\/.+\.json$/i.test(path) &&
+    !/[\u0000-\u001F\\]/u.test(path) && !path.split('/').some((part) => ['', '.', '..'].includes(part)), 'Choose a source JSON file');
+
+const destinationPart = z.union([z.strictObject({ id }), nameInput]);
+export const discoverImport = z.strictObject({ repository });
+export const previewImport = z.strictObject({
+  discoveryId: id, mapping: sourceMapping,
+  files: z.array(z.strictObject({ path: sourcePath, kind: sourceKind })).min(1).max(12)
+    .refine((files) => new Set(files.map(({ path }) => path)).size === files.length, 'Select each source file only once'),
+  destination: z.strictObject({ subject: destinationPart, topic: destinationPart }),
+});
+export const confirmImport = z.strictObject({ previewId: id, approveCatalog: z.boolean() });
+export type PreviewImport = z.infer<typeof previewImport>;

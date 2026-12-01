@@ -52,3 +52,7 @@ The local membership candidate adds an account-wide 10-question Free allowance, 
 ## November 29, 2026 payment review follow-up
 
 The simplified payment queue and review are live on both Admin hosts. Windows Edge fixture coverage and a signed-in Render check verified the release at `1c5670c`. [Verification](PHASE_PROGRESS.md#admin-payment-review-simplification)
+
+## December 1, 2026 GitHub question import
+
+The local release candidate was exercised on PostgreSQL 17.12, Windows Edge and the API 37 emulator. The import and publication test used designated fixture identities. The learner API verified draft exclusion, review gating, both question types, explanations and offline sync. For hosted acceptance, run the client-managed import with a staging Content Manager and separate Reviewer. Verify the published chapter and offline sync with the intended signed Android build on a physical device. Record the staging API commit, source commit, Android build and test outcome before scheduling any authorized production action. [Local evidence](PHASE_PROGRESS.md#github-question-import-verification) · [Rollout](DEPLOYMENT.md#github-question-import-rollout)

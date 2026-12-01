@@ -1,6 +1,10 @@
 # Reed development roadmap
 
-Last updated November 29, 2026.
+Last updated December 1, 2026.
+
+## Client-managed GitHub question import
+
+The Admin CMS can discover a public repository's default branch, preview a pinned chapter, and import eligible drafts with a receipt. The Chapter 3.1 pilot and additional source checks use disposable PostgreSQL. Hosted staging acceptance and an authenticated run on the intended physical Android device remain release gates. Production actions require explicit authorization. Fill-in-the-blank, grammar rewrite, notes and flashcards stay in follow-up scope. [Admin guide](ADMIN_CMS.md#import-from-github) · [Verification](PHASE_PROGRESS.md#github-question-import-verification) · [Audit](PHASE8_AUDIT.md#december-1-2026-github-question-import) · [Rollout](DEPLOYMENT.md#github-question-import-rollout)
 
 ## Android and support baseline
 

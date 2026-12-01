@@ -107,6 +107,8 @@ model AppUser {
   authored    QuestionRevision[] @relation("RevisionAuthor")
   published   QuestionRevision[] @relation("RevisionPublisher")
   createdQuestions Question[] @relation("QuestionCreator")
+  questionImportSessions QuestionImportSession[]
+  questionImports QuestionImport[]
   editedRevisions QuestionRevision[] @relation("RevisionEditor")
   explanations QuestionRevision[] @relation("ExplanationAuthor")
   reviewedRevisions QuestionRevision[] @relation("RevisionReviewer")
@@ -192,6 +194,7 @@ model Subject {
   sessions    PracticeSession[]
   progression Progression[]
   competitionEvents CompetitionEvent[]
+  questionImports QuestionImport[]
 }
 
 model Topic {
@@ -201,8 +204,45 @@ model Topic {
   subject   Subject    @relation(fields: [subjectId], references: [id], onDelete: Restrict)
   questions Question[]
   revisions QuestionRevision[]
+  questionImports QuestionImport[]
 
   @@unique([subjectId, name])
+}
+
+model QuestionImportSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  actorId   String    @db.Uuid
+  actor     AppUser   @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  kind      String
+  expiresAt DateTime
+  snapshot  Json
+
+  @@index([expiresAt])
+}
+
+model QuestionImport {
+  id           String   @id @default(uuid()) @db.Uuid
+  selectionKey String   @unique
+  previewId    String   @unique @db.Uuid
+  actorId      String   @db.Uuid
+  actor        AppUser  @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  repository   String
+  commit       String
+  grade        String
+  sourceSubject String
+  chapter      String
+  subsection   String?
+  subjectId    String   @db.Uuid
+  subject      Subject  @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  topicId      String   @db.Uuid
+  topic        Topic    @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  result       Json
+  questionIds  String[] @db.Uuid
+  createdAt    DateTime @default(now())
+
+  @@index([grade, sourceSubject, chapter, subjectId])
+  @@index([topicId])
+  @@index([actorId, createdAt])
 }
 
 model Question {

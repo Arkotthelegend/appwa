@@ -47,7 +47,7 @@ export function GitHubQuestionImport({ catalog, canCatalog, onBack, onChange, on
 }) {
   const { lang } = useI18n();
   const l = githubImportLabels[lang];
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState('https://github.com/Arkotthelegend/reference');
   const [source, setSource] = useState<Discovery>();
   const [mapping, setMapping] = useState(initialMapping);
   const [manual, setManual] = useState(false);

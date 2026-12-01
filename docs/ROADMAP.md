@@ -46,6 +46,4 @@ Admin release `1c5670c` simplifies the queue and moves payment decisions into a 
 
 ## Admin question review and navigation
 
-The December 2, 2026 working-tree update adds bulk Allow and Publish, restructures the sidebar and work queues, and applies a liquid-glass theme. Local PostgreSQL and browser checks passed. Hosted rollout and staff acceptance are pending. [Verification](PHASE_PROGRESS.md#admin-bulk-question-and-dashboard-verification) · [Dashboard audit](PHASE8_AUDIT.md#december-2-2026-admin-dashboard-follow-up) · [CMS guide](ADMIN_CMS.md#bulk-question-actions)
-
-The production-compatible release branch includes the tested bulk actions and visual update alongside GitHub import and the deployed question contract. Render deployment access is pending. [Candidate verification](PHASE_PROGRESS.md#bulk-question-production-candidate)
+Release `9ac54d9` went live on the Render API and both Admin hosts on December 2, 2026. It adds bulk Allow and Publish, grouped navigation, and the liquid-glass theme. Hosted health, bundles, authentication guards, and signed-in selection passed. A designated production batch is still needed to verify the two writes. [Production verification](PHASE_PROGRESS.md#production-bulk-question-rollout) · [Dashboard audit](PHASE8_AUDIT.md#december-2-2026-admin-dashboard-follow-up) · [CMS guide](ADMIN_CMS.md#bulk-question-actions)

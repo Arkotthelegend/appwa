@@ -83,6 +83,8 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `GET /v1/admin/questions/:questionId/revisions/:revisionId` | Exact revision with review decisions |
 | `POST /v1/admin/questions/duplicate-check` | Find up to ten other questions with the same normalized stem |
 | `POST /v1/admin/questions/batch-submit` | Submit up to 20 versioned drafts atomically |
+| `POST /v1/admin/questions/batch-approve` | Approve up to 20 submitted revisions atomically with `question.review` |
+| `POST /v1/admin/questions/batch-publish` | Publish up to 20 approved revisions atomically with `question.publish` |
 | `GET/POST /v1/admin/explanation-assignments` | List assigned work or assign the current draft. GET with `mine=true` lists only the caller's active assignments. |
 | `PATCH /v1/admin/explanation-assignments/:id` | Save, submit or cancel an assignment with its version |
 | `GET /v1/admin/reports` | Filter and page the report inbox. Use `mine=true` for the caller's assignments and `status=OPEN` for open reports. |
@@ -129,7 +131,11 @@ To practise missed questions from a completed practice session, post `{ subjectI
 
 ## Admin account activity
 
-The dashboard requires `admin:read` and returns `accountActivity` with `{ totalUsers, totalAdmins, dailyOnlineUsers, day }`. `totalUsers` includes all internal accounts, and `totalAdmins` counts accounts with any staff role. `dailyOnlineUsers` counts the distinct authenticated accounts that made an API request on `day`. The day is a `YYYY-MM-DD` date in `Asia/Yangon`.
+The question list includes `reviewAction` for the caller. Its value is `approve`, `publish`, or `null`. Use it to show row selection in the matching queue. The API rechecks eligibility on write, including version, independent review, and publication rules for protected and public question banks.
+
+Batch routes accept `{ "items": [{ "questionId": "<UUID>", "version": 7 }] }` with 1–20 distinct question IDs. HTTP 201 returns `{ "submitted": n }`, `{ "approved": n }`, or `{ "published": n }` for the matching route. A failure rolls back every change and audit write in that batch. Refresh the queue after a stale version or state conflict.
+
+The dashboard requires `admin:read`. Its `approved` count covers visible questions ready to publish for users with `question.publish` and is zero otherwise. The `awaitingReview` count and recent questions follow the caller’s question-bank visibility. The `accountActivity` object contains `{ totalUsers, totalAdmins, dailyOnlineUsers, day }`. The daily count covers distinct authenticated accounts that made an API request on `day`, a `YYYY-MM-DD` date in `Asia/Yangon`.
 
 The directory requires `admin.manage` and returns `{ items, next }` with up to 50 accounts sorted by UUID. Each item has `id`, `createdAt`, `roles`, and nullable `displayName` and `email`. Omit `admins` to include all accounts, or pass `admins=true` for accounts with staff roles. Use `next` as `after` to continue with the same filter. Assignee endpoints continue to return account IDs, creation dates and roles.
 

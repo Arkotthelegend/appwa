@@ -42,7 +42,6 @@ const defaultChoices = [
 ];
 const choiceLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const trueFalseChoices = ['မှန်', 'မှား'];
-const reviewStages = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'PUBLISHED'] as const;
 
 function fields(revision: Revision | null, catalog: Subject[]): FormData {
   return {
@@ -126,7 +125,6 @@ export function QuestionEditor({
     can('question.review') &&
     ![revision.authorId, revision.editorId, revision.explanationAuthorId].includes(userId);
   const path = revision ? '/admin/questions/' + revision.questionId : '/admin/questions';
-  const stage = !revision || revision.status === 'CHANGES_REQUESTED' ? 'DRAFT' : revision.status;
   const canSaveAndSubmit = editable && (revision ? dirty : can('question.edit_any') || can('question.edit_own')) &&
     Boolean(form.explanation.trim());
   const reviewMode = revision?.status === 'IN_REVIEW' || revision?.status === 'APPROVED';
@@ -290,19 +288,12 @@ export function QuestionEditor({
         </Button>
       </div>
 
-      {stage !== 'ARCHIVED' && <ol className="question-workflow" aria-label={t('workflowLabel')}>
-        {reviewStages.map((step) => <li key={step} aria-current={step === stage ? 'step' : undefined}>
-          {statusText[step]}
-        </li>)}
-      </ol>}
       {returnedNote && <div className="draft-guidance">
         <strong>{t('returnedFeedback')}</strong><p className="whitespace-pre-wrap">{returnedNote}</p>
       </div>}
       {editable && !form.explanation.trim() && <p className="draft-guidance">
         <a href="#editor-explanation">{t('addExplanationBeforeReview')}</a>
       </p>}
-      {revision?.status === 'DRAFT' && editable && !dirty && revision.explanation &&
-        <p className="muted">{t('draftReadyForReview')}</p>}
 
       {/* Editor Action Tools */}
       <div className="flex items-center gap-2 flex-wrap">

@@ -25,6 +25,10 @@ The existing Render targets are [Reed API](https://reed-v0z7.onrender.com) and [
 
 For the account activity release, verify a hosted database backup and apply `20261119000000_account_activity` through Prisma before deploying the API and then Render Admin. The current Docker image starts the API directly. Confirm the counts and directory access with designated staff and learner accounts. [Account activity guide](ADMIN_CMS.md#account-activity-and-directory)
 
+## Bulk question rollout
+
+For bulk question approval and publication, deploy the API before the Admin CMS. This feature uses the existing database schema. Verify both queues with authorized staff and designated test questions on the intended release. [Bulk question actions](ADMIN_CMS.md#bulk-question-actions)
+
 ## GitHub question import rollout
 
 Rehearse in disposable PostgreSQL or staging confirmed for test writes. Use separate Firebase accounts for the Content Manager, Reviewer, and Android learner. For an empty-catalog pilot, run migrations and bootstrap the first Super Admin through the normal CMS setup. Verify zero subjects, topics and questions before the first preview. Skip sample question seeding in this environment. [Admin account setup](ADMIN_CMS.md#first-super-admin)

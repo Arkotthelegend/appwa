@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { FolderTree, BookOpen, Tag, Plus, Edit3, Save, AlertCircle } from 'lucide-react';
+import { BookOpen, Tag, Plus, Edit3, Save, AlertCircle } from 'lucide-react';
 import { api, message, type Subject } from './api';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
@@ -82,15 +82,10 @@ export function Catalog({
 
   return (
     <section className="stack" aria-labelledby="catalog-title">
-      <div className="section-head">
-        <div className="flex items-center gap-2">
-          <FolderTree className="w-5 h-5 text-blue-600" />
-          <h2 id="catalog-title">{t('catalogTitle')}</h2>
-        </div>
-      </div>
+      <h2 id="catalog-title" className="sr-only">{t('catalogTitle')}</h2>
 
       {writable && (
-        <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs">
+        <div className="register">
           <h3 className="text-sm font-semibold text-slate-800 mb-2 flex items-center gap-2">
             <Plus className="w-4 h-4 text-blue-600" />
             <span>{t('newSubjectHeading')}</span>
@@ -109,18 +104,18 @@ export function Catalog({
       <div className="grid gap-3">
         {catalog.map((subject) => (
           <details
-            className="group bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden transition-all"
+            className="group catalog-entry p-0"
             key={subject.id}
           >
             <summary className="p-4 font-semibold text-slate-800 cursor-pointer flex items-center justify-between hover:bg-slate-50/80 transition-colors list-none">
-              <div className="flex items-center gap-2.5">
-                <BookOpen className="w-4 h-4 text-blue-600" />
+              <div className="flex items-center flex-wrap min-w-0 gap-2.5">
+                <BookOpen className="w-4 h-4 text-blue-600" aria-hidden="true" />
                 <span className="text-base">{subject.name}</span>
                 <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
                   {subject.topics.length} {t('topicsCountBadge')}
                 </span>
               </div>
-              <span className="text-xs text-blue-600 group-open:rotate-90 transition-transform">▸</span>
+              <span className="text-xs text-blue-600 group-open:rotate-90 transition-transform" aria-hidden="true">▸</span>
             </summary>
 
             <div className="p-4 pt-2 border-t border-slate-100 bg-slate-50/50 stack">
@@ -140,11 +135,11 @@ export function Catalog({
               )}
 
               <div className="grid gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-semibold text-slate-600">
                   {t('includedTopics')}
                 </span>
                 {subject.topics.length === 0 ? (
-                  <p className="text-xs text-slate-400">{t('noTopics')}</p>
+                  <p className="text-xs text-slate-600">{t('noTopics')}</p>
                 ) : (
                   subject.topics.map((topic) =>
                     writable ? (

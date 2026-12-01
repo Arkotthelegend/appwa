@@ -13,7 +13,7 @@ import { Access, AuthGuard, codesFor, CurrentUser, type Identity, PermissionGuar
 import { BodyContract, nameInput, practiceSubjectQuery, read, startInput } from './contracts';
 import { Database } from './database';
 import { Explanations } from './explanations';
-import { permissions as p } from './permissions';
+import { permissions as p, rankedBankAccess } from './permissions';
 import { Practice } from './practice';
 import { classification } from './payment-contracts';
 import { activeAssignmentStates, Questions } from './questions';
@@ -81,16 +81,18 @@ export class AdminController {
   async dashboard(@CurrentUser() user: Identity) {
     const codes = await this.access.codes(user.id);
     const canRead = codes.includes(p.questionRead);
-    const [subjects, questions, published, drafts, awaitingReview, openReports, recent, assignedExplanations, assignedReports, accountActivity] =
+    const bank = rankedBankAccess(codes) ? {} : { rankedOnly: false };
+    const [subjects, questions, published, drafts, awaitingReview, approved, openReports, recent, assignedExplanations, assignedReports, accountActivity] =
       await Promise.all([
         this.db.subject.count(),
         this.db.question.count(),
         this.db.question.count({ where: { publishedRevisionId: { not: null } } }),
         this.db.question.count({ where: { headRevision: { status: { in: ['DRAFT', 'CHANGES_REQUESTED'] } } } }),
-        this.db.question.count({ where: { headRevision: { status: 'IN_REVIEW' } } }),
+        this.db.question.count({ where: { ...bank, headRevision: { status: 'IN_REVIEW' } } }),
+        codes.includes(p.publish) ? this.db.question.count({ where: { ...bank, headRevision: { status: 'APPROVED' } } }) : 0,
         codes.includes(p.readReport) ? this.db.questionReport.count({ where: { status: 'OPEN' } }) : Promise.resolve(null),
         canRead ? this.db.questionRevision.findMany({
-          where: { headOf: { isNot: null } }, orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], take: 8,
+          where: { headOf: { isNot: null }, question: bank }, orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], take: 8,
           select: { questionId: true, prompt: true, status: true, updatedAt: true },
         }) : Promise.resolve([]),
         codes.includes(p.explanation) ? this.db.explanationAssignment.count({
@@ -100,7 +102,7 @@ export class AdminController {
         this.admin.accountActivity(),
       ]);
     return {
-      subjects, questions, published, drafts, awaitingReview, openReports, recent, accountActivity,
+      subjects, questions, published, drafts, awaitingReview, approved, openReports, recent, accountActivity,
       assigned: { explanations: assignedExplanations, reports: assignedReports },
       statuses: { DRAFT: drafts, IN_REVIEW: awaitingReview, PUBLISHED: published },
     };
@@ -169,8 +171,22 @@ export class AdminController {
   @Post('questions/batch-submit')
   @RequiresAny(p.editOwn, p.editAny)
   @BodyContract(batchInput)
-  batch(@CurrentUser() user: Identity, @Body() body: unknown) {
-    return this.questions.batchSubmit(read(batchInput, body).items, user.id);
+  async batchSubmit(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return { submitted: await this.questions.batchTransition(read(batchInput, body).items, 'submit', user.id) };
+  }
+
+  @Post('questions/batch-approve')
+  @Requires(p.review)
+  @BodyContract(batchInput)
+  async batchApprove(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return { approved: await this.questions.batchTransition(read(batchInput, body).items, 'approve', user.id) };
+  }
+
+  @Post('questions/batch-publish')
+  @Requires(p.publish)
+  @BodyContract(batchInput)
+  async batchPublish(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return { published: await this.questions.batchTransition(read(batchInput, body).items, 'publish', user.id) };
   }
 
   @Get('questions/:questionId')

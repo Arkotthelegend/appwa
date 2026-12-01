@@ -22,7 +22,9 @@ function usePage<T>(path: string) {
     setBusy(true);
     setData(undefined);
     setError('');
-    api<Page<T>>(path, { signal: abort.signal }).then(setData).catch((failure) => {
+    api<Page<T>>(path, { signal: abort.signal }).then(result => {
+      if (!abort.signal.aborted) setData(result);
+    }).catch((failure) => {
       if (!abort.signal.aborted) setError(message(failure));
     }).finally(() => { if (!abort.signal.aborted) setBusy(false); });
     return () => abort.abort();
@@ -66,6 +68,7 @@ export function ReportInbox({ can, catalog, search, updateSearch, onEdit }: Queu
   can: Can; catalog: Subject[]; onEdit: (questionId: string) => void;
 }) {
   const labels = useSupportLabels();
+  const { t, reportReason, reportStatus, priorityText } = useI18n();
   const filter = pickSearch(search, ['status', 'reason', 'priority', 'subjectId', 'from', 'to', 'mine']);
   const questionId = search.get('questionId') ?? undefined;
   const picked = search.get('record');
@@ -98,15 +101,22 @@ export function ReportInbox({ can, catalog, search, updateSearch, onEdit }: Queu
   return <section className="stack" aria-labelledby="report-title">
     <div className="section-head"><h2 id="report-title">မေးခွန်း တိုင်ကြားချက်များ</h2>
       {questionId && <Button variant="outline" onClick={() => update('questionId', '')}>သက်ဆိုင်ရာ စစ်ထုတ်မှု ဖယ်ရန်</Button>}</div>
-    <div className="filter-grid">
-      <Filter label={labels.assignee} options={{ true: labels.mine }} value={filter.mine} onChange={(value) => update('mine', value)} />
-      <Filter label="အခြေအနေ" options={reportStatus} value={filter.status} onChange={(value) => update('status', value)} />
-      <Filter label="အကြောင်းရင်း" options={reportReason} value={filter.reason} onChange={(value) => update('reason', value)} />
-      <Filter label="ဦးစားပေး" options={priorityText} value={filter.priority} onChange={(value) => update('priority', value)} />
-      <Filter label="ဘာသာရပ်" options={Object.fromEntries(catalog.map((subject) => [subject.id, subject.name]))}
-        value={filter.subjectId} onChange={(value) => update('subjectId', value)} />
-      <label>စတင်ရက်<input type="date" value={filter.from ?? ''} onChange={(event) => update('from', event.target.value)} /></label>
-      <label>နောက်ဆုံးရက်<input type="date" value={filter.to ?? ''} onChange={(event) => update('to', event.target.value)} /></label>
+    <div className="register stack">
+      <div className="filter-grid">
+        <Filter label={labels.assignee} options={{ true: labels.mine }} value={filter.mine} onChange={(value) => update('mine', value)} />
+        <Filter label={t('statusLabel')} options={reportStatus} value={filter.status} onChange={(value) => update('status', value)} />
+      </div>
+      <details className="question-more-filters" open={Boolean(filter.reason || filter.priority || filter.subjectId || filter.from || filter.to) || undefined}>
+        <summary>{t('moreQuestionFilters')}</summary>
+        <div className="filter-grid">
+          <Filter label="အကြောင်းရင်း" options={reportReason} value={filter.reason} onChange={(value) => update('reason', value)} />
+          <Filter label="ဦးစားပေး" options={priorityText} value={filter.priority} onChange={(value) => update('priority', value)} />
+          <Filter label={t('subjectLabel')} options={Object.fromEntries(catalog.map((subject) => [subject.id, subject.name]))}
+            value={filter.subjectId} onChange={(value) => update('subjectId', value)} />
+          <label>စတင်ရက်<input type="date" value={filter.from ?? ''} onChange={(event) => update('from', event.target.value)} /></label>
+          <label>နောက်ဆုံးရက်<input type="date" value={filter.to ?? ''} onChange={(event) => update('to', event.target.value)} /></label>
+        </div>
+      </details>
     </div>
     <div className={selected ? 'question-desk with-editor' : 'question-desk'}>
       <div className="register stack">
@@ -369,7 +379,6 @@ type Audit = { id: string; actorId: string; action: string; entity: string; enti
 export function AuditLog() {
   const page = usePage<Audit>('/admin/audit-logs');
   return <section className="stack">
-    <h2>စီမံမှု မှတ်တမ်း</h2>
     <ol className="register timeline">{page.data?.items.map((entry) => <li key={entry.id}>
       <strong>{entry.action}</strong> · {displayDate(entry.createdAt)}
       <p><code>{entry.entity} {entry.entityId}</code></p><p className="muted"><code>{entry.actorId}</code></p>

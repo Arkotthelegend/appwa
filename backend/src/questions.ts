@@ -39,6 +39,10 @@ export function editable(codes: string[], creatorId: string | null, actorId: str
   return codes.includes(p.editAny) || (creatorId === actorId && codes.includes(p.editOwn));
 }
 
+function independentReviewer(revision: Pick<Revision, 'authorId' | 'editorId' | 'explanationAuthorId'>, actorId: string) {
+  return ![revision.authorId, revision.editorId, revision.explanationAuthorId].includes(actorId);
+}
+
 @Injectable()
 export class Questions {
   constructor(@Inject(Database) private readonly db: Database) {}
@@ -77,7 +81,8 @@ export class Questions {
 
   async list(query: QuestionQuery, actorId: string) {
     const { after, q, status, type, difficulty, topicId, subjectId, tag, readiness } = query;
-    const showRanked = rankedBankAccess(await codesFor(this.db, actorId));
+    const codes = await codesFor(this.db, actorId);
+    const showRanked = rankedBankAccess(codes);
     const activeAssignment = { status: { in: activeAssignmentStates } };
     const rows = await this.db.question.findMany({
       orderBy: { id: 'asc' }, take: 51,
@@ -95,15 +100,21 @@ export class Questions {
         } },
       },
       select: { id: true, topicId: true, creatorId: true,
-        assignments: { where: activeAssignment, select: { id: true }, take: 1 },
-        headRevision: { select: { ...row, explanation: true } },
+        assignments: { where: activeAssignment, select: { workingRevisionId: true }, take: 1 },
+        headRevision: { select: { ...row, explanation: true, authorId: true, editorId: true,
+          explanationAuthorId: true, approvedAt: true, reviewerId: true } },
       },
     });
     const items = rows.slice(0, 50).flatMap(({ id, topicId, creatorId, assignments, headRevision }) => {
       if (!headRevision) return [];
-      const { explanation, ...fields } = headRevision;
+      const { explanation, authorId, editorId, explanationAuthorId, approvedAt, reviewerId, ...fields } = headRevision;
       const submissionBlocker = fields.status === 'DRAFT' ? assignments.length ? 'assigned' : !explanation ? 'needs_explanation' : null : null;
-      return [{ ...fields, questionId: id, topicId, creatorId, submissionBlocker }];
+      const currentAssignment = !assignments.length || assignments[0]?.workingRevisionId === fields.id;
+      const reviewAction = currentAssignment && fields.status === 'IN_REVIEW' && codes.includes(p.review) &&
+        independentReviewer({ authorId, editorId, explanationAuthorId }, actorId) ? 'approve'
+        : currentAssignment && fields.status === 'APPROVED' && codes.includes(p.publish) && approvedAt && reviewerId ? 'publish'
+          : null;
+      return [{ ...fields, questionId: id, topicId, creatorId, submissionBlocker, reviewAction }];
     });
     return { items, next: rows.length > 50 ? items.at(-1)?.questionId ?? null : null };
   }
@@ -202,13 +213,13 @@ export class Questions {
     });
   }
 
-  batchSubmit(items: { questionId: string; version: number }[], actorId: string) {
+  batchTransition(items: { questionId: string; version: number }[], action: 'submit' | 'approve' | 'publish', actorId: string) {
     return this.db.serializable(async (tx) => {
       for (const item of [...items].sort((a, b) => a.questionId.localeCompare(b.questionId))) {
         const latest = await this.head(tx, item.questionId, item.version);
-        await this.transitionIn(tx, latest, 'submit', actorId);
+        await this.transitionIn(tx, latest, action, actorId);
       }
-      return { submitted: items.length };
+      return items.length;
     });
   }
 
@@ -273,7 +284,7 @@ export class Questions {
     const expected = { submit: 'DRAFT', return: 'IN_REVIEW', approve: 'IN_REVIEW', publish: 'APPROVED' } as const;
     if (latest.status !== expected[action]) throw new ConflictException('This action is unavailable for the current revision');
     if (action === 'submit' && !latest.explanation) throw new BadRequestException('Add an explanation before submitting for review');
-    if (action === 'approve' && [latest.authorId, latest.editorId, latest.explanationAuthorId].includes(actorId)) {
+    if (action === 'approve' && !independentReviewer(latest, actorId)) {
       throw new ForbiddenException('A different reviewer must approve this revision');
     }
     if (assignment && assignment.workingRevisionId !== latest.id) throw new ConflictException('The assignment is stale');

@@ -274,6 +274,70 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     expect(progress).toEqual([{ subject: { id: subject.id, name: subjectName }, answered: 1, correct: 1 }]);
   }, 30_000);
 
+  it('allows and publishes selected revisions atomically with the single-question rules', async () => {
+    const api = request(app!.getHttpServer());
+    const reviewer = authHeaders('reviewer');
+    const editor = authHeaders('editor');
+    const questions = '/v1/admin/questions';
+    const approve = questions + '/batch-approve';
+    const publish = questions + '/batch-publish';
+    const subject = (await api.post('/v1/admin/subjects').set(...reviewer)
+      .send({ name: 'Bulk publication ' + randomUUID() }).expect(201)).body;
+    const topic = (await api.post('/v1/admin/subjects/' + subject.id + '/topics').set(...reviewer)
+      .send({ name: 'Bulk review' }).expect(201)).body;
+
+    async function draft(actor: typeof reviewer, title: string): Promise<{ questionId: string; version: number }> {
+      const { body } = await api.post(questions).set(...actor).send({
+        topicId: topic.id, prompt: title, explanation: 'One is the correct answer.',
+        options: [{ text: 'One', isCorrect: true }, { text: 'Two', isCorrect: false }],
+      }).expect(201);
+      return { questionId: body.questionId, version: body.version };
+    }
+
+    const drafts = [await draft(editor, 'First review item'), await draft(editor, 'Second review item')];
+    const ownDraft = await draft(reviewer, 'Reviewer’s own item');
+    await api.post(questions + '/batch-submit').set(...editor).send({ items: drafts }).expect(201, { submitted: 2 });
+    await api.post(questions + '/batch-submit').set(...reviewer).send({ items: [ownDraft] }).expect(201, { submitted: 1 });
+
+    async function list(status: string) {
+      const { body } = await api.get(questions).set(...reviewer).query({ status, subjectId: subject.id }).expect(200);
+      return body.items as { questionId: string; version: number; reviewAction: string | null }[];
+    }
+    const pending = await list('IN_REVIEW');
+    expect(pending.find(({ questionId }) => questionId === ownDraft.questionId)?.reviewAction).toBeNull();
+    const items = pending.filter(({ reviewAction }) => reviewAction === 'approve')
+      .map(({ questionId, version }) => ({ questionId, version }));
+    expect(items).toHaveLength(2);
+    await api.post(approve).set(...editor).send({ items }).expect(403);
+    await api.post(publish).set(...editor).send({ items }).expect(403);
+    await api.post(approve).set(...reviewer).send({ items: [items[0], items[0]] }).expect(400);
+    await api.post(publish).set(...reviewer).send({ items }).expect(409);
+    await api.post(approve).set(...reviewer).send({ items: pending.map(({ questionId, version }) => ({ questionId, version })) }).expect(403);
+    expect(await list('IN_REVIEW')).toEqual(pending);
+
+    await api.post(approve).set(...reviewer).send({ items }).expect(201, { approved: 2 });
+    const approved = await list('APPROVED');
+    expect(approved).toHaveLength(2);
+    expect(approved.every(({ reviewAction }) => reviewAction === 'publish')).toBe(true);
+    const toPublish = approved.map(({ questionId, version }) => ({ questionId, version }));
+    const [first, last] = toPublish;
+    await api.post(publish).set(...reviewer).send({ items: [first, { ...last, version: last!.version - 1 }] }).expect(409);
+    expect(await list('APPROVED')).toEqual(approved);
+    expect(await list('PUBLISHED')).toEqual([]);
+    await api.post(publish).set(...reviewer).send({ items: toPublish }).expect(201, { published: 2 });
+    await api.post(publish).set(...reviewer).send({ items: toPublish }).expect(409);
+    const published = await list('PUBLISHED');
+    expect(published.map(({ questionId }) => questionId)).toEqual(items.map(({ questionId }) => questionId));
+    for (const { questionId } of published) {
+      const { body } = await api.get(questions + '/' + questionId).set(...reviewer).expect(200);
+      expect(body.question.publishedRevisionId).toBe(body.id);
+      expect(body).toMatchObject({ reviewerId: accounts.reviewer, publisherId: accounts.reviewer });
+      const audits = await db.adminAuditLog.findMany({ where: { entityId: questionId,
+        action: { in: ['question.approve', 'question.publish'] } }, orderBy: { action: 'asc' } });
+      expect(audits.map(({ action }) => action)).toEqual(['question.approve', 'question.publish']);
+    }
+  }, 30_000);
+
   it('enforces multi-role grants, revocations, and immutable audit records', async () => {
     const api = request(app!.getHttpServer());
     const root = authHeaders('root');

@@ -4,6 +4,8 @@ import {
   RotateCcw,
   Plus,
   Send,
+  Check,
+  Upload,
   ChevronDown,
   HelpCircle,
   CheckCircle2,
@@ -11,6 +13,7 @@ import {
 } from 'lucide-react';
 import {
   api,
+  ApiError,
   message,
   query,
   type QuestionList,
@@ -23,6 +26,12 @@ import { pickSearch, type QueueLocation } from './adminLocation';
 
 const queues = ['DRAFT', 'IN_REVIEW', 'CHANGES_REQUESTED', 'APPROVED', 'PUBLISHED', 'ARCHIVED'] as const;
 const filterKeys = ['q', 'status', 'subjectId', 'topicId', 'type', 'difficulty', 'tag', 'readiness'] as const;
+const batchLimit = 20;
+const batchActions = {
+  submit: { label: 'batchSubmitBtn', complete: 'batchSubmittedNotice', confirm: null, icon: Send },
+  approve: { label: 'batchAllowBtn', complete: 'batchAllowedNotice', confirm: 'batchAllowConfirm', icon: Check },
+  publish: { label: 'batchPublishBtn', complete: 'batchPublishedNotice', confirm: 'batchPublishConfirm', icon: Upload },
+} as const;
 
 export function QuestionRegister({
   catalog,
@@ -51,28 +60,39 @@ export function QuestionRegister({
   onOpen: (id: string) => void;
   onBatch: () => void;
 }) {
-  const { t, statusText, typeText, difficultyText } = useI18n();
+  const { t, statusText, typeText, difficultyText, lang } = useI18n();
   const filters = pickSearch(search, filterKeys);
   const [draftFilters, setDraftFilters] = useState(filters);
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(Boolean(filters.subjectId || filters.topicId || filters.type || filters.difficulty || filters.tag));
   const [list, setList] = useState<QuestionList>({ items: [], next: null });
   const [selected, setSelected] = useState<string[]>([]);
-  const [busy, setBusy] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [batching, setBatching] = useState(false);
+  const busy = loading || batching;
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [needsRefresh, setNeedsRefresh] = useState(false);
   const [notice, setNotice] = useState('');
+  const noticeTarget = useRef<HTMLDivElement>(null);
   const queueRequest = useRef<AbortController | null>(null);
   const filterPath = query('/admin/questions', filters);
   const topics = Object.fromEntries(catalog.flatMap((subject) => subject.topics.map((topic) => [topic.id, topic.name])));
 
   useEffect(() => {
+    if (notice && (document.activeElement === document.body || document.activeElement?.closest('.question-bulk-actions'))) {
+      noticeTarget.current?.focus();
+    }
+  }, [notice]);
+
+  useEffect(() => {
     const request = new AbortController();
     queueRequest.current = request;
-    setBusy(true);
+    setLoading(true);
     setError('');
     setSelected([]);
     setLoadFailed(false);
+    setNeedsRefresh(false);
     setList({ items: [], next: null });
     api<QuestionList>(filterPath, { signal: request.signal })
       .then((result) => { if (!request.signal.aborted) setList(result); })
@@ -80,7 +100,7 @@ export function QuestionRegister({
         if (!request.signal.aborted) { setLoadFailed(true); setError(message(failure)); }
       })
       .finally(() => {
-        if (!request.signal.aborted) setBusy(false);
+        if (!request.signal.aborted) setLoading(false);
       });
     return () => request.abort();
   }, [filterPath, revisionKey, retry]);
@@ -123,92 +143,91 @@ export function QuestionRegister({
     const signal = queueRequest.current?.signal;
     if (!signal || signal.aborted) return;
     setError('');
-    setBusy(true);
+    setLoading(true);
     try {
       const result = await api<QuestionList>(query('/admin/questions', { ...filters, after: list.next }), { signal });
       if (!signal.aborted) setList({ items: [...list.items, ...result.items], next: result.next });
     } catch (failure) {
       if (!signal.aborted) setError(message(failure));
     } finally {
-      if (!signal.aborted) setBusy(false);
+      if (!signal.aborted) setLoading(false);
     }
   }
 
-  async function batchSubmit() {
+  async function runBatch() {
     const items = list.items
       .filter((item) => selected.includes(item.questionId) && eligibleIds.has(item.questionId))
       .map(({ questionId, version }) => ({ questionId, version }));
-    if (!items.length || busy || locked) return;
-    setBusy(true);
+    if (!items.length || busy || locked || needsRefresh) return;
+    const count = number.format(items.length);
+    if (batch.confirm && !window.confirm(t(batch.confirm, { count }))) return;
+    setBatching(true);
     setError('');
     setNotice('');
     try {
-      await api('/admin/questions/batch-submit', { method: 'POST', body: { items } });
-      setNotice(t('batchSubmittedNotice', { count: items.length }));
+      await api('/admin/questions/batch-' + action, { method: 'POST', body: { items } });
+      setNotice(t(batch.complete, { count }));
       onBatch();
     } catch (failure) {
+      setNeedsRefresh(failure instanceof ApiError && (failure.status === 404 || failure.status === 409));
       setError(message(failure));
     } finally {
-      setBusy(false);
+      setBatching(false);
     }
   }
 
-  const selects = [
-    ['type', t('typeLabel'), typeText],
-    ['difficulty', t('difficultyLabel'), difficultyText],
-  ] as const;
   const subjectTopics = catalog.find(({ id }) => id === draftFilters.subjectId)?.topics ?? [];
   const readinessLabels = { ready: t('readyDrafts'), needs_explanation: t('missingExplanation'), assigned: t('assignedDrafts') };
-  const eligible = list.items.filter((item) => item.status === 'DRAFT' && !item.submissionBlocker &&
-    (can('question.edit_any') || (item.creatorId === userId && can('question.edit_own'))));
-  const eligibleIds = new Set(eligible.map(({ questionId }) => questionId));
-  const selectReady = () => setSelected((current) => [...new Set([...current, ...eligibleIds])].slice(0, 20));
+  const action = filters.status === 'IN_REVIEW' ? 'approve' : filters.status === 'APPROVED' ? 'publish' : 'submit';
+  const batch = batchActions[action];
+  const BatchIcon = batch.icon;
+  const number = new Intl.NumberFormat(lang === 'my' ? 'my-MM' : 'en-US');
+  const eligibleIds = new Set(list.items.filter((item) => action === 'submit'
+    ? item.status === 'DRAFT' && !item.submissionBlocker &&
+      (can('question.edit_any') || (item.creatorId === userId && can('question.edit_own')))
+    : item.reviewAction === action).map(({ questionId }) => questionId));
+  const selectableCount = Math.min(batchLimit, eligibleIds.size);
+  const selectionFull = selected.length >= selectableCount;
+  const selectEligible = () => setSelected((current) => [...new Set([...current, ...eligibleIds])].slice(0, batchLimit));
 
   return (
     <section className="register stack" aria-labelledby="register-title">
-      <div className="section-head">
-        <div className="flex items-center gap-2">
-          <HelpCircle className="w-5 h-5 text-blue-600" />
-          <h2 id="register-title" tabIndex={-1}>{t('questionRegisterTitle')}</h2>
+      <h2 id="register-title" className="sr-only" tabIndex={-1}>{t('questionRegisterTitle')}</h2>
+      <div className="question-register-header">
+        <label className="question-queue-select">
+          {t('questionQueues')}
+          <select value={filters.status ?? ''} disabled={locked || busy} onChange={event => openQueue(event.target.value as Status | '')}>
+            {(['', ...queues] as const).map(status => <option key={status} value={status}>
+              {status ? statusText[status] : t('allOption')}
+            </option>)}
+          </select>
+        </label>
+        <div className="question-queues" role="group" aria-label={t('questionQueues')}>
+          {(['', ...queues] as const).map((status) => (
+            <Button key={status} size="sm" variant="ghost" aria-pressed={(filters.status ?? '') === status}
+              disabled={locked || busy} onClick={() => openQueue(status)}>
+              {status ? statusText[status] : t('allOption')}
+            </Button>
+          ))}
         </div>
         {can('question.create') && <div className="actions">
-          <Button size="sm" variant="outline" id="register-github-import" disabled={locked} onClick={onGitHubImport}>{githubImportLabel}</Button>
-          <Button
-            size="sm"
-            disabled={locked || !Object.keys(topics).length}
-            id="register-new-question"
-            onClick={onNew}
-            className="gap-1.5 shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('newQuestionBtn')}</span>
+          <Button size="sm" variant="outline" id="register-github-import" disabled={locked || batching}
+            onClick={onGitHubImport}>{githubImportLabel}</Button>
+          <Button size="sm" disabled={locked || batching || !Object.keys(topics).length}
+            id="register-new-question" onClick={onNew}>
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            {t('newQuestionBtn')}
           </Button>
         </div>}
       </div>
-
-      <label className="question-queue-select">
-        {t('questionQueues')}
-        <select value={filters.status ?? ''} disabled={locked || busy} onChange={event => openQueue(event.target.value as Status | '')}>
-          {(['', ...queues] as const).map(status => <option key={status} value={status}>
-            {status ? statusText[status] : t('allOption')}
-          </option>)}
-        </select>
-      </label>
-      <div className="question-queues" role="group" aria-label={t('questionQueues')}>
-        {(['', ...queues] as const).map((status) => (
-          <Button key={status} size="sm" variant="ghost" aria-pressed={(filters.status ?? '') === status}
-            disabled={locked || busy} onClick={() => openQueue(status)}>
-            {status ? statusText[status] : t('allOption')}
-          </Button>
-        ))}
-      </div>
-      <form onSubmit={filter} className="stack bg-slate-50/80 p-4 rounded-xl border border-slate-200/80">
+      <form onSubmit={filter} className="stack question-filters" autoComplete="off">
         <fieldset className="filter-grid" disabled={locked || busy}>
           <label>
             <span>{t('searchLabel')}</span>
             <div className="relative">
               <input
                 type="search"
+                name="q"
                 maxLength={120}
                 placeholder={t('searchPlaceholder')}
                 value={draftFilters.q ?? ''}
@@ -228,48 +247,55 @@ export function QuestionRegister({
         <details className="question-more-filters" open={moreFiltersOpen} onToggle={event => setMoreFiltersOpen(event.currentTarget.open)}>
           <summary>{t('moreQuestionFilters')}{advancedCount > 0 && <span className="filter-count"> ({advancedCount})</span>}</summary>
           <fieldset className="filter-grid" disabled={locked || busy}>
-          <label><span>{t('subjectLabel')}</span>
-            <select value={draftFilters.subjectId ?? ''} onChange={(event) => edit('subjectId', event.target.value)}>
-              <option value="">{t('allOption')}</option>
-              {catalog.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-            </select>
-          </label>
-          {subjectTopics.length > 0 && <label><span>{t('filterTopic')}</span>
-            <select value={draftFilters.topicId ?? ''} onChange={(event) => edit('topicId', event.target.value)}>
-              <option value="">{t('allOption')}</option>
-              {subjectTopics.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-            </select>
-          </label>}
-          {selects.map(([key, label, options]) => (
-            <label key={key}>
-              <span>{label}</span>
-              <select
-                value={draftFilters[key] ?? ''}
-                onChange={(event) => edit(key, event.target.value)}
-              >
+            <label><span>{t('subjectLabel')}</span>
+              <select value={draftFilters.subjectId ?? ''} onChange={(event) => edit('subjectId', event.target.value)}>
                 <option value="">{t('allOption')}</option>
-                {Object.entries(options).map(([value, text]) => (
+                {catalog.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            </label>
+            {subjectTopics.length > 0 && <label><span>{t('filterTopic')}</span>
+              <select value={draftFilters.topicId ?? ''} onChange={(event) => edit('topicId', event.target.value)}>
+                <option value="">{t('allOption')}</option>
+                {subjectTopics.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            </label>}
+            <label>
+              <span>{t('typeLabel')}</span>
+              <select value={draftFilters.type ?? ''} onChange={(event) => edit('type', event.target.value)}>
+                <option value="">{t('allOption')}</option>
+                {Object.entries(typeText).map(([value, text]) => (
                   <option key={value} value={value}>
                     {text}
                   </option>
                 ))}
               </select>
             </label>
-          ))}
+            <label>
+              <span>{t('difficultyLabel')}</span>
+              <select value={draftFilters.difficulty ?? ''} onChange={(event) => edit('difficulty', event.target.value)}>
+                <option value="">{t('allOption')}</option>
+                {Object.entries(difficultyText).map(([value, text]) => (
+                  <option key={value} value={value}>
+                    {text}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <label>
-            <span>{t('tagLabel')}</span>
-            <input
-              maxLength={45}
-              placeholder={t('tagPlaceholder')}
-              value={draftFilters.tag ?? ''}
-              onChange={(event) => edit('tag', event.target.value)}
-            />
-          </label>
+            <label>
+              <span>{t('tagLabel')}</span>
+              <input
+                maxLength={45}
+                name="tag"
+                placeholder={t('tagPlaceholder')}
+                value={draftFilters.tag ?? ''}
+                onChange={(event) => edit('tag', event.target.value)}
+              />
+            </label>
           </fieldset>
         </details>
 
-        <div className="actions pt-2 border-t border-slate-200/60">
+        <div className="actions question-filter-tools">
           <Button type="submit" size="sm" variant="outline" disabled={locked || busy} className="gap-1.5">
             <Filter className="w-3.5 h-3.5" />
             <span>{t('filterBtn')}</span>
@@ -289,8 +315,8 @@ export function QuestionRegister({
       </form>
 
       {notice && (
-        <div className="notice flex items-center gap-2" role="status">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="notice flex items-center gap-2" ref={noticeTarget} tabIndex={-1} role="status">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
           <span>{notice}</span>
         </div>
       )}
@@ -299,25 +325,29 @@ export function QuestionRegister({
         <div className="banner flex items-center gap-2" role="alert">
           <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{error}</span>
-          {loadFailed && <Button variant="outline" size="sm" onClick={() => setRetry(value => value + 1)}>{t('retry')}</Button>}
+          {(loadFailed || needsRefresh) && <Button variant="outline" size="sm" disabled={busy}
+            onClick={() => setRetry(value => value + 1)}>{t(needsRefresh ? 'refreshQuestions' : 'retry')}</Button>}
         </div>
       )}
 
-      {(eligible.length > 0 || selected.length > 0) && (
+      {selectableCount > 0 && (
         <div className="question-bulk-actions">
-          {selected.length > 0 && <span aria-live="polite">{t('selectedCount', { count: selected.length })}</span>}
-          <Button variant="outline" size="sm" disabled={locked || busy || selected.length >= Math.min(20, eligible.length)}
-            onClick={selectReady}>{t('selectReadyDrafts')}</Button>
-          {selected.length > 0 && <Button variant="ghost" size="sm" disabled={locked || busy}
+          <span role="status" className="question-selection-count">{
+            t('selectedCount', { count: number.format(selected.length), limit: number.format(batchLimit) })}</span>
+          <Button variant="outline" size="sm" disabled={locked || busy || (needsRefresh && !selectionFull)}
+            onClick={selectionFull ? () => setSelected([]) : selectEligible}>
+            {selectionFull ? t('clearSelection') : t('selectEligible', { count: number.format(selectableCount) })}
+          </Button>
+          {selected.length > 0 && !selectionFull && <Button variant="ghost" size="sm" disabled={locked || busy}
             onClick={() => setSelected([])}>{t('clearSelection')}</Button>}
           {selected.length > 0 && <Button
             size="sm"
-            disabled={busy || locked}
-            onClick={() => void batchSubmit()}
+            disabled={busy || locked || needsRefresh}
+            onClick={() => void runBatch()}
             className="gap-1.5"
           >
-            <Send className="w-3.5 h-3.5" />
-            <span>{t('batchSubmitBtn')}</span>
+            <BatchIcon className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t(batching ? 'batchWorking' : batch.label)}</span>
           </Button>}
         </div>
       )}
@@ -336,7 +366,7 @@ export function QuestionRegister({
           {hasFilters && <Button variant="outline" size="sm" className="mt-3" onClick={clearFilters}>{t('clearFilterBtn')}</Button>}
         </div>
       ) : (
-        <ul className="question-list">
+        <ul className={selectableCount ? 'question-list is-batchable' : 'question-list'}>
           {list.items.map((item) => {
             const batchable = eligibleIds.has(item.questionId);
 
@@ -347,7 +377,7 @@ export function QuestionRegister({
                     type="checkbox"
                     aria-label={t('selectQuestion', { prompt: item.prompt })}
                     checked={selected.includes(item.questionId)}
-                    disabled={locked || busy || (selected.length >= 20 && !selected.includes(item.questionId))}
+                    disabled={locked || busy || needsRefresh || (selected.length >= batchLimit && !selected.includes(item.questionId))}
                     onChange={(event) =>
                       setSelected((ids) =>
                         event.target.checked
@@ -378,9 +408,9 @@ export function QuestionRegister({
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">
                       {difficultyText[item.difficulty] || item.difficulty}
                     </span>
-                    <span className={'status ' + item.status}>
+                    {!filters.status && <span className={'status ' + item.status}>
                       {statusText[item.status] || item.status}
-                    </span>
+                    </span>}
                     {item.status === 'DRAFT' && item.submissionBlocker !== undefined &&
                       <span className={item.submissionBlocker ? 'draft-blocker' : 'draft-ready'}>
                         {readinessLabels[item.submissionBlocker ?? 'ready']}

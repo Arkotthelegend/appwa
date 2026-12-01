@@ -189,12 +189,14 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
       }}>ပြိုင်ပွဲ မူကြမ်းအသစ်</Button>
       <Button variant="outline" disabled={busy} onClick={() => setRevision((value) => value + 1)}>စာရင်း ပြန်ဖွင့်ရန်</Button>
     </div>
-    <ul className="stack">
+    <ul className="question-list">
       {events.map((row) => <li key={row.id}>
-        <Button variant="outline" disabled={busy} onClick={() => void perform(async () => {
+        <button type="button" className="question-row" aria-current={event?.id === row.id ? 'true' : undefined}
+          disabled={busy} onClick={() => void perform(async () => {
           load(await api<Event>(path + '/' + row.id)); setEntryOffset(0); setCandidateOffset(0);
-        }, false)}>{row.title}</Button>
-        <p className="muted">{dateTime.format(new Date(row.startsAt))} · {labels[row.status]} · {row._count?.entries ?? 0} ယောက်</p>
+        }, false)}><strong>{row.title}</strong>
+          <span className="muted">{dateTime.format(new Date(row.startsAt))} · {labels[row.status]} · {row._count?.entries ?? 0} ယောက်</span>
+        </button>
       </li>)}
     </ul>
     <Paging offset={eventOffset} size={20} more={events.length === 20} change={setEventOffset} />
@@ -255,7 +257,6 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
           </div>}
         </li>)}
       </ol>
-      {event && <p className="muted"><code>{event.checksum}</code></p>}
     </form>
     {event && <>
       <div className="actions">
@@ -278,7 +279,8 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
           {row.signals.map((signal) => <p className="muted" key={signal.kind}>{signal.kind} · {dateTime.format(new Date(signal.observedAt))}</p>)}
           {canVoid && row.status === 'VERIFIED' && <Button variant="ghost" disabled={busy || !reason.trim()} onClick={() => invalidate(row)}>ရလဒ် ပယ်ဖျက်ရန်</Button>}
         </div>)}
-        <h3>Elo တွက်ချက်မှု</h3>
+        <details className="detail-disclosure">
+        <summary>Elo တွက်ချက်မှု</summary>
         {matches.length === 0 && <p>တွဲဖက်ထားသော ပွဲ မရှိပါ။</p>}
         {matches.map((match) => <div key={match.id}>
           <p>#{match.position + 1} · {match.result === 0 ? 'သရေ' : (match.result > 0 ? 'A' : 'B') + ' အနိုင်'} · {match.processedAt ? dateTime.format(new Date(match.processedAt)) : 'စောင့်ဆိုင်းဆဲ'}</p>
@@ -287,8 +289,12 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
             {change.userId} · {change.ratingBefore} → {change.ratingAfter} ({change.delta > 0 ? '+' : ''}{change.delta}) · v{change.calculationVersion}
           </p>)}
         </div>)}
-        <h3>စီမံမှု မှတ်တမ်း</h3>
+        </details>
+        <details className="detail-disclosure">
+        <summary>စီမံမှု မှတ်တမ်း</summary>
+        <p className="muted">Checksum <code>{event.checksum}</code></p>
         {logs.map((log) => <p key={log.id}>{log.action} · {dateTime.format(new Date(log.createdAt))} · {log.actorId}{log.data.reason ? ' · ' + log.data.reason : ''}</p>)}
+        </details>
         <Paging offset={entryOffset} size={25} more={[entries, logs, matches].some((rows) => rows.length === 25)} change={setEntryOffset} />
       </section>
     </>}

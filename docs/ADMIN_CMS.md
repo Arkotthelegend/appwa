@@ -26,7 +26,7 @@ The migration extends Phase 1 `ADMIN`, `EDITOR` and `REVIEWER` assignments. `ADM
 
 Use **မြန်မာ** or **English** in the language selector. In Myanmar, question history shows each revision as **မူ** followed by its number. Use **စစ်ဆေးရန် ပို့ရန်** to submit a draft for review and **ထုတ်ဝေရန်** to publish an approved revision.
 
-**My Assigned Tasks** appears above the catalog counts. Open the review queue to see revisions awaiting review, **Explanations** for your active assignments, and **User Reports** for your assigned open reports. The navigation also opens the broader queues allowed by your role.
+**Work queues** (**လုပ်ဆောင်ရန်**) links to questions awaiting review, approved questions ready to publish, and your assigned explanation work and reports. The sidebar groups desks under **Content**, **Operations**, and **Administration** and shows the destinations available to your role. On a narrow screen, open the administration menu to see those groups.
 
 Copy the browser URL to reopen a desk later or share it with another authorized staff member. Question and report filters and their open records are included in the link, along with the support inbox view, filters and open ticket. Payment queue links include the status, product, page and open submission. The remaining payment filters stay local to the current queue session. An **Assigned to me** link uses the account of the person who opens it.
 
@@ -43,6 +43,16 @@ Super Admins can use **View accounts** or **Accounts** in the sidebar to see acc
 3. Check for duplicate stems, preview, and save. A draft can omit the explanation. Submit requires one. The register supports search, filters and batch submission of up to 20 current drafts with version checks.
 4. A reviewer can request changes with a note or approve. The revision author, editor and explanation author cannot approve that revision. Publish only after approval. To correct a live question, open a new draft. The current publication stays available until the replacement goes live. Use the revision history to compare the snapshots.
 5. Archive to remove the question from new practice. Existing attempts and reports keep their exact revision.
+
+### Bulk question actions
+
+| Queue | Action | Result |
+| --- | --- | --- |
+| **Draft** | **Submit for Review** (**စစ်ဆေးရန် ပို့ရန်**) | Sends ready drafts to review |
+| **In Review** | **Allow selected** (**ရွေးထားသည်များ အတည်ပြုရန်**) | Approves the selected revisions for publication |
+| **Approved** | **Publish selected** (**ရွေးထားသည်များ ထုတ်ဝေရန်**) | Publishes the approved revisions to their respective question banks |
+
+Select individual rows or use **Select** to fill the selection from loaded eligible rows. Each batch can contain up to 20 questions. Check the count and confirm before approving or publishing. Allow and Publish require the respective permissions. Reviewers cannot allow revisions they authored, edited, or explained. One stale or blocked revision rolls back the whole batch. After a version conflict, use **Refresh questions**, review the updated rows, and select again. Each successful transition adds its own audit entry.
 
 ## Import from GitHub
 
@@ -61,11 +71,11 @@ Open a draft and assign its revision to a user with the explanation permission. 
 
 ## Reports
 
-The learner can report the displayed question from Android using a reason and optional detail. The admin inbox filters by status, reason, priority, subject and dates. Open the exact reported revision or the working editor. To see all reports for a question, use its related reports action. A manager can assign an open report to someone with resolution permission and adjust priority. The reviewer can resolve, reject, or mark it as a duplicate of a primary report for the same question, with a reason. The learner sees the outcome and resolution text in **My reports** (**သင့်တိုင်ကြားချက်များ**).
+The learner can report the displayed question from Android using a reason and optional detail. The admin inbox shows assignment and status filters. Open **More filters** for reason, priority, subject and dates. Open the exact reported revision or the working editor. To see all reports for a question, use its related reports action. A manager can assign an open report to someone with resolution permission and adjust priority. The reviewer can resolve, reject, or mark it as a duplicate of a primary report for the same question, with a reason. The learner sees the outcome and resolution text in **My reports** (**သင့်တိုင်ကြားချက်များ**).
 
 ## Competition management
 
-The `COMPETITION_MANAGER` role can manage seasons and events and create protected drafts. A separate reviewer handles question approval and publication. The Competition desk shows the ordered set, participants, signals, Elo calculations and audit history. [Competition administration](COMPETITIONS.md#administration)
+The `COMPETITION_MANAGER` role can manage seasons and events and create protected drafts. A separate reviewer handles question approval and publication. The Competition desk shows the ordered set and participant signals. Expand the Elo or audit section for calculations, the event checksum, and past actions. [Competition administration](COMPETITIONS.md#administration)
 
 ## Support Desk
 

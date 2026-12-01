@@ -9,7 +9,6 @@ export interface Translations {
   browserTitle: string;
   languageSelection: string;
   adminBadge: string;
-  adminBreadcrumb: string;
   mainNav: string;
   signOut: string;
   skipContent: string;
@@ -30,13 +29,12 @@ export interface Translations {
   navSupport: string;
   navPeople: string;
   navAudit: string;
+  navContent: string;
+  navOperations: string;
+  navAdministration: string;
 
   // Login
   loginTitle: string;
-  loginSubtitle: string;
-  loginSecurity: string;
-  loginHeading: string;
-  loginSubheading: string;
   emailLabel: string;
   emailPlaceholder: string;
   passwordLabel: string;
@@ -48,12 +46,10 @@ export interface Translations {
 
   // Overview
   metricPublished: string;
-  metricPublishedSub: string;
   metricDrafts: string;
-  metricDraftsSub: string;
-  metricReview: string;
+  contentTotals: string;
   metricReviewAction: string;
-  metricReviewSub: string;
+  readyToPublish: string;
   recentQuestions: string;
   noRecentQuestions: string;
   myTasks: string;
@@ -98,6 +94,14 @@ export interface Translations {
   clearFilterBtn: string;
   selectedCount: string;
   batchSubmitBtn: string;
+  batchAllowBtn: string;
+  batchPublishBtn: string;
+  batchWorking: string;
+  batchAllowConfirm: string;
+  batchPublishConfirm: string;
+  batchAllowedNotice: string;
+  batchPublishedNotice: string;
+  refreshQuestions: string;
   noQuestionsFound: string;
   loadMoreBtn: string;
   batchSubmittedNotice: string;
@@ -107,7 +111,7 @@ export interface Translations {
   readyDrafts: string;
   missingExplanation: string;
   assignedDrafts: string;
-  selectReadyDrafts: string;
+  selectEligible: string;
   clearSelection: string;
   moreQuestionFilters: string;
   filterTopic: string;
@@ -174,9 +178,7 @@ export interface Translations {
   assignWriterBtn: string;
   saveAndSubmit: string;
   saveAndSubmitFailed: string;
-  workflowLabel: string;
   addExplanationBeforeReview: string;
-  draftReadyForReview: string;
   returnedFeedback: string;
   reviewFields: string;
 
@@ -222,7 +224,6 @@ const translations: Record<Language, Translations> = {
     browserTitle: 'Reed | စီမံခန့်ခွဲရေး',
     languageSelection: 'ဘာသာစကား ရွေးချယ်ရန်',
     adminBadge: 'စီမံသူ',
-    adminBreadcrumb: 'စီမံခန့်ခွဲမှု',
     mainNav: 'စီမံခန့်ခွဲရေး မီနူး',
     signOut: 'ထွက်ရန်',
     skipContent: 'ပင်မအကြောင်းအရာသို့ သွားရန်',
@@ -243,13 +244,12 @@ const translations: Record<Language, Translations> = {
     navSupport: 'အကူအညီဌာန',
     navPeople: 'အကောင့်များ',
     navAudit: 'စီမံမှု မှတ်တမ်း',
+    navContent: 'အကြောင်းအရာ',
+    navOperations: 'လုပ်ငန်းများ',
+    navAdministration: 'စီမံရေး',
 
     // Login
     loginTitle: 'Reed စီမံခန့်ခွဲရေး',
-    loginSubtitle: 'မေးခွန်းရေးသားခြင်း၊ စစ်ဆေးခြင်း၊ ပြိုင်ပွဲများနှင့် ငွေပေးချေမှုမှတ်တမ်းများကို လုံခြုံစိတ်ချစွာ တစ်နေရာတည်းတွင် စီမံခန့်ခွဲပါ။',
-    loginSecurity: 'လုံခြုံသော စီမံခန့်ခွဲမှုစနစ် (Enterprise Security)',
-    loginHeading: 'အကောင့်ဝင်ရန်',
-    loginSubheading: 'စီမံခန့်ခွဲခွင့်ရှိသည့် အကောင့်ဖြင့် ဝင်ပါ',
     emailLabel: 'အီးမေးလ်',
     emailPlaceholder: 'admin@example.com',
     passwordLabel: 'စကားဝှက်',
@@ -261,15 +261,13 @@ const translations: Record<Language, Translations> = {
 
     // Overview
     metricPublished: 'ထုတ်ဝေပြီး မေးခွန်းများ',
-    metricPublishedSub: 'လေ့ကျင့်သူများ ဖြေဆိုနိုင်သော မေးခွန်းများ',
     metricDrafts: 'မူကြမ်း မေးခွန်းများ',
-    metricDraftsSub: 'ရေးသား/ပြင်ဆင်ဆဲ မေးခွန်းများ',
-    metricReview: 'စစ်ဆေးရန် ကျန်သည့် မေးခွန်းများ',
-    metricReviewAction: 'စစ်ဆေးရမည့် မေးခွန်းစာရင်း ဖွင့်ရန်',
-    metricReviewSub: 'အတည်ပြုရန် မေးခွန်းများ',
+    contentTotals: 'မေးခွန်း အရေအတွက်',
+    metricReviewAction: 'စစ်ဆေးရန် မေးခွန်းများ',
+    readyToPublish: 'ထုတ်ဝေရန် အသင့်',
     recentQuestions: 'နောက်ဆုံး ပြင်ဆင်ထားသည့် မေးခွန်းများ',
     noRecentQuestions: 'ဖော်ပြရန် မေးခွန်း မရှိသေးပါ။',
-    myTasks: 'မိမိ၏ တာဝန်များ',
+    myTasks: 'လုပ်ဆောင်ရန်',
     taskExplanations: 'ရှင်းလင်းချက်များ',
     taskReports: 'တိုင်ကြားချက်များ',
     totalOpenReports: 'မပိတ်ရသေးသည့် တိုင်ကြားချက် စုစုပေါင်း',
@@ -277,7 +275,7 @@ const translations: Record<Language, Translations> = {
     totalAccounts: 'အကောင့် စုစုပေါင်း',
     totalAdmins: 'စီမံသူ စုစုပေါင်း',
     onlineToday: 'ယနေ့ အွန်လိုင်း အသုံးပြုသူများ',
-    onlineTodayDetail: '{date} တွင် အကောင့်ဝင်၍ အွန်လိုင်း အသုံးပြုခဲ့သူများကို တစ်ဦးလျှင် တစ်ကြိမ် ရေတွက်ထားသည် (မြန်မာစံတော်ချိန်)။',
+    onlineTodayDetail: '{date} (မြန်မာစံတော်ချိန်)',
     viewAccounts: 'အကောင့်များ ကြည့်ရန်',
     accountFilter: 'အကောင့် အမျိုးအစား',
     allAccounts: 'အကောင့်အားလုံး',
@@ -307,8 +305,17 @@ const translations: Record<Language, Translations> = {
     allOption: 'အားလုံး',
     filterBtn: 'စစ်ထုတ်ရန်',
     clearFilterBtn: 'စစ်ထုတ်သတ်မှတ်ချက်များ ရှင်းရန်',
-    selectedCount: 'ရွေးချယ်ထားသော မေးခွန်း {count} ခု',
+    selectedCount: '{limit} ခုအထိ ရွေးနိုင်သည် · {count} ခု ရွေးထားသည်',
+    selectEligible: '{count} ခု ရွေးရန်',
     batchSubmitBtn: 'စစ်ဆေးရန် ပို့ရန်',
+    batchAllowBtn: 'ရွေးထားသည်များ အတည်ပြုရန်',
+    batchPublishBtn: 'ရွေးထားသည်များ ထုတ်ဝေရန်',
+    batchWorking: 'လုပ်ဆောင်နေသည်…',
+    batchAllowConfirm: 'ရွေးထားသည့် မေးခွန်း {count} ခုကို ထုတ်ဝေနိုင်ရန် အတည်ပြုမည်လား။',
+    batchPublishConfirm: 'ရွေးထားသည့် မေးခွန်း {count} ခုကို ယခု ထုတ်ဝေမည်လား။',
+    batchAllowedNotice: 'မေးခွန်း {count} ခုကို အတည်ပြုပြီးပါပြီ။',
+    batchPublishedNotice: 'မေးခွန်း {count} ခုကို ထုတ်ဝေပြီးပါပြီ။',
+    refreshQuestions: 'မေးခွန်းစာရင်း ပြန်ဖွင့်ရန်',
     noQuestionsFound: 'ကိုက်ညီသော မေးခွန်း မတွေ့ပါ',
     loadMoreBtn: 'နောက်ထပ် ဖော်ပြရန်',
     batchSubmittedNotice: 'မေးခွန်း {count} ခု စစ်ဆေးရန် ပို့ပြီးပါပြီ။',
@@ -319,7 +326,6 @@ const translations: Record<Language, Translations> = {
     readyDrafts: 'ပို့ရန် အဆင်သင့်',
     missingExplanation: 'ရှင်းလင်းချက် လိုအပ်',
     assignedDrafts: 'ရေးသားသူထံ တာဝန်ပေးထား',
-    selectReadyDrafts: 'ပို့ရန် အသင့်ဖြစ်သည့် မူကြမ်း ၂၀ ခုအထိ ရွေးရန်',
     clearSelection: 'ရွေးချယ်မှု ဖယ်ရန်',
     moreQuestionFilters: 'နောက်ထပ် စစ်ထုတ်ရန်',
     filterTopic: 'ခေါင်းစဉ်',
@@ -387,9 +393,7 @@ const translations: Record<Language, Translations> = {
 
     saveAndSubmit: 'သိမ်းပြီး စစ်ဆေးရန် ပို့ရန်',
     saveAndSubmitFailed: 'မူကြမ်း သိမ်းထားပြီးပါပြီ။ စစ်ဆေးရန် မပို့နိုင်ပါ။',
-    workflowLabel: 'ထုတ်ဝေမှု အဆင့်များ',
     addExplanationBeforeReview: 'စစ်ဆေးရန် မပို့ခင် ရှင်းလင်းချက် ဖြည့်ပါ။',
-    draftReadyForReview: 'စစ်ဆေးရန် ပို့နိုင်ပါပြီ။',
     returnedFeedback: 'ပြင်ဆင်ရန် စစ်ဆေးသူ မှတ်ချက်',
     reviewFields: 'မေးခွန်း အသေးစိတ်',
 
@@ -434,7 +438,6 @@ const translations: Record<Language, Translations> = {
     browserTitle: 'Reed | Admin',
     languageSelection: 'Language selection',
     adminBadge: 'ADMIN',
-    adminBreadcrumb: 'Administration',
     mainNav: 'Main Navigation',
     signOut: 'Sign Out',
     skipContent: 'Skip to content',
@@ -455,13 +458,12 @@ const translations: Record<Language, Translations> = {
     navSupport: 'Support Desk',
     navPeople: 'Accounts',
     navAudit: 'Audit Log',
+    navContent: 'Content',
+    navOperations: 'Operations',
+    navAdministration: 'Administration',
 
     // Login
-    loginTitle: 'Question Management',
-    loginSubtitle: 'Author, review, publish questions, manage competitions, and verify transactions securely in one place.',
-    loginSecurity: 'Enterprise Security Portal',
-    loginHeading: 'Sign In',
-    loginSubheading: 'Enter your administrator credentials to access the workspace',
+    loginTitle: 'Sign in to Reed Admin',
     emailLabel: 'Email Address',
     emailPlaceholder: 'admin@example.com',
     passwordLabel: 'Password',
@@ -473,15 +475,13 @@ const translations: Record<Language, Translations> = {
 
     // Overview
     metricPublished: 'Published Questions',
-    metricPublishedSub: 'Live questions available to learners',
     metricDrafts: 'Draft Questions',
-    metricDraftsSub: 'Questions currently in development',
-    metricReview: 'Awaiting Review',
-    metricReviewAction: 'Open Review Queue',
-    metricReviewSub: 'Questions pending approval',
+    contentTotals: 'Question totals',
+    metricReviewAction: 'Awaiting review',
+    readyToPublish: 'Ready to publish',
     recentQuestions: 'Recently Updated Questions',
     noRecentQuestions: 'No recent questions to display.',
-    myTasks: 'My Assigned Tasks',
+    myTasks: 'Work queues',
     taskExplanations: 'Explanations',
     taskReports: 'User Reports',
     totalOpenReports: 'Total Open Reports',
@@ -489,7 +489,7 @@ const translations: Record<Language, Translations> = {
     totalAccounts: 'Total accounts',
     totalAdmins: 'Total administrators',
     onlineToday: 'Online today',
-    onlineTodayDetail: 'Counts each signed-in account that used Reed online on {date}, Myanmar time.',
+    onlineTodayDetail: '{date} · Myanmar time',
     viewAccounts: 'View accounts',
     accountFilter: 'Account type',
     allAccounts: 'All accounts',
@@ -519,18 +519,26 @@ const translations: Record<Language, Translations> = {
     allOption: 'All',
     filterBtn: 'Filter',
     clearFilterBtn: 'Clear Filters',
-    selectedCount: '{count} questions selected',
+    selectedCount: '{count} of {limit} selected',
+    selectEligible: 'Select {count}',
     batchSubmitBtn: 'Submit for Review',
+    batchAllowBtn: 'Allow selected',
+    batchPublishBtn: 'Publish selected',
+    batchWorking: 'Applying…',
+    batchAllowConfirm: 'Approve the selected questions ({count}) for publication?',
+    batchPublishConfirm: 'Publish the selected questions ({count}) now?',
+    batchAllowedNotice: '{count} approved',
+    batchPublishedNotice: '{count} published',
+    refreshQuestions: 'Refresh questions',
     noQuestionsFound: 'No matching questions found.',
     loadMoreBtn: 'Load More',
-    batchSubmittedNotice: '{count} questions submitted for review.',
+    batchSubmittedNotice: '{count} sent for review',
     selectQuestion: 'Select {prompt}',
     questionQueues: 'Question queues',
     draftReadiness: 'Draft readiness',
     readyDrafts: 'Ready to submit',
     missingExplanation: 'Needs explanation',
     assignedDrafts: 'Assigned to a writer',
-    selectReadyDrafts: 'Select up to 20 ready drafts',
     clearSelection: 'Clear selection',
     moreQuestionFilters: 'More filters',
     filterTopic: 'Topic',
@@ -589,9 +597,7 @@ const translations: Record<Language, Translations> = {
     otherReviewerMustApprove: 'Another reviewer must approve this question.',
     saveAndSubmit: 'Save & submit for review',
     saveAndSubmitFailed: 'The draft was saved. Submission for review failed.',
-    workflowLabel: 'Publishing workflow',
     addExplanationBeforeReview: 'Add an explanation before submitting for review.',
-    draftReadyForReview: 'Ready to send to a reviewer.',
     returnedFeedback: 'Reviewer feedback',
     reviewFields: 'Question details',
     archiveConfirm: 'Are you sure you want to archive this question and remove it from active practice?',
@@ -764,7 +770,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     let text = translations[lang][key] ?? translations.my[key] ?? key;
     if (params) {
       Object.entries(params).forEach(([paramKey, paramVal]) => {
-        text = text.replace(new RegExp(`\\{${paramKey}\\}`, 'g'), String(paramVal));
+        text = text.replace(new RegExp(`\\{${paramKey}\\}`, 'g'), () => String(paramVal));
       });
     }
     return text;
@@ -818,7 +824,7 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
         type="button"
         aria-pressed={lang === 'my'}
         onClick={() => setLang('my')}
-        className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+        className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
           lang === 'my'
             ? 'bg-white text-blue-700 shadow-2xs font-bold'
             : 'text-slate-500 hover:text-slate-900'
@@ -830,7 +836,7 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
         type="button"
         aria-pressed={lang === 'en'}
         onClick={() => setLang('en')}
-        className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+        className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
           lang === 'en'
             ? 'bg-white text-blue-700 shadow-2xs font-bold'
             : 'text-slate-500 hover:text-slate-900'

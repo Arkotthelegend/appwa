@@ -32,6 +32,7 @@ export type QuestionRow = {
   questionId: string; topicId: string; prompt: string; status: Status; number: number; version: number;
   type: QuestionType; difficulty: Difficulty; tags: string[]; creatorId: string | null;
   submissionBlocker?: 'needs_explanation' | 'assigned' | null;
+  reviewAction?: 'approve' | 'publish' | null;
 };
 export type QuestionList = { items: QuestionRow[]; next: string | null };
 export type FormData = {
@@ -50,6 +51,7 @@ export type Revision = Omit<FormData, 'topicId'> & {
 };
 export type Dashboard = {
   subjects: number; questions: number; published: number; drafts: number; awaitingReview: number; openReports: number | null;
+  approved?: number;
   recent: { questionId: string; prompt: string; status: Status; updatedAt: string }[];
   assigned: { explanations: number; reports: number };
   accountActivity?: { totalUsers: number; totalAdmins: number; dailyOnlineUsers: number; day: string };

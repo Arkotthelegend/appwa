@@ -95,3 +95,6 @@ In `android-app`, run `testDebugUnitTest assembleDebug assembleRelease assembleD
 | Storage privacy | Try direct anonymous and authenticated browser access to stored paths. Confirm that only configured backend-authorized evidence endpoints serve objects. |
 | Android release | Inspect installed navigation, account status and support screens on representative Android versions in the actual distribution build. |
 
+## Bulk question acceptance
+
+For Admin bulk question actions, run the `allows and publishes selected revisions atomically` case in `backend/test/vertical-slice.test.ts` with `RUN_DB_TESTS=1`. Run the `bulk allow and publish` case from the portal Playwright suite to verify eligible selection, confirmation, stale-version recovery, and the narrow layout. During hosted acceptance, use designated test revisions under an authorized reviewer and confirm per-question audit entries after publication. [CMS guide](ADMIN_CMS.md#bulk-question-actions)

@@ -37,7 +37,7 @@ export function SupportDesk(props: DeskProps) {
   useEffect(() => { setVisited(current => current.has(view) ? current : new Set([...current, view])); }, [view]);
   const tabs = [['inbox', labels.inbox], ['knowledge', labels.title], ['ai', labels.aiSettings]] as const;
   return <section className="stack">
-    <div className="support-tabs" role="group" aria-label={labels.workspace}>
+    <div className="desk-tabs" role="group" aria-label={labels.workspace}>
       {tabs.map(([id, label]) => <button type="button" key={id} aria-current={view === id ? 'page' : undefined}
         onClick={() => props.updateSearch({ view: id === 'inbox' ? undefined : id })}>{label}</button>)}
     </div>

@@ -6,6 +6,8 @@
 4. Enter the amount and actual received time in Myanmar time, using the seconds displayed by the ledger. For an Android reference, enter the independently verified matching reference. Check every verification item, enter a private review note, and confirm approval with **Verify transfer and grant Premium** for an Android submission.
 5. Check that the payment is approved and the account has the expected scope and expiration. The review and audit history identifies the actor and action.
 
+When **Reviews** is your only payment view, the queue opens directly. Super Admins can find screenshot cleanup under the payment **Audit log** and expand the screenshot cleanup section (**ဖန်သားပြင်ပုံ ရှင်းရန်**) to run it.
+
 ## When there is no reliable reference
 
 The no-reference confirmation applies to portal screenshot submissions. Compare actual recipient ledger entries at the same amount and time and review prior use. Record how the specific incoming transfer was identified. A receiver, amount, and second-level timestamp form a conservative duplicate guard. It can flag two distinct same-amount transfers recorded at the same second. Leave ambiguous transfers unapproved until the receipt can be reliably identified. Screenshot hashes track stored evidence integrity.

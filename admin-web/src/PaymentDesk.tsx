@@ -53,10 +53,10 @@ const paymentSourceCopy = {
     own: 'This is your own submission. Ask another Payment Reviewer to claim and review it.',
     other: 'This payment is assigned to another reviewer.', noClaim: 'A Payment Reviewer can claim this submission.',
     staffing: 'Assign a reviewer', source: 'Submission method', all: 'All methods', reference: 'KPay reference from Android', screenshot: 'Portal screenshot',
-    verify: 'Find the reference in the receiving account’s official KPay history. Enter the reference, amount, and time from that record.',
+    verify: 'Copy the reference, amount, and time from the receiving account’s official KPay history.',
     required: 'Enter the matching reference from the receiving account.', approve: 'Verify transfer and grant Premium',
     hold: 'Put payment on hold', holdFeedback: 'Optional instructions for the learner',
-    holdNotice: 'The learner will see “Payment not received”. You can approve this payment later if you verify the transfer.' },
+    holdNotice: 'The learner sees “Payment not received”. Verify the transfer to approve it later.' },
   my: { queue: 'ငွေလွှဲ မှတ်တမ်းများ', status: 'အခြေအနေ', anyStatus: 'အားလုံး', search: 'ရှာရန်', searchHint: 'အစီအစဉ် သို့မဟုတ် ငွေလွှဲအမှတ်',
     reset: 'စစ်ထုတ်မှု ရှင်းရန်', filters: 'အသေးစိတ် စစ်ထုတ်ရန်', empty: 'မှတ်တမ်း မတွေ့ပါ။', loading: 'ဖွင့်နေသည်…',
     back: 'ငွေလွှဲမှတ်တမ်းသို့ ပြန်သွားရန်', details: 'တင်သွင်းမှု အသေးစိတ်', history: 'စစ်ဆေးမှု မှတ်တမ်း', expected: 'သတ်မှတ်ငွေပမာဏ',
@@ -65,7 +65,7 @@ const paymentSourceCopy = {
     own: 'ဤငွေပေးချေမှုကို သင်တင်သွင်းထားပါသည်။ အခြား ငွေပေးချေမှု စစ်ဆေးသူတစ်ဦးကို တာဝန်ယူ စစ်ဆေးခိုင်းပါ။',
     other: 'ဤငွေပေးချေမှုကို အခြားစစ်ဆေးသူတစ်ဦးအား တာဝန်ပေးထားပါသည်။', noClaim: 'ငွေပေးချေမှု စစ်ဆေးသူက ဤမှတ်တမ်းကို တာဝန်ယူနိုင်ပါသည်။',
     staffing: 'စစ်ဆေးသူ တာဝန်ပေးရန်', source: 'တင်သွင်းသည့်နည်းလမ်း', all: 'နည်းလမ်းအားလုံး', reference: 'Android မှ KPay ငွေလွှဲအမှတ်', screenshot: 'ဝက်ဘ်ဆိုက်မှ ဖန်သားပြင်ပုံ',
-    verify: 'ငွေလက်ခံအကောင့်၏ တရားဝင် KPay မှတ်တမ်းတွင် ငွေလွှဲအမှတ်ကို ရှာပါ။ ထိုမှတ်တမ်းမှ ငွေလွှဲအမှတ်၊ ပမာဏနှင့် အချိန်ကို ထည့်ပါ။',
+    verify: 'ငွေလက်ခံအကောင့်၏ တရားဝင် KPay မှတ်တမ်းမှ ငွေလွှဲအမှတ်၊ ပမာဏနှင့် အချိန်ကို ထည့်ပါ။',
     required: 'ငွေလက်ခံအကောင့်မှ ကိုက်ညီသည့် ငွေလွှဲအမှတ်ကို ထည့်ပါ။', approve: 'ငွေလွှဲမှု အတည်ပြုပြီး ပရီမီယံ အသုံးပြုခွင့်ပေးရန်',
     hold: 'ငွေပေးချေမှု ဆိုင်းငံ့ရန်', holdFeedback: 'အသုံးပြုသူအတွက် လမ်းညွှန်ချက် (ဖြည့်ရန် မလိုအပ်ပါ)',
     holdNotice: 'အသုံးပြုသူကို «ငွေပေးချေမှု မရရှိသေးပါ» ဟု ပြပါမည်။ ငွေလွှဲမှုကို စစ်ဆေးပြီးနောက် အတည်ပြုနိုင်ပါသည်။' },
@@ -471,12 +471,14 @@ function PaymentAuditDesk() {
   }
   return <section className="register stack">
     <h3>ငွေပေးချေမှု စီမံမှု မှတ်တမ်း</h3>
+    <details className="detail-disclosure"><summary>ဖန်သားပြင်ပုံ ရှင်းရန်</summary>
     <form className="stack" onSubmit={(event) => void purge(event)}>
       <label>သီးသန့် ဖျက်ရန် ဖန်သားပြင်ပုံ UUID (သိမ်းဆည်းကာလကုန်သော ပုံများအတွက် ချန်ထားပါ)
         <input value={evidence} onChange={(event) => setEvidence(event.target.value)} />
       </label>
       <Button variant="outline" type="submit" disabled={busy}>ဖန်သားပြင်ပုံ ရှင်းရန်</Button>
     </form>
+    </details>
     {error && <p className="error" role="alert">{error}</p>}
     {page?.items.map((row) => <article className="inline-box" key={row.id}>
       <p><strong>{row.action}</strong> · {displayDate(row.createdAt)}</p>
@@ -490,18 +492,19 @@ function PaymentAuditDesk() {
 export function PaymentDesk({ can, actor, subjects, search, updateSearch }: QueueLocation & { can: (code: string) => boolean; actor: string; subjects: Subject[] }) {
   const { lang } = useI18n();
   const english = lang === 'en';
-  const tab = search.get('view') ?? (can('payment.read') ? 'queue' : 'products');
+  const tabs = [
+    { key: 'queue', label: english ? 'Reviews' : 'စစ်ဆေးမှုများ', allowed: can('payment.read') },
+    { key: 'products', label: english ? 'Packages and recipients' : 'အစီအစဉ်နှင့် လက်ခံသူ', allowed: can('product.manage') },
+    { key: 'entitlements', label: english ? 'Access grants' : 'အသုံးပြုခွင့်', allowed: can('entitlement.read') && can('admin.manage') },
+    { key: 'audit', label: english ? 'Audit log' : 'စီမံမှု မှတ်တမ်း', allowed: can('payment.audit.read') && can('admin.manage') },
+  ].filter((item) => item.allowed);
+  const tab = tabs.find(({ key }) => key === search.get('view'))?.key ?? tabs[0]?.key;
   return <section className="stack">
-    <nav className="actions" aria-label={english ? 'Payment sections' : 'ငွေပေးချေမှု'}>
-      {[
-        { key: 'queue', label: english ? 'Reviews' : 'စစ်ဆေးမှုနှင့် မှတ်တမ်း', allowed: can('payment.read') },
-        { key: 'products', label: english ? 'Packages and recipients' : 'အစီအစဉ်နှင့် လက်ခံသူ', allowed: can('product.manage') },
-        { key: 'entitlements', label: english ? 'Access grants' : 'အသုံးပြုခွင့်', allowed: can('entitlement.read') && can('admin.manage') },
-        { key: 'audit', label: english ? 'Audit log' : 'စီမံမှု မှတ်တမ်း', allowed: can('payment.audit.read') && can('admin.manage') },
-      ].filter((item) => item.allowed).map(({ key, label }) =>
-        <Button key={key} variant={tab === key ? 'default' : 'outline'} aria-pressed={tab === key}
-          onClick={() => updateSearch({ view: key, record: undefined })}>{label}</Button>)}
-    </nav>
+    {tabs.length > 1 && <div className="desk-tabs" role="group" aria-label={english ? 'Payment sections' : 'ငွေပေးချေမှု'}>
+      {tabs.map(({ key, label }) =>
+        <button type="button" key={key} aria-current={tab === key ? 'page' : undefined}
+          onClick={() => updateSearch({ view: key, record: undefined })}>{label}</button>)}
+    </div>}
     {tab === 'queue' && can('payment.read') && <PaymentQueue can={can} actor={actor} search={search} updateSearch={updateSearch} />}
     {tab === 'products' && can('product.manage') && <Products subjects={subjects} />}
     {tab === 'entitlements' && can('entitlement.read') && can('admin.manage') && <AccessDesk can={can} />}

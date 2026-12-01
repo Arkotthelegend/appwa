@@ -129,7 +129,7 @@ test('support staff publish a FAQ and disable AI routing from the existing admin
   await page.getByRole('button', { name: 'English', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Account activity' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'View accounts' })).toHaveCount(0);
-  await page.getByRole('navigation').getByRole('button', { name: 'Support Desk', exact: true }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Support Desk', exact: true }).click();
   await page.getByRole('button', { name: 'Knowledge base', exact: true }).click();
   await page.getByRole('button', { name: 'New FAQ' }).click();
   await page.getByLabel('Question', { exact: true }).fill('How do I open the offline library?');
@@ -144,8 +144,8 @@ test('support staff publish a FAQ and disable AI routing from the existing admin
   await page.getByRole('button', { name: 'AI settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load statistics' }).click();
   await expect(page.getByText('TIMEOUT', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Disable AI routing' }).click();
-  await expect(page.getByRole('button', { name: 'Enable AI routing' })).toBeVisible();
+  await page.getByRole('button', { name: 'Disable AI assistance' }).click();
+  await expect(page.getByRole('button', { name: 'Enable AI assistance' })).toBeVisible();
   expect(enabled).toBe(false);
 });
 
@@ -175,7 +175,7 @@ test('support inbox filters safely and restores a ticket after reload and Back',
   });
   await login(page, 5173);
   await page.getByRole('button', { name: 'English', exact: true }).click();
-  await page.getByRole('navigation').getByRole('button', { name: 'Support Desk', exact: true }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Support Desk', exact: true }).click();
   await expect(page.getByText(first.message)).toBeVisible();
   await page.getByRole('combobox', { name: 'Assigned to', exact: true }).selectOption('mine');
   try {
@@ -217,7 +217,7 @@ test('overview task shortcuts open the assigned queues and browser history resto
   });
   await login(page, 5173);
   await page.getByRole('button', { name: 'English', exact: true }).click();
-  const tasks = page.getByRole('region', { name: 'My Assigned Tasks', exact: true });
+  const tasks = page.getByRole('region', { name: 'Work queues', exact: true });
   const reports = page.waitForRequest(request => request.url().endsWith('/v1/admin/reports?status=OPEN&mine=true'));
   await tasks.getByRole('button', { name: /User Reports/ }).click();
   await reports;
@@ -349,7 +349,7 @@ async function admin(page, permissions, decision, source = 'SCREENSHOT', own = f
 
 test('admin filters the queue, previews assigned evidence, and only approves after completing the checklist', async ({ page }) => {
   const action = await admin(page, basePermissions, 'approve');
-  await page.getByRole('button', { name: 'ငွေပေးချေမှု', exact: true }).click();
+  await page.getByRole('link', { name: 'ငွေပေးချေမှု', exact: true }).click();
   await page.locator('select[name=status]').selectOption('REJECTED');
   await page.getByRole('button', { name: 'ရှာရန်', exact: true }).click();
   await expect(page.getByText('မှတ်တမ်း မတွေ့ပါ။')).toBeVisible();
@@ -378,10 +378,10 @@ test('admin filters the queue, previews assigned evidence, and only approves aft
 test('staff without payment permissions see no payment entry, and authorized reviewers can reject', async ({ browser, page }) => {
   await admin(page, ['admin:read', 'question.read'], 'reject');
   await expect(page.getByRole('heading', { name: 'လုပ်ငန်း အနှစ်ချုပ်' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'ငွေပေးချေမှု', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'ငွေပေးချေမှု', exact: true })).toHaveCount(0);
   const reviewer = await browser.newPage();
   const action = await admin(reviewer, basePermissions, 'reject');
-  await reviewer.getByRole('button', { name: 'ငွေပေးချေမှု', exact: true }).click();
+  await reviewer.getByRole('link', { name: 'ငွေပေးချေမှု', exact: true }).click();
   await reviewer.locator('.question-row').click();
   await reviewer.getByRole('button', { name: 'ပယ်ချရန်', exact: true }).click();
   await reviewer.locator('[name=feedback]').fill('No matching transfer.');
@@ -393,7 +393,7 @@ test('staff without payment permissions see no payment entry, and authorized rev
 
 test('admin holds an unmatched Android KPay reference and later verifies it to grant Premium', async ({ page }) => {
   const action = await admin(page, basePermissions, 'approve', 'ANDROID_REFERENCE');
-  await page.getByRole('button', { name: 'ငွေပေးချေမှု', exact: true }).click();
+  await page.getByRole('link', { name: 'ငွေပေးချေမှု', exact: true }).click();
   await page.locator('select[name=source]').selectOption('ANDROID_REFERENCE');
   await page.getByRole('button', { name: 'ရှာရန်', exact: true }).click();
   const row = page.locator('.question-row').filter({ hasText: 'Android မှ KPay ငွေလွှဲအမှတ်' });
@@ -424,7 +424,7 @@ test('admin holds an unmatched Android KPay reference and later verifies it to g
 test('payment details explain why a reviewer cannot claim their own submission', async ({ page }) => {
   await admin(page, basePermissions, 'approve', 'ANDROID_REFERENCE', true);
   await page.getByRole('button', { name: 'English', exact: true }).click();
-  await page.getByRole('button', { name: 'Payments', exact: true }).click();
+  await page.getByRole('link', { name: 'Payments', exact: true }).click();
   await page.locator('.payment-queue-row').click();
   await expect(page.getByText('This is your own submission.', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Take ownership' })).toHaveCount(0);
@@ -450,21 +450,21 @@ test('admin mobile navigation closes on selection and the overview opens the rev
     return { status: 404, json: {} };
   });
   await login(page, 5173);
-  const menu = page.getByRole('button', { name: 'ပင်မ စီမံခန့်ခွဲမှု' });
-  const navigation = page.getByRole('navigation', { name: 'ပင်မ စီမံခန့်ခွဲမှု', includeHidden: true });
+  const menu = page.getByRole('button', { name: 'စီမံခန့်ခွဲရေး မီနူး' });
+  const navigation = page.getByRole('navigation', { name: 'စီမံခန့်ခွဲရေး မီနူး', includeHidden: true });
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await expect(navigation).toBeHidden();
   await menu.click();
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  await navigation.getByRole('button', { name: 'ဘာသာရပ်များ' }).click();
-  await expect(page.getByRole('heading', { name: 'ဘာသာရပ်များ', level: 1 })).toBeFocused();
+  await navigation.getByRole('link', { name: 'ဘာသာရပ်နှင့် ခေါင်းစဉ်များ' }).click();
+  await expect(page.getByRole('heading', { name: 'ဘာသာရပ်နှင့် ခေါင်းစဉ်များ', level: 1 })).toBeFocused();
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await menu.click();
-  await navigation.getByRole('button', { name: 'လုပ်ငန်း အနှစ်ချုပ်' }).click();
+  await navigation.getByRole('link', { name: 'လုပ်ငန်း အနှစ်ချုပ်' }).click();
   const reviewRequest = page.waitForRequest((request) => new URL(request.url()).searchParams.get('status') === 'IN_REVIEW');
-  await page.getByRole('button', { name: 'စစ်ဆေးရန် စာရင်းဖွင့်မည်' }).click();
+  await page.getByRole('button', { name: /စစ်ဆေးရန် မေးခွန်းများ/ }).click();
   await reviewRequest;
-  await expect(page.getByRole('combobox', { name: 'မေးခွန်း အခြေအနေများ' })).toHaveValue('IN_REVIEW');
+  await expect(page.getByRole('combobox', { name: 'အခြေအနေအလိုက် မေးခွန်းများ' })).toHaveValue('IN_REVIEW');
   await expect(page.getByRole('heading', { name: 'မေးခွန်းများ', level: 1 })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
@@ -493,7 +493,7 @@ test('draft queue identifies submission blockers and selects only ready drafts',
     return { status: 404, json: {} };
   });
   await login(page, 5173, 'Sign In');
-  await page.getByRole('navigation').getByRole('button', { name: 'Questions', exact: true }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Questions', exact: true }).click();
   await page.getByRole('button', { name: 'Draft', exact: true }).click();
   await expect(page.locator('.draft-blocker').getByText('Needs explanation', { exact: true })).toBeVisible();
   await expect(page.locator('.draft-blocker').getByText('Assigned to a writer', { exact: true })).toBeVisible();
@@ -501,11 +501,77 @@ test('draft queue identifies submission blockers and selects only ready drafts',
   await page.getByLabel('Draft readiness').selectOption('ready');
   await page.getByRole('button', { name: 'Filter', exact: true }).click();
   await expect(page.getByText('Missing explanation example')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Select up to 20 ready drafts' }).click();
-  await expect(page.getByText('1 questions selected')).toBeVisible();
+  await page.getByRole('button', { name: 'Select 1' }).click();
+  await expect(page.getByText('1 of 20 selected')).toBeVisible();
   await page.getByRole('button', { name: 'Submit for Review', exact: true }).click();
-  await expect(page.getByText('1 questions submitted for review.')).toBeVisible();
+  await expect(page.getByText('1 sent for review')).toBeVisible();
   expect(batch).toEqual({ items: [{ questionId: id, version: 7 }] });
+});
+
+test('reviewers can bulk allow and publish with a refresh after a stale revision', async ({ page }) => {
+  const rows = [
+    { questionId: id, prompt: 'First review question', reviewAction: 'approve' },
+    { questionId: evidenceId, prompt: 'Second review question', reviewAction: 'approve' },
+    { questionId: productId, prompt: 'Reviewer’s own question', reviewAction: null },
+  ].map(item => ({ ...item, version: 1, status: 'IN_REVIEW', type: 'SINGLE_CHOICE', topicId: productId }));
+  const requests = [];
+  await page.addInitScript(() => localStorage.setItem('admin_portal_language', 'en'));
+  await firebase(page);
+  await api(page, (url, request) => {
+    if (url.pathname === '/v1/me') return { json: { id: reviewerId,
+      permissions: ['admin:read', 'question.read', 'question.review', 'question.publish'] } };
+    if (url.pathname === '/v1/admin/catalog') return { json: [{ id: evidenceId, name: 'Grade 10', topics: [{ id: productId, name: 'Math' }] }] };
+    if (url.pathname === '/v1/admin/dashboard') return { json: {
+      published: rows.filter(row => row.status === 'PUBLISHED').length, drafts: 0,
+      awaitingReview: rows.filter(row => row.status === 'IN_REVIEW').length,
+      approved: rows.filter(row => row.status === 'APPROVED').length,
+      recent: [], openReports: null, assigned: { explanations: 0, reports: 0 },
+    } };
+    if (url.pathname === '/v1/admin/questions') return { json: {
+      items: rows.filter(row => row.status === url.searchParams.get('status')), next: null,
+    } };
+    const action = url.pathname.split('/').at(-1);
+    if (action !== 'batch-approve' && action !== 'batch-publish') return { status: 404, json: {} };
+    const { items } = request.postDataJSON();
+    requests.push({ action, items });
+    const picked = rows.filter(row => items.some(item => row.questionId === item.questionId && row.version === item.version));
+    if (picked.length !== items.length) return { status: 409, json: { message: 'This question changed.' } };
+    for (const row of picked) {
+      row.version++;
+      row.status = action === 'batch-approve' ? 'APPROVED' : 'PUBLISHED';
+      row.reviewAction = action === 'batch-approve' ? 'publish' : null;
+    }
+    return { status: 201, json: action === 'batch-approve' ? { approved: picked.length } : { published: picked.length } };
+  });
+
+  await login(page, 5173, 'Sign In');
+  await page.getByRole('button', { name: /Awaiting review/ }).click();
+  await expect(page.getByRole('checkbox', { name: /Reviewer’s own question/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Select 2', exact: true }).click();
+  await expect(page.getByText('2 of 20 selected')).toBeVisible();
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.getByRole('button', { name: 'Allow selected' }).click();
+  expect(requests).toHaveLength(0);
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Allow selected' }).click();
+  await expect(page.getByRole('status').getByText('2 approved')).toBeVisible();
+  expect(requests[0]).toEqual({ action: 'batch-approve', items: [id, evidenceId].map(questionId => ({ questionId, version: 1 })) });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('combobox', { name: 'Question queues' }).selectOption('APPROVED');
+  await page.getByRole('button', { name: 'Select 2', exact: true }).click();
+  rows[1].version++;
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Publish selected' }).click();
+  await expect(page.getByRole('button', { name: 'Publish selected' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Refresh questions' }).click();
+  await page.getByRole('button', { name: 'Select 2', exact: true }).click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Publish selected' }).click();
+  await expect(page.getByRole('status').getByText('2 published')).toBeVisible();
+  expect(requests[2]).toEqual({ action: 'batch-publish', items: [{ questionId: id, version: 2 }, { questionId: evidenceId, version: 3 }] });
+  await expect(page).toHaveURL(/status=APPROVED/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
 test('save and submit sends canonical true/false labels and retains a draft if submission fails', async ({ page }) => {
@@ -538,15 +604,18 @@ test('save and submit sends canonical true/false labels and retains a draft if s
     return { status: 404, json: {} };
   });
   await login(page, 5173, 'Sign In');
+  await page.getByRole('link', { name: 'Questions', exact: true }).click();
   await page.getByRole('button', { name: 'New Question', exact: true }).click();
   await page.locator('.editor').getByLabel('Question Type').selectOption('TRUE_FALSE');
+  await expect(page.locator('.editor').getByLabel('Difficulty')).toHaveValue('MEDIUM');
   await page.getByRole('textbox', { name: 'Question Prompt' }).fill('Two is an even number.');
   await page.locator('#editor-explanation').fill('Two is divisible by two.');
   await page.getByRole('button', { name: 'Save & submit for review' }).click();
   await expect(page.getByText(/The draft was saved\. Submission for review failed\./)).toBeVisible();
+  expect(saved.difficulty).toBe('MEDIUM');
   expect(saved.options).toEqual([{ text: 'မှန်', isCorrect: true }, { text: 'မှား', isCorrect: false }]);
   await page.getByRole('button', { name: 'Submit for Review', exact: true }).click();
-  await expect(page.locator('.question-workflow [aria-current=step]')).toHaveText('In Review');
+  await expect(page.locator('.status.IN_REVIEW')).toHaveText('In Review');
   await expect(page.getByText('Another reviewer must approve this question.')).toBeVisible();
   expect(submissions).toEqual([{ version: 4 }, { version: 4 }]);
 });
@@ -582,13 +651,13 @@ test('review opens on the answer preview and returned feedback is visible in the
     return { status: 404, json: {} };
   });
   await login(page, 5173, 'Sign In');
-  await page.getByRole('button', { name: 'Open Review Queue', exact: true }).click();
+  await page.getByRole('button', { name: /Awaiting review/ }).click();
   await page.getByRole('button', { name: /Which number is even/ }).click();
   await expect(page).toHaveURL(/status=IN_REVIEW.*record=/);
   await page.reload();
   const editor = page.locator('.editor');
   await expect(page.locator('.question-desk > .register')).toBeHidden();
-  await expect(editor.locator('.question-workflow [aria-current=step]')).toHaveText('In Review');
+  await expect(editor.locator('.status.IN_REVIEW')).toHaveText('In Review');
   await expect(editor.getByRole('region', { name: 'Preview', exact: true })
     .getByText('Two is divisible by two.', { exact: true })).toBeVisible();
   await expect(editor.getByRole('textbox', { name: 'Question Prompt' })).toBeHidden();
@@ -621,7 +690,7 @@ test('ranked draft keeps earlier picks when staff add questions from another pag
     return { json: [] };
   });
   await login(page, 5173);
-  await page.getByRole('navigation').getByRole('button', { name: 'ပြိုင်ပွဲများ' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'ပြိုင်ပွဲများ' }).click();
   await page.getByRole('combobox', { name: 'ဘာသာရပ်', exact: true }).selectOption(productId);
   await page.getByLabel('Problem 0', { exact: true }).check();
   await page.getByRole('button', { name: 'နောက်စာမျက်နှာ' }).click();

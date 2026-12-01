@@ -253,3 +253,17 @@ Render deployed the matching API and Admin at that commit and marked both live. 
 A separate Reed staging target was unavailable in the hosting accounts inspected. No physical device was connected. The hosted staging import, separate reviewer publication, and signed-in Android acceptance remain pending before the production content batch.
 
 The Admin follow-up at `b9e3dc3` prefills Arkotthelegend/reference in the editable repository field. On December 1, 2026, the Admin build passed, Firebase Hosting returned the updated import bundle over HTTP 200, and Render marked the pinned Admin deployment successful. [Render Admin deployment](https://dashboard.render.com/static/srv-dbtc6jgae00c73aam3jg/deploys/dep-dc7g1qflot8c73bukfog) · [Firebase Admin](https://reed-774b9.web.app/)
+
+## Admin bulk question and dashboard verification
+
+On December 2, 2026, the Windows working tree based on `8b447bc` passed the Admin 0.1.0 production build (`index-CrYGnT41.js`) and the API build and TypeScript checks. All 172 API tests passed on disposable PostgreSQL 17.12 with the populated Phase 1 upgrade fixture. The new test verified batch authorization, self-approval rejection, valid approval and publication, stale-version rollback, replay protection, publication pointers, and per-question audit entries.
+
+All 15 Playwright cases passed in Windows Edge 158 with simulated Firebase and API responses. The new case covered confirmation and cancellation, eligible rows, refresh after a stale revision, and publishing on a 390 CSS pixel viewport. Fixture previews covered Dashboard, Bulk Allow, and mobile Bulk Publish. The Questions layout fit 320, 390, 768, and 1360 CSS pixels. The Admin audit desk opened and displayed an approval entry in the same fixture. All four payment web unit tests passed.
+
+Hosted rollout and acceptance with designated staff accounts are pending. [CMS guide](ADMIN_CMS.md#bulk-question-actions) · [API](API.md) · [Dashboard audit](PHASE8_AUDIT.md#december-2-2026-admin-dashboard-follow-up)
+
+## Bulk question production candidate
+
+On December 2, 2026, the isolated `codex/admin-bulk-production` checkout based on `28597c3` preserved the live question difficulty contract and the GitHub import workflow. Backend build and TypeScript checks passed. All 182 backend tests passed on disposable PostgreSQL 17.12 after applying the 20 existing migrations to a populated Phase 1 fixture. The suite covered authorization, atomic rollback, audit records and online and offline question use. All 15 Edge browser cases passed, and the Admin Firebase build and Hosting target validation passed with entry bundle `index-DQwM325E.js`.
+
+The candidate needs no database migration. Production deployment is pending access to the Render deployment controls. Deploy and verify the API before publishing the two Admin sites. [Rollout](DEPLOYMENT.md#bulk-question-rollout)

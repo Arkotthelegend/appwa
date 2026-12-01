@@ -19,8 +19,6 @@ import {
   LogOut,
   ChevronRight,
   Menu,
-  X,
-  Plus,
   AlertCircle,
   CheckCircle2,
   RefreshCw,
@@ -48,8 +46,8 @@ function Brand() {
       <div className="brand-icon-wrapper">
         <img src="/reed-logo.png" alt="" width="30" height="30" />
       </div>
-      <div className="flex items-center gap-2">
-        <span className="font-bold text-slate-900 tracking-tight text-lg">{t('brandName')}</span>
+      <div className="brand-wordmark">
+        <span translate="no">{t('brandName')}</span>
         <span className="brand-badge">{t('adminBadge')}</span>
       </div>
     </div>
@@ -78,36 +76,13 @@ function Login() {
 
   return (
     <main className="login">
-      <div className="login-intro">
-        <div className="flex items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-2.5">
-            <div className="brand-icon-wrapper">
-              <img src="/reed-logo.png" alt="" width="30" height="30" />
-            </div>
-            <span className="font-bold text-white text-xl tracking-tight">{t('brandName')}</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 font-semibold tracking-wider">
-              {t('adminBadge')}
-            </span>
-          </div>
-          <LanguageToggle />
-        </div>
-
-        <h1 className="text-3xl font-extrabold text-white tracking-tight">{t('loginTitle')}</h1>
-        <p className="mt-3 text-slate-300 text-sm leading-relaxed max-w-md">
-          {t('loginSubtitle')}
-        </p>
-
-        <div className="mt-10 pt-8 border-t border-slate-800 flex items-center gap-3 text-xs text-slate-400">
-          <ShieldCheck className="w-4 h-4 text-blue-400" />
-          <span>{t('loginSecurity')}</span>
-        </div>
+      <div className="section-head">
+        <Brand />
+        <LanguageToggle />
       </div>
 
-      <div className="login-form">
-        <div className="mb-2">
-          <h2>{t('loginHeading')}</h2>
-          <p className="text-sm text-slate-500 mt-1">{t('loginSubheading')}</p>
-        </div>
+      <div className="stack">
+        <h1>{t('loginTitle')}</h1>
 
         {auth ? (
           <form className="stack" onSubmit={signIn}>
@@ -118,6 +93,7 @@ function Login() {
                 name="email"
                 type="email"
                 autoComplete="username"
+                spellCheck={false}
                 maxLength={254}
                 placeholder={t('emailPlaceholder')}
               />
@@ -168,18 +144,12 @@ const sectionIcons: Record<Section, typeof LayoutDashboard> = {
   audit: ShieldCheck,
 };
 
-const sectionKeyMap: Record<Section, keyof Translations> = {
-  dashboard: 'navDashboard',
-  questions: 'navQuestions',
-  catalog: 'navCatalog',
-  explanations: 'navExplanations',
-  reports: 'navReports',
-  competitions: 'navCompetitions',
-  payments: 'navPayments',
-  support: 'navSupport',
-  people: 'navPeople',
-  audit: 'navAudit',
-};
+const navigation: { title?: keyof Translations; sections: Section[] }[] = [
+  { sections: ['dashboard'] },
+  { title: 'navContent', sections: ['questions', 'catalog', 'explanations', 'reports'] },
+  { title: 'navOperations', sections: ['competitions', 'payments', 'support'] },
+  { title: 'navAdministration', sections: ['people', 'audit'] },
+];
 
 function Workspace({ email }: { email: string | null }) {
   const { t, lang, statusText } = useI18n();
@@ -323,7 +293,6 @@ function Workspace({ email }: { email: string | null }) {
   const record = hasWorkspace && activePage === 'questions' && !githubImportOpen ? search.get('record') : null;
   const editor = record === 'new' && can('question.create') ? null
     : record && loadedEditor?.questionId === record ? loadedEditor : undefined;
-  const navigationLocked = opening || editor !== undefined;
   const queueLocation = { search, updateSearch };
 
   useEffect(() => {
@@ -347,21 +316,11 @@ function Workspace({ email }: { email: string | null }) {
     <a className="skip" href="#workspace">{t('skipContent')}</a>
     <header className="bar">
       <div className="bar-inner">
-        <div className="flex items-center gap-3">
-          <Brand />
-          {hasWorkspace && (
-            <div className="hidden md:flex items-center gap-2 pl-4 text-sm text-slate-400 border-l border-slate-200">
-              <span className="text-slate-400">{t('adminBreadcrumb')}</span>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
-              <span className="font-semibold text-slate-700">{activeSection.label}</span>
-            </div>
-          )}
-        </div>
+        <Brand />
         <div className="account">
           <LanguageToggle />
           {email && (
             <div className="account-badge">
-              <div className="account-avatar">{email.charAt(0)}</div>
               <span lang="en" title={email}>{email}</span>
             </div>
           )}
@@ -403,23 +362,27 @@ function Workspace({ email }: { email: string | null }) {
         </Button>
 
         <nav id="admin-nav" className="nav" data-open={navOpen} aria-label={t('mainNav')}>
-          <div className="nav-section-title">{t('mainNav')}</div>
-          {sections.filter(({ enabled }) => enabled).map(({ value }) => {
-            const Icon = sectionIcons[value] ?? LayoutDashboard;
-            const isCurrent = activePage === value;
-            const label = t(sectionKeyMap[value]);
-            return (
-              <button
-                key={value}
-                type="button"
-                aria-current={isCurrent ? 'page' : undefined}
-                disabled={navigationLocked}
-                onClick={() => showPage(value)}
-              >
-                <Icon className="nav-icon" />
-                <span>{label}</span>
-              </button>
-            );
+          {navigation.map(({ title, sections: members }) => {
+            const entries = sections.filter(({ value, enabled }) => enabled && members.includes(value));
+            if (!entries.length) return null;
+            return <div className="nav-group" key={title ?? 'home'}>
+              {title && <p className="nav-section-title">{t(title)}</p>}
+              {entries.map(({ value, label }) => {
+                const Icon = sectionIcons[value];
+                return <a key={value} href={value === 'dashboard' ? window.location.pathname : '?desk=' + value}
+                  aria-current={activePage === value ? 'page' : undefined}
+                  onClick={(event) => {
+                    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+                    event.preventDefault();
+                    if (dirtyEditor.current && !window.confirm(t('unsavedWarning'))) return;
+                    dirtyEditor.current = false;
+                    showPage(value);
+                  }}>
+                  <Icon className="nav-icon" aria-hidden="true" />
+                  <span>{label}</span>
+                </a>;
+              })}
+            </div>;
           })}
         </nav>
       </aside>}
@@ -427,16 +390,6 @@ function Workspace({ email }: { email: string | null }) {
       <main id="workspace" className="workspace" tabIndex={-1}>
         <div className="workspace-heading">
           <h1 ref={heading} tabIndex={-1}>{hasWorkspace ? activeSection.label : t('loginTitle')}</h1>
-          {hasWorkspace && activePage === 'dashboard' && canReadQuestions && can('question.create') && (
-            <Button
-              disabled={opening || !catalog.some((subject) => subject.topics.length > 0)}
-              onClick={newQuestion}
-              className="gap-1.5 shadow-sm"
-            >
-              <Plus className="w-4 h-4" />
-              <span>{t('newQuestionBtn')}</span>
-            </Button>
-          )}
         </div>
 
         {error && (
@@ -485,6 +438,7 @@ function Workspace({ email }: { email: string | null }) {
               opening={opening}
               onQuestion={canReadQuestions ? (id) => void open(id) : undefined}
               onReview={canReadQuestions ? () => showPage('questions', { status: 'IN_REVIEW' }) : undefined}
+              onPublish={canReadQuestions && can('question.publish') ? () => showPage('questions', { status: 'APPROVED' }) : undefined}
               onExplanations={canOpenExplanations ? () => showPage('explanations', { mine: 'true' }) : undefined}
               onReports={canReadReports ? () => showPage('reports', { mine: 'true', status: 'OPEN' }) : undefined}
               onAccounts={can('admin.manage') ? () => showPage('people') : undefined}

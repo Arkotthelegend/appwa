@@ -16,6 +16,8 @@ Ordinary practice and Pressure Exam still update learning statistics. Competitiv
 4. Review participant scores and signals during the event. Invalidate a fraudulent verified result with a recorded reason before pairing. If a defective question affects the whole field, cancel the event before pairing. Cancellation voids all results and closes any remaining sessions. A cancelled day can be replaced only if the cancelled event had zero entries.
 5. Use Reconcile once the event closes to process any expired sittings, lock the verified field, and apply Elo. Retry safely if a batch or connection stops. Pairing is the cutoff for invalidation and cancellation. Final scores and Elo history are immutable through the API.
 
+Open a saved event and expand **Elo calculations** (**Elo တွက်ချက်မှု**) for rating changes. Expand the audit history (**စီမံမှု မှတ်တမ်း**) for the event checksum and administrative actions.
+
 The role `COMPETITION_MANAGER` can manage the event and create protected drafts. Review and publication require the existing independent CMS permissions. Sensitive admin writes use `competition.manage` and record the actor and action in the append-only admin audit log.
 
 ## Event lifecycle

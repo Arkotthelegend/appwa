@@ -43,3 +43,9 @@ Verify the updated API, Admin and signed APK together on the intended hosted rel
 ## Admin payment review
 
 Admin release `1c5670c` simplifies the queue and moves payment decisions into a focused review. Both Admin hosts serve it. [Verification](PHASE_PROGRESS.md#admin-payment-review-simplification) · [Reviewer guide](PAYMENT_VERIFICATION.md)
+
+## Admin question review and navigation
+
+The December 2, 2026 working-tree update adds bulk Allow and Publish, restructures the sidebar and work queues, and applies a liquid-glass theme. Local PostgreSQL and browser checks passed. Hosted rollout and staff acceptance are pending. [Verification](PHASE_PROGRESS.md#admin-bulk-question-and-dashboard-verification) · [Dashboard audit](PHASE8_AUDIT.md#december-2-2026-admin-dashboard-follow-up) · [CMS guide](ADMIN_CMS.md#bulk-question-actions)
+
+The production-compatible release branch includes the tested bulk actions and visual update alongside GitHub import and the deployed question contract. Render deployment access is pending. [Candidate verification](PHASE_PROGRESS.md#bulk-question-production-candidate)

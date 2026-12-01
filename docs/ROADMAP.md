@@ -4,7 +4,7 @@ Last updated December 1, 2026.
 
 ## Client-managed GitHub question import
 
-The Admin CMS can discover a public repository's default branch, preview a pinned chapter, and import eligible drafts with a receipt. The Chapter 3.1 pilot and additional source checks use disposable PostgreSQL. Hosted staging acceptance and an authenticated run on the intended physical Android device remain release gates. Production actions require explicit authorization. Fill-in-the-blank, grammar rewrite, notes and flashcards stay in follow-up scope. [Admin guide](ADMIN_CMS.md#import-from-github) · [Verification](PHASE_PROGRESS.md#github-question-import-verification) · [Audit](PHASE8_AUDIT.md#december-1-2026-github-question-import) · [Rollout](DEPLOYMENT.md#github-question-import-rollout)
+The GitHub question import schema, API and Admin builds went live on December 1, 2026. The Chapter 3.1 pilot and additional source checks passed on disposable PostgreSQL. Hosted staging acceptance and a signed-in run on the intended physical Android device remain gates for the production content pilot. Fill-in-the-blank, grammar rewrite, notes and flashcards stay in follow-up scope. [Admin guide](ADMIN_CMS.md#import-from-github) · [Local verification](PHASE_PROGRESS.md#github-question-import-verification) · [Production rollout](PHASE_PROGRESS.md#production-github-question-import-rollout) · [Audit](PHASE8_AUDIT.md#december-1-2026-github-question-import)
 
 ## Android and support baseline
 

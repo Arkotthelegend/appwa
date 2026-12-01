@@ -54,7 +54,7 @@ Rehearse in disposable PostgreSQL or staging confirmed for test writes. Use sepa
 
 If confirmation times out, reopen its receipt or retry the same preview. Reconcile the committed question IDs and audit record before running another selection. For undesired drafts or publications, use the existing correction or archive workflow. For a migration or release problem, pause imports and prefer a forward fix that preserves new work. If a full restore is required, pause writes, reconcile any later records that must be retained, and restore the verified backup with the matching prior API and Admin builds.
 
-Production migration, deployment, question import and publication require explicit authorization after staging acceptance. Record the approved environment, chapter mapping, pinned commit and expected counts before each production batch. Fill-in-the-blank, grammar rewrite, notes, formula, definition and flashcards remain follow-up work. [CMS procedure](ADMIN_CMS.md#import-from-github) · [Testing record](PHASE_PROGRESS.md#github-question-import-verification)
+Production migration and deployment require explicit authorization. Begin production question import and publication after staging acceptance and explicit authorization. Record the approved environment, chapter mapping, pinned commit and expected counts before each production batch. Fill-in-the-blank, grammar rewrite, notes, formula, definition and flashcards remain follow-up work. [CMS procedure](ADMIN_CMS.md#import-from-github) · [Testing record](PHASE_PROGRESS.md#github-question-import-verification)
 
 ## Customer support rollout
 

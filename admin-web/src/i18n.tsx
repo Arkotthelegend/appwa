@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Difficulty, QuestionType, Status } from './api';
 
 export type Language = 'my' | 'en';
@@ -8,6 +8,8 @@ export interface Translations {
   brandName: string;
   browserTitle: string;
   languageSelection: string;
+  useLightTheme: string;
+  useDarkTheme: string;
   adminBadge: string;
   mainNav: string;
   signOut: string;
@@ -223,6 +225,8 @@ const translations: Record<Language, Translations> = {
     brandName: 'Reed',
     browserTitle: 'Reed | စီမံခန့်ခွဲရေး',
     languageSelection: 'ဘာသာစကား ရွေးချယ်ရန်',
+    useLightTheme: 'အလင်းပုံစံ သုံးရန်',
+    useDarkTheme: 'အမှောင်ပုံစံ သုံးရန်',
     adminBadge: 'စီမံသူ',
     mainNav: 'စီမံခန့်ခွဲရေး မီနူး',
     signOut: 'ထွက်ရန်',
@@ -437,6 +441,8 @@ const translations: Record<Language, Translations> = {
     brandName: 'Reed',
     browserTitle: 'Reed | Admin',
     languageSelection: 'Language selection',
+    useLightTheme: 'Use light theme',
+    useDarkTheme: 'Use dark theme',
     adminBadge: 'ADMIN',
     mainNav: 'Main Navigation',
     signOut: 'Sign Out',
@@ -776,12 +782,14 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     return text;
   };
 
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(lang === 'my' ? 'my-MM' : 'en-US',
+    { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
+
   const formatDate = (iso: string): string => {
     try {
       const date = new Date(iso);
       if (isNaN(date.getTime())) return iso;
-      const locale = lang === 'my' ? 'my-MM' : 'en-US';
-      return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+      return dateFormat.format(date);
     } catch {
       return iso;
     }
@@ -826,7 +834,7 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
         onClick={() => setLang('my')}
         className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
           lang === 'my'
-            ? 'bg-white text-blue-700 shadow-2xs font-bold'
+            ? 'bg-card text-blue-700 shadow-2xs font-bold'
             : 'text-slate-500 hover:text-slate-900'
         }`}
       >
@@ -838,7 +846,7 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
         onClick={() => setLang('en')}
         className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
           lang === 'en'
-            ? 'bg-white text-blue-700 shadow-2xs font-bold'
+            ? 'bg-card text-blue-700 shadow-2xs font-bold'
             : 'text-slate-500 hover:text-slate-900'
         }`}
       >

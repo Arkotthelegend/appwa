@@ -63,7 +63,7 @@ export function QuestionRegister({
   const { t, statusText, typeText, difficultyText, lang } = useI18n();
   const filters = pickSearch(search, filterKeys);
   const [draftFilters, setDraftFilters] = useState(filters);
-  const [moreFiltersOpen, setMoreFiltersOpen] = useState(Boolean(filters.subjectId || filters.topicId || filters.type || filters.difficulty || filters.tag));
+  const moreFilters = useRef<HTMLDetailsElement>(null);
   const [list, setList] = useState<QuestionList>({ items: [], next: null });
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -107,7 +107,9 @@ export function QuestionRegister({
 
   useEffect(() => {
     setDraftFilters(filters);
-    if (filters.subjectId || filters.topicId || filters.type || filters.difficulty || filters.tag) setMoreFiltersOpen(true);
+    if (moreFilters.current && (filters.subjectId || filters.topicId || filters.type || filters.difficulty || filters.tag)) {
+      moreFilters.current.open = true;
+    }
   }, [filterPath]);
 
   function filter(event: FormEvent) {
@@ -244,7 +246,7 @@ export function QuestionRegister({
           </label>}
         </fieldset>
 
-        <details className="question-more-filters" open={moreFiltersOpen} onToggle={event => setMoreFiltersOpen(event.currentTarget.open)}>
+        <details className="question-more-filters" ref={moreFilters}>
           <summary>{t('moreQuestionFilters')}{advancedCount > 0 && <span className="filter-count"> ({advancedCount})</span>}</summary>
           <fieldset className="filter-grid" disabled={locked || busy}>
             <label><span>{t('subjectLabel')}</span>

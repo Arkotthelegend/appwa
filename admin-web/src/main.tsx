@@ -1,6 +1,3 @@
-import '@fontsource/noto-sans-myanmar/400.css';
-import '@fontsource/noto-sans-myanmar/600.css';
-import '@fontsource/noto-sans-myanmar/700.css';
 import './styles.css';
 import { lazy, StrictMode, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -26,14 +23,19 @@ import {
 import { api, auth, message, type Dashboard, type Revision, type Subject } from './api';
 import type { SearchChanges } from './adminLocation';
 import { Button } from './components/ui/button';
-import { AdminOverview } from './AdminOverview';
-import { Catalog } from './Catalog';
-import { SupportDesk } from './SupportDesk';
-import { QuestionRegister } from './QuestionRegister';
 import { githubImportLabels } from './githubImportLabels';
-import { AuditLog, ExplanationDesk, People, ReportInbox } from './WorkflowPanels';
+import { ThemeToggle } from './ThemeToggle';
+import { useWorkspaceResource } from './useWorkspaceResource';
 import { I18nProvider, LanguageToggle, useI18n, type Translations } from './i18n';
 
+const AdminOverview = lazy(() => import('./AdminOverview').then(({ AdminOverview }) => ({ default: AdminOverview })));
+const Catalog = lazy(() => import('./Catalog').then(({ Catalog }) => ({ default: Catalog })));
+const SupportDesk = lazy(() => import('./SupportDesk').then(({ SupportDesk }) => ({ default: SupportDesk })));
+const QuestionRegister = lazy(() => import('./QuestionRegister').then(({ QuestionRegister }) => ({ default: QuestionRegister })));
+const AuditLog = lazy(() => import('./WorkflowPanels').then(({ AuditLog }) => ({ default: AuditLog })));
+const ExplanationDesk = lazy(() => import('./WorkflowPanels').then(({ ExplanationDesk }) => ({ default: ExplanationDesk })));
+const People = lazy(() => import('./WorkflowPanels').then(({ People }) => ({ default: People })));
+const ReportInbox = lazy(() => import('./WorkflowPanels').then(({ ReportInbox }) => ({ default: ReportInbox })));
 const CompetitionDesk = lazy(() => import('./CompetitionDesk').then(({ CompetitionDesk }) => ({ default: CompetitionDesk })));
 const PaymentDesk = lazy(() => import('./PaymentDesk').then(({ PaymentDesk }) => ({ default: PaymentDesk })));
 const QuestionEditor = lazy(() => import('./QuestionEditor').then(({ QuestionEditor }) => ({ default: QuestionEditor })));
@@ -78,7 +80,7 @@ function Login() {
     <main className="login">
       <div className="section-head">
         <Brand />
-        <LanguageToggle />
+        <div className="actions"><LanguageToggle /><ThemeToggle /></div>
       </div>
 
       <div className="stack">
@@ -154,8 +156,7 @@ const navigation: { title?: keyof Translations; sections: Section[] }[] = [
 function Workspace({ email }: { email: string | null }) {
   const { t, lang, statusText } = useI18n();
   const [account, setAccount] = useState<{ id: string; permissions: string[] }>();
-  const [dashboard, setDashboard] = useState<Dashboard>();
-  const [catalog, setCatalog] = useState<Subject[]>([]);
+  const [accountRetry, setAccountRetry] = useState(0);
   const [location, setLocation] = useState(window.location.search);
   const acceptedLocation = useRef(location);
   const search = new URLSearchParams(location);
@@ -168,6 +169,7 @@ function Workspace({ email }: { email: string | null }) {
   const [loading, setLoading] = useState(true);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState('');
+  const [accountError, setAccountError] = useState('');
   const [notice, setNotice] = useState<{ text: string; warning: boolean }>();
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const registerOrigin = useRef('register-title');
@@ -208,29 +210,30 @@ function Workspace({ email }: { email: string | null }) {
     return () => window.removeEventListener('popstate', restore);
   }, [t]);
 
-  const refresh = useCallback(async (signal?: AbortSignal) => {
-    const current = await api<{ id: string; permissions: string[] }>('/me', { signal });
-    if (signal?.aborted) return;
-    setAccount(current);
-    if (!current.permissions.includes('admin:read')) return;
-    const [summary, subjects] = await Promise.all([
-      api<Dashboard>('/admin/dashboard', { signal }),
-      api<Subject[]>('/admin/catalog', { signal }),
-    ]);
-    if (signal?.aborted) return;
-    setDashboard(summary);
-    setCatalog(subjects);
-  }, []);
-
   useEffect(() => {
     const request = new AbortController();
-    const load = () => void refresh(request.signal).catch((failure) => {
-      if (!request.signal.aborted) setError(message(failure));
-    }).finally(() => { if (!request.signal.aborted) setLoading(false); });
-    load();
+    let checking = false;
+    const load = async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        const current = await api<{ id: string; permissions: string[] }>('/me', { signal: request.signal });
+        if (!request.signal.aborted) {
+          setAccount(previous => previous?.id === current.id &&
+            previous.permissions.join() === current.permissions.join() ? previous : current);
+          setAccountError('');
+        }
+      } catch (failure) {
+        if (!request.signal.aborted) setAccountError(message(failure));
+      } finally {
+        checking = false;
+        if (!request.signal.aborted) setLoading(false);
+      }
+    };
+    void load();
     window.addEventListener('focus', load);
     return () => { request.abort(); window.removeEventListener('focus', load); };
-  }, [refresh]);
+  }, [accountRetry]);
 
   function open(id: string) {
     registerOrigin.current = 'register-question-' + id;
@@ -250,7 +253,7 @@ function Workspace({ email }: { email: string | null }) {
 
   function afterChange() {
     setRevisionKey((value) => value + 1);
-    void refresh().catch((failure) => setError(message(failure)));
+    dashboardData.invalidate();
   }
 
   function saved(revision: Revision, warning?: string) {
@@ -267,7 +270,7 @@ function Workspace({ email }: { email: string | null }) {
     setNavOpen(false);
     setNotice(undefined);
     requestAnimationFrame(() => heading.current?.focus());
-    if (value === 'dashboard') void refresh().catch((failure) => setError(message(failure)));
+    if (value === 'dashboard' && ['reports', 'explanations'].includes(activePage)) dashboardData.invalidate();
   }
 
   const canReadQuestions = can('question.read');
@@ -289,6 +292,13 @@ function Workspace({ email }: { email: string | null }) {
   const activeSection = sections.find((section) => section.value === page && section.enabled) ?? overviewSection;
   const activePage = activeSection.value;
   const hasWorkspace = !loading && !!account?.permissions.includes('admin:read');
+  const scope = hasWorkspace && account ? [account.id, ...account.permissions].join() : undefined;
+  const needsCatalog = ['catalog', 'questions', 'reports', 'competitions', 'payments'].includes(activePage);
+  const dashboardData = useWorkspaceResource<Dashboard>('/admin/dashboard', scope, hasWorkspace && activePage === 'dashboard', 30_000);
+  const catalogData = useWorkspaceResource<Subject[]>('/admin/catalog', scope, hasWorkspace && needsCatalog, 120_000);
+  const catalog = catalogData.data ?? [];
+  const deskError = activePage === 'dashboard' ? dashboardData.error : needsCatalog ? catalogData.error : undefined;
+  const visibleError = accountError || error || deskError;
   const githubImportOpen = activePage === 'questions' && search.get('import') === 'github' && can('question.create');
   const record = hasWorkspace && activePage === 'questions' && !githubImportOpen ? search.get('record') : null;
   const editor = record === 'new' && can('question.create') ? null
@@ -319,6 +329,7 @@ function Workspace({ email }: { email: string | null }) {
         <Brand />
         <div className="account">
           <LanguageToggle />
+          <ThemeToggle />
           {email && (
             <div className="account-badge">
               <span lang="en" title={email}>{email}</span>
@@ -392,13 +403,18 @@ function Workspace({ email }: { email: string | null }) {
           <h1 ref={heading} tabIndex={-1}>{hasWorkspace ? activeSection.label : t('loginTitle')}</h1>
         </div>
 
-        {error && (
+        {visibleError && (
           <div className="banner" role="alert">
             <div className="flex items-center gap-2.5">
               <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-              <span>{error}</span>
+              <span>{visibleError}</span>
             </div>
-            <Button variant="outline" size="sm" disabled={loading} onClick={() => { setError(''); afterChange(); }}>
+            <Button variant="outline" size="sm" disabled={loading} onClick={() => {
+              if (accountError) { setAccountRetry(value => value + 1); return; }
+              if (error) { setError(''); setRevisionKey(value => value + 1); return; }
+              const retry = activePage === 'dashboard' ? dashboardData.load : catalogData.load;
+              void retry(true).catch(() => { /* The desk will show the error. */ });
+            }}>
               <RefreshCw className="w-3.5 h-3.5 mr-1" />
               <span>{t('retry')}</span>
             </Button>
@@ -424,29 +440,33 @@ function Workspace({ email }: { email: string | null }) {
             </div>
           </div>
         ) : !account?.permissions.includes('admin:read') ? (
-          !error && (
-            <div className="p-8 text-center bg-white rounded-xl border border-slate-200 mt-6 shadow-sm">
+          !visibleError && (
+            <div className="p-8 text-center bg-card rounded-xl border border-slate-200 mt-6 shadow-sm">
               <AlertTriangle className="w-8 h-8 text-amber-500 mx-auto mb-2" />
               <p className="font-semibold text-slate-800 text-lg">{t('noPermissionTitle')}</p>
               <p className="text-sm text-slate-500 mt-1">{t('noPermissionDesc')}</p>
             </div>
           )
         ) : <>
-          {activePage === 'dashboard' && dashboard && (
-            <AdminOverview
-              dashboard={dashboard}
-              opening={opening}
-              onQuestion={canReadQuestions ? (id) => void open(id) : undefined}
-              onReview={canReadQuestions ? () => showPage('questions', { status: 'IN_REVIEW' }) : undefined}
-              onPublish={canReadQuestions && can('question.publish') ? () => showPage('questions', { status: 'APPROVED' }) : undefined}
-              onExplanations={canOpenExplanations ? () => showPage('explanations', { mine: 'true' }) : undefined}
-              onReports={canReadReports ? () => showPage('reports', { mine: 'true', status: 'OPEN' }) : undefined}
-              onAccounts={can('admin.manage') ? () => showPage('people') : undefined}
-            />
-          )}
-
           <Suspense fallback={<div role="status" aria-label={t('loading')} className="h-64 rounded-xl skeleton mt-6" />}>
-            {activePage === 'catalog' && <Catalog catalog={catalog} writable={can('catalog:write')} reload={() => refresh()} />}
+            {activePage === 'dashboard' && dashboardData.data && (
+              <AdminOverview
+                dashboard={dashboardData.data}
+                opening={opening}
+                onQuestion={canReadQuestions ? (id) => void open(id) : undefined}
+                onReview={canReadQuestions ? () => showPage('questions', { status: 'IN_REVIEW' }) : undefined}
+                onPublish={canReadQuestions && can('question.publish') ? () => showPage('questions', { status: 'APPROVED' }) : undefined}
+                onExplanations={canOpenExplanations ? () => showPage('explanations', { mine: 'true' }) : undefined}
+                onReports={canReadReports ? () => showPage('reports', { mine: 'true', status: 'OPEN' }) : undefined}
+                onAccounts={can('admin.manage') ? () => showPage('people') : undefined}
+              />
+            )}
+
+            {((activePage === 'dashboard' && !dashboardData.data && !dashboardData.error) ||
+              (activePage === 'catalog' && !catalogData.data && !catalogData.error)) &&
+              <div role="status" aria-label={t('loading')} className="h-64 rounded-xl skeleton" />}
+            {activePage === 'catalog' && catalogData.data && <Catalog catalog={catalog} writable={can('catalog:write')}
+              reload={() => catalogData.load(true)} />}
             {githubImportOpen && <GitHubQuestionImport
               catalog={catalog}
               canCatalog={can('catalog:write')}
@@ -454,7 +474,10 @@ function Workspace({ email }: { email: string | null }) {
                 updateSearch({ import: undefined });
                 requestAnimationFrame(() => document.getElementById('register-github-import')?.focus());
               }}
-              onChange={afterChange}
+              onChange={() => {
+                afterChange();
+                void catalogData.load(true).catch(() => { /* The desk will show the error. */ });
+              }}
               onDrafts={(topicId) => showPage('questions', { status: 'DRAFT', topicId })}
               onQuestion={open}
             />}
@@ -476,7 +499,7 @@ function Workspace({ email }: { email: string | null }) {
                 onOpen={open}
                 onBatch={afterChange}
               />
-              {editor !== undefined && <QuestionEditor
+              {editor !== undefined && catalogData.data && <QuestionEditor
                 key={editor ? editor.questionId + ':' + editor.version : 'new'}
                 revision={editor}
                 catalog={catalog}

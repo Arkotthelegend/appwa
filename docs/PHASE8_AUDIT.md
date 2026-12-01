@@ -76,3 +76,5 @@ The source review found remaining Myanmar-only labels in competition management,
 The production candidate at the current GitHub baseline passed the PostgreSQL upgrade suite and the browser suite. Hosted mutation checks remain pending release and access to designated test revisions. [Production candidate](PHASE_PROGRESS.md#bulk-question-production-candidate)
 
 The API and both Admin sites went live on December 2, 2026 at `9ac54d9`. A signed-in reviewer reached the dashboard, selected and cleared 20 in-review questions, and opened GitHub import. The Approved queue was empty during the check. Production write acceptance awaits a designated batch. [Production verification](PHASE_PROGRESS.md#production-bulk-question-rollout)
+
+The December 2 theme follow-up matched Android and tested native dropdowns in both appearance modes. The Dashboard and catalog now load independently. [Theme verification](PHASE_PROGRESS.md#admin-theme-dropdowns-and-performance)

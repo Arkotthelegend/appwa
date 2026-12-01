@@ -469,6 +469,72 @@ test('admin mobile navigation closes on selection and the overview opens the rev
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
+test('admin follows the app theme and keeps mobile dropdowns usable while the catalog loads', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('admin_portal_language', 'en'));
+  await firebase(page);
+  const subject = 'Grade 12 · ' + 'A long subject name '.repeat(5);
+  let catalogCalls = 0;
+  let dashboardCalls = 0;
+  let releaseCatalog;
+  const catalogReady = new Promise(resolve => { releaseCatalog = resolve; });
+  await api(page, async url => {
+    const path = url.pathname;
+    if (path === '/v1/me') return { json: { id: reviewerId, permissions: ['admin:read', 'question.read', 'question.create'] } };
+    if (path === '/v1/admin/dashboard') {
+      dashboardCalls++;
+      return { json: { published: 0, drafts: 0, awaitingReview: 0, recent: [],
+        openReports: null, assigned: { explanations: 0, reports: 0 } } };
+    }
+    if (path === '/v1/admin/catalog') {
+      catalogCalls++;
+      await catalogReady;
+      return { json: [{ id: evidenceId, name: subject, topics: [{ id: productId, name: 'A long topic name '.repeat(5) }] }] };
+    }
+    if (path === '/v1/admin/questions') return { json: { items: [], next: null } };
+    return { status: 404, json: {} };
+  });
+
+  try {
+    await login(page, 5173, 'Sign In');
+    await expect(page.getByRole('region', { name: 'Work queues' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    expect(catalogCalls).toBe(0);
+    expect(dashboardCalls).toBe(1);
+
+    await page.getByRole('button', { name: 'Main Navigation' }).click();
+    await page.getByRole('link', { name: 'Questions', exact: true }).click();
+    const queues = page.getByRole('combobox', { name: 'Question queues' });
+    await expect(queues).toBeEnabled();
+    expect(await queues.evaluate(el => getComputedStyle(el).appearance)).toBe('auto');
+    await queues.press('End');
+    await expect(queues).toHaveValue('ARCHIVED');
+    await expect(page).toHaveURL(/status=ARCHIVED/);
+    const create = page.getByRole('button', { name: 'New Question', exact: true });
+    await expect(create).toBeDisabled();
+    releaseCatalog();
+    await expect(create).toBeEnabled();
+    expect(catalogCalls).toBe(1);
+    expect(dashboardCalls).toBe(1);
+    await page.getByText('More filters', { exact: true }).click();
+    await page.getByRole('combobox', { name: 'Subject', exact: true }).selectOption(evidenceId);
+    await page.getByRole('combobox', { name: 'Topic', exact: true }).selectOption(productId);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+    await page.getByRole('button', { name: 'Use light theme' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.getByRole('combobox', { name: 'Topic', exact: true })).toHaveValue(productId);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.getByRole('combobox', { name: 'Question queues' })).toHaveValue('ARCHIVED');
+  } finally {
+    releaseCatalog();
+  }
+});
+
+
+
 test('draft queue identifies submission blockers and selects only ready drafts', async ({ page }) => {
   const items = [
     { questionId: id, prompt: 'Ready example', submissionBlocker: null },

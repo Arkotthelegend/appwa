@@ -342,7 +342,7 @@ export function QuestionEditor({
             <Eye className="w-3.5 h-3.5 text-blue-500" />
             <span>{t('previewHeading')}</span>
           </div>
-          <div className="bg-white p-4 rounded-lg border border-slate-200/80 shadow-2xs stack">
+          <div className="bg-card p-4 rounded-lg border border-slate-200/80 shadow-2xs stack">
             <RichText text={form.prompt} />
             <AssetPreview image={image} />
             <div className="grid gap-2 mt-2">
@@ -357,7 +357,7 @@ export function QuestionEditor({
                 >
                   <span
                     className={`w-5 h-5 rounded flex items-center justify-center text-xs font-bold ${
-                      option.isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
+                      option.isCorrect ? 'bg-emerald-50 text-emerald-900' : 'bg-slate-200 text-slate-600'
                     }`}
                   >
                     {choiceLetters[index] ?? index + 1}

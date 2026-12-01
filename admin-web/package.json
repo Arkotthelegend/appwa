@@ -15,7 +15,6 @@
   "dependencies": {
     "@firebase/app": "0.16.6",
     "@firebase/auth": "1.13.10",
-    "@fontsource/noto-sans-myanmar": "^5.2.0",
     "@radix-ui/react-slot": "^1.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

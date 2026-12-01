@@ -3,7 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#eae9f8" />
+    <meta name="theme-color" content="#fafafa" />
+    <script>
+      (() => {
+        let mode;
+        try { mode = localStorage.getItem('reed_admin_theme'); } catch {}
+        if (mode !== 'light' && mode !== 'dark') mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = mode;
+        document.querySelector('meta[name="theme-color"]').content = mode === 'dark' ? '#0b0e11' : '#fafafa';
+      })();
+    </script>
     <link rel="icon" type="image/png" href="/reed-logo.png" />
     <title>Reed | စီမံခန့်ခွဲရေး</title>
   </head>

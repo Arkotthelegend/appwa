@@ -5,20 +5,20 @@ import type { ComponentProps } from 'react';
 import { twMerge } from 'tailwind-merge';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer active:scale-[0.98]',
+  'inline-flex items-center justify-center gap-2 rounded-xl text-sm font-medium transition-colors duration-100 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer',
   {
     variants: {
       variant: {
         default:
-          'bg-blue-600 text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 hover:shadow-md hover:shadow-blue-600/25 active:bg-blue-800',
+          'bg-gold text-on-gold hover:bg-gold-pressed active:bg-gold-pressed',
         outline:
-          'border border-slate-200/90 bg-white text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300',
+          'border border-slate-200/90 bg-card text-slate-700 hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300',
         ghost:
           'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 active:bg-slate-200/70',
         secondary:
           'bg-slate-100 text-slate-800 hover:bg-slate-200/80 active:bg-slate-300/80',
         destructive:
-          'bg-rose-600 text-white shadow-sm shadow-rose-600/20 hover:bg-rose-700 active:bg-rose-800',
+          'bg-rose-50 text-rose-700 border border-rose-200 hover:border-rose-700',
         subtle:
           'bg-blue-50 text-blue-700 hover:bg-blue-100/80 active:bg-blue-200/80',
       },

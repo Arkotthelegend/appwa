@@ -24,6 +24,8 @@ The migration extends Phase 1 `ADMIN`, `EDITOR` and `REVIEWER` assignments. `ADM
 
 ## Overview and queue links
 
+Admin uses Reed’s gold accents, slate dark surfaces, and light palette. It follows the device appearance until you use the sun or moon in the header. The browser remembers your choice.
+
 Use **မြန်မာ** or **English** in the language selector. In Myanmar, question history shows each revision as **မူ** followed by its number. Use **စစ်ဆေးရန် ပို့ရန်** to submit a draft for review and **ထုတ်ဝေရန်** to publish an approved revision.
 
 **Work queues** (**လုပ်ဆောင်ရန်**) links to questions awaiting review, approved questions ready to publish, and your assigned explanation work and reports. The sidebar groups desks under **Content**, **Operations**, and **Administration** and shows the destinations available to your role. On a narrow screen, open the administration menu to see those groups.
@@ -43,6 +45,8 @@ Super Admins can use **View accounts** or **Accounts** in the sidebar to see acc
 3. Check for duplicate stems, preview, and save. A draft can omit the explanation. Submit requires one. The register supports search, filters and batch submission of up to 20 current drafts with version checks.
 4. A reviewer can request changes with a note or approve. The revision author, editor and explanation author cannot approve that revision. Publish only after approval. To correct a live question, open a new draft. The current publication stays available until the replacement goes live. Use the revision history to compare the snapshots.
 5. Archive to remove the question from new practice. Existing attempts and reports keep their exact revision.
+
+On narrow screens, use the **Question queues** dropdown to switch queues. Open **More filters** for subject, topic, type, difficulty, and tags. The queue can load while subject and topic choices are still being fetched.
 
 ### Bulk question actions
 

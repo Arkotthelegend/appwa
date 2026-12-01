@@ -120,7 +120,7 @@ export function Catalog({
 
             <div className="p-4 pt-2 border-t border-slate-100 bg-slate-50/50 stack">
               {writable && (
-                <div className="grid gap-3 p-3 bg-white rounded-lg border border-slate-200/70 mb-2">
+                <div className="grid gap-3 p-3 bg-card rounded-lg border border-slate-200/70 mb-2">
                   <NameForm
                     key={subject.name}
                     label={t('editSubjectNameLabel')}
@@ -143,7 +143,7 @@ export function Catalog({
                 ) : (
                   subject.topics.map((topic) =>
                     writable ? (
-                      <div key={topic.id + topic.name} className="p-2.5 bg-white rounded-lg border border-slate-200/70">
+                      <div key={topic.id + topic.name} className="p-2.5 bg-card rounded-lg border border-slate-200/70">
                         <NameForm
                           label={t('topicNameLabel')}
                           name={topic.name}
@@ -153,7 +153,7 @@ export function Catalog({
                     ) : (
                       <div
                         key={topic.id}
-                        className="flex items-center gap-2 p-2 bg-white rounded border border-slate-200/60 text-sm text-slate-700"
+                        className="flex items-center gap-2 p-2 bg-card rounded border border-slate-200/60 text-sm text-slate-700"
                       >
                         <Tag className="w-3.5 h-3.5 text-slate-400" />
                         <span>{topic.name}</span>

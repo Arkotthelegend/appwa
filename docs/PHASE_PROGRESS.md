@@ -287,3 +287,5 @@ Admin commit 1a433a8 went live on Render and Firebase Hosting on December 2, 202
 On December 2, 2026, the Admin build based on 4eda0ba added a branded startup screen with separate session, connection and Dashboard messages. After 1.5 seconds, an extended connection or Dashboard wait shows practical English or Myanmar tips. Tips rotate every nine seconds and can be paused. The screen follows live request state and exits to the dashboard or its existing Retry action. No change to the API is required.
 
 The production-mode build and Hosting configuration check passed. All 17 Edge browser cases passed with simulated Firebase and API responses. The new case held the account and Dashboard requests separately, then verified phase changes, pause, success, failure and retry.
+
+On December 2, 2026, Render and Firebase Hosting deployed Admin commit 1e0749e. Both public Admin hosts returned the matching index-CmhTquMt.js entry bundle. [Render deployment](https://dashboard.render.com/static/srv-dbtc6jgae00c73aam3jg/deploys/dep-dc80gquc6qcc73dru4dg) · [Firebase Admin](https://reed-774b9.web.app/)

@@ -78,3 +78,5 @@ The production candidate at the current GitHub baseline passed the PostgreSQL up
 The API and both Admin sites went live on December 2, 2026 at `9ac54d9`. A signed-in reviewer reached the dashboard, selected and cleared 20 in-review questions, and opened GitHub import. The Approved queue was empty during the check. Production write acceptance awaits a designated batch. [Production verification](PHASE_PROGRESS.md#production-bulk-question-rollout)
 
 Admin release 1a433a8 matched Android and tested native dropdowns in both appearance modes. The Dashboard and catalog load independently. Both hosts served the verified build on December 2, and the signed-in Render check expanded More filters and loaded the Subject choices. [Theme verification](PHASE_PROGRESS.md#admin-theme-dropdowns-and-performance)
+
+Admin release 1e0749e added startup messages and pausable tips to both Admin hosts. The browser regression simulated delayed requests and checked exit on success and retry after failure. [Verification](PHASE_PROGRESS.md#admin-startup-loading-screen)

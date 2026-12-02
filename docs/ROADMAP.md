@@ -50,4 +50,4 @@ Release `9ac54d9` went live on the Render API and both Admin hosts on December 2
 
 Admin release 1a433a8 is live on both hosts as of December 2, 2026. It matches the Android appearance, keeps narrow-screen dropdowns usable, and loads data and desk code on demand. [Theme and performance verification](PHASE_PROGRESS.md#admin-theme-dropdowns-and-performance)
 
-The startup screen now shows the current loading phase and offers Admin tips during longer waits. [Loading screen verification](PHASE_PROGRESS.md#admin-startup-loading-screen)
+Admin release 1e0749e is live on both hosts. The startup screen shows the current loading phase and offers Admin tips during longer waits. [Loading screen verification](PHASE_PROGRESS.md#admin-startup-loading-screen)

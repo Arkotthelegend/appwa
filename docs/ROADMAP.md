@@ -56,4 +56,4 @@ The December 2, 2026 production question reset cleared the catalog and GitHub im
 
 ## Chatbot release guidance
 
-The December 2, 2026 support update covers Android History and the current Admin workflows in English and Myanmar. [Support guide](CUSTOMER_SUPPORT_AI.md#current-admin-workflows) · [Verification](PHASE_PROGRESS.md#chatbot-release-guidance)
+API release `4395da1` is live as of December 2, 2026. Support chat covers Android History and the current Admin workflows in English and Myanmar. Signed-in production reply verification remains open. [Support guide](CUSTOMER_SUPPORT_AI.md#current-admin-workflows) · [Verification](PHASE_PROGRESS.md#chatbot-release-guidance)

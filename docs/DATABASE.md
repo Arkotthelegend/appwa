@@ -2,9 +2,11 @@
 
 Apply migrations from `backend/` with `DATABASE_URL` and `DIRECT_URL` pointing to the private `quiz` schema.
 
-## GitHub question import
+## Premium package covers
 
 The Premium package rollout adds `PremiumProductImage` through migration `20261202000000_premium_product_images`. The table keeps one optional WebP cover per package and caps each image at 256 KiB. Existing packages need no backfill. [Rollout](DEPLOYMENT.md#premium-package-rollout)
+
+## GitHub question import
 
 Migration `20261201000000_github_question_import` adds `QuestionImportSession` for account-bound discovery and preview data and `QuestionImport` for durable receipts. Sessions expire after an hour. Import activity removes expired sessions. Receipts store the repository, commit, actor, destination, source mapping, file paths and blob SHAs, counts, item issues and created question IDs.
 

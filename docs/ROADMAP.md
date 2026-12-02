@@ -59,3 +59,7 @@ The December 2, 2026 production question reset cleared the catalog and GitHub im
 API release `4395da1` is live as of December 2, 2026. Support chat covers Android History and the current Admin workflows in English and Myanmar. Signed-in production reply verification remains open. [Support guide](CUSTOMER_SUPPORT_AI.md#current-admin-workflows) · [Verification](PHASE_PROGRESS.md#chatbot-release-guidance)
 
 API release `0993fec` is live and covers payment, practice, live grade availability and contacting staff across common Burmese phrasings. [Learner guidance](CUSTOMER_SUPPORT_AI.md#current-app-workflows) · [Verification](PHASE_PROGRESS.md#burmese-chatbot-intent-matching)
+
+## Premium package editor and Android selection
+
+The API and Render Admin run `a9a655c`, and Firebase Admin serves the matching bundle. The cover migration, catalog, CORS and signed-in Admin template controls were verified. Hosted private APK 0.1.26 (27) is built and signed. Physical-device acceptance remains open. [Production verification](PHASE_PROGRESS.md#premium-package-production-rollout)

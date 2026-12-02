@@ -24,6 +24,7 @@ import { api, auth, message, type Dashboard, type Revision, type Subject } from 
 import type { SearchChanges } from './adminLocation';
 import { Button } from './components/ui/button';
 import { githubImportLabels } from './githubImportLabels';
+import { AdminLoading } from './AdminLoading';
 import { ThemeToggle } from './ThemeToggle';
 import { useWorkspaceResource } from './useWorkspaceResource';
 import { I18nProvider, LanguageToggle, useI18n, type Translations } from './i18n';
@@ -299,6 +300,7 @@ function Workspace({ email }: { email: string | null }) {
   const catalog = catalogData.data ?? [];
   const deskError = activePage === 'dashboard' ? dashboardData.error : needsCatalog ? catalogData.error : undefined;
   const visibleError = accountError || error || deskError;
+  const dashboardPending = hasWorkspace && activePage === 'dashboard' && !dashboardData.data && !dashboardData.error;
   const githubImportOpen = activePage === 'questions' && search.get('import') === 'github' && can('question.create');
   const record = hasWorkspace && activePage === 'questions' && !githubImportOpen ? search.get('record') : null;
   const editor = record === 'new' && can('question.create') ? null
@@ -399,9 +401,9 @@ function Workspace({ email }: { email: string | null }) {
       </aside>}
 
       <main id="workspace" className="workspace" tabIndex={-1}>
-        <div className="workspace-heading">
+        {!loading && <div className="workspace-heading">
           <h1 ref={heading} tabIndex={-1}>{hasWorkspace ? activeSection.label : t('loginTitle')}</h1>
-        </div>
+        </div>}
 
         {visibleError && (
           <div className="banner" role="alert">
@@ -431,14 +433,8 @@ function Workspace({ email }: { email: string | null }) {
           </div>
         )}
 
-        {loading ? (
-          <div className="grid gap-4 mt-6" role="status" aria-label={t('loading')}>
-            <div className="h-32 rounded-xl skeleton" />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="h-64 rounded-xl skeleton" />
-              <div className="h-64 rounded-xl skeleton" />
-            </div>
-          </div>
+        {loading || dashboardPending ? (
+          <AdminLoading phase={loading ? 'connecting' : 'dashboard'} />
         ) : !account?.permissions.includes('admin:read') ? (
           !visibleError && (
             <div className="p-8 text-center bg-card rounded-xl border border-slate-200 mt-6 shadow-sm">
@@ -462,8 +458,7 @@ function Workspace({ email }: { email: string | null }) {
               />
             )}
 
-            {((activePage === 'dashboard' && !dashboardData.data && !dashboardData.error) ||
-              (activePage === 'catalog' && !catalogData.data && !catalogData.error)) &&
+            {(activePage === 'catalog' && !catalogData.data && !catalogData.error) &&
               <div role="status" aria-label={t('loading')} className="h-64 rounded-xl skeleton" />}
             {activePage === 'catalog' && catalogData.data && <Catalog catalog={catalog} writable={can('catalog:write')}
               reload={() => catalogData.load(true)} />}
@@ -541,16 +536,9 @@ function App() {
     return onAuthStateChanged(auth, setUser);
   }, []);
 
-  if (auth && user === undefined) {
-    return (
-      <main className="workspace">
-        <div className="h-48 rounded-xl skeleton mt-12 max-w-lg mx-auto" />
-      </main>
-    );
-  }
   return (
     <I18nProvider>
-      {user ? <Workspace key={user.uid} email={user.email} /> : <Login />}
+      {auth && user === undefined ? <main className="workspace"><AdminLoading phase="session" /></main> : user ? <Workspace key={user.uid} email={user.email} /> : <Login />}
     </I18nProvider>
   );
 }

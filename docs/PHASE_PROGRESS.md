@@ -281,3 +281,9 @@ On December 2, 2026, the Windows checkout based on bc06184 built Admin for Fireb
 All 16 Edge browser cases passed with simulated Firebase and API responses. The new case covered the system theme, saved override, keyboard queue changes, long subject and topic names, and queue navigation while the catalog request was delayed. It also confirmed that Dashboard skips the catalog call and Questions opens without another Dashboard request. The gzipped entry JavaScript decreased from 140.33 kB to 125.52 kB in the Vite build. Optional desk chunks load on navigation.
 
 Admin commit 1a433a8 went live on Render and Firebase Hosting on December 2, 2026. Both sites served the same entry index-IETqEjn-.js and the matching local WOFF2 fonts. The signed-in Render smoke check opened More filters in dark mode and found nine choices in the native Subject dropdown. It then returned to Dashboard. The existing free-tier API can still delay the initial authenticated response after idling. [Render deployment](https://dashboard.render.com/static/srv-dbtc6jgae00c73aam3jg/deploys/dep-dc7h6kl6e07s73f63vsg) · [Firebase Admin](https://reed-774b9.web.app/)
+
+## Admin startup loading screen
+
+On December 2, 2026, the Admin build based on 4eda0ba added a branded startup screen with separate session, connection and Dashboard messages. After 1.5 seconds, an extended connection or Dashboard wait shows practical English or Myanmar tips. Tips rotate every nine seconds and can be paused. The screen follows live request state and exits to the dashboard or its existing Retry action. No change to the API is required.
+
+The production-mode build and Hosting configuration check passed. All 17 Edge browser cases passed with simulated Firebase and API responses. The new case held the account and Dashboard requests separately, then verified phase changes, pause, success, failure and retry.

@@ -1346,3 +1346,50 @@ details.panel[open] { border-inline-start: 3px solid var(--reed-accent); }
 .overview-work { background: var(--reed-prominent); border-color: var(--reed-rim); }
 .theme-toggle { border-radius: 50%; color: var(--reed-accent); background: var(--reed-canvas); }
 .question-list > li, .support-ticket-list > li { content-visibility: auto; contain-intrinsic-block-size: auto 4.75rem; }
+
+.admin-loading {
+  min-block-size: clamp(24rem, 70vh, 43rem);
+  display: grid;
+  place-items: center;
+  padding: 1.25rem 0;
+}
+
+.admin-loading-inner {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  width: min(100%, 31rem);
+  text-align: center;
+}
+
+.admin-loading-mark {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--reed-selection-line);
+  border-top: 3px solid var(--reed-accent);
+  border-radius: 1.25rem;
+  background: var(--reed-prominent);
+}
+
+.admin-loading-status :is(h1, h2) { font-size: clamp(1.3rem, 3.5vw, 1.65rem); }
+.admin-loading-status p { margin: .55rem 0 0; color: var(--reed-muted); }
+
+.admin-loading-tip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .8rem;
+  width: 100%;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--reed-line);
+  border-radius: 1rem;
+  background: var(--reed-surface);
+  text-align: start;
+}
+
+.admin-loading-tip[hidden] { display: none; }
+.admin-loading-tip > svg { margin-top: .2rem; color: var(--reed-accent); }
+.admin-loading-tip h3 { font-size: .9rem; }
+.admin-loading-tip p { min-block-size: 3.5em; margin: .35rem 0; color: var(--reed-secondary); font-size: .9rem; }
+.admin-loading-tip button { margin-inline-start: -.5rem; }

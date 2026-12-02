@@ -49,3 +49,5 @@ Admin release `1c5670c` simplifies the queue and moves payment decisions into a 
 Release `9ac54d9` went live on the Render API and both Admin hosts on December 2, 2026. It adds bulk Allow and Publish, grouped navigation, and the liquid-glass theme. Hosted health, bundles, authentication guards, and signed-in selection passed. A designated production batch is still needed to verify the two writes. [Production verification](PHASE_PROGRESS.md#production-bulk-question-rollout) · [Dashboard audit](PHASE8_AUDIT.md#december-2-2026-admin-dashboard-follow-up) · [CMS guide](ADMIN_CMS.md#bulk-question-actions)
 
 Admin release 1a433a8 is live on both hosts as of December 2, 2026. It matches the Android appearance, keeps narrow-screen dropdowns usable, and loads data and desk code on demand. [Theme and performance verification](PHASE_PROGRESS.md#admin-theme-dropdowns-and-performance)
+
+The startup screen now shows the current loading phase and offers Admin tips during longer waits. [Loading screen verification](PHASE_PROGRESS.md#admin-startup-loading-screen)

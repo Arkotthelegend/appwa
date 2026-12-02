@@ -24,6 +24,8 @@ The migration extends Phase 1 `ADMIN`, `EDITOR` and `REVIEWER` assignments. `ADM
 
 ## Overview and queue links
 
+When a connection or Dashboard request takes longer, Reed shows its current loading state and rotates Admin tips. Use **Pause tips** to keep one on screen. If the request fails, use **Retry**.
+
 Admin uses Reed’s gold accents, slate dark surfaces, and light palette. It follows the device appearance until you use the sun or moon in the header. The browser remembers your choice.
 
 Use **မြန်မာ** or **English** in the language selector. In Myanmar, question history shows each revision as **မူ** followed by its number. Use **စစ်ဆေးရန် ပို့ရန်** to submit a draft for review and **ထုတ်ဝေရန်** to publish an approved revision.

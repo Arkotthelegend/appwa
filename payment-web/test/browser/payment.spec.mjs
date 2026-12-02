@@ -377,7 +377,7 @@ test('admin filters the queue, previews assigned evidence, and only approves aft
 
 test('staff without payment permissions see no payment entry, and authorized reviewers can reject', async ({ browser, page }) => {
   await admin(page, ['admin:read', 'question.read'], 'reject');
-  await expect(page.getByRole('heading', { name: 'လုပ်ငန်း အနှစ်ချုပ်' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'လုပ်ငန်း အနှစ်ချုပ်', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'ငွေပေးချေမှု', exact: true })).toHaveCount(0);
   const reviewer = await browser.newPage();
   const action = await admin(reviewer, basePermissions, 'reject');
@@ -467,6 +467,56 @@ test('admin mobile navigation closes on selection and the overview opens the rev
   await expect(page.getByRole('combobox', { name: 'အခြေအနေအလိုက် မေးခွန်းများ' })).toHaveValue('IN_REVIEW');
   await expect(page.getByRole('heading', { name: 'မေးခွန်းများ', level: 1 })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('slow Admin entry shows useful tips and clears on success or error', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('admin_portal_language', 'en'));
+  await firebase(page);
+  let releaseDashboard;
+  let releaseAccount;
+  const account = new Promise(resolve => { releaseAccount = resolve; });
+  const dashboard = new Promise(resolve => { releaseDashboard = resolve; });
+  let fail = false;
+  await api(page, async url => {
+    if (url.pathname === '/v1/me') {
+      await account;
+      return { json: { id: reviewerId, permissions: ['admin:read', 'question.read'] } };
+    }
+    if (url.pathname === '/v1/admin/dashboard') {
+      await dashboard;
+      if (fail) return { status: 503, json: { message: 'Service unavailable' } };
+      return { json: { published: 0, drafts: 0, awaitingReview: 0, recent: [],
+        openReports: null, assigned: { explanations: 0, reports: 0 } } };
+    }
+    return { status: 404, json: {} };
+  });
+  try {
+    await login(page, 5173, 'Sign In');
+    await expect(page.getByText('Connecting to Reed Admin…', { exact: true })).toBeVisible();
+    await expect(page.getByText('While you wait', { exact: true })).toBeVisible();
+    const tip = page.getByText(/Open the review or publishing queue directly/);
+    await expect(tip).toBeVisible();
+    await page.getByRole('button', { name: 'Pause tips' }).click();
+    await expect(page.getByRole('button', { name: 'Resume tips' })).toBeVisible();
+    releaseAccount();
+    await expect(page.getByText('Loading your dashboard…', { exact: true })).toBeVisible();
+    await expect(tip).toBeVisible();
+    releaseDashboard();
+    await expect(page.getByRole('region', { name: 'Work queues' })).toBeVisible();
+    await expect(page.getByText('While you wait', { exact: true })).toHaveCount(0);
+
+    fail = true;
+    await page.reload();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.getByText('Loading your dashboard…', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeEnabled();
+    fail = false;
+    await page.getByRole('button', { name: 'Retry', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Work queues' })).toBeVisible();
+  } finally {
+    releaseAccount();
+    releaseDashboard();
+  }
 });
 
 test('admin follows the app theme and keeps mobile dropdowns usable while the catalog loads', async ({ page }) => {

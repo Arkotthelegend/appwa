@@ -15,6 +15,17 @@ export interface Translations {
   signOut: string;
   skipContent: string;
   loading: string;
+  loadingSession: string;
+  loadingConnection: string;
+  loadingDashboard: string;
+  loadingSessionWait: string;
+  loadingServerWait: string;
+  loadingTipTitle: string;
+  loadingTipQueues: string;
+  loadingTipPublish: string;
+  loadingTipLinks: string;
+  loadingPauseTips: string;
+  loadingResumeTips: string;
   noPermissionTitle: string;
   noPermissionDesc: string;
   retry: string;
@@ -232,6 +243,17 @@ const translations: Record<Language, Translations> = {
     signOut: 'ထွက်ရန်',
     skipContent: 'ပင်မအကြောင်းအရာသို့ သွားရန်',
     loading: 'ဖွင့်နေသည်…',
+    loadingSession: "အကောင့် အခြေအနေ စစ်ဆေးနေသည်…",
+    loadingConnection: "Reed Admin သို့ ချိတ်ဆက်နေသည်…",
+    loadingDashboard: "လုပ်ငန်း အနှစ်ချုပ် ဖွင့်နေသည်…",
+    loadingSessionWait: "သင့်အကောင့် အခြေအနေ စစ်ဆေးနေဆဲ ဖြစ်သည်။",
+    loadingServerWait: "ခေတ္တ အသုံးမပြုထားပါက ဆာဗာ ပြန်ဖွင့်ရန် အချိန် အနည်းငယ် ကြာနိုင်သည်။",
+    loadingTipTitle: "စောင့်နေစဉ် သိထားရန်",
+    loadingTipQueues: "လုပ်ငန်း အနှစ်ချုပ်မှ စစ်ဆေးရန် သို့မဟုတ် ထုတ်ဝေရန် စာရင်းကို တိုက်ရိုက် ဖွင့်နိုင်သည်။",
+    loadingTipPublish: "မေးခွန်း ၂၀ ခုအထိ တစ်ကြိမ်တည်း အတည်ပြုနိုင်သည်။ အတည်ပြုပြီးမှ ထုတ်ဝေနိုင်သည်။",
+    loadingTipLinks: "စစ်ထုတ်ထားသည့် စာရင်းကို ပြန်ဖွင့်ရန် သို့မဟုတ် လုပ်ဖော်ကိုင်ဖက်နှင့် မျှဝေရန် URL ကို ကူးယူထားပါ။",
+    loadingPauseTips: "အကြံပြုချက်များ ခေတ္တရပ်ရန်",
+    loadingResumeTips: "အကြံပြုချက်များ ဆက်ပြရန်",
     noPermissionTitle: 'ဤအကောင့်တွင် စီမံခန့်ခွဲခွင့် မရှိပါ',
     noPermissionDesc: 'စီမံသူကို ဆက်သွယ်ပြီး လိုအပ်တဲ့ ခွင့်ပြုချက် တောင်းပါ။',
     retry: 'ပြန်ဖွင့်ရန်',
@@ -448,6 +470,17 @@ const translations: Record<Language, Translations> = {
     signOut: 'Sign Out',
     skipContent: 'Skip to content',
     loading: 'Loading…',
+    loadingSession: "Checking your sign-in…",
+    loadingConnection: "Connecting to Reed Admin…",
+    loadingDashboard: "Loading your dashboard…",
+    loadingSessionWait: "Your sign-in is still being checked.",
+    loadingServerWait: "The server can take a little longer to respond after a quiet period.",
+    loadingTipTitle: "While you wait",
+    loadingTipQueues: "Open the review or publishing queue directly from Work queues on the Dashboard.",
+    loadingTipPublish: "Allow up to 20 questions at once. Approved questions will be ready to publish in the Approved queue.",
+    loadingTipLinks: "Copy the page URL to return to a filtered queue or share it with an authorized teammate.",
+    loadingPauseTips: "Pause tips",
+    loadingResumeTips: "Resume tips",
     noPermissionTitle: 'Access Restricted',
     noPermissionDesc: 'This account does not have administrative permissions. Please contact an administrator.',
     retry: 'Retry',

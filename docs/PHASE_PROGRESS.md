@@ -1,5 +1,11 @@
 # Phase progress
 
+## Production question bank reset and learner history
+
+On December 2, 2026, the Reed production Supabase SQL editor verified that the question bank, question and answer details, and GitHub import receipts and previews were empty after the confirmed reset. The database retained 30 practice session summaries, three competition events, two competition entries, and nine progression records.
+
+The API follow-up excludes sessions without question items from online history and the completed-session count. On December 2, 2026, the Windows release checkout based on `c634cdb` passed the API build, TypeScript checks, and all 182 tests against disposable PostgreSQL 17 after upgrading the Phase 1 fixture. The history regression inserts 21 empty sessions ahead of a valid result and verifies the result stays visible on the first page and the completed-session count stays accurate. The existing APK picks up the change when it refreshes online.
+
 ## Reed AI help
 
 On November 20, 2026, the local Windows working tree based on `8b447bc` passed backend TypeScript checks and 61 tests. Regression cases covered bilingual redirects, an unrelated question with an app keyword, local workflow follow-ups and rejection of provider-written replies. Android debug unit tests passed and the updated consent instrumentation package compiled. The database-dependent tests and hosted acceptance remain pending. [Beta audit](PHASE8_AUDIT.md#reed-ai-help)

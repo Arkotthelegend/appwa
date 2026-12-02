@@ -51,3 +51,5 @@ Release `9ac54d9` went live on the Render API and both Admin hosts on December 2
 Admin release 1a433a8 is live on both hosts as of December 2, 2026. It matches the Android appearance, keeps narrow-screen dropdowns usable, and loads data and desk code on demand. [Theme and performance verification](PHASE_PROGRESS.md#admin-theme-dropdowns-and-performance)
 
 Admin release 1e0749e is live on both hosts. The startup screen shows the current loading phase and offers Admin tips during longer waits. [Loading screen verification](PHASE_PROGRESS.md#admin-startup-loading-screen)
+
+The December 2, 2026 production question reset cleared the catalog and GitHub import receipts. The learner history follow-up hides empty session summaries from the online app. [Reset and history verification](PHASE_PROGRESS.md#production-question-bank-reset-and-learner-history)

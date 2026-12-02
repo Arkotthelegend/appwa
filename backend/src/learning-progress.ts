@@ -50,7 +50,9 @@ export class LearningProgress {
         SELECT to_char("answeredAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Yangon', 'YYYY-MM-DD') AS day,
           count(*)::int AS answered FROM (${attempts(userId)}) activity GROUP BY day
       `,
-      this.db.practiceSession.count({ where: { userId, completedAt: { not: null }, competitionEventId: null } }),
+      this.db.practiceSession.count({
+        where: { userId, completedAt: { not: null }, competitionEventId: null, items: { some: {} } },
+      }),
     ]);
     const stat = stats[0]!;
     return { ...stat, completedSessions, incorrect: stat.answered - stat.correct,
@@ -80,7 +82,7 @@ export class LearningProgress {
     }) : null;
     if (after && !cursor) throw new NotFoundException('History cursor not found');
     const rows = await this.db.practiceSession.findMany({
-      where: { userId, competitionEventId: null, NOT: { source: 'OFFLINE', completedAt: null }, ...(cursor && { OR: [{ createdAt: { lt: cursor.createdAt } },
+      where: { userId, competitionEventId: null, items: { some: {} }, NOT: { source: 'OFFLINE', completedAt: null }, ...(cursor && { OR: [{ createdAt: { lt: cursor.createdAt } },
         { createdAt: cursor.createdAt, id: { lt: cursor.id } }] }) },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: pageSize + 1,
       select: {

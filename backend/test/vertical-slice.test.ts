@@ -630,6 +630,14 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     expect(result.result).toMatchObject({ correct: 1, score: 1 });
     const currentStats = (await api.get('/v1/progress/summary').set(...candidate).expect(200)).body;
     expect(Math.abs(Date.now() - Date.parse(currentStats.lastPracticedAt))).toBeLessThan(60_000);
+    const afterPractice = new Date(Date.now() + 1_000);
+    await db.practiceSession.createMany({
+      data: Array.from({ length: 21 }, () => ({
+        userId: accounts.candidate, subjectId: subject.id, createdAt: afterPractice, completedAt: afterPractice,
+      })),
+    });
+    expect((await api.get('/v1/progress/summary').set(...candidate).expect(200)).body.completedSessions)
+      .toBe(currentStats.completedSessions);
     expect((await api.get('/v1/review/wrong-answers').set(...candidate).query({ topicId: topic.id }).expect(200)).body.items)
       .toMatchObject([{ questionId, mastered: true }]);
     await api.post('/v1/review/sessions').set(...candidate)
@@ -638,8 +646,10 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       .send({ ...collection, requestId: randomUUID() }).expect(201);
     expect((await api.get('/v1/progress/topics').set(...candidate).expect(200)).body)
       .toMatchObject([{ id: topic.id, answered: 3, correct: 2 }]);
-    expect((await api.get('/v1/progress/history').set(...candidate).expect(200)).body.items)
-      .toEqual(expect.arrayContaining([expect.objectContaining({ id: saved.id, status: 'COMPLETED' })]));
+    const history = (await api.get('/v1/progress/history').set(...candidate).expect(200)).body;
+    expect(history.items).toEqual(expect.arrayContaining([expect.objectContaining({ id: saved.id, status: 'COMPLETED' })]));
+    expect(history.items.every((item: { total: number }) => item.total > 0)).toBe(true);
+    expect(history.next).toBeNull();
     await api.get('/v1/progress/history').set(...stranger).query({ after: saved.id }).expect(404);
   }, 30_000);
 

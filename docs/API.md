@@ -115,9 +115,9 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `POST /v1/exams/:id/submit` | Finalize an exam and return the persisted result |
 | `GET /v1/exams/:id/result` | Detailed finalized exam result |
 | `GET /v1/progress` | Cumulative `{ subject, answered, correct }` per subject |
-| `GET /v1/progress/summary` | Totals, distinct questions, last practice, daily goal and streak |
+| `GET /v1/progress/summary` | Totals, distinct questions, last practice, daily goal and streak. The completed-session count includes only sessions with at least one question. |
 | `GET /v1/progress/subjects` and `/v1/progress/topics` | Grade counts and accuracy for attempted subjects and topics |
-| `GET /v1/progress/history?after=…` | Session history with cursor pagination |
+| `GET /v1/progress/history?after=…` | Session history with cursor pagination. Only sessions with at least one question appear. |
 | `GET /v1/bookmarks` | Owner's saved questions, optionally filtered by subject |
 | `POST /v1/bookmarks` | Save `{ questionId }` idempotently |
 | `DELETE /v1/bookmarks/:id` | Remove the stable question ID from the owner's bookmarks |

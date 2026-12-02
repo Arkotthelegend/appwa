@@ -31,7 +31,7 @@ The timer continues through interruptions. Android resynchronizes on foreground 
 - **Study → Bookmarked questions** follows the stable question across revisions. Archived questions remain removable and become available again if republished.
 - **Study → Review wrong answers** keeps questions answered incorrectly in the past. One subsequent correct grade marks the question mastered. A later incorrect grade returns it to the review queue. The list supports subject and topic filters, single retries and a batch of unresolved questions for a selected subject.
 - Tap **Retry missed questions** below a completed practice score to start a fresh session with the available incorrect and unanswered questions. Offline results use eligible downloaded questions. The button appears when at least one question can be retried.
-- In **Today**, tap **View all** under recent practice to see mode, subject, date, status, score and duration. Past results retain their original questions and answer keys.
+- In **Today**, tap **View all** under recent practice to see mode, subject, date, status, score and duration. Online history shows sessions with at least one question. Available past results retain their original questions and answer keys.
 
 ## Connectivity and display
 

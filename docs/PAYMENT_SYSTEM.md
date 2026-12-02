@@ -4,6 +4,8 @@ Reed supports manual verification of completed KBZPay transfers. The private And
 
 ## Android reference submissions
 
+An approved package stays locked for Android re-purchase while that learner's access to the same package is active, regardless of duration. Learners can read the plan details and refresh KPay payments after expiry. An active no-expiry plan remains locked.
+
 1. After completing the transfer in KPay, open **Account → Profile → Account access** while signed in to Reed.
 2. In **Submit a KPay payment**, choose the Premium package and paste the transaction reference from the completed transfer voucher. Tap **Send for review**.
 3. In **KPay payment history**, check the review status and any feedback. Tap **Check access again** to refresh the history and effective access. Submit a corrected reference as a new request if staff reject a mistyped one.

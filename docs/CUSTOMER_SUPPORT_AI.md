@@ -66,6 +66,10 @@ Ask “What changed in the Admin dashboard?”, “How do I bulk allow and publi
 
 ## Routing and privacy
 
+For “You already purchased this plan” (ဒီအစီအစဉ်ကို ဝယ်ထားပြီးပါပြီ), explain that learners can read an owned plan while its KPay reference form is locked. Fixed-duration plans reopen after expiry and refresh. A no-expiry plan stays locked while active.
+
+For package images, tell learners to tap the cover for **View full image** (ပုံအပြည့် ကြည့်ရန်). **Close** (ပိတ်ရန်) returns them to the selection screen.
+
 Explicit workflows, live catalog requests, own-account reads and strong published FAQ matches bypass inference. A dependent question can look at up to three recent entries from its authenticated conversation. For an unanswered reference, the bot asks for a feature or screen. Only the new question is interpreted as the new request.
 
 With Reed AI help off, optional Groq routing handles ambiguous FAQ matches and comparisons using up to five local choice indices, allowlisted topic and facet codes, and relevance scores. This route keeps chat text and FAQ copy inside Reed.

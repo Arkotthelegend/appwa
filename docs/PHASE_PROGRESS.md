@@ -1,6 +1,22 @@
 # Phase progress
 
+## Android package cover viewer
+
+On December 3, 2026, the Windows Android working tree based on `8b447bc` passed the debug build, 15 unit tests, and four KPay Compose tests on an API 37 Medium Phone emulator. The cover test opens and closes an owned plan image without selecting the plan, then selects its details and verifies that sending a reference remains disabled. The viewer uses the already loaded cover and requires no API change. Debug APK SHA-256 `39c21bbdc8171c1619b39c89bd04309cdbfb28919f33af91ec87025da75e0ed4`.
+
+## Active Android plan purchase lock
+
+On December 3, 2026, the backend checkout based on `1415cb2` passed the API build, TypeScript checks, and all 208 tests on disposable PostgreSQL 17. The payment tests cover 7-, 30-, and 90-day plans and no-expiry access, including stale quote rejection, per-account availability, and availability at the finite expiry boundary. Android continues to render the verified grey, readable card and disables its reference submission using the same API field. This rollout is pending.
+
+## Active monthly Android plan lock
+
+On December 3, 2026, the backend release checkout based on `1415cb2` passed the build, TypeScript checks, and all 207 backend tests on disposable PostgreSQL 17. The payment regression verified that an active 30-day full Premium plan has no quote, that a stale quote cannot submit a second reference, that request-ID retries preserve the original result, and that checkout opens again after expiry.
+
+The Android working tree based on `8b447bc` passed the debug build, 15 unit tests, and three KPay Compose tests on an API 37 Medium Phone emulator. The new case opened an owned plan, read its details, and verified that submission was disabled. Production rollout is pending.
+
 ## Premium package production rollout
+
+On December 2, 2026, the signed hosted APK 0.1.26 (27) updated 0.1.25 (26) in place on the physical Infinix X678B. Android reported the new version and confirmed that Reed cold-launched and reached the foreground. Signed-in package purchase verification is still open.
 
 On December 2, 2026, the Windows release checkout based on `467910e` passed the Admin build, API build and TypeScript checks. All 207 API tests passed on disposable PostgreSQL 17 after upgrading the populated Phase 1 fixture. Coverage included multipart cover upload, draft visibility, response metadata, stale writes, and the existing payment flows.
 

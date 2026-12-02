@@ -6,6 +6,7 @@ import { safeImage, type UploadedImage } from './assets';
 import { codesFor, requireCode } from './auth';
 import { ENV, type Environment } from './config';
 import { Database } from './database';
+import { activeGrant } from './entitlements';
 import { LearningClock } from './learning-clock';
 import { permissions as p } from './permissions';
 import * as input from './payment-contracts';
@@ -153,13 +154,18 @@ export class Payments {
       this.db.paymentRecipientAccount.findFirst({ where: { isActive: true }, orderBy: { updatedAt: 'desc' }, select: recipientSelect }),
       this.clock.now(this.db),
     ]);
+    const owned = new Set(products.length ? (await this.db.userEntitlement.findMany({
+      where: { ...activeGrant(now), userId, productId: { in: products.map(({ id }) => id) } },
+      select: { productId: true },
+    })).map(({ productId }) => productId) : []);
     return { recipient, products: await Promise.all(products.map(async (product) => {
       const { id, version, name, priceMmk, durationDays, descriptionMm, descriptionEn, image } = product;
-      const quote = recipient ? await this.cursors.sign({ owner: userId, scope: quoteScope,
+      const alreadyPurchased = owned.has(id);
+      const quote = recipient && !alreadyPurchased ? await this.cursors.sign({ owner: userId, scope: quoteScope,
         value: JSON.stringify({ productId: id, version, recipientId: recipient.id, snapshot: packageSnapshot(product) }),
         expiresAt: now.getTime() + day,
       }) : null;
-      return { id, version, name, priceMmk, durationDays, descriptionMm, descriptionEn, hasImage: image !== null, quote };
+      return { id, version, name, priceMmk, durationDays, descriptionMm, descriptionEn, hasImage: image !== null, alreadyPurchased, quote };
     })) };
   }
 
@@ -187,6 +193,12 @@ export class Payments {
       const terms = token ? await this.quotedTerms(userId, data, token, now) : await this.currentTerms(tx, data, source);
       if (!terms || (!claimedReference && (!this.env.SUPABASE_STORAGE_URL || !this.env.SUPABASE_STORAGE_KEY))) {
         throw new ServiceUnavailableException('Payment submissions are temporarily unavailable');
+      }
+      if (claimedReference &&
+        await tx.userEntitlement.findFirst({
+          where: { ...activeGrant(now), userId, productId: data.productId }, select: { id: true },
+        })) {
+        throw new ConflictException({ code: 'PLAN_ALREADY_PURCHASED', message: 'You already purchased this plan.' });
       }
       const row = await tx.paymentSubmission.create({
         data: { userId, requestId: data.requestId, recipientId: terms.recipientId, productId: data.productId,

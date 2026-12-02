@@ -29,6 +29,8 @@ Authenticated requests to `/v1/leaderboards/daily`, `/weekly`, and `/elo` with `
 
 ## Phase 7 payments, access and support
 
+Android payment options include `alreadyPurchased`. A package with an active grant for the same account and product ID returns `true` and a null quote, including no-expiry access. New Android references for that package return HTTP 409 with `PLAN_ALREADY_PURCHASED` while the grant is active. Existing request-ID retries still return the original submission.
+
 | Method and path | Result |
 | --- | --- |
 | GET `/v1/products`, `/v1/products/:id` | Active package catalog, version, and `hasImage` |

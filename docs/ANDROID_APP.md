@@ -83,6 +83,10 @@ If review places the payment on hold, Reed displays **Payment not received** (�
 
 In Android 0.1.26, open **Account → Profile → Account access → KPay payments**. Under **Choose a Premium package** (Premium အစီအစဉ် ရွေးရန်), swipe across the cards to compare prices and durations. Tap a card to read the description and see its payment instructions.
 
+A plan you already bought appears grey with **You already purchased this plan** (ဒီအစီအစဉ်ကို ဝယ်ထားပြီးပါပြီ) while access is active. Tap it to read the details. A fixed-duration plan becomes available again after expiry and refresh. A no-expiry plan stays locked while the access remains active. Other packages are individually selectable.
+
+Tap a package's cover to view the whole image in color, including on an owned plan. Use **Close** (ပိတ်ရန်) or Back to return to the list. To select a plan for checkout or read its details, tap the package name below the cover.
+
 ## Account access and support
 
 Open **Account → Account access** to see current access. Use **Account → Help** to browse FAQs or request support and check for staff replies. Help also includes FAQs that work offline. For an online conversation, open **Support chat** from Account or Help. [Customer support](CUSTOMER_SUPPORT_AI.md) · [Premium entitlements](PREMIUM_ENTITLEMENTS.md)

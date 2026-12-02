@@ -1,5 +1,11 @@
 # Reed development roadmap
 
+## Active Android plan purchase lock
+
+Android KPay locks each purchased plan while access is active, including packages with no expiry. Production rollout requires the updated API and Android build. [Verification](PHASE_PROGRESS.md#active-android-plan-purchase-lock)
+
+Android also lets learners open a package cover without selecting the package. [Viewer verification](PHASE_PROGRESS.md#android-package-cover-viewer)
+
 Last updated December 1, 2026.
 
 ## Client-managed GitHub question import
@@ -62,4 +68,4 @@ API release `0993fec` is live and covers payment, practice, live grade availabil
 
 ## Premium package editor and Android selection
 
-The API and Render Admin run `a9a655c`, and Firebase Admin serves the matching bundle. The cover migration, catalog, CORS and signed-in Admin template controls were verified. Hosted private APK 0.1.26 (27) is built and signed. Physical-device acceptance remains open. [Production verification](PHASE_PROGRESS.md#premium-package-production-rollout)
+The API and Render Admin run `a9a655c`, and Firebase Admin serves the matching bundle. The cover migration, catalog, CORS and signed-in Admin template controls were verified. Hosted private APK 0.1.26 (27) updated and launched on the Infinix X678B. Signed-in package purchase verification remains open. [Production verification](PHASE_PROGRESS.md#premium-package-production-rollout)

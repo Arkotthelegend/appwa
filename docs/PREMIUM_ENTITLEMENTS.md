@@ -4,6 +4,8 @@ A product scope is all Premium questions, one subject, or one question pack code
 
 ## Access and renewal
 
+Android KPay pauses new reference submissions for each plan while the learner has active access from that same package. The card stays available to read. A fixed-duration plan becomes available after expiry and refresh. A no-expiry plan stays unavailable for re-purchase while active. A retry of an existing reference still returns its original submission.
+
 Approval grants the name, scope, and duration stored in the original draft. A fixed-duration grant starts at approval. For an active finite entitlement with the same user, product and scope, the new expiry is the latest matching expiry plus the purchased number of 24-hour days. Without a matching finite entitlement the duration runs from approval. Permanent grants have no expiry. Multiple grants can overlap, and revoking one grant leaves any other active grants in effect.
 
 Admins can extend a finite grant from the later of its current expiry and the current server time. Extension and revocation require an explicit confirmation, reason, and audit entry. The API evaluates entitlements against server time. Expired or revoked grants cannot authorize new protected reads, pack downloads, or new learning sessions. Progress and aggregate results remain available. A historical result hides protected question detail while preserving its score.

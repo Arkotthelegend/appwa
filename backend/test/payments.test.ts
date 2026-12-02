@@ -47,7 +47,8 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
   const sku = 'TEST_' + prefix.toUpperCase();
   const ids = { root: randomUUID(), reviewer: randomUUID(), second: randomUUID(), content: randomUUID(),
     learner: randomUUID(), stranger: randomUUID(), support: randomUUID(), referenceLearner: randomUUID(),
-    referenceReviewer: randomUUID(), membershipLearner: randomUUID(), membershipReviewer: randomUUID(), productManager: randomUUID() };
+    referenceReviewer: randomUUID(), membershipLearner: randomUUID(), membershipReviewer: randomUUID(), productManager: randomUUID(),
+    planBuyer: randomUUID(), planReviewer: randomUUID() };
   const project = 'payment-integration';
   const auth = (actor: keyof typeof ids) => ['Authorization', 'Bearer fixture.' + prefix + actor + '.signature'] as const;
   const data = { sku, name: 'သင်္ချာ Premium', descriptionMm: 'မေးခွန်းအစုကို လေ့ကျင့်နိုင်ပါသည်။',
@@ -116,6 +117,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
       { userId: ids.referenceReviewer, roleCode: 'PAYMENT_REVIEWER' },
       { userId: ids.membershipReviewer, roleCode: 'PAYMENT_REVIEWER' },
       { userId: ids.productManager, roleCode: 'SUPER_ADMIN' },
+      { userId: ids.planReviewer, roleCode: 'PAYMENT_REVIEWER' },
       { userId: ids.content, roleCode: 'CONTENT_MANAGER' },
     ] });
     const topic = await db.topic.create({ data: { name: 'Chapter', subject: { create: { name: 'ငွေပေးချေမှု ' + prefix } } } });
@@ -408,12 +410,12 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     await decide('/approve', approval()).expect(400);
     await decide('/approve', approval('WRONG')).expect(400);
     await decide('/request-info', { requestId: randomUUID(), feedback: 'Check the reference.' }).expect(409);
+    const reused = (await create({ ...submitted, requestId: randomUUID(), claimedReference: 'KPay-' + prefix }).expect(201)).body.id;
     const verified = approval(submitted.claimedReference, '2025-06-24T01:02:03.000Z');
     await Promise.all([decide('/approve', verified).expect(201), decide('/approve', verified).expect(201)]);
     expect(await db.userEntitlement.count({ where: { sourceSubmissionId: id } })).toBe(1);
     expect((await api().get('/v1/entitlements/me/status').set(...learner).expect(200)).body.access).toBe('PREMIUM');
 
-    const reused = (await create({ ...submitted, requestId: randomUUID(), claimedReference: 'KPay-' + prefix }).expect(201)).body.id;
     await api().patch(review(reused, '/assign')).set(...reviewer).send({ requestId: randomUUID() }).expect(200);
     const duplicate = await api().post(review(reused, '/approve')).set(...reviewer)
       .send(approval('KPay-' + prefix, '2025-06-24T01:02:04.000Z')).expect(409);
@@ -421,9 +423,57 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     await api().post(review(reused, '/reject')).set(...reviewer)
       .send({ requestId: randomUUID(), feedback: 'This transfer was already used.' }).expect(201);
     const history = await api().get(route).set(...learner).expect(200);
-    expect(history.body.items).toMatchObject([
-      { id: reused, status: 'REJECTED', customerFeedback: 'This transfer was already used.' }, { id, status: 'APPROVED' },
-    ]);
+    expect(history.body.items).toHaveLength(2);
+    expect(history.body.items).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: reused, status: 'REJECTED', customerFeedback: 'This transfer was already used.' }),
+      expect.objectContaining({ id, status: 'APPROVED' }),
+    ]));
+  });
+
+  it('locks every owned Android plan until its own expiry, including permanent plans', async () => {
+    const route = '/v1/payments/references';
+    const buyer = auth('planBuyer');
+    const reviewer = auth('planReviewer');
+    let now = new Date();
+    const clock = vi.spyOn(app.get(LearningClock), 'now').mockImplementation(async () => now);
+    const options = async (actor: 'planBuyer' | 'stranger' = 'planBuyer') =>
+      (await api().get(route + '/options').set(...auth(actor)).expect(200)).body.products;
+    const findOption = (items: { id: string }[], id: string) => items.find((item) => item.id === id);
+    try {
+      const plans = await Promise.all([7, 90, null].map((durationDays) => db.premiumProduct.create({
+        data: { ...data, sku: sku + '_PLAN_' + (durationDays ?? 'LIFETIME'), scope: 'ALL', scopeKey: null, durationDays },
+      })));
+      const initial = await options();
+      for (const product of plans) {
+        const choice = initial.find((item: { id: string }) => item.id === product.id);
+        expect(choice).toMatchObject({ alreadyPurchased: false, quote: expect.any(String) });
+        const fields = { productId: product.id, version: product.version, quote: choice.quote,
+          requestId: randomUUID(), claimedReference: 'PLAN' + (product.durationDays ?? 'LIFE') + prefix };
+        const { body: payment } = await api().post(route).set(...buyer).send(fields).expect(201);
+        await api().patch(review(payment.id, '/assign')).set(...reviewer).send({ requestId: randomUUID() }).expect(200);
+        const receivedAt = new Date(Date.UTC(2025, 7, 1, 0, product.durationDays ?? 0)).toISOString();
+        await api().post(review(payment.id, '/approve')).set(...reviewer)
+          .send(approval(fields.claimedReference, receivedAt)).expect(201);
+        const blocked = await api().post(route).set(...buyer)
+          .send({ ...fields, requestId: randomUUID(), claimedReference: 'RETRY' + fields.claimedReference }).expect(409);
+        expect(blocked.body.code).toBe('PLAN_ALREADY_PURCHASED');
+      }
+      const owned = await options();
+      const otherLearner = await options('stranger');
+      for (const plan of plans) {
+        expect(findOption(owned, plan.id)).toMatchObject({ alreadyPurchased: true, quote: null });
+        expect(findOption(otherLearner, plan.id)).toMatchObject({ alreadyPurchased: false, quote: expect.any(String) });
+      }
+      now = new Date(now.getTime() + 90 * 86_400_000);
+      const expired = await options();
+      for (const plan of plans) {
+        expect(findOption(expired, plan.id)).toMatchObject(plan.durationDays === null
+          ? { alreadyPurchased: true, quote: null }
+          : { alreadyPurchased: false, quote: expect.any(String) });
+      }
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('shares the Free allowance across sessions and offline devices, then unlocks Premium after verified KPay approval', async () => {
@@ -489,6 +539,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
       expect(options.recipient.transferIdentifier).toMatch(/^09/);
       const quoted = options.products.find((item: { id: string }) => item.id === product.id);
       expect(quoted.priceMmk).toBe(3000);
+      expect(quoted.alreadyPurchased).toBe(false);
       await api().patch('/v1/admin/products/' + product.id).set(...auth('root'))
         .send({ ...data, sku: product.sku, scope: 'ALL', scopeKey: null, version: product.version, priceMmk: 3500 }).expect(200);
       const newRecipient = (await api().post('/v1/admin/payment-recipients').set(...auth('root')).send({
@@ -516,6 +567,14 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
       await Promise.all([verify(), verify()]);
       expect(await db.userEntitlement.count({ where: { sourceSubmissionId: id } })).toBe(1);
       expect((await status()).body).toMatchObject({ premium: true, remaining: null });
+      const monthlyOption = async () => (await api().get(route + '/options').set(...learner).expect(200))
+        .body.products.find((item: { id: string }) => item.id === product.id);
+      expect(await monthlyOption()).toMatchObject({ alreadyPurchased: true, quote: null });
+      const replay = await api().post(route).set(...learner).send(fields).expect(201);
+      expect(replay.body.id).toBe(id);
+      const duplicateMonthly = await api().post(route).set(...learner)
+        .send({ ...fields, requestId: randomUUID(), claimedReference: 'SECOND' + prefix }).expect(409);
+      expect(duplicateMonthly.body.code).toBe('PLAN_ALREADY_PURCHASED');
       await start().expect(201);
       expect((await usage()).body).toMatchObject({ conversationEnabled: true });
       expect((await help(true)).body.source).toBe('GREETING');
@@ -526,6 +585,12 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
       now = new Date(now.getTime() + 31 * 86_400_000);
       expect((await status()).body).toMatchObject({ premium: false, remaining: 10 });
       expect((await usage()).body.conversationEnabled).toBe(false);
+      const renewedOption = await monthlyOption();
+      expect(renewedOption).toMatchObject({ alreadyPurchased: false, quote: expect.any(String) });
+      await api().post(route).set(...learner).send({
+        ...fields, version: renewedOption.version, quote: renewedOption.quote,
+        requestId: randomUUID(), claimedReference: 'AFTER' + prefix,
+      }).expect(201);
     } finally {
       clock.mockRestore();
       env.MEMBERSHIP_POLICY_ENABLED = original;

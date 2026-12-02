@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma, type PaymentStatus } from '@prisma/client';
 import type { z } from 'zod';
-import { type UploadedImage } from './assets';
+import { safeImage, type UploadedImage } from './assets';
 import { codesFor, requireCode } from './auth';
 import { ENV, type Environment } from './config';
 import { Database } from './database';
@@ -16,6 +16,10 @@ const day = 86_400_000;
 const pageSize = 20;
 const quoteScope = 'android-kpay-quote';
 const recipientSelect = { id: true, displayName: true, transferIdentifier: true } as const;
+const productImage = { image: { select: { productId: true } } } as const;
+function productWithImage<T extends { image: { productId: string } | null }>({ image, ...product }: T) {
+  return { ...product, hasImage: image !== null };
+}
 const ownerView = {
   id: true, productId: true, productSnapshot: true, amountExpectedMmk: true, amountClaimedMmk: true,
   claimedReference: true, paymentMethod: true, source: true, paymentDate: true, status: true, customerFeedback: true,
@@ -63,17 +67,32 @@ export class Payments {
     @Inject(OfflineCursors) private readonly cursors: OfflineCursors,
   ) {}
 
-  products(activeOnly = true) {
-    return this.db.premiumProduct.findMany({ where: activeOnly ? { isActive: true } : {}, orderBy: { sku: 'asc' }, take: 250 });
+  async products(activeOnly = true) {
+    const rows = await this.db.premiumProduct.findMany({
+      where: activeOnly ? { isActive: true } : {}, orderBy: { sku: 'asc' }, take: 250, include: productImage,
+    });
+    return rows.map(productWithImage);
   }
 
   async product(id: string) {
-    const row = await this.db.premiumProduct.findFirst({ where: { id, isActive: true } });
+    const row = await this.db.premiumProduct.findFirst({ where: { id, isActive: true }, include: productImage });
     if (!row) throw new NotFoundException('Package unavailable');
-    return row;
+    return productWithImage(row);
   }
 
-  saveProduct(actor: string, data: z.infer<typeof input.product>, id?: string, version?: number) {
+  async packageImage(id: string, activeOnly = true) {
+    const row = await this.db.premiumProductImage.findFirst({
+      where: { productId: id, ...(activeOnly && { product: { isActive: true } }) },
+      select: { bytes: true },
+    });
+    if (!row) throw new NotFoundException('Package image unavailable');
+    return Buffer.from(row.bytes);
+  }
+
+  async saveProduct(actor: string, { removeImage, ...data }: z.infer<typeof input.product>,
+    id?: string, version?: number, file?: UploadedImage) {
+    if (file && removeImage) throw new BadRequestException('Choose whether to replace or remove the image');
+    const bytes = file ? new Uint8Array(await safeImage(file, { size: 960 })) : undefined;
     return this.db.serializable(async (tx) => {
       requireCode(await codesFor(tx, actor), p.productManage);
       if (data.scope === 'SUBJECT' && !await tx.subject.findUnique({ where: { id: data.scopeKey! }, select: { id: true } })) {
@@ -83,11 +102,18 @@ export class Payments {
         throw new ConflictException('Package changed. Reload before editing.');
       }
       const product = id ? await tx.premiumProduct.findUniqueOrThrow({ where: { id } }) : await tx.premiumProduct.create({ data });
+      if (bytes) {
+        await tx.premiumProductImage.upsert({
+          where: { productId: product.id }, create: { productId: product.id, bytes }, update: { bytes },
+        });
+      }
+      if (removeImage) await tx.premiumProductImage.deleteMany({ where: { productId: product.id } });
+      const hasImage = await tx.premiumProductImage.count({ where: { productId: product.id } }) > 0;
       await paymentAudit(tx, actor, id ? 'product.update' : 'product.create', product.id, randomUUID(), {
         sku: product.sku, priceMmk: product.priceMmk, scope: product.scope, scopeKey: product.scopeKey,
-        durationDays: product.durationDays, isActive: product.isActive, version: product.version,
+        durationDays: product.durationDays, isActive: product.isActive, version: product.version, hasImage,
       });
-      return product;
+      return { ...product, hasImage };
     });
   }
 
@@ -121,17 +147,19 @@ export class Payments {
 
   async referenceOptions(userId: string) {
     const [products, recipient, now] = await Promise.all([
-      this.db.premiumProduct.findMany({ where: { isActive: true, scope: 'ALL' }, orderBy: { sku: 'asc' }, take: 250 }),
+      this.db.premiumProduct.findMany({
+        where: { isActive: true, scope: 'ALL' }, orderBy: { sku: 'asc' }, take: 250, include: productImage,
+      }),
       this.db.paymentRecipientAccount.findFirst({ where: { isActive: true }, orderBy: { updatedAt: 'desc' }, select: recipientSelect }),
       this.clock.now(this.db),
     ]);
     return { recipient, products: await Promise.all(products.map(async (product) => {
-      const { id, version, name, priceMmk } = product;
+      const { id, version, name, priceMmk, durationDays, descriptionMm, descriptionEn, image } = product;
       const quote = recipient ? await this.cursors.sign({ owner: userId, scope: quoteScope,
         value: JSON.stringify({ productId: id, version, recipientId: recipient.id, snapshot: packageSnapshot(product) }),
         expiresAt: now.getTime() + day,
       }) : null;
-      return { id, version, name, priceMmk, quote };
+      return { id, version, name, priceMmk, durationDays, descriptionMm, descriptionEn, hasImage: image !== null, quote };
     })) };
   }
 

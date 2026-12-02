@@ -4,6 +4,8 @@ Apply migrations from `backend/` with `DATABASE_URL` and `DIRECT_URL` pointing t
 
 ## GitHub question import
 
+The Premium package rollout adds `PremiumProductImage` through migration `20261202000000_premium_product_images`. The table keeps one optional WebP cover per package and caps each image at 256 KiB. Existing packages need no backfill. [Rollout](DEPLOYMENT.md#premium-package-rollout)
+
 Migration `20261201000000_github_question_import` adds `QuestionImportSession` for account-bound discovery and preview data and `QuestionImport` for durable receipts. Sessions expire after an hour. Import activity removes expired sessions. Receipts store the repository, commit, actor, destination, source mapping, file paths and blob SHAs, counts, item issues and created question IDs.
 
 Unique selection and preview keys make confirmation idempotent. The selection includes repository, commit, mapped source chapter and subsection, sorted files and destination topic. PostgreSQL serializes imports to the same subject. The confirmation transaction creates any approved catalog entries, first draft revisions with ordered options, audit entries and the receipt. Failed writes roll back together. Duplicate matching checks the mapped grade and chapter family in the destination subject as well as the selected topic. Existing head and published revisions and an imported question's original prompt help identify duplicates and answer conflicts. Question IDs and published revisions follow the existing revision workflow.

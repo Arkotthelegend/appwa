@@ -31,7 +31,8 @@ Authenticated requests to `/v1/leaderboards/daily`, `/weekly`, and `/elo` with `
 
 | Method and path | Result |
 | --- | --- |
-| GET `/v1/products`, `/v1/products/:id` | Active package catalog and version |
+| GET `/v1/products`, `/v1/products/:id` | Active package catalog, version, and `hasImage` |
+| GET `/v1/products/:id/image` | Active package cover as WebP |
 | POST `/v1/payments/submissions` | Starts a draft with `productId`, `version`, and UUID `requestId`. Returns the original draft on retry. |
 | GET `/v1/payments/my-submissions`, `/v1/payments/submissions/:id` | Owner history and details |
 | POST `/v1/payments/submissions/:id/evidence` | Multipart `screenshot` and `details` JSON. First upload includes `requestId`, `confirmed`, claimed MMK, payment time and optional receipt fields. An amendment includes `requestId` and `notes`. |
@@ -44,7 +45,8 @@ Authenticated requests to `/v1/leaderboards/daily`, `/weekly`, and `/elo` with `
 | GET `/v1/admin/payments/:id/review-history`, `/evidence/:evidenceId` | Append-only events or an authorized preview |
 | PATCH `/v1/admin/payments/:id/assign` | Claims a payment or assigns an eligible reviewer |
 | POST `/v1/admin/payments/:id/request-info`, `/approve`, `/reject` | Assigned reviewer actions. Approval validates confirmation and verified amount and returns `DUPLICATE_RECEIPT` for a reused identity. |
-| GET, POST `/v1/admin/products`; PATCH `/v1/admin/products/:id` | Product management with optimistic version checking |
+| GET, POST `/v1/admin/products`; PATCH `/v1/admin/products/:id` | Versioned product management. Writes accept JSON or multipart `details` JSON and an optional `image`. Send `removeImage: true` to clear a cover. |
+| GET `/v1/admin/products/:id/image` | Cover preview for staff with `product.manage`, including hidden packages |
 | GET, POST `/v1/admin/payment-recipients` | Configure the active manual payment recipient |
 | GET `/v1/admin/entitlements`, `/v1/admin/users/:id/entitlements` | Admin grant history |
 | POST `/v1/admin/entitlements/:id/revoke`, `/extend` | Confirmation, reason and an idempotent request UUID |

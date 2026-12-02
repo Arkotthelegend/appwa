@@ -64,6 +64,10 @@ Production migration and deployment require explicit authorization. Begin produc
 
 Apply `20261119010000_support_ai_token_budget` and `20261120000000_support_myanmar_ui_copy` before restarting the updated API. Verify both readiness and the migrated FAQ labels with a designated learner and staff account. Everyday AI chat is off by default and requires `AI_CONVERSATION_ENABLED=true` alongside the existing AI switches and learner opt-in. Exercise the flow with the mock provider before enabling a live provider. [Support checks](CUSTOMER_SUPPORT_AI.md#manual-android-check) · [AI configuration](AI_FREE_TIER.md)
 
+## Premium package rollout
+
+Verify the production `quiz` export and Prisma migration status. Apply `20261202000000_premium_product_images`, then deploy the matching API and verify that the public catalog and existing payment routes respond. Deploy only the Admin sites, then install or distribute the hosted private Android APK. The additive table can stay in place during an API rollback. [Package workflow](ADMIN_CMS.md#premium-packages)
+
 ## Android KPay and support chat rollout
 
 Verify the production quiz backup and Prisma status. Apply the Android KPay migration `20261129020000_android_payment_reference` and any pending approved stock FAQ migrations before deploying the API. Deploy the Admin CMS after API readiness, then build the private APK. This release keeps the installed clients’ existing difficulty contract. Leave the screenshot portal on its existing release. [Payment verification](PAYMENT_VERIFICATION.md) · [Support checks](CUSTOMER_SUPPORT_AI.md#manual-android-check)

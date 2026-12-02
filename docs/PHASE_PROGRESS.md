@@ -1,5 +1,11 @@
 # Phase progress
 
+## Premium package production rollout
+
+On December 2, 2026, the Windows release checkout based on `467910e` passed the Admin build, API build and TypeScript checks. All 207 API tests passed on disposable PostgreSQL 17 after upgrading the populated Phase 1 fixture. Coverage included multipart cover upload, draft visibility, response metadata, stale writes, and the existing payment flows.
+
+Hosted private Android debug build 0.1.26 (27) came from the current Android working tree based on `8b447bc`. All 15 unit tests passed. The prior local Android build also passed the two package-selection and KPay Compose checks on API 37. The hosted APK signature verified. SHA-256 `98d3e647b1941a39fc358eacb5ffe8482a44b632443ec9bd10337478c0e35d19`.
+
 ## Burmese chatbot intent matching
 
 On December 2, 2026, the API checkout based on `5dcefd3` passed the build, TypeScript checks and all 206 backend tests after applying the existing migrations to the populated Phase 1 fixture on disposable PostgreSQL 17. The checks covered Burmese payment, practice and support paraphrases with and without Everyday AI. Authenticated HTTP tests covered spaced and connected grade questions, Myanmar digits and unavailable grades against the published catalog.

@@ -798,6 +798,13 @@ model PremiumProduct {
   updatedAt     DateTime @updatedAt
   submissions   PaymentSubmission[]
   entitlements  UserEntitlement[]
+  image         PremiumProductImage?
+}
+
+model PremiumProductImage {
+  productId String @id @db.Uuid
+  bytes     Bytes
+  product   PremiumProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
 }
 
 model PaymentRecipientAccount {

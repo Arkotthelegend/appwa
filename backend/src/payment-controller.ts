@@ -1,11 +1,11 @@
 import {
-  Body, CanActivate, Controller, ExecutionContext, Get, HttpException, Inject, Injectable, Param, Patch, Post, Query,
+  Body, CanActivate, Controller, ExecutionContext, Get, Header, HttpException, Inject, Injectable, Param, Patch, Post, Query,
   StreamableFile, UploadedFile, UseGuards, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import type { UploadedImage } from './assets';
+import { imageUploadLimits, type UploadedImage } from './assets';
 import { AuthGuard, CurrentUser, type Identity, PermissionGuard, Requires } from './auth';
 import { BodyContract, id, read } from './contracts';
 import { Entitlements } from './entitlements';
@@ -47,6 +47,13 @@ const Offset = () => ApiQuery({ name: 'offset', type: Number, required: false })
 const evidenceFile = () => UseInterceptors(FileInterceptor('screenshot', {
   limits: { fileSize: maxEvidenceBytes, files: 1, fields: 1, parts: 3, fieldSize: 8_000 },
 }));
+const packageImageFile = () => UseInterceptors(FileInterceptor('image', { limits: { ...imageUploadLimits, fieldSize: 10_000 } }));
+function productFields(body: unknown) {
+  if (body && typeof body === 'object' && 'details' in body && typeof body.details === 'string') {
+    try { return JSON.parse(body.details) as unknown; } catch { return null; }
+  }
+  return body;
+}
 function stream(bytes: Buffer) {
   return new StreamableFile(bytes, { type: 'image/webp', disposition: 'inline' });
 }
@@ -61,6 +68,10 @@ export class ProductsController {
 
   @Get(':id')
   detail(@Param('id') productId: string) { return this.payments.product(read(id, productId)); }
+
+  @Get(':id/image')
+  @Header('Cache-Control', 'public, max-age=60')
+  async image(@Param('id') productId: string) { return stream(await this.payments.packageImage(read(id, productId))); }
 }
 
 @ApiTags('payment portal')
@@ -252,19 +263,29 @@ export class PaymentAdminController {
   @Requires(p.productManage)
   products() { return this.payments.products(false); }
 
+  @Get('products/:id/image')
+  @Requires(p.productManage)
+  @Header('Cache-Control', 'private, no-store')
+  async productImage(@Param('id') product: string) {
+    return stream(await this.payments.packageImage(read(id, product), false));
+  }
+
   @Post('products')
   @Requires(p.productManage)
   @BodyContract(input.product)
-  createProduct(@CurrentUser() user: Identity, @Body() body: unknown) {
-    return this.payments.saveProduct(user.id, read(input.product, body));
+  @packageImageFile()
+  createProduct(@CurrentUser() user: Identity, @Body() body: unknown, @UploadedFile() file?: UploadedImage) {
+    return this.payments.saveProduct(user.id, read(input.product, productFields(body)), undefined, undefined, file);
   }
 
   @Patch('products/:id')
   @Requires(p.productManage)
   @BodyContract(input.productUpdate)
-  updateProduct(@CurrentUser() user: Identity, @Param('id') product: string, @Body() body: unknown) {
-    const { version, ...data } = read(input.productUpdate, body);
-    return this.payments.saveProduct(user.id, data, read(id, product), version);
+  @packageImageFile()
+  updateProduct(@CurrentUser() user: Identity, @Param('id') product: string, @Body() body: unknown,
+    @UploadedFile() file?: UploadedImage) {
+    const { version, ...data } = read(input.productUpdate, productFields(body));
+    return this.payments.saveProduct(user.id, data, read(id, product), version, file);
   }
 
   @Get('payment-recipients')

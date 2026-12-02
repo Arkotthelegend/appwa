@@ -89,6 +89,12 @@ Open **Ticket inbox** to triage learner requests. Filter by ticket status and as
 
 Use **Knowledge base** to manage published guidance and **AI settings** to inspect usage or change routing. [Customer support guidance](CUSTOMER_SUPPORT_AI.md)
 
+## Premium packages
+
+Open **Payments → Packages and recipients → New package**. Use a 7-, 30-, or 90-day template, choose **No expiry**, or enter a custom duration. **Use as template** copies an existing package into a hidden draft with a blank code. Set the price, access scope, and Myanmar and English descriptions.
+
+Add an optional PNG, JPEG, or WebP cover up to 1 MiB. Use the learner preview to check the cover, price and terms. Select **Show to learners** to publish the package when saving. Android lists active full Premium packages. Subject and question-pack offers remain available on the payment site.
+
 ## Android KPay reference review
 
 Open **Payments → Submission method → KPay reference from Android**. Claim the submission and verify its reference from the receiving account before approving the Premium grant. Rejected references can carry feedback that the learner can read in Android. [Reviewer guide](PAYMENT_VERIFICATION.md)

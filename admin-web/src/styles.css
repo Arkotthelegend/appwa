@@ -1072,6 +1072,25 @@ code {
 }
 
 /* Payment & Transaction Styles */
+.package-heading h3 { font-size: 1.2rem; }
+.package-list { padding: 0; margin: 0; list-style: none; }
+.package-list li { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; padding: .85rem 0; border-bottom: 1px solid var(--color-line); }
+.package-list li > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.package-list li span { display: block; font-size: .85rem; color: var(--color-slate-ink); font-variant-numeric: tabular-nums; }
+.package-editor { margin-top: .5rem; }
+.package-editor h4 { scroll-margin-top: 5rem; }
+.package-workspace { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(14rem, 1fr); gap: 1.25rem; align-items: start; }
+.package-fields, .package-templates { min-width: 0; padding: 0; margin: 0; border: 0; }
+.package-templates legend { margin-bottom: .45rem; font-weight: 600; }
+.package-templates button[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-blue-50); color: var(--color-primary); }
+.package-preview { padding: 1rem; border-radius: 1rem; border: 1px solid var(--color-line); background: var(--glass, var(--color-card)); }
+.package-preview-card { overflow: hidden; border-radius: .75rem; border: 1px solid var(--color-line); background: var(--color-card); color: var(--color-ink); }
+.package-preview-card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.package-preview-card div { display: grid; gap: .3rem; padding: 1rem; overflow-wrap: anywhere; }
+.package-preview-card p { margin: 0; white-space: pre-wrap; }
+.package-price { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .package-workspace { grid-template-columns: minmax(0, 1fr); } }
+
 .payment-detail {
   display: grid;
   gap: 0.75rem;

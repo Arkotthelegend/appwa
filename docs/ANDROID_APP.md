@@ -79,6 +79,10 @@ Open **Account → Profile → Account access → KPay payments** (အကော�
 
 If review places the payment on hold, Reed displays **Payment not received** (ငွေပေးချေမှု မရရှိသေးပါ) and any instructions from staff. When staff approve the payment, Reed refreshes access and displays **You’re now a Premium user** (သင် ပရီမီယံ အသုံးပြုသူ ဖြစ်ပါပြီ). Acknowledged decisions are available in KPay payment history. [Payment workflow](PAYMENT_SYSTEM.md#android-reference-submissions)
 
+## Choosing a Premium package
+
+In Android 0.1.26, open **Account → Profile → Account access → KPay payments**. Under **Choose a Premium package** (Premium အစီအစဉ် ရွေးရန်), swipe across the cards to compare prices and durations. Tap a card to read the description and see its payment instructions.
+
 ## Account access and support
 
 Open **Account → Account access** to see current access. Use **Account → Help** to browse FAQs or request support and check for staff replies. Help also includes FAQs that work offline. For an online conversation, open **Support chat** from Account or Help. [Customer support](CUSTOMER_SUPPORT_AI.md) · [Premium entitlements](PREMIUM_ENTITLEMENTS.md)

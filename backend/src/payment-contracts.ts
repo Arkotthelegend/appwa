@@ -15,7 +15,7 @@ export const snapshot = scopeFields.safeExtend({
   name: line(120), sku: packCode, durationDays: z.number().int().min(1).max(3650).nullable(),
   descriptionMm: note(1000), descriptionEn: note(1000), priceMmk: mmk,
 });
-export const product = snapshot.safeExtend({ isActive: z.boolean() });
+export const product = snapshot.safeExtend({ isActive: z.boolean(), removeImage: z.literal(true).optional() });
 export const productUpdate = product.safeExtend({ version: z.number().int().positive() });
 export const draft = z.strictObject({ productId: id, requestId: id, version: z.number().int().positive() });
 const timestamp = z.iso.datetime({ offset: true }).transform((value) => new Date(value));

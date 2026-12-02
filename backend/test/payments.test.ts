@@ -47,7 +47,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
   const sku = 'TEST_' + prefix.toUpperCase();
   const ids = { root: randomUUID(), reviewer: randomUUID(), second: randomUUID(), content: randomUUID(),
     learner: randomUUID(), stranger: randomUUID(), support: randomUUID(), referenceLearner: randomUUID(),
-    referenceReviewer: randomUUID(), membershipLearner: randomUUID(), membershipReviewer: randomUUID() };
+    referenceReviewer: randomUUID(), membershipLearner: randomUUID(), membershipReviewer: randomUUID(), productManager: randomUUID() };
   const project = 'payment-integration';
   const auth = (actor: keyof typeof ids) => ['Authorization', 'Bearer fixture.' + prefix + actor + '.signature'] as const;
   const data = { sku, name: 'သင်္ချာ Premium', descriptionMm: 'မေးခွန်းအစုကို လေ့ကျင့်နိုင်ပါသည်။',
@@ -115,6 +115,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
       { userId: ids.second, roleCode: 'PAYMENT_REVIEWER' }, { userId: ids.support, roleCode: 'SUPPORT_AGENT' },
       { userId: ids.referenceReviewer, roleCode: 'PAYMENT_REVIEWER' },
       { userId: ids.membershipReviewer, roleCode: 'PAYMENT_REVIEWER' },
+      { userId: ids.productManager, roleCode: 'SUPER_ADMIN' },
       { userId: ids.content, roleCode: 'CONTENT_MANAGER' },
     ] });
     const topic = await db.topic.create({ data: { name: 'Chapter', subject: { create: { name: 'ငွေပေးချေမှု ' + prefix } } } });
@@ -142,6 +143,34 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
   }, 30_000);
 
   afterAll(async () => { await app?.close(); vi.unstubAllEnvs(); });
+
+  it('stores optional package covers with versioned details and serves only active covers publicly', async () => {
+    const products = '/v1/admin/products';
+    const fields = { ...data, sku: sku + '_COVER', scope: 'ALL', scopeKey: null, isActive: false };
+    const manager = auth('productManager');
+    const create = (bytes: Buffer) => api().post(products).set(...manager).field('details', JSON.stringify(fields))
+      .attach('image', bytes, { filename: 'cover.png', contentType: 'image/png' });
+    await create(Buffer.from('invalid')).expect(400);
+    const { body: draft } = await create(png).expect(201);
+    expect(draft).toMatchObject({ hasImage: true, version: 1 });
+    const admin = products + '/' + draft.id;
+    const publicProduct = '/v1/products/' + draft.id;
+    await api().get(publicProduct + '/image').expect(404);
+    await api().get(admin + '/image').set(...auth('learner')).expect(403);
+    const image = await api().get(admin + '/image').set(...manager).expect('Content-Type', 'image/webp').expect(200);
+    expect((await sharp(image.body).metadata()).format).toBe('webp');
+    await api().patch(admin).set(...manager).send({ ...fields, isActive: true, version: 1 }).expect(200);
+    await api().get(publicProduct + '/image').expect('Content-Type', 'image/webp').expect(200);
+    const options = await api().get('/v1/payments/references/options').set(...auth('stranger')).expect(200);
+    expect(options.body.products).toContainEqual(expect.objectContaining({
+      id: draft.id, hasImage: true, durationDays: fields.durationDays, descriptionMm: fields.descriptionMm, descriptionEn: fields.descriptionEn,
+    }));
+    await api().patch(admin).set(...manager).send({ ...fields, removeImage: true, version: 1 }).expect(409);
+    await api().get(publicProduct + '/image').expect(200);
+    const removed = await api().patch(admin).set(...manager).send({ ...fields, removeImage: true, version: 2 }).expect(200);
+    expect(removed.body.hasImage).toBe(false);
+    await api().get(admin + '/image').set(...manager).expect(404);
+  });
 
   it('authorizes the portal, snapshots server pricing, and deduplicates draft retries', async () => {
     const spec = await api().get('/docs/openapi.json').expect(200);

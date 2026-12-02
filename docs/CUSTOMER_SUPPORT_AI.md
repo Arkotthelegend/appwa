@@ -112,4 +112,6 @@ All routes below use the existing Firebase bearer token and application account 
 
 ## Membership and KPay notices
 
+In Android 0.1.26, guide learners to **Choose a Premium package** (Premium အစီအစဉ် ရွေးရန်). Swipe across the cards, then tap the desired package to read the details and reveal the associated KPay instructions.
+
 When the membership policy is enabled, Everyday AI is available to learners with an active full Premium grant. The API rejects a Free account’s explicit Everyday AI request while regular Reed chat remains available. Use bilingual guidance for the 10-question daily allowance, Myanmar midnight reset, and Premium eligibility. For KPay questions direct learners to **Account → Profile → Account access → KPay payments** (KPay ငွေပေးချေမှု). Explain what **Payment not received** (ငွေပေးချေမှု မရရှိသေးပါ) means and direct learners to payment history for staff instructions.

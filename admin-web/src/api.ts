@@ -95,6 +95,10 @@ export async function imageBlob(id: string, signal: AbortSignal) {
   return (await request('/admin/assets/' + id, { signal })).blob();
 }
 
+export async function premiumPackageImage(id: string, signal?: AbortSignal) {
+  return (await request('/admin/products/' + id + '/image', { signal })).blob();
+}
+
 export async function paymentEvidence(id: string, evidenceId: string) {
   return (await request('/admin/payments/' + id + '/evidence/' + evidenceId)).blob();
 }

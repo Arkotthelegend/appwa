@@ -5,8 +5,8 @@ import { useI18n } from './i18n';
 import { displayDate } from './RevisionHistory';
 import type { QueueLocation } from './adminLocation';
 
-type Product = { id: string; sku: string; name: string; descriptionMm: string; descriptionEn: string;
-  scope: string; scopeKey: string | null; priceMmk: number; durationDays: number | null; isActive: boolean; version: number };
+import { PremiumPackages, type Product } from './PremiumPackages';
+
 type Grant = { id: string; userId: string; name: string; scope: string; scopeKey: string | null; expiresAt: string | null; status: string };
 type Payment = { id: string; userId: string; productId: string; productSnapshot: Product; status: string; assignedReviewerId: string | null;
   source: 'SCREENSHOT' | 'ANDROID_REFERENCE'; amountExpectedMmk: number; amountClaimedMmk: number | null;
@@ -312,10 +312,8 @@ function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { ca
 
 type Recipient = { id: string; displayName: string; maskedIdentifier: string; isActive: boolean };
 function Products({ subjects }: { subjects: Subject[] }) {
-  const [rows, setRows] = useState<Product[]>([]);
+  const [rows, setRows] = useState<Product[]>();
   const [recipients, setRecipients] = useState<Recipient[]>([]);
-  const [selected, setSelected] = useState<Product>();
-  const [scope, setScope] = useState('ALL');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -329,27 +327,16 @@ function Products({ subjects }: { subjects: Subject[] }) {
     }).catch((failure: unknown) => { if (!controller.signal.aborted) setError(message(failure)); });
     return () => controller.abort();
   }, [revision]);
-  async function save(event: FormEvent<HTMLFormElement>, recipient = false) {
+  async function saveRecipient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setBusy(true); setError(''); setNotice('');
     try {
-      if (recipient) {
-        await api('/admin/payment-recipients', { method: 'POST', body: {
-          displayName: value(form, 'name'), transferIdentifier: value(form, 'identifier'), isActive: form.has('active'),
-          requestId: recipientRequest.current,
-        } });
-        recipientRequest.current = crypto.randomUUID();
-      } else {
-        const path = '/admin/products' + (selected ? '/' + selected.id : '');
-        await api(path, { method: selected ? 'PATCH' : 'POST', body: {
-          sku: value(form, 'sku'), name: value(form, 'name'), descriptionMm: value(form, 'mm'), descriptionEn: value(form, 'en'),
-          priceMmk: Number(value(form, 'price')), durationDays: Number(value(form, 'days')) || null,
-          scope, scopeKey: scope === 'ALL' ? null : value(form, 'scopeKey'), isActive: form.has('active'),
-          ...(selected && { version: selected.version }),
-        } });
-        setSelected(undefined); setScope('ALL');
-      }
+      await api('/admin/payment-recipients', { method: 'POST', body: {
+        displayName: value(form, 'name'), transferIdentifier: value(form, 'identifier'), isActive: form.has('active'),
+        requestId: recipientRequest.current,
+      } });
+      recipientRequest.current = crypto.randomUUID();
       setNotice('သိမ်းပြီးပါပြီ။'); setRevision((key) => key + 1);
     } catch (failure) { setError(message(failure)); }
     finally { setBusy(false); }
@@ -357,31 +344,13 @@ function Products({ subjects }: { subjects: Subject[] }) {
 
   return <div className="stack">
     {notice && <p role="status" className="notice">{notice}</p>}{error && <p role="alert" className="error">{error}</p>}
-    <section className="register stack"><h3>Premium အစီအစဉ်များ</h3>
-      <div className="actions"><Button variant="outline" onClick={() => { setSelected(undefined); setScope('ALL'); }}>အစီအစဉ်အသစ်</Button>
-        {rows.map((row) => <Button variant="outline" key={row.id} onClick={() => { setSelected(row); setScope(row.scope); }}>
-          {row.name} · {mmk(row.priceMmk)}{row.isActive ? '' : ' · ပိတ်ထားသည်'}</Button>)}</div>
-      <form key={selected?.id ?? 'new'} className="stack" onSubmit={(event) => void save(event)}>
-        <div className="payment-detail">
-          <label>အစီအစဉ်ကုဒ်<input name="sku" defaultValue={selected?.sku} pattern="[A-Z0-9_]{2,48}" required /></label>
-          <label>အမည်<input name="name" defaultValue={selected?.name} maxLength={120} required /></label>
-          <label>ဈေးနှုန်း (ကျပ်)<input name="price" type="number" defaultValue={selected?.priceMmk} min="1" max="100000000" required /></label>
-          <label>အသုံးပြုနိုင်သည့် ရက် (အကန့်အသတ်မရှိလျှင် ချန်ထားပါ)<input name="days" type="number" min="1" max="3650" defaultValue={selected?.durationDays ?? ''} /></label>
-          <label>အသုံးပြုခွင့်<select value={scope} onChange={(event) => setScope(event.target.value)}>
-            <option value="ALL">Premium အားလုံး</option><option value="SUBJECT">ဘာသာရပ်</option><option value="PACK">မေးခွန်းအစု</option></select></label>
-          {scope === 'SUBJECT' && <label>ဘာသာရပ်<select name="scopeKey" defaultValue={selected?.scopeKey ?? ''} required>
-            <option value="">ဘာသာရပ် ရွေးပါ</option>{subjects.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>}
-          {scope === 'PACK' && <label>မေးခွန်းအစု ကုဒ်<input name="scopeKey" pattern="[A-Z0-9_]{2,48}" required defaultValue={selected?.scope === 'PACK' ? selected.scopeKey ?? '' : ''} /></label>}
-        </div>
-        <label>ဖော်ပြချက် (မြန်မာ)<textarea name="mm" required maxLength={1000} defaultValue={selected?.descriptionMm} /></label>
-        <label>ဖော်ပြချက် (အင်္ဂလိပ်)<textarea name="en" required maxLength={1000} defaultValue={selected?.descriptionEn} /></label>
-        <label className="check"><input name="active" type="checkbox" defaultChecked={selected?.isActive} /> ဝက်ဘ်ဆိုက်တွင် ပြရန်</label>
-        <Button type="submit" disabled={busy}>အစီအစဉ် သိမ်းရန်</Button>
-      </form>
-    </section>
+    <PremiumPackages rows={rows} subjects={subjects} onSave={(product) => {
+      setRows((previous) => [...(previous ?? []).filter(({ id }) => id !== product.id), product]
+        .sort((left, right) => left.sku.localeCompare(right.sku)));
+    }} />
     <section className="register stack"><h3>KBZPay ငွေလက်ခံသူ</h3>
       {recipients.map((row) => <p key={row.id}>{row.displayName} · {row.maskedIdentifier} · {row.isActive ? 'ဖွင့်ထားသည်' : 'ပိတ်ထားသည်'}</p>)}
-      <form onChange={() => { recipientRequest.current = crypto.randomUUID(); }} className="stack" onSubmit={(event) => void save(event, true)}>
+      <form onChange={() => { recipientRequest.current = crypto.randomUUID(); }} className="stack" onSubmit={(event) => void saveRecipient(event)}>
         <label>လက်ခံသူအမည်<input name="name" required maxLength={120} /></label>
         <label>လက်ခံသူ KBZPay ဖုန်းနံပါတ်<input name="identifier" required pattern="09[0-9]{7,9}" /></label>
         <label className="check"><input name="active" type="checkbox" defaultChecked /> ငွေလက်ခံရန် ဖွင့်ထားမည်</label>

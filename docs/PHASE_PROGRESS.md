@@ -4,6 +4,8 @@
 
 On December 2, 2026, the API checkout based on `5dcefd3` passed the build, TypeScript checks and all 206 backend tests after applying the existing migrations to the populated Phase 1 fixture on disposable PostgreSQL 17. The checks covered Burmese payment, practice and support paraphrases with and without Everyday AI. Authenticated HTTP tests covered spaced and connected grade questions, Myanmar digits and unavailable grades against the published catalog.
 
+Render deployed API commit `0993fec` on December 2, 2026. Production readiness returned HTTP 200, and a signed-out Burmese chat request returned HTTP 401. Signed-in production reply verification remains open. [Render deployment](https://dashboard.render.com/web/srv-dbtbertckfvc73ec75u0/deploys/dep-dc82r3nlk1mc738aeb6g)
+
 ## Chatbot release guidance
 
 On December 2, 2026, the API checkout based on `c41179a` passed the build, TypeScript checks and all 192 backend tests on disposable PostgreSQL 17 with the populated Phase 1 upgrade fixture. The 57 focused support tests exercised English and Myanmar questions about recent learner history, Admin navigation, bulk actions and GitHub imports with no provider calls. The tests also verified that requests for Admin credentials still redirect.

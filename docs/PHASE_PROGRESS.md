@@ -1,5 +1,9 @@
 # Phase progress
 
+## Chatbot release guidance
+
+On December 2, 2026, the API checkout based on `c41179a` passed the build, TypeScript checks and all 192 backend tests on disposable PostgreSQL 17 with the populated Phase 1 upgrade fixture. The 57 focused support tests exercised English and Myanmar questions about recent learner history, Admin navigation, bulk actions and GitHub imports with no provider calls. The tests also verified that requests for Admin credentials still redirect.
+
 ## Production question bank reset and learner history
 
 On December 2, 2026, the Reed production Supabase SQL editor verified that the question bank, question and answer details, and GitHub import receipts and previews were empty after the confirmed reset. The database retained 30 practice session summaries, three competition events, two competition entries, and nine progression records.

@@ -26,10 +26,10 @@ export const supportGuides = {
   updates: {
     screen: 'Today / Study / Account',
     title: { en: 'What’s new in Reed', my: 'Reed ရဲ့ လုပ်ဆောင်ချက်အသစ်များ' },
-    feature: /^(?:what s new|what is new|new features|recent changes)$|\b(?:what(?: s| is) new in reed|reed (?:new features|recent changes)|new reed features|what changed in reed)\b|reed.{0,16}(?:ဘာအသစ်|ဘာတွေ\s*ပြောင်း|လုပ်ဆောင်ချက်\s*အသစ်)/u,
+    feature: /^(?:what s new|what is new|new features|recent changes)$|\b(?:what(?: s| is) new in (?:reed|the (?:reed )?app)|reed (?:new features|recent changes)|new reed features|what changed in (?:reed|the (?:reed )?app))\b|reed.{0,16}(?:ဘာအသစ်|ဘာတွေ\s*ပြောင်း|လုပ်ဆောင်ချက်\s*အသစ်)/u,
     answer: {
-      en: 'Recent Reed builds can include profile photos and optional sharing on Daily, Weekly and Elo leaderboards. In Study → History, open a result and tap Questions if that tab is available. Practice setup uses your subject, chapters and question count. The private Android beta also lets you submit the reference from a completed KPay transfer in Account access.',
-      my: 'Reed ဗားရှင်းအသစ်တွေမှာ ကိုယ်ရေးပုံ ထည့်ပြီး နေ့စဉ်၊ အပတ်စဉ်နဲ့ Elo အဆင့်စာရင်းမှာ ပြမပြ ရွေးနိုင်ပါတယ်။ လေ့လာရန် → မှတ်တမ်းထဲက ရလဒ်တစ်ခု ဖွင့်ပြီး မေးခွန်းများ ပေါ်ရင် အဖြေတစ်ခုချင်း ပြန်ကြည့်နိုင်ပါတယ်။ လေ့ကျင့်မှုအတွက် ဘာသာရပ်၊ အခန်းနဲ့ မေးခွန်းအရေအတွက်ကို ရွေးပါ။ သီးသန့် Android beta မှာ KPay ပြေစာထဲက ငွေလွှဲအမှတ်ကို အကောင့် အသုံးပြုခွင့်မှာ တင်နိုင်ပါတယ်။',
+      en: 'Online Recent practice and History now hide sessions whose question details were removed. Reopen Reed while online to refresh. Newer Android builds also offer History filters, question-by-question result review, and optional profile photos in rankings. Free accounts share 10 questions a day when the allowance is enabled. In the private Android beta, open Account access to submit a completed KPay transfer reference.',
+      my: 'အွန်လိုင်း မကြာသေးမီ လေ့ကျင့်မှုများနဲ့ မှတ်တမ်းမှာ မေးခွန်းအသေးစိတ် ဖယ်ထားတဲ့ လေ့ကျင့်မှုတွေ မပေါ်တော့ပါ။ စာရင်းအသစ်ကြည့်ဖို့ အင်တာနက်ချိတ်ပြီး Reed ကို ပြန်ဖွင့်ပါ။ Android ဗားရှင်းအသစ်တွေမှာ မှတ်တမ်း စစ်ထုတ်နိုင်သလို အဖြေတစ်ခုချင်း ပြန်ကြည့်နိုင်ပြီး အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ပြမပြ ရွေးနိုင်ပါတယ်။ နေ့စဉ် မေးခွန်းကန့်သတ်ချက် ဖွင့်ထားရင် အခမဲ့အကောင့်က တစ်နေ့ ၁၀ ခု ဖြေနိုင်ပါတယ်။ သီးသန့် Android beta မှာ KPay ငွေလွှဲအမှတ်ကို အကောင့် အသုံးပြုခွင့်မှာ တင်နိုင်ပါတယ်။',
     },
     related: ['profilePhoto', 'resultReview', 'payment'],
   },
@@ -92,6 +92,46 @@ export const supportGuides = {
       my: 'လေ့ကျင့်မှု တိုးတက်ချက်ကို ကြည့်ဖို့ လေ့လာရန် → လေ့ကျင့်မှု တိုးတက်ချက်ကို ဖွင့်ပါ။ ရလဒ်တစ်ခုကို ကြည့်ဖို့ လေ့လာရန် → မှတ်တမ်းကို ဖွင့်ပါ။ ယနေ့မှာ မကြာသေးမီ လေ့ကျင့်မှုများအောက်က အားလုံးကြည့်ရန်ကိုလည်း နှိပ်နိုင်ပါတယ်။ လေ့ကျင့်မှုတစ်ခု ရွေးပြီး မေးခွန်းများမှာ ကိုယ်ဖြေထားတာကို ပြန်ကြည့်ပါ။',
     },
     related: ['practice', 'exam'],
+  },
+  practiceHistory: {
+    screen: 'Today → Recent practice / Study → History',
+    title: { en: 'Recent practice and History', my: 'မကြာသေးမီ လေ့ကျင့်မှုများနှင့် မှတ်တမ်း' },
+    feature: /\b(?:recent practice|history filters?|filter (?:my |the )?(?:practice )?history)\b|\b(?:history|practice (?:logs?|sessions?)|old results)\b.{0,48}\b(?:missing|disappear\w*|reset|deleted|still show\w*)\b|\b(?:missing|deleted|reset)\b.{0,48}\b(?:practice history|practice logs?|practice sessions?)\b|မကြာသေးမီ\s*လေ့ကျင့်မှု|မှတ်တမ်း.{0,24}(?:စစ်ထုတ်|ပျောက်|မပေါ်)/u,
+    answer: {
+      en: 'Open Study → History or Today → Recent practice → View all. Online history hides sessions whose question details were removed. Reopen Reed while connected to refresh the list. On builds with History filters, use All, Practice or Timed exam and swipe the date filters to change the time range. Sessions saved only on this phone are under Offline library → History.',
+      my: 'လေ့လာရန် → မှတ်တမ်း သို့မဟုတ် ယနေ့ → မကြာသေးမီ လေ့ကျင့်မှုများ → အားလုံးကြည့်ရန်ကို ဖွင့်ပါ။ မေးခွန်းအသေးစိတ် ဖယ်ထားတဲ့ လေ့ကျင့်မှုတွေကို အွန်လိုင်း မှတ်တမ်းမှာ မပြတော့ပါ။ စာရင်းအသစ်ကြည့်ဖို့ အင်တာနက်ချိတ်ပြီး Reed ကို ပြန်ဖွင့်ပါ။ စစ်ထုတ်ခလုတ်တွေ ပါတဲ့ ဗားရှင်းမှာ အားလုံး၊ ပုံမှန် လေ့ကျင့်မှု သို့မဟုတ် အချိန်ကန့်သတ် စာမေးပွဲကို ရွေးပါ။ ရက်အပိုင်းအခြား ရွေးဖို့ ရက်စွဲခလုတ်တွေကို ဘေးတိုက်ဆွဲပါ။ ဒီဖုန်းထဲမှာပဲ သိမ်းထားတဲ့ လေ့ကျင့်မှုတွေကို အော့ဖ်လိုင်း မေးခွန်းများ → မှတ်တမ်းမှာ ကြည့်နိုင်ပါတယ်။',
+    },
+    related: ['progress', 'resultReview', 'offline'],
+  },
+  adminBatch: {
+    screen: 'Admin → Questions → In Review / Approved',
+    title: { en: 'Bulk Allow and Publish', my: 'မေးခွန်းများ အစုလိုက် အတည်ပြုခြင်းနှင့် ထုတ်ဝေခြင်း' },
+    feature: /\b(?:bulk (?:question )?(?:allow|approv\w*|publish\w*)|batch (?:allow|approv\w*|publish\w*)|allow selected|publish selected|(?:approve|allow|publish).{0,20}(?:in bulk|multiple questions))\b|ရွေးထားသည်များ\s*(?:အတည်ပြု|ထုတ်ဝေ)|အစုလိုက်.{0,18}(?:အတည်ပြု|ထုတ်ဝေ)|(?:အတည်ပြု|ထုတ်ဝေ).{0,18}အစုလိုက်/u,
+    answer: {
+      en: 'In Admin → Questions, open In Review and choose Allow selected to approve a batch. Open Approved and choose Publish selected to publish it. Select up to 20 eligible questions, review the count and confirm. Each action requires its own permission. You can’t approve a revision you authored, edited or explained. If a revision changed, the entire batch stays unchanged. Use Refresh questions and select again.',
+      my: 'Admin → မေးခွန်းများမှာ စစ်ဆေးနေတဲ့ စာရင်းကို ဖွင့်ပြီး ရွေးထားသည်များ အတည်ပြုရန်ကို သုံးပါ။ ထုတ်ဝေဖို့ အတည်ပြုပြီးသား စာရင်းမှာ ရွေးထားသည်များ ထုတ်ဝေရန်ကို သုံးပါ။ သတ်မှတ်ချက်ပြည့်မီတဲ့ မေးခွန်း ၂၀ အထိ ရွေးပြီး အရေအတွက်ကို စစ်ကာ အတည်ပြုပါ။ လုပ်ဆောင်ချက်တစ်ခုစီအတွက် သက်ဆိုင်ရာ ခွင့်ပြုချက် လိုပါတယ်။ ကိုယ်တိုင် ရေးသား၊ တည်းဖြတ် သို့မဟုတ် ရှင်းလင်းချက် ရေးထားတဲ့မူကို အတည်ပြုလို့ မရပါ။ မူတစ်ခု ပြောင်းသွားရင် အစုတစ်ခုလုံးကို မလုပ်ဆောင်ပါ။ မေးခွန်းစာရင်း ပြန်ဖွင့်ရန်ကို နှိပ်ပြီး ပြန်ရွေးပါ။',
+    },
+    related: ['adminDashboard', 'adminImport'],
+  },
+  adminImport: {
+    screen: 'Admin → Questions → Import from GitHub',
+    title: { en: 'Import questions from GitHub', my: 'GitHub မှ မေးခွန်းများ တင်သွင်းရန်' },
+    feature: /\b(?:import\w*|reimport\w*|re import\w*).{0,50}\bgithub\b|\bgithub\b.{0,36}\b(?:import\w*|drafts?|question bank)\b|github.{0,26}(?:တင်သွင်း|ပြန်သွင်း)|(?:တင်သွင်း|ပြန်သွင်း).{0,26}github/u,
+    answer: {
+      en: 'In Admin → Questions → Import from GitHub, choose Find source files, select the source chapter and destination, then open Preview questions. Check the preview and choose Import drafts. Fix or deselect any file that blocks the preview. Add missing explanations in the Draft queue, then submit the drafts for review. Learners see them after publication. In the app, GitHub reimports create new questions and can’t restore earlier practice answers.',
+      my: 'Admin → မေးခွန်းများ → GitHub မှ တင်သွင်းရန်ကို ဖွင့်ပါ။ မူရင်းဖိုင်တွေ ရှာပြီး အခန်းနဲ့ Reed ထဲက သွင်းမယ့်နေရာကို ရွေးပါ။ ကြိုကြည့်ပြီး စစ်ဆေးကာ မူကြမ်းအဖြစ် တင်သွင်းပါ။ ကြိုကြည့်လို့မရအောင် တားနေတဲ့ဖိုင်ကို ပြင်ပါ၊ ဒါမှမဟုတ် ရွေးထားမှုကို ဖယ်ပါ။ မူကြမ်းစာရင်းမှာ လိုတဲ့ ရှင်းလင်းချက်တွေ ထည့်ပြီး စစ်ဆေးရန် ပို့ပါ။ ထုတ်ဝေပြီးမှ သင်ယူသူတွေ မြင်ရပါမယ်။ GitHub ကနေ ပြန်သွင်းရင် မေးခွန်းအသစ်တွေ ဖန်တီးပေးပြီး အရင်ဖြေဆိုချက်တွေ ပြန်မရပါ။',
+    },
+    related: ['adminBatch', 'practiceHistory'],
+  },
+  adminDashboard: {
+    screen: 'Admin → Dashboard / Questions',
+    title: { en: 'Admin Dashboard and question queues', my: 'Admin ပင်မစာမျက်နှာနှင့် မေးခွန်းစာရင်းများ' },
+    feature: /\b(?:admin (?:dashboard|cms|updates?|theme|loading|startup|sidebar|dropdown)|dashboard.{0,28}admin|question queues|admin.{0,45}(?:what.{0,4}new|what changed|loading|stuck|dark mode|liquid glass|theme|drop\s*downs?|more filters|work queues)|(?:what.{0,4}new|what changed|loading|dark mode|liquid glass|theme|drop\s*downs?).{0,38}admin|pause tips)\b|admin.{0,34}(?:ပင်မ|အသစ်|ပြောင်း|ဖွင့်|အကြံပြုချက်|မုဒ်|စစ်ထုတ်)|အခြေအနေအလိုက်\s*မေးခွန်းများ|အကြံပြုချက်များ\s*ခေတ္တရပ်ရန်/u,
+    answer: {
+      en: 'Use Work queues on the Admin Dashboard to jump to review and publishing. The sidebar groups desks by role. On a narrow screen, use Question queues to switch lists and More filters for subject or topic. Admin follows your device’s light or dark mode until you use the sun or moon in the header. During startup, Pause tips keeps one tip visible. If loading fails, choose Retry. Admin also supports Bulk Allow, Bulk Publish and GitHub draft imports.',
+      my: 'Admin ပင်မစာမျက်နှာက လုပ်ဆောင်ရန်မှာ စစ်ဆေးမယ့်စာရင်းနဲ့ ထုတ်ဝေမယ့်စာရင်းကို တိုက်ရိုက်ဖွင့်နိုင်ပါတယ်။ ဘေးမီနူးမှာ သင့်တာဝန်နဲ့ သက်ဆိုင်တဲ့ အပိုင်းတွေ ပေါ်ပါမယ်။ မျက်နှာပြင်ကျဉ်းရင် အခြေအနေအလိုက် မေးခွန်းများနဲ့ စာရင်းပြောင်းပြီး နောက်ထပ် စစ်ထုတ်ရန်မှာ ဘာသာရပ် သို့မဟုတ် အခန်း ရွေးပါ။ Admin က စက်ရဲ့ အလင်း၊ အမှောင်မုဒ်အတိုင်း ပြပြီး အပေါ်ဘက်က နေ၊ လ ခလုတ်နဲ့ ပြောင်းနိုင်ပါတယ်။ ဖွင့်နေချိန် အကြံပြုချက်များ ခေတ္တရပ်ရန်ကို နှိပ်ရင် လက်ရှိအကြံပြုချက် ဆက်ပြပါမယ်။ ဖွင့်မရရင် ပြန်စမ်းပါ။ မေးခွန်းတွေကို အစုလိုက် အတည်ပြု၊ ထုတ်ဝေနိုင်ပြီး GitHub ကနေ မူကြမ်းတင်သွင်းနိုင်ပါတယ်။',
+    },
+    related: ['adminBatch', 'adminImport'],
   },
   leaderboard: {
     screen: 'Leaderboard',
@@ -218,8 +258,8 @@ export const supportGuides = {
     title: { en: 'Study tips while loading', my: 'ဖွင့်နေချိန် လေ့လာမှု အကြံပြုချက်' },
     feature: /\b(?:a moment to grow|study encouragement|study tip.{0,24}loading|loading.{0,24}study tip|return to screen)\b|ပိုမိုတိုးတက်ဖို့\s*ခဏတာ|မျက်နှာပြင်သို့\s*ပြန်သွားမည်/u,
     answer: {
-      en: 'After two seconds of continuous loading, Reed can show a short study tip. It closes when the request finishes. On the app-wide message, tap Return to screen to dismiss the tip while loading continues.',
-      my: 'နှစ်စက္ကန့် ဆက်တိုက် ဖွင့်နေရင် Reed က လေ့လာမှုအကြံပြုချက် အတိုလေး ပြနိုင်ပါတယ်။ ဖွင့်ပြီးရင် အလိုအလျောက် ပိတ်ပါတယ်။ အကြံပြုချက်ကို ပိတ်ချင်ရင် မျက်နှာပြင်သို့ ပြန်သွားမည်ကို နှိပ်ပါ။ ဖွင့်နေတဲ့ အလုပ်က ဆက်လုပ်ပါမယ်။',
+      en: 'After two seconds of continuous loading, Reed can show a short study tip. Newer builds can show a full-screen study break during an app-wide wait. Tap Return to screen to dismiss it while loading continues. It also closes when the request finishes.',
+      my: 'နှစ်စက္ကန့် ဆက်တိုက် ဖွင့်နေရင် Reed က လေ့လာမှုအကြံပြုချက် အတိုလေး ပြနိုင်ပါတယ်။ ဗားရှင်းအသစ်တွေမှာ အက်ပ်တစ်ခုလုံး စောင့်နေရချိန် အကြံပြုချက်ကို မျက်နှာပြင်အပြည့် ပြနိုင်ပါတယ်။ ပိတ်ချင်ရင် မျက်နှာပြင်သို့ ပြန်သွားမည်ကို နှိပ်ပါ။ ဖွင့်နေတဲ့ အလုပ်က ဆက်လုပ်ပါမယ်။ ဖွင့်ပြီးရင်လည်း အလိုအလျောက် ပိတ်ပါတယ်။',
     },
     related: ['support'],
   },
@@ -305,6 +345,11 @@ export function detailedGuide(text: string) {
     .find((id) => supportGuides[id].feature.test(text));
 }
 
+export function currentWorkflowGuide(text: string) {
+  return (['adminBatch', 'adminImport', 'adminDashboard', 'practiceHistory'] as const)
+    .find((id) => supportGuides[id].feature.test(text));
+}
+
 export function workflowGuide(text: string): GuideId | undefined {
   if (blockedAccess.test(text)) return 'access';
   if (asksAboutPayment(text) && (timingQuestion.test(text) || paymentHistory.test(text) || missingPaymentForm.test(text) || rejectedPayment.test(text))) return 'payment';
@@ -353,5 +398,5 @@ export function guideAnswer(id: GuideId, language: FaqLanguage, message: string,
 export function priorGuide(question: string): GuideId | undefined {
   const text = normalizeSupport(question);
   const matches = matchingGuides(text);
-  return detailedGuide(text) ?? workflowGuide(text) ?? (matches.length === 1 ? matches[0] : undefined);
+  return currentWorkflowGuide(text) ?? detailedGuide(text) ?? workflowGuide(text) ?? (matches.length === 1 ? matches[0] : undefined);
 }

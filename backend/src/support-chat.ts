@@ -6,7 +6,7 @@ import { Membership } from './membership';
 import { SUPPORT_AI_ENV, SupportAi, type RoutingInput, type SupportAiConfig } from './support-ai';
 import { asksAboutQuestionCatalog, supportCatalogOverview } from './support-catalog';
 import { clarifyFragment, localStudyAnswer } from './support-local';
-import { asksAboutAndroidPayment, asksForPaymentStatus, detailedGuide, guideAnswer, isFollowUp, matchingGuides, priorGuide, supportGuides, timingQuestion, workflowGuide, type SupportEntry } from './support-guides';
+import { asksAboutAndroidPayment, asksForPaymentStatus, currentWorkflowGuide, detailedGuide, guideAnswer, isFollowUp, matchingGuides, priorGuide, supportGuides, timingQuestion, workflowGuide, type SupportEntry } from './support-guides';
 import { faqEvidence, faqLanguage, normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, SupportKnowledge, supportFacets, supportFaqQuery, supportIntents, type FaqLanguage } from './support-knowledge';
 
 export const chatInput = z.strictObject({
@@ -180,6 +180,8 @@ export class SupportChat {
     if (greetings.has(normal)) return { answer: messages.greeting, source: 'GREETING' };
     if (smallTalk.test(normal)) return { answer: messages.smallTalk, source: 'GREETING' };
     if (thanks.test(normal)) return { answer: messages.thanks, source: 'GREETING' };
+    const currentWorkflow = currentWorkflowGuide(normal);
+    if (currentWorkflow) return { answer: guideAnswer(currentWorkflow, language, normal, entry), source: 'GUIDE' };
     if (this.membership?.enabled && membershipPlans.test(normal)) return { answer: messages.plans, source: 'GUIDE' };
     const local = localStudyAnswer(message, normal, language);
     if (local) return { answer: local, source: 'GUIDE' };

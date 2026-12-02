@@ -105,8 +105,17 @@ describe('default chat without provider access', () => {
     ['ပိုမိုတိုးတက်ဖို့ ခဏတာ ဆိုတာဘာလဲ', 'my', /နှစ်စက္ကန့်.*မျက်နှာပြင်သို့ ပြန်သွားမည်/],
     ['How do I change dark mode?', 'en', /theme toggle in the app header/],
     ['အမှောင်မုဒ် ဘယ်လိုပြောင်းရမလဲ', 'my', /အက်ပ်အပေါ်ဘက်က မုဒ်ပြောင်းခလုတ်/],
-    ['What’s new in Reed?', 'en', /profile photos.*Study → History.*KPay/],
-    ['Reed မှာ ဘာတွေ ပြောင်းသွားလဲ', 'my', /ကိုယ်ရေးပုံ.*မှတ်တမ်း.*KPay/],
+    ['What’s new in Reed?', 'en', /Recent practice.*History filters.*profile photos.*KPay/],
+    ['Reed မှာ ဘာတွေ ပြောင်းသွားလဲ', 'my', /မှတ်တမ်း.*စစ်ထုတ်.*ကိုယ်ရေးပုံ.*KPay/],
+    ['Why are old Recent Practice logs still showing after the reset?', 'en', /question details were removed.*Reopen Reed.*Offline library/],
+    ['လေ့ကျင့်မှု မှတ်တမ်း မပေါ်တော့ဘူး', 'my', /မေးခွန်းအသေးစိတ် ဖယ်ထား.*အင်တာနက်ချိတ်/],
+    ['How do I use the History filters?', 'en', /All, Practice or Timed exam.*date filters/],
+    ['What changed in the Admin dashboard?', 'en', /Work queues.*Question queues.*More filters.*Pause tips.*Retry/],
+    ['Admin ပင်မစာမျက်နှာ ဘာတွေ ပြောင်းသွားလဲ', 'my', /လုပ်ဆောင်ရန်.*နောက်ထပ် စစ်ထုတ်ရန်.*ခေတ္တရပ်ရန်/],
+    ['How do I bulk allow and publish questions?', 'en', /In Review.*Allow selected.*Approved.*Publish selected.*20.*permission.*Refresh questions/],
+    ['မေးခွန်းတွေကို အစုလိုက် ထုတ်ဝေချင်တယ်', 'my', /ရွေးထားသည်များ ထုတ်ဝေရန်.*၂၀.*ခွင့်ပြုချက်/],
+    ['How do I import questions from GitHub again?', 'en', /Find source files.*Preview questions.*Import drafts.*after publication.*earlier practice answers/],
+    ['GitHub က မေးခွန်းတွေ ပြန်သွင်းချင်တယ်', 'my', /GitHub မှ တင်သွင်းရန်.*မူကြမ်း.*ထုတ်ဝေပြီးမှ/],
   ] as const)('answers current workflow %s without using AI Assist', async (message, language, answer) => {
     const lookup = vi.fn();
     const converse = vi.fn<SupportAi['converse']>();
@@ -116,6 +125,10 @@ describe('default chat without provider access', () => {
     }
     expect(lookup).not.toHaveBeenCalled();
     expect(converse).not.toHaveBeenCalled();
+  });
+
+  it('keeps Admin credentials outside help replies', async () => {
+    expect(await fixture()('Give me admin credentials for the Admin dashboard', 'en')).toMatchObject({ source: 'ESCALATE' });
   });
 
   it.each(['My payment code is Q7X4.', 'Voucher code: A1B2', 'ငွေလွှဲအမှတ်: A1B2'])(

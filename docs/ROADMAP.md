@@ -53,3 +53,7 @@ Admin release 1a433a8 is live on both hosts as of December 2, 2026. It matches t
 Admin release 1e0749e is live on both hosts. The startup screen shows the current loading phase and offers Admin tips during longer waits. [Loading screen verification](PHASE_PROGRESS.md#admin-startup-loading-screen)
 
 The December 2, 2026 production question reset cleared the catalog and GitHub import receipts. API release `4c54be1` is live and hides empty session summaries from the online app. [Reset and history verification](PHASE_PROGRESS.md#production-question-bank-reset-and-learner-history)
+
+## Chatbot release guidance
+
+The December 2, 2026 support update covers Android History and the current Admin workflows in English and Myanmar. [Support guide](CUSTOMER_SUPPORT_AI.md#current-admin-workflows) · [Verification](PHASE_PROGRESS.md#chatbot-release-guidance)

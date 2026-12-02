@@ -52,7 +52,13 @@ The `20261120000000_support_myanmar_ui_copy` migration aligns the stock Myanmar 
 
 Ask “What’s new in Reed?” or “Reed မှာ ဘာတွေ ပြောင်းသွားလဲ” for the recent feature summary. The bot explains Account access and the private-beta KPay form, how to check or correct a submission, ranking-photo controls when available, result review, and differences in question setup across builds. The built-in answers use the English and Myanmar app labels.
 
+Ask about **Recent practice** to learn how to refresh the online list after the question-bank reset, use History filters when available, or find sessions saved on the phone. The guide distinguishes current online behavior from controls that vary with the installed APK.
+
 A payment navigation question gives screen directions. Explicit Android status requests check the signed-in learner’s Android reference submissions. The bot omits recognized labeled references from chat history. [Payment flow](PAYMENT_SYSTEM.md)
+
+## Current Admin workflows
+
+Ask “What changed in the Admin dashboard?”, “How do I bulk allow and publish questions?”, or “How do I import questions from GitHub?” The built-in English and Myanmar answers cover Work queues, narrow-screen filters, theme and startup controls, the 20-question batch limit, separate approval and publication permissions, and the draft import workflow. These answers are general navigation guidance. Admin still checks staff permissions for each action, and the chatbot has no access to staff queues or unpublished content. [Admin CMS](ADMIN_CMS.md)
 
 ## Routing and privacy
 

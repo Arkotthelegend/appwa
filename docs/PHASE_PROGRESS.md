@@ -1,5 +1,15 @@
 # Phase progress
 
+## Android image previews and purchase lock production rollout
+
+On December 3, 2026, Render deployed API commit `8524b27`. All three health probes and the public Premium catalog returned HTTP 200. The profile photo and Android payment options routes returned HTTP 401 without sign-in. The plan lock uses the existing database schema. [Render deployment](https://dashboard.render.com/web/srv-dbtbertckfvc73ec75u0/deploys/dep-dc85pijm8hqs73b2fikg)
+
+Private Android debug 0.1.27 (28) was built against the production API from the Windows working tree based on `8b447bc`. The APK used the same signing certificate as 0.1.26, passed 15 unit tests and six API 37 instrumentation tests, and updated the Infinix X678B in place. On the signed-in phone, the saved Myanmar profile photo opened at 816 pixels high from a 222-pixel avatar. Both Close and Android Back returned to the profile. APK SHA-256 `14309ed3e611bcb196de688c2a5d457166ded34e176cccda353c133f655a3183`. In the signed-in KPay screen, an owned plan opened and the send control was disabled. Its package cover opened separately.
+
+## Android profile photo preview
+
+On December 3, 2026, Android debug 0.1.0 (1) from the Windows working tree based on `8b447bc` built successfully and passed 15 unit tests and six instrumentation tests on an API 37 Medium Phone emulator. The profile check opened and closed the saved picture, reopened it offline, and closed the preview when the photo was cleared. It also verified the separate add, change, sharing, and remove controls. Four KPay cases covered the shared viewer and reference flow. Debug APK SHA-256 `b5233f72ae3acfd2e18c79b8c9c9481532fbf305410d9272717140ac89192cbc`. The hosted build and physical device were verified later. [Production verification](#android-image-previews-and-purchase-lock-production-rollout) · [Audit](PHASE8_AUDIT.md#december-3-2026-android-image-preview-follow-up)
+
 ## Android package cover viewer
 
 On December 3, 2026, the Windows Android working tree based on `8b447bc` passed the debug build, 15 unit tests, and four KPay Compose tests on an API 37 Medium Phone emulator. The cover test opens and closes an owned plan image without selecting the plan, then selects its details and verifies that sending a reference remains disabled. The viewer uses the already loaded cover and requires no API change. Debug APK SHA-256 `39c21bbdc8171c1619b39c89bd04309cdbfb28919f33af91ec87025da75e0ed4`.

@@ -1,5 +1,9 @@
 # Phase 8 beta readiness audit
 
+## December 3, 2026 Android image preview follow-up
+
+Private Android 0.1.27 (28) passed the signed-in profile photo and Premium cover checks on the Infinix X678B. The profile photo opens at 816 pixels high from a 222-pixel avatar, and both Close and Android Back dismiss it. The active owned plan remained readable and its send control was disabled. [Production verification](PHASE_PROGRESS.md#android-image-previews-and-purchase-lock-production-rollout)
+
 ## Reed AI help
 
 November 20, 2026. Local mocked-provider checks verified that the backend accepts approved help indices and rejects free-form provider replies. Local chat-service checks exercised off-topic requests and Reed workflows with the option on. The Android consent test compiled. A live Groq response, database integration and the updated toggle on a hosted APK remain open acceptance checks. [Support checks](CUSTOMER_SUPPORT_AI.md#manual-android-check)

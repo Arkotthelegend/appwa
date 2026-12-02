@@ -1,12 +1,16 @@
 # Reed development roadmap
 
+## Android profile photo preview
+
+Learners can tap their saved picture in Account → Profile for a larger view. Private Android 0.1.27 (28) updated and passed the preview check on the signed-in Infinix X678B. [Production verification](PHASE_PROGRESS.md#android-image-previews-and-purchase-lock-production-rollout)
+
 ## Active Android plan purchase lock
 
-Android KPay locks each purchased plan while access is active, including packages with no expiry. Production rollout requires the updated API and Android build. [Verification](PHASE_PROGRESS.md#active-android-plan-purchase-lock)
+Android KPay locks each purchased plan while access is active, including packages with no expiry. API commit `8524b27` is live and the matching private APK is installed on the Infinix X678B. [Production verification](PHASE_PROGRESS.md#android-image-previews-and-purchase-lock-production-rollout) · [Payment regression tests](PHASE_PROGRESS.md#active-android-plan-purchase-lock)
 
 Android also lets learners open a package cover without selecting the package. [Viewer verification](PHASE_PROGRESS.md#android-package-cover-viewer)
 
-Last updated December 1, 2026.
+Last updated December 3, 2026.
 
 ## Client-managed GitHub question import
 

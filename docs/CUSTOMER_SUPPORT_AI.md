@@ -16,6 +16,8 @@ The sign-out confirmation opens from **Account → Account settings → Sign out
 
 For photo questions, direct learners to **Account → Profile → Add profile photo** (အကောင့် → ကိုယ်ရေးအချက်အလက် → ကိုယ်ရေးပုံ ထည့်ရန်). **Show my photo in rankings** (အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ပြရန်) lets other signed-in learners see the photo on leaderboards. **Change profile photo** (ကိုယ်ရေးပုံ ပြောင်းရန်) replaces the photo with sharing off. **Remove photo** (ပုံ ဖယ်ရန်) removes it after confirmation. The built-in guide covers these controls in English and Myanmar. The learner needs internet access for photo changes.
 
+To view a larger copy, tap the saved picture on **Account → Profile**. Use **Close** or Android Back to return. အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ကိုယ်ရေးပုံကို နှိပ်ပြီး အကြီးကြည့်နိုင်ပါတယ်။ **ပိတ်ရန်** သို့မဟုတ် Android နောက်ပြန်ခလုတ်နဲ့ ပြန်ထွက်နိုင်ပါတယ်။
+
 ## Approved knowledge
 
 **Support Desk → Knowledge base** searches by question, answer or keyword. An authorized support agent creates a draft with a question, answer, category, language, keywords and display priority. Move it through **In review → Approved → Published**. Only published entries can be selected for a learner response. Archive an item to withdraw it. Move an archived item to draft before editing it again. Staff edits and status changes use version checks and are audited.

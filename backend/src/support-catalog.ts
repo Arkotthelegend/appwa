@@ -1,7 +1,7 @@
 import { Prisma, type Difficulty, type QuestionType } from '@prisma/client';
 import type { Database } from './database';
 import { readableSql } from './entitlements';
-import { normalizeSupport, safeSupportCopy, supportTopicText, type FaqLanguage } from './support-knowledge';
+import { compactMyanmarSupport, normalizeSupport, safeSupportCopy, supportTopicText, type FaqLanguage } from './support-knowledge';
 
 const copy = {
   en: {
@@ -12,6 +12,9 @@ const copy = {
     subjects: 'Subjects', topics: 'Topics', types: 'Question formats', levels: 'Difficulty',
     moreSubjects: 'On Today, tap Start practice to see all available subjects.',
     moreTopics: 'On Today, tap Start practice, then choose this subject to see all available topics.',
+    grades: 'Grades with published practice for your account',
+    gradesUnlabeled: 'Available subjects have no grade labels. Open Today → Start practice to see them.',
+    gradeUnavailable: 'No published practice is listed for that grade on your account. Open Today → Start practice to see available subjects.',
     type: { SINGLE_CHOICE: 'Single choice', MULTIPLE_CHOICE: 'Multiple answers', TRUE_FALSE: 'True or false' },
     difficulty: { EASY: 'Easy', MEDIUM: 'Medium', HARD: 'Hard' },
   },
@@ -23,6 +26,9 @@ const copy = {
     subjects: 'ဘာသာရပ်များ', topics: 'ခေါင်းစဉ်များ', types: 'မေးခွန်းပုံစံ', levels: 'အခက်အခဲအဆင့်',
     moreSubjects: 'ဘာသာရပ်အားလုံးကို ကြည့်ဖို့ ယနေ့မှာ ပုံမှန် လေ့ကျင့်ရန်ကို နှိပ်ပါ။',
     moreTopics: 'ခေါင်းစဉ်အားလုံးကို ကြည့်ဖို့ ယနေ့မှာ ပုံမှန် လေ့ကျင့်ရန်ကို နှိပ်ပြီး ဒီဘာသာရပ်ကို ရွေးပါ။',
+    grades: 'သင့်အကောင့်နဲ့ လေ့ကျင့်နိုင်တဲ့ အတန်းများ',
+    gradesUnlabeled: 'ရနိုင်တဲ့ ဘာသာရပ်တွေမှာ အတန်းအမည် မဖော်ပြထားပါ။ ဘာသာရပ်တွေ ကြည့်ဖို့ ယနေ့ → ပုံမှန် လေ့ကျင့်ရန်ကို ဖွင့်ပါ။',
+    gradeUnavailable: 'ဒီအတန်းအတွက် သင့်အကောင့်နဲ့ ဖြေလို့ရတဲ့ မေးခွန်း မတွေ့သေးပါ။ ရနိုင်တဲ့ ဘာသာရပ်တွေ ကြည့်ဖို့ ယနေ့ → ပုံမှန် လေ့ကျင့်ရန်ကို ဖွင့်ပါ။',
     type: { SINGLE_CHOICE: 'အဖြေတစ်ခုရွေး', MULTIPLE_CHOICE: 'အဖြေများစွာရွေး', TRUE_FALSE: 'မှန် / မှား' },
     difficulty: { EASY: 'လွယ်', MEDIUM: 'အလယ်အလတ်', HARD: 'ခက်' },
   },
@@ -30,9 +36,26 @@ const copy = {
 
 const namedAvailability = /\b(?:does reed have|do you have|are there) (?:any )?.{2,120}? (?:practice )?questions\b|\bhow many (?:practice )?questions (?:are (?:there )?)?(?:on|about|for) .{2}/u;
 
+function gradeLabel(text: string) {
+  const numeric = compactMyanmarSupport(text).replace(/[၀-၉]/gu, digit => String(digit.charCodeAt(0) - 0x1040));
+  const grade = /\bgrade\s*(\d{1,2})\b|အတန်း\s*(\d{1,2})(?!\d)|(?<!\d)(\d{1,2})\s*(?:တန်း|တန်းမြောက်)/u.exec(numeric);
+  return grade ? Number(grade[1] ?? grade[2] ?? grade[3]) : undefined;
+}
+
+function requestedGrade(query: string): number | 'all' | undefined {
+  const compact = compactMyanmarSupport(query);
+  const grade = gradeLabel(compact);
+  if (grade !== undefined && /ရှိ|အတွက်|ဖြေလို့ရ|ရမလား|\bavailable\b/u.test(compact)) return grade;
+  if (/ဘယ်(?:နှစ်)?အ?တန်း|အတန်းဘယ်|အတန်း(?:တွေ|များ|အားလုံး).{0,30}(?:ရှိ|အတွက်|ရလဲ|ရလား)|\b(?:which grades?|what grades)\b|\bgrades? (?:available|supported)\b/u.test(compact)) {
+    return 'all';
+  }
+  return undefined;
+}
+
 export function asksAboutQuestionCatalog(text: string) {
   const query = normalizeSupport(text);
   if (/\b(?:ranked|competition)\b|ပြိုင်ပွဲ/u.test(query)) return false;
+  if (requestedGrade(query) !== undefined) return true;
   if (/^(?:(?:the |practice |available )?(?:questions?|subjects|topics|chapters)|what can i study|what can i practi[cs]e|မေးခွန်း(?:တွေ|များ)?|ဘာသာရပ်(?:တွေ|များ)?|ခေါင်းစဉ်(?:တွေ|များ)?)$/u
     .test(supportTopicText(query))) return true;
   if (namedAvailability.test(query)) return true;
@@ -88,6 +111,19 @@ export async function supportCatalogOverview(db: Database, userId: string, text:
   const all = await counts(db, userId);
   const subjects = all.flatMap((row) => row.name && safeSupportCopy(row.name) ? [row.name] : []);
   const normal = normalizeSupport(text);
+  const grade = requestedGrade(normal);
+  if (grade === 'all') {
+    const grades = [...new Set(subjects.map(name => gradeLabel(normalizeSupport(name))).filter(value => value !== undefined))].sort((a, b) => a - b);
+    const format = new Intl.NumberFormat(language);
+    if (!grades.length) return subjects.length ? labels.gradesUnlabeled : labels.empty;
+    return [labels.grades, grades.map(value => language === 'my' ? format.format(value) + ' တန်း' : 'Grade ' + format.format(value)).join(' · '),
+      labels.moreSubjects].join('\n');
+  }
+  if (grade !== undefined) {
+    const available = subjects.filter(name => gradeLabel(normalizeSupport(name)) === grade);
+    if (!available.length) return labels.gradeUnavailable;
+    return [labels.subjects, available.slice(0, 8).join(' · '), labels.moreSubjects].join('\n');
+  }
   const current = matchingNames(normal, subjects);
   const matching = current.length || !earlier ? current : matchingNames(normalizeSupport(earlier), subjects);
   const subject = matching.length === 1 ? matching[0] : undefined;

@@ -57,3 +57,5 @@ The December 2, 2026 production question reset cleared the catalog and GitHub im
 ## Chatbot release guidance
 
 API release `4395da1` is live as of December 2, 2026. Support chat covers Android History and the current Admin workflows in English and Myanmar. Signed-in production reply verification remains open. [Support guide](CUSTOMER_SUPPORT_AI.md#current-admin-workflows) · [Verification](PHASE_PROGRESS.md#chatbot-release-guidance)
+
+The Burmese intent update covers payment, practice, live grade availability and contacting staff across common phrasings. [Learner guidance](CUSTOMER_SUPPORT_AI.md#current-app-workflows) · [Verification](PHASE_PROGRESS.md#burmese-chatbot-intent-matching)

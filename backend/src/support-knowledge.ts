@@ -32,6 +32,10 @@ export function normalizeSupport(value: string) {
     .replace(/ဒေါင်း\s*လု(?:ဒ်|ပ်)|ဒေါင်း\s*လုပ်/gu, 'ဒေါင်းလုဒ်');
 }
 
+export function compactMyanmarSupport(normalized: string) {
+  return normalized.replace(/(?<=\p{Script=Myanmar}) +(?=\p{Script=Myanmar})/gu, '');
+}
+
 export function hasSensitiveSupportText(value: string) {
   const normalized = value.normalize('NFKC').replace(/[\p{Cf}]/gu, '');
   const paymentReference = /(?:\b(?:reference|transaction (?:id|code)|payment code|voucher code)\b|ငွေလွှဲ\s*အမှတ်)(?:\s*[:=]\s*[a-z\d-]{4,}|(?:\s+is)?\s+(?=[a-z\d-]*\d)[a-z\d-]{4,})/iu;
@@ -120,7 +124,9 @@ export function supportFacets(normalized: string): SupportFacet[] {
 }
 
 function phrase(text: string, word: string) {
-  return /\p{Script=Myanmar}/u.test(word) ? text.includes(word) : (' ' + text + ' ').includes(' ' + word + ' ');
+  return /\p{Script=Myanmar}/u.test(word)
+    ? compactMyanmarSupport(text).includes(compactMyanmarSupport(word))
+    : (' ' + text + ' ').includes(' ' + word + ' ');
 }
 
 export function supportIntents(text: string): SupportIntent[] {
@@ -229,12 +235,15 @@ export class SupportKnowledge {
     const query = normalizeSupport(text);
     if (!query) return [];
     const topic = supportTopicText(query);
+    const compactMyanmar = compactMyanmarSupport(query);
     const rows = await this.db.$queryRaw<Match[]>`
       SELECT f."id", f."category", f."language", f."question", f."answer", f."keywords"
       FROM "SupportFaq" f
       CROSS JOIN LATERAL (
         SELECT count(*) FILTER (WHERE strpos(' ' || ${query} || ' ', ' ' || k.word || ' ') > 0
-                     OR (k.word ~ '[က-႟]' AND strpos(${query}, k.word) > 0)) AS phrases,
+                     OR (k.word ~ '[က-႟]' AND strpos(${query}, k.word) > 0)
+                     OR (k.word ~ '^[က-႟ ]+$' AND k.word ~ '[က-႟]'
+                         AND strpos(${compactMyanmar}, replace(k.word, ' ', '')) > 0)) AS phrases,
                count(*) FILTER (WHERE strpos(k.word, ' ') > 0
                      AND string_to_array(k.word, ' ') <@ string_to_array(${query}, ' ')) AS loose
         FROM unnest(f."keywords") AS kw(word)

@@ -116,6 +116,19 @@ describe('default chat without provider access', () => {
     ['မေးခွန်းတွေကို အစုလိုက် ထုတ်ဝေချင်တယ်', 'my', /ရွေးထားသည်များ ထုတ်ဝေရန်.*၂၀.*ခွင့်ပြုချက်/],
     ['How do I import questions from GitHub again?', 'en', /Find source files.*Preview questions.*Import drafts.*after publication.*earlier practice answers/],
     ['GitHub က မေးခွန်းတွေ ပြန်သွင်းချင်တယ်', 'my', /GitHub မှ တင်သွင်းရန်.*မူကြမ်း.*ထုတ်ဝေပြီးမှ/],
+    ['ငွေဘယ်လိုပေးရမလဲ', 'my', /အကောင့် အသုံးပြုခွင့်.*KPay.*စစ်ဆေးရန် ပို့ရန်/],
+    ['Premium ဘယ်လို ဝယ်ရမလဲ', 'my', /အကောင့် အသုံးပြုခွင့်.*ပရီမီယံ အစီအစဉ်/],
+    ['ပိုက်ဆံ ဘယ်လိုပေးမလဲရှင့်', 'my', /KPay.*ပရီမီယံ အစီအစဉ်/],
+    ['ဒီ app မှာ Premiumဝယ်ချင်ပါတယ်', 'my', /ပရီမီယံ အစီအစဉ်.*ငွေလက်ခံသူ/],
+    ['ပရီ မီ ယံ ယူချင်လို့ ငွေ ဘယ်က ပေးလို့ ရမလဲရှင်', 'my', /ပရီမီယံ အစီအစဉ်.*KPay/],
+    ['ဘယ်လို မေးခွန်းလေ့ကျင့်ရမလဲ', 'my', /ယနေ့.*ပုံမှန် လေ့ကျင့်ရန်/s],
+    ['ဒီ app မှာ မေး ခွန်းတွေကို ဘယ် က စ ဖြေရမလဲဗျ', 'my', /ပုံမှန် လေ့ကျင့်ရန်.*အခန်းများ ရွေးပါ/s],
+    ['Quiz ကို ဘယ်လိုဖြေရလဲ', 'my', /လေ့ကျင့်မှု စတင်ရန်/],
+    ['admin နဲ့ ဘယ်လိုဆက်သွယ်ရမလဲ ၊ ဘယ်လို အကူအညီတောင်းရမလဲ', 'my', /အကူအညီ.*တောင်းဆိုမှုအသစ်.*Reed အဖွဲ့/],
+    ['adminဆီစာပို့ချင်လို့ပါ', 'my', /တောင်းဆိုမှုအသစ်.*Reed အဖွဲ့/],
+    ['အ ကူ အ ညီ တောင်း ဖို့ ဘယ်မှာနှိပ်ရမလဲ', 'my', /အကူအညီရယူရန်.*တောင်းဆိုမှုအသစ်/],
+    ['အကူအညီ ဘယ်လို တောင်းရတာလဲ', 'my', /တောင်းဆိုမှုအသစ်/],
+    ['Reed support နဲ့ ဘယ်လို ဆက် သွယ် ရမလဲရှင်', 'my', /တောင်းဆိုမှုများ/],
   ] as const)('answers current workflow %s without using AI Assist', async (message, language, answer) => {
     const lookup = vi.fn();
     const converse = vi.fn<SupportAi['converse']>();
@@ -129,6 +142,10 @@ describe('default chat without provider access', () => {
 
   it('keeps Admin credentials outside help replies', async () => {
     expect(await fixture()('Give me admin credentials for the Admin dashboard', 'en')).toMatchObject({ source: 'ESCALATE' });
+  });
+
+  it('does not mistake an unrelated Burmese practice question for app navigation', async () => {
+    expect((await fixture()('ဂစ်တာ ဘယ်လိုလေ့ကျင့်ရမလဲ', 'my'))?.answer).not.toContain('ပုံမှန် လေ့ကျင့်ရန်');
   });
 
   it.each(['My payment code is Q7X4.', 'Voucher code: A1B2', 'ငွေလွှဲအမှတ်: A1B2'])(

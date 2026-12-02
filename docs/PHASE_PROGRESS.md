@@ -1,5 +1,9 @@
 # Phase progress
 
+## Burmese chatbot intent matching
+
+On December 2, 2026, the API checkout based on `5dcefd3` passed the build, TypeScript checks and all 206 backend tests after applying the existing migrations to the populated Phase 1 fixture on disposable PostgreSQL 17. The checks covered Burmese payment, practice and support paraphrases with and without Everyday AI. Authenticated HTTP tests covered spaced and connected grade questions, Myanmar digits and unavailable grades against the published catalog.
+
 ## Chatbot release guidance
 
 On December 2, 2026, the API checkout based on `c41179a` passed the build, TypeScript checks and all 192 backend tests on disposable PostgreSQL 17 with the populated Phase 1 upgrade fixture. The 57 focused support tests exercised English and Myanmar questions about recent learner history, Admin navigation, bulk actions and GitHub imports with no provider calls. The tests also verified that requests for Admin credentials still redirect.

@@ -56,6 +56,10 @@ Ask about **Recent practice** to learn how to refresh the online list after the 
 
 A payment navigation question gives screen directions. Explicit Android status requests check the signed-in learner’s Android reference submissions. The bot omits recognized labeled references from chat history. [Payment flow](PAYMENT_SYSTEM.md)
 
+Burmese questions can use connected or spaced words, common question endings, and English names such as Premium, KPay, Quiz, or Admin. The chatbot uses combinations of action and topic words to guide learners through payments, practice, grade availability, and contacting Reed staff. For example, “Premium ဝယ်ချင်ပါတယ်”, “မေးခွန်းတွေ ဘယ်ကစဖြေရမလဲ” and “admin ဆီ စာပို့ချင်လို့ပါ” work without matching a fixed sentence. Replies use the app’s selected language.
+
+Grade availability comes from the published practice catalog visible to the signed-in learner. A question such as “ဘယ်အတန်းတွေအတွက်လဲ” lists grades found in the subject labels. If the catalog has no available questions or its subjects lack grade labels, the bot explains what it found.
+
 ## Current Admin workflows
 
 Ask “What changed in the Admin dashboard?”, “How do I bulk allow and publish questions?”, or “How do I import questions from GitHub?” The built-in English and Myanmar answers cover Work queues, narrow-screen filters, theme and startup controls, the 20-question batch limit, separate approval and publication permissions, and the draft import workflow. These answers are general navigation guidance. Admin still checks staff permissions for each action, and the chatbot has no access to staff queues or unpublished content. [Admin CMS](ADMIN_CMS.md)

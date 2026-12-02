@@ -13,7 +13,7 @@ import { loadSupportAiConfig, MockSupportAi, SupportAi, SUPPORT_AI_ENV, SUPPORT_
 describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL and a mock provider', () => {
   const actors = {
     staff: randomUUID(), owner: randomUUID(), second: randomUUID(), third: randomUUID(),
-    apkLearner: randomUUID(), greetingLearner: randomUUID(), libraryLearner: randomUUID(),
+    apkLearner: randomUUID(), greetingLearner: randomUUID(), libraryLearner: randomUUID(), gradeLearner: randomUUID(),
     evaluationLearner: randomUUID(), evaluationSecond: randomUUID(), evaluationFollowUp: randomUUID(),
     shortQuestions: randomUUID(), shortQuestionsMyanmar: randomUUID(),
     everydayLearner: randomUUID(), everydayOther: randomUUID(),
@@ -239,7 +239,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
 
   it('describes current formats, difficulties and topics from only readable practice questions', async () => {
     const tag = randomUUID().replace(/[^a-f]/g, '');
-    const subject = await db.subject.create({ data: { name: 'Support catalog fixture (စမ်းသပ်ဘာသာရပ်) ' + tag } });
+    const subject = await db.subject.create({ data: { name: 'Grade 11 · Support catalog fixture (စမ်းသပ်ဘာသာရပ်) ' + tag } });
     const topic = await db.topic.create({ data: { name: 'Visible sample topic', subjectId: subject.id } });
     const restricted = await db.topic.create({ data: { name: 'Restricted sample topic', subjectId: subject.id } });
     try {
@@ -287,6 +287,18 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
         conversationId, requestId: randomUUID(), language: 'my', message: 'စမ်းသပ်ဘာသာရပ် မေးခွန်းအမျိုးအစား overview',
       }).expect(201);
       expect(my.body).toMatchObject({ source: 'CATALOG', answer: expect.stringContaining('မေးခွန်းပုံစံ') });
+      const gradeConversationId = randomUUID();
+      for (const [message, expected] of [
+        ['ဘယ်အတန်းတွေအတွက်လဲ', /သင့်အကောင့်နဲ့ လေ့ကျင့်နိုင်တဲ့ အတန်းများ.*၁၁ တန်း/s],
+        ['Reed မှာ ဘယ် အ တန်းတွေ ဖြေလို့ရလဲရှင်', /၁၁ တန်း/],
+        ['၁၁ တန်း အတွက် လေ့ကျင့်စရာရှိလား', /Support catalog fixture/],
+        ['အတန်း ၉၉ အတွက် မေးခွန်း ရှိလား', /ဒီအတန်းအတွက်.*မေးခွန်း မတွေ့သေးပါ/],
+      ] as const) {
+        const grade = await api().post('/v1/support/chat').set(...auth('gradeLearner')).send({
+          conversationId: gradeConversationId, requestId: randomUUID(), language: 'my', message,
+        }).expect(201);
+        expect(grade.body, message).toMatchObject({ source: 'CATALOG', answer: expect.stringMatching(expected) });
+      }
       expect(choose).toHaveBeenCalledTimes(attempts);
     } finally {
       const where = { topicId: { in: [topic.id, restricted.id] } };

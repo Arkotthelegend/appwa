@@ -1,4 +1,4 @@
-import { normalizeSupport, supportTopicText, type FaqLanguage } from './support-knowledge';
+import { compactMyanmarSupport, normalizeSupport, supportTopicText, type FaqLanguage } from './support-knowledge';
 
 export type SupportEntry = 'account' | 'help';
 type Localized = Record<FaqLanguage, string>;
@@ -350,12 +350,32 @@ export function currentWorkflowGuide(text: string) {
     .find((id) => supportGuides[id].feature.test(text));
 }
 
+export function myanmarWorkflowGuide(text: string): 'payment' | 'support' | 'practice' | undefined {
+  if (!/\p{Script=Myanmar}/u.test(text)) return undefined;
+  const compact = compactMyanmarSupport(text);
+  const request = /ဘယ်(?:လို|မှာ|က|နည်း)|(?:ချင်|ရ|လို့ရ|မယ်)(?:ပါ)?(?:တယ်|လဲ|လား|သလဲ|ရမလဲ)|နည်းလမ်း|နည်းလေး/u.test(compact);
+  const paymentSubject = /\b(?:premium|kpay|kbzpay)\b|ပရီမီယ(?:ံ|မ်)|ငွေပေး|ငွေလွှဲ|ပိုက်ဆံ|^ငွေ/u.test(compact);
+  const purchaseAction = /ဝယ်|ယူချင်|သွင်း|ပေး(?:ချေ|ရ|လို့|မလဲ|လဲ)|လွှဲ|\bupgrade\b/u;
+  if (paymentSubject && purchaseAction.test(compact) && (request || /ဝယ်|ချင်/u.test(compact))) return 'payment';
+
+  const contact = /ဆက်သွယ်|စာ(?:ပို့|ပေး|ရေး)|ပြော(?:ချင်|လို့|ရ)/u.test(compact);
+  if (/အကူအညီ.{0,20}(?:တောင်း|ရယူ|ရချင်|လို)|တောင်းဆိုမှုအသစ်/u.test(compact) ||
+      (contact && /\b(?:admin|reed|support|staff)\b|အက်မင်|အက်ဒမင်|တာဝန်ရှိသူ|အဖွဲ့|အကူအညီ/u.test(compact))) return 'support';
+
+  if ((request || /စလေ့ကျင့်|စဖြေ/u.test(compact)) &&
+      /မေးခွန်း|\b(?:quiz|reed|practice)\b|ပုံမှန်|လေ့ကျင့်မှု/u.test(compact) &&
+      /လေ့ကျင့်|ဖြေ|\b(?:quiz|practice)\b/u.test(compact)) return 'practice';
+  return undefined;
+}
+
 export function workflowGuide(text: string): GuideId | undefined {
   if (blockedAccess.test(text)) return 'access';
   if (asksAboutPayment(text) && (timingQuestion.test(text) || paymentHistory.test(text) || missingPaymentForm.test(text) || rejectedPayment.test(text))) return 'payment';
   if (asksForPaymentStatus(text)) return undefined;
   if (paymentShortcut.test(text) || purchase.test(text) || afterPayment.test(text) ||
       (asksAboutPayment(text) && process.test(text))) return 'payment';
+  const myanmar = myanmarWorkflowGuide(text);
+  if (myanmar) return myanmar;
   const shortcut = shortGuide(text);
   if (shortcut) return shortcut;
   const matches = matchingGuides(text);

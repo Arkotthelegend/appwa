@@ -105,7 +105,9 @@ jobs:
           target: google_apis
           arch: x86_64
           working-directory: android-app
-          script: bash gradlew :app:connectedDebugAndroidTest
+          script: |
+            adb shell settings put secure show_ime_with_hard_keyboard 1
+            bash gradlew :app:connectedDebugAndroidTest
       - name: Upload Android instrumentation results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

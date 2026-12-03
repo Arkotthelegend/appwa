@@ -1,5 +1,17 @@
 # Phase progress
 
+## December 3, 2026 source integration
+
+Windows verification used source commit `c1e890d`, based on production commit `437b14b`. The backend, Admin and payment portal retain the deployed application code. The Android app keeps the server's existing question and pack contracts, including the difficulty fields used by earlier clients.
+
+- **Backend and database.** Node 24.18.0. Build and type check passed. The populated Phase 1 fixture, all 21 migrations, and the seed completed on disposable PostgreSQL 17.12. All 208 tests passed, including the upgrade, GitHub question import, support, payments, membership and offline sync.
+- **Admin and payment portal.** Both type checks, Firebase-mode builds, and Hosting artifact checks passed with fixture configuration. All four payment unit tests passed. Sixteen Playwright scenarios passed in the full Chrome run. The Admin account-directory scenario timed out during its first page load and passed on a targeted retry.
+- **Android build.** Gradle 9.6.0, Android SDK 37.0 and JDK 25. All 15 unit tests passed, lint completed successfully, and the debug, instrumentation and unsigned beta APKs built. The debug APK was version 0.1.0 (1). English and Myanmar each shipped 554 matching string identifiers.
+- **Android instrumentation.** On the API 37 Medium Phone emulator, 48 of 52 cases passed and three skipped because they require a seeded API and dedicated learner or ranked-event fixtures. The login-rotation case timed out waiting for the software keyboard while Android System UI was unresponsive. A cold-boot retry hit system and app ANRs. The keyboard check remains open for the CI emulator and a physical device.
+- **Documentation.** The index covers setup, architecture, workflows, support, data, testing and operations. Relative links added or changed here resolved. Earlier results remain tied to their original builds.
+
+[Integration gates](PHASE8_AUDIT.md#december-3-2026-source-integration-gates) · [Platform checks](TESTING.md)
+
 ## Android image previews and purchase lock production rollout
 
 On December 3, 2026, Render deployed API commit `8524b27`. All three health probes and the public Premium catalog returned HTTP 200. The profile photo and Android payment options routes returned HTTP 401 without sign-in. The plan lock uses the existing database schema. [Render deployment](https://dashboard.render.com/web/srv-dbtbertckfvc73ec75u0/deploys/dep-dc85pijm8hqs73b2fikg)

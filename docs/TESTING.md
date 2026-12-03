@@ -29,7 +29,7 @@ From `android-app/`, with Android SDK Platform 37.0 installed, run the following
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-Platform CI runs the connected suite on an API 36 Google APIs emulator and uploads its reports. The suite covers Compose navigation, the Today offline and reconnect states, Room migration, and offline sync. Tests that require a seeded API and dedicated learner or ranked event use the opt-in runner arguments below. Verify those flows on the signed release candidate during private beta acceptance.
+Platform CI runs the connected suite on an API 36 Google APIs emulator and uploads its reports. The suite covers Compose navigation, the Today offline and reconnect states, Room migration, and offline sync. Enable **Show on-screen keyboard** in the emulator's physical keyboard settings before running `LoginRotationTest`. CI sets this with `adb shell settings put secure show_ime_with_hard_keyboard 1`. Tests that require a seeded API and dedicated learner or ranked event use the opt-in runner arguments below. Verify those flows on the signed release candidate during private beta acceptance.
 
 On Windows use `.\gradlew.bat`. The unit tests cover selections, navigation, palette state, countdown reanchoring, and restored item choice. The Compose tests cover multi-select, palette navigation, result counts, progress emptiness and retry. From `admin-web/`, run `npm run build` to verify the existing CMS.
 

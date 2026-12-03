@@ -1,5 +1,9 @@
 # Reed development roadmap
 
+## December 3 source integration
+
+The source release brings the current Android learner flows, project-wide documentation and private beta CI onto the production branch. The existing API and Admin workflows keep their deployed contracts, including GitHub imports and difficulty filters for older clients. The signed beta and hosted acceptance remain separate milestones. [Verification](PHASE_PROGRESS.md#december-3-2026-source-integration) · [Release audit](PHASE8_AUDIT.md#december-3-2026-source-integration-gates)
+
 ## Android profile photo preview
 
 Learners can tap their saved picture in Account → Profile for a larger view. Private Android 0.1.27 (28) updated and passed the preview check on the signed-in Infinix X678B. [Production verification](PHASE_PROGRESS.md#android-image-previews-and-purchase-lock-production-rollout)

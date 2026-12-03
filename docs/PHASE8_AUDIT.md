@@ -114,3 +114,7 @@ GitHub job results, a distribution-signed APK, fresh sign-in, a signed in-place 
 ## Android usability and sound
 
 November 20, 2026. Debug 0.1.9 (10), SHA-256 `921e1295338c4def6eaf3fa022c4c801d6cd74c382afc1468beacc2a63c5df38`, contained the hosted API origin and all six audio resources. Cold-launch and keyboard frame samples showed substantial delays on the emulator. Physical-device timings, password entry through rotation, TalkBack traversal and audible playback remain open. [Component findings and measurements](ANDROID_UX_AUDIT.md)
+
+## December 3, 2026 source integration gates
+
+The integration checks used local fixtures and the API 37 emulator. Signed beta installation, the seeded Android end-to-end flows, and authenticated acceptance with the intended hosted services still need results for this release. The production dependency audit reported three high findings and one critical finding in the existing backend dependency tree. Dependency remediation and verification remain open. [Integration results](PHASE_PROGRESS.md#december-3-2026-source-integration) · [Private beta checklist](BETA_TESTING.md#release-checklist)

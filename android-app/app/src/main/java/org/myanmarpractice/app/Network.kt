@@ -9,14 +9,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import okhttp3.MultipartBody
 import okhttp3.ResponseBody
 import retrofit2.HttpException
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.Field
 import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.Multipart
+import retrofit2.http.Part
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -40,7 +44,7 @@ data class Grade(
     val correctOptionIds: List<String>? = null, val explanationImage: Diagram? = null,
 )
 data class PracticeInput(val subjectId: String, val requestId: String, val questionCount: Int,
-    val topicIds: List<String>, val difficulties: List<Difficulty>, val allowMultiple: Boolean = true,
+    val topicIds: List<String>, val allowMultiple: Boolean = true,
     val retrySessionId: String? = null)
 data class AnswerInput(val optionIds: List<String>)
 data class ReportInput(val revisionId: String, val reason: String, val details: String?)
@@ -50,6 +54,7 @@ data class LearnerReport(
 )
 data class ReportPage(val items: List<LearnerReport>, val next: String?)
 data class Credentials(val email: String, val password: String, val returnSecureToken: Boolean = true)
+data class RankingPhotoVisibility(val shared: Boolean)
 data class FirebaseLogin(
     val idToken: String, val refreshToken: String, val expiresIn: Long, val localId: String, val email: String?,
 )
@@ -64,11 +69,44 @@ interface PracticeApi {
     @GET("v1/me")
     suspend fun account(@Header("Authorization") bearer: String): Account
 
+    @Streaming
+    @GET("v1/me/profile-photo")
+    suspend fun profilePhoto(@Header("Authorization") bearer: String): Response<ResponseBody>
+
+    @Streaming
+    @Multipart
+    @PUT("v1/me/profile-photo")
+    suspend fun uploadProfilePhoto(@Header("Authorization") bearer: String, @Part photo: MultipartBody.Part): Response<ResponseBody>
+
+    @PUT("v1/me/profile-photo/ranking-visibility")
+    suspend fun setRankingPhotoVisibility(
+        @Header("Authorization") bearer: String, @Header("If-Match") version: String?, @Body visibility: RankingPhotoVisibility,
+    ): RankingPhotoVisibility
+
+    @DELETE("v1/me/profile-photo")
+    suspend fun removeProfilePhoto(@Header("Authorization") bearer: String)
+
     @GET("v1/entitlements/me/status")
     suspend fun access(@Header("Authorization") bearer: String): AccountAccess
 
     @GET("v1/products")
     suspend fun paymentProducts(): List<PaymentProduct>
+
+    @Streaming
+    @GET("v1/products/{id}/image")
+    suspend fun paymentPackageImage(@Path("id") id: String): ResponseBody
+
+    @GET("v1/payments/references/options")
+    suspend fun paymentOptions(@Header("Authorization") bearer: String): PaymentOptions
+
+    @GET("v1/payments/references/notices")
+    suspend fun paymentNotices(@Header("Authorization") bearer: String): List<PaymentNotice>
+
+    @POST("v1/payments/references/notices/{id}/seen")
+    suspend fun paymentNoticeSeen(@Header("Authorization") bearer: String, @Path("id") id: String)
+
+    @POST("v1/membership/offline")
+    suspend fun reserveOfflineQuestions(@Header("Authorization") bearer: String, @Body request: OfflineQuestionRequest): OfflineQuestionPermit
 
     @GET("v1/payments/references")
     suspend fun paymentReferences(@Header("Authorization") bearer: String, @Query("offset") offset: Int): PaymentReferencePage
@@ -115,7 +153,7 @@ interface PracticeApi {
 
     @GET("v1/questions/available-count")
     suspend fun count(@Header("Authorization") bearer: String, @Query("subjectId") subjectId: String,
-        @Query("topicIds") topics: String?, @Query("difficulties") difficulties: String?): Availability
+        @Query("topicIds") topics: String?): Availability
 
     @POST("v1/practice/sessions")
     suspend fun start(@Header("Authorization") bearer: String, @Body input: PracticeInput): PracticeSession

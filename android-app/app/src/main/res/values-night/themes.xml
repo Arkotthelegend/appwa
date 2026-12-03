@@ -2,7 +2,7 @@
 <resources>
     <style name="Theme.MyanmarPractice" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/reed_canvas_dark</item>
-        <item name="android:colorAccent">@color/reed_blue_light</item>
+        <item name="android:colorAccent">@color/reed_gold</item>
         <item name="android:statusBarColor">@color/reed_canvas_dark</item>
         <item name="android:navigationBarColor">@color/reed_canvas_dark</item>
         <item name="android:windowLightStatusBar">false</item>

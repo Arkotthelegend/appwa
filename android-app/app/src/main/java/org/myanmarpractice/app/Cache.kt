@@ -6,11 +6,13 @@ import androidx.room.Dao
 import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Database
+import androidx.room.DeleteColumn
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.AutoMigrationSpec
 import kotlinx.coroutines.flow.Flow
 import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker.Result as WorkResult
@@ -88,11 +90,18 @@ interface OutboxDao {
     fun sessionQueueStatus(ownerId: String, sessionId: String): Flow<String?>
 }
 
+@DeleteColumn(tableName = "OfflinePackQuestion", columnName = "difficulty")
+class RemoveOfflineDifficulty : AutoMigrationSpec
+
 @Database(
     entities = [CachedQuestion::class, OutboxEntry::class, OfflinePack::class, OfflinePackQuestion::class, OfflineTransfer::class,
         OfflinePackAsset::class, OfflineSession::class, OfflineSessionItem::class, OfflineBookmark::class,
-        OfflineSyncState::class],
-    version = 3, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+        OfflineSyncState::class, OfflineQuestionAllowance::class],
+    version = 5, exportSchema = true, autoMigrations = [
+        AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4, spec = RemoveOfflineDifficulty::class),
+        AutoMigration(from = 4, to = 5),
+    ],
 )
 abstract class LocalDatabase : RoomDatabase() {
     abstract fun cache(): CacheDao

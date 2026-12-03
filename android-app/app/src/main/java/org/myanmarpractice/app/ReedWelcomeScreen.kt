@@ -71,21 +71,6 @@ internal fun ReedWelcomeScreen() {
         modifier = Modifier.fillMaxSize()
             .testTag("reed-intro-background")
             .background(colorResource(R.color.reed_welcome_background))
-            .drawWithCache {
-                val tint = ReedPalette.BlueBright
-                val glow = Brush.radialGradient(
-                    0f to tint.copy(alpha = .37f),
-                    .40f to tint.copy(alpha = .20f),
-                    .74f to tint.copy(alpha = .06f),
-                    1f to tint.copy(alpha = 0f),
-                    center = Offset(size.width * .5f, size.height * .37f),
-                    radius = size.minDimension * .78f,
-                )
-                onDrawBehind {
-                    val open = phase(playhead.value, .02f, .47f)
-                    drawRect(glow, alpha = .45f + open * .55f)
-                }
-            }
             .safeDrawingPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
@@ -120,14 +105,14 @@ internal fun ReedWelcomeScreen() {
                 )
                 Text(
                     stringResource(R.string.reed_starting),
-                    color = ReedPalette.BlueMist,
+                    color = ReedPalette.LightPrimaryContainer,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )
                 LinearProgressIndicator(
                     modifier = Modifier.width(72.dp).padding(top = 4.dp),
-                    color = ReedPalette.Amber,
-                    trackColor = ReedPalette.PrimaryBlue,
+                    color = ReedPalette.Primary,
+                    trackColor = ReedPalette.LightPrimary,
                 )
             }
         }
@@ -175,13 +160,12 @@ private fun OpeningBook(playhead: State<Float>, markSize: Dp, modifier: Modifier
             }
             val segment = Path()
             val pageFill = Brush.verticalGradient(
-                listOf(ReedPalette.BlueBright.copy(alpha = .79f), ReedPalette.BlueDeep),
+                listOf(ReedPalette.SurfaceElevated.copy(alpha = .79f), ReedPalette.PrimaryContainer),
                 startY = h * .34f, endY = h * .86f,
             )
-            val ink = Brush.linearGradient(listOf(ReedPalette.Amber, ReedPalette.AmberLight, ReedPalette.Paper))
+            val ink = ReedPalette.Primary
             val outline = Stroke(1.4.dp.toPx(), cap = StrokeCap.Round)
             val pen = Stroke(2.6.dp.toPx(), cap = StrokeCap.Round)
-            val penGlow = Stroke(8.dp.toPx(), cap = StrokeCap.Round)
             val pages = listOf(leftPage, rightPage)
             val sparks = listOf(point(.13f, .27f), point(.91f, .17f), point(.83f, .095f))
             onDrawBehind {
@@ -190,32 +174,31 @@ private fun OpeningBook(playhead: State<Float>, markSize: Dp, modifier: Modifier
                 val inkProgress = phase(frame, .19f, .79f)
                 val twinkle = phase(frame, .65f, 1f)
                 drawOval(
-                    ReedPalette.BlueBright, topLeft = point(.23f, .81f), size = Size(.54f * w, .10f * h),
+                    ReedPalette.SurfaceElevated, topLeft = point(.23f, .81f), size = Size(.54f * w, .10f * h),
                     alpha = open * .16f,
                 )
                 scale(scaleX = .08f + .92f * open, scaleY = .75f + .25f * open, pivot = spine) {
                     for (page in pages) {
                         drawPath(page, pageFill, alpha = .3f + open * .7f)
-                        drawPath(page, ReedPalette.BlueLight, alpha = open * .75f, style = outline)
+                        drawPath(page, ReedPalette.PrimaryLight, alpha = open * .75f, style = outline)
                     }
                     ribbons.forEach { rule ->
-                        drawPath(rule, ReedPalette.BlueMist, alpha = open * .35f, style = outline)
+                        drawPath(rule, ReedPalette.LightPrimaryContainer, alpha = open * .35f, style = outline)
                     }
                 }
 
                 val end = swoosh.length * inkProgress
                 segment.reset()
                 if (swoosh.getSegment(0f, end, segment)) {
-                    drawPath(segment, ReedPalette.Amber, style = penGlow, alpha = .10f)
                     drawPath(segment, ink, style = pen)
                     val tip = swoosh.getPosition(end)
-                    drawCircle(ReedPalette.Amber, radius = 9.dp.toPx(), center = tip, alpha = (1f - twinkle) * .34f)
+                    drawCircle(ReedPalette.Primary, radius = 9.dp.toPx(), center = tip, alpha = (1f - twinkle) * .34f)
                     drawCircle(ReedPalette.Paper, radius = 2.5.dp.toPx(), center = tip, alpha = 1f - twinkle * .55f)
                 }
                 sparks.forEachIndexed { index, center ->
                     val visible = phase(frame, .54f + index * .075f, .82f + index * .06f)
                     val spread = (if (index == 1) 6.dp else 4.dp).toPx() * visible
-                    val color = if (index == 0) ReedPalette.BlueLight else ReedPalette.Amber
+                    val color = if (index == 0) ReedPalette.PrimaryLight else ReedPalette.Primary
                     drawLine(color, center - Offset(spread, 0f), center + Offset(spread, 0f), outline.width, cap = StrokeCap.Round, alpha = visible)
                     drawLine(color, center - Offset(0f, spread), center + Offset(0f, spread), outline.width, cap = StrokeCap.Round, alpha = visible)
                 }
@@ -240,7 +223,7 @@ private fun OpeningBook(playhead: State<Float>, markSize: Dp, modifier: Modifier
                 }
                 .clip(shape)
                 .background(Color.White)
-                .border(1.dp, ReedPalette.BlueLight, shape)
+                .border(1.dp, ReedPalette.PrimaryLight, shape)
                 .padding(9.dp),
         )
     }

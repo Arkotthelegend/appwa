@@ -26,13 +26,19 @@ sequenceDiagram
 
 ## Pack format and downloads
 
-Pack IDs are `s.<subject UUID>.<zero-based part>` or `t.<topic UUID>.<part>`, with an optional `.EASY`, `.MEDIUM` or `.HARD` suffix. Parts contain up to 60 questions, ordered by stable question ID. Adding a question can shift membership across part boundaries. A manifest contains the subject, topic, difficulty set, publication time metadata, total bytes, a version digest, an authenticated cursor, and each revision and diagram checksum. Content is fetched in batches of up to 20 revision IDs. The Android downloader requests up to 15 at a time and reuses unchanged question bytes and verified diagram files.
+Pack IDs are `s.<subject UUID>.<zero-based part>` or `t.<topic UUID>.<part>`, with a `p` prefix for Premium packs. Current Android builds browse packs by subject or topic. The API continues to serve older packs with a `.EASY`, `.MEDIUM` or `.HARD` suffix for client compatibility. Parts contain up to 60 questions, ordered by stable question ID. Adding a question can shift membership across part boundaries. A manifest contains the subject, topic, difficulty set, publication time metadata, total bytes, a version digest, an authenticated cursor, and each revision and diagram checksum. Content is fetched in batches of up to 20 revision IDs. The Android downloader requests up to 15 at a time and reuses unchanged question bytes and verified diagram files.
 
 The manifest checksum is SHA-256 over UTF-8 lines formatted as `revisionId:checksum`, in manifest order, joined with LF and without a trailing newline. Each question payload is a UTF-8 JSON string with its own checksum. Question data includes the published revision ID, prompt, choices and grading keys, explanation, difficulty, topic, and optional image references. Diagram bytes are private WebP files of up to 256 KiB each. A download becomes available only after validation and the Room transaction succeed. When a pack update fails, the previously installed pack stays available. A refreshed manifest removes outdated membership and can become empty after all questions are archived.
 
 Downloads are serialized per app, use network constraints and default to Wi-Fi only. Text chunks support gzip. Media is downloaded separately, bounded and checked before installing. Interruptions can require a retry of the unfinished pack. Already-installed matching text and diagrams are reused. Storage checks include a 4 MiB reserve. Deleting a pack preserves practice history and pending events. Diagrams are stored once per checksum and account and retained while any installed pack or saved attempt references them.
 
 Only currently published general-practice content appears in packs. Offline grading requires local answer keys, which a device owner can inspect. The Phase 3 general-practice Pressure Exam may use the same public question bank. Its API continues to withhold feedback until submission and its results are computed server-side. A future ranked or confidential competition needs a separate content eligibility boundary.
+
+## Offline question allowances
+
+When the membership policy is enabled, connect and select **Prepare offline questions** in the Offline Library or pack setup. The API reserves a Free learner’s remaining daily slots for one device through Myanmar midnight. Those slots are counted against online use when reserved, and sync consumes the signed permit without charging the same slots again. Unused slots reset at midnight. A Premium permit is limited to 24 hours and the active grant’s expiration. Reconnect after a reboot to revalidate the device’s saved permit.
+
+Room stores the available slots and debits them atomically when creating a new session. The server verifies ownership, time and remaining slots at sync. Existing offline sessions can still be resumed and reviewed locally. Synchronize queued sessions from older builds before enabling the policy.
 
 ## Local data and credentials
 

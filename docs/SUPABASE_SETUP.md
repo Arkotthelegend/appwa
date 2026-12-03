@@ -1,0 +1,9 @@
+# Existing Supabase database and storage
+
+Keep the existing project and private `quiz` schema. The auth boundary is Firebase. PostgreSQL stores app accounts, roles, progress, competition data and premium entitlements. Validated diagrams and profile photos are stored in PostgreSQL. The profile photo migration adds a table that can hold one photo per account and uses the existing connection settings. [Database model](DATABASE.md#profile-photos)
+
+Use a TLS connection URI with `schema=quiz` for both Prisma URLs. Keep `DATABASE_URL` scoped to normal application traffic. Use a direct or session-mode connection for `DIRECT_URL` and migrations. On a small deployment, start with a conservative runtime pool such as `connection_limit=3&connect_timeout=5&pool_timeout=10`. Check Supabase pool wait, connection usage and latency before tuning. If using transaction-mode Supavisor with Prisma 6, follow its prepared-statement compatibility instructions. [Supabase connections](https://supabase.com/docs/guides/database/connecting-to-postgres) · [Connection pooling](https://supabase.com/docs/guides/database/connecting-to-postgres/pooling-and-limits)
+
+Keep the `payment-evidence` bucket private. Set `SUPABASE_STORAGE_URL` to the Supabase HTTPS origin and `SUPABASE_STORAGE_KEY` only on the API. Review [the bucket SQL](../backend/prisma/supabase/payment-evidence.sql) against actual dashboard policy. The API checks Firebase and application roles before proxying evidence, uses generated names, validates size and format, and requires reviewer assignment or an explicit privileged role. Verify a simulated receipt upload with a learner and an assigned reviewer, and verify that an unauthenticated object fetch returns no bytes.
+
+The API defaults to retaining terminal evidence for 90 days. An authorized operator runs the payment audit cleanup at the agreed retention cadence. For database exports and separate object recovery, follow [Backup and recovery](BACKUP_RECOVERY.md).

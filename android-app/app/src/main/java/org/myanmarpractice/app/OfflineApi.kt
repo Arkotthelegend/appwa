@@ -22,7 +22,7 @@ data class PackReference(val revisionId: String, val bytes: Long, val checksum: 
 data class PackEntry(val revisionId: String, val bytes: Long, val checksum: String, val payload: String)
 data class PackManifest(
     val id: String, val subject: Subject, val topic: Subject?, val version: String, val checksum: String, val cursor: String,
-    val count: Int, val bytes: Long, val updatedAt: String?, val difficulties: List<Difficulty>,
+    val count: Int, val bytes: Long, val updatedAt: String?,
     val items: List<PackReference>, val assets: List<PackAsset>,
     val authorization: PackAuthorization? = null,
 )
@@ -31,7 +31,7 @@ data class PackChunk(val version: String, val items: List<PackEntry>)
 data class OfflineOption(val id: String, val text: String, val isCorrect: Boolean)
 data class OfflineQuestion(
     val id: String, val questionId: String, val prompt: String, val explanation: String, val type: String,
-    val difficulty: Difficulty, val topic: Subject, val image: PackImage?, val explanationImage: PackImage?,
+    val topic: Subject, val image: PackImage?, val explanationImage: PackImage?,
     val options: List<OfflineOption>,
     val isPremium: Boolean = false,
 ) {
@@ -55,7 +55,7 @@ data class ProgressDelta(val bookmarks: List<RemoteBookmark>, val cursor: String
 interface OfflineApi {
     @GET("v1/offline/packs")
     suspend fun catalog(@Header("Authorization") bearer: String, @Query("after") after: String?,
-        @Query("q") query: String?, @Query("difficulty") difficulty: Difficulty?): LearningPage<PackCatalogItem>
+        @Query("q") query: String?): LearningPage<PackCatalogItem>
 
     @GET("v1/offline/packs/{id}/manifest")
     suspend fun manifest(@Header("Authorization") bearer: String, @Path("id") id: String): PackManifest

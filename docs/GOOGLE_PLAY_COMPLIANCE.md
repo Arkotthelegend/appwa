@@ -1,6 +1,6 @@
 # Google Play consumption-only design
 
-The Play-distributed application consumes previously granted account access. Users can sign in, use free content, see their current Premium status and scope, refresh access, and access Premium content already granted to their accounts. Support shows structured review status and general account help. Android contains no payment submission form, receipt upload, recipient account, external checkout link, checkout WebView, KPay QR code, purchase CTA, or automatic portal navigation.
+The `release` Android variant follows the consumption-only design for a future Play distribution. Users can sign in, use free content, refresh their Premium status and use content already granted to their accounts. Support shows structured review status and general account help. The KPay reference form and history are enabled in the `debug` and privately distributed `beta` variants.
 
 Google documents consumption-only apps and distinguishes certain informational text from actionable external checkout links. This app uses neutral status messaging and relies on no regional alternative billing exception. The portal is a separate website that users open independently. [Google Play Payments policy](https://support.google.com/googleplay/android-developer/answer/9858738), [Google Play policy guidance on consumption-only apps](https://support.google.com/googleplay/android-developer/answer/10281818?hl=en)
 

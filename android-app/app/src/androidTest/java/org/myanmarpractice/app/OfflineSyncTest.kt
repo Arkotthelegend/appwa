@@ -111,7 +111,7 @@ class OfflineSyncTest {
             val rows = if (cursor == null) listOf(RemoteBookmark("remote", true), RemoteBookmark("dirty", false)) else emptyList()
             return ProgressDelta(rows, "cursor", false, null)
         }
-        override suspend fun catalog(bearer: String, after: String?, query: String?, difficulty: Difficulty?) =
+        override suspend fun catalog(bearer: String, after: String?, query: String?) =
             error("Unexpected catalog")
         override suspend fun manifest(bearer: String, id: String) = error("Unexpected manifest")
         override suspend fun content(bearer: String, id: String, version: String, revisions: String) = error("Unexpected content")

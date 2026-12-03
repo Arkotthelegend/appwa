@@ -13,9 +13,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -25,6 +31,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -32,21 +39,59 @@ import org.junit.Test
 class SupportChatUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun switchesReplyLanguageInEitherDirectionWhileKeepingTheTranscriptAndDraft() {
+        val previousReply = "The previous reply stays in the conversation."
+        var sentLanguage = ""
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                var language by remember { mutableStateOf(AppLanguage.English.tag) }
+                var draft by remember { mutableStateOf("") }
+                Column {
+                    ChatReplyLanguagePicker(language) { language = it.tag }
+                    ChatBubble(previousReply, learner = false)
+                    ChatComposer(draft, 500, true, { draft = it }) { sentLanguage = language }
+                }
+            }
+        }
+        val english = compose.onNodeWithContentDescription("Reply in English")
+        val myanmar = compose.onNodeWithContentDescription("Reply in မြန်မာ")
+        val send = compose.onNodeWithContentDescription("Send")
+        english.assertIsSelected()
+        compose.onNode(hasSetTextAction()).performTextInput("Follow-up")
+        myanmar.assertIsNotSelected().performClick().assertIsSelected()
+        compose.onNodeWithText(previousReply).assertIsDisplayed()
+        compose.onNodeWithText("Follow-up").assertIsDisplayed()
+        send.performClick()
+        compose.runOnIdle { assertEquals("my", sentLanguage) }
+        english.assertIsNotSelected().performClick().assertIsSelected()
+        send.performClick()
+        compose.runOnIdle { assertEquals("en", sentLanguage) }
+    }
+
     @Test fun everydayChatStaysOffUntilTheLearnerAcceptsTheDisclosure() {
         var optedIn by mutableStateOf(false)
         compose.setContent {
             PracticeTheme(AppLanguage.English) {
-                EverydayChatToggle(active = optedIn, enabled = true, change = { optedIn = it })
+                DailyAiAssistToggle(usage = ChatUsage(true, 500, true, used = 3, limit = 10), active = optedIn, enabled = true, change = { optedIn = it })
             }
         }
-        compose.onNodeWithText("Turn on Reed AI help").performClick()
+        val offPixels = compose.onNodeWithText("Turn on Daily AI Assist").captureToImage().toPixelMap()
+        val offColor = offPixels[4, offPixels.height / 2]
+        compose.onNodeWithText("7 of 10 AI credits left today").assertIsDisplayed()
+        compose.onNodeWithText("Try regular chat first.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Turn on Daily AI Assist").assertIsOff().performClick()
         compose.onNodeWithText("AI provider", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Keep off").performClick()
         compose.runOnIdle { assertEquals(false, optedIn) }
-        compose.onNodeWithText("Turn on Reed AI help").performClick()
+        compose.onNodeWithText("7 of 10 AI credits left today").assertIsDisplayed()
+        compose.onNodeWithText("Try regular chat first.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Turn on Daily AI Assist").assertIsOff().performClick()
         compose.onNodeWithText("Turn on").performClick()
         compose.runOnIdle { assertEquals(true, optedIn) }
-        compose.onNodeWithText("Turn off", substring = true).performClick()
+        val onSwitch = compose.onNodeWithText("Turn off", substring = true).assertIsOn()
+        val onPixels = onSwitch.captureToImage().toPixelMap()
+        assertNotEquals(offColor, onPixels[4, onPixels.height / 2])
+        onSwitch.performClick()
         compose.runOnIdle { assertEquals(false, optedIn) }
     }
 

@@ -3,6 +3,7 @@ package org.myanmarpractice.app
 import android.animation.ValueAnimator
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -40,7 +41,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -88,6 +88,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.abs
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -171,13 +172,36 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+                StudyLoading(state.busy || (state.screen == Screen.OfflineLibrary && state.local.catalogLoading), modal = true)
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyDisplayRefreshRate()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyDisplayRefreshRate() {
+        val screen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else windowManager.defaultDisplay
+        val activeMode = screen?.mode
+        val preferredRate = screen?.supportedModes?.firstOrNull { mode ->
+            mode.physicalWidth == activeMode?.physicalWidth &&
+                mode.physicalHeight == activeMode.physicalHeight &&
+                abs(mode.refreshRate - 90f) < 0.5f
+        }?.refreshRate ?: 0f
+
+        val attributes = window.attributes
+        if (attributes.preferredRefreshRate != preferredRate) {
+            attributes.preferredRefreshRate = preferredRate
+            window.attributes = attributes
         }
     }
 
     private fun applyReedSystemBars(dark: Boolean) {
         val clear = android.graphics.Color.TRANSPARENT
-        val darkScrim = ReedPalette.CanvasDark.toArgb()
+        val darkScrim = ReedPalette.Background.toArgb()
         val statusBar = if (dark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, darkScrim)
         val navigationBar = if (dark) SystemBarStyle.dark(darkScrim)
             else SystemBarStyle.light(ReedPalette.CanvasLight.toArgb(), darkScrim)
@@ -225,6 +249,7 @@ private fun PracticeApp(
             Screen.CompetitionDetails, Screen.CompetitionProfile, Screen.CompetitionRatings,
             Screen.CompetitionHistory, Screen.CompetitionResult -> viewModel.competitionHub()
             Screen.Question -> leavePractice = true
+            Screen.Results -> viewModel.backFromResult()
             else -> viewModel.home()
         }
     }
@@ -247,7 +272,7 @@ private fun PracticeApp(
     }
     if (leavePractice && state.screen == Screen.Question) {
         val exam = state.run?.session?.mode == Mode.EXAM
-        AlertDialog(
+        StudyDialog(
             onDismissRequest = { leavePractice = false },
             title = { Text(stringResource(R.string.leave_session_question)) },
             text = { Text(if (exam) stringResource(R.string.exam_leave_notice)
@@ -259,17 +284,26 @@ private fun PracticeApp(
     if (state.reportOpen && state.screen == Screen.Question) {
         ReportDialog(state.busy, state.error, { viewModel.reportDialog(false) }, viewModel::submitReport)
     }
+    if (state.screen != Screen.Question && !state.busy) state.paymentNotices.firstOrNull()?.let { notice ->
+        val approved = notice.status == "APPROVED"
+        StudyDialog(
+            onDismissRequest = { viewModel.dismissPaymentNotice(notice.id) },
+            title = { Text(stringResource(if (approved) R.string.payment_now_premium else R.string.payment_not_received)) },
+            text = { Text(notice.feedback ?: stringResource(if (approved) R.string.payment_premium_details else R.string.payment_hold_details)) },
+            confirmButton = { TextButton(onClick = { viewModel.dismissPaymentNotice(notice.id) }) { Text(stringResource(R.string.close)) } },
+        )
+    }
     PracticeBackdrop {
         Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) { padding ->
             Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
                 NavHost(nav, startDestination = Screen.Login.name,
                     modifier = Modifier.widthIn(max = if (state.screen == Screen.Home) 880.dp else 680.dp).fillMaxSize(),
                     enterTransition = {
-                        fadeIn(tween(180)) + slideInHorizontally(tween(210)) { it / 28 }
+                        fadeIn(tween(ReedMotion.selection)) + slideInHorizontally(tween(ReedMotion.navigation)) { it / 28 }
                     },
                     exitTransition = { fadeOut(tween(110)) },
                     popEnterTransition = {
-                        fadeIn(tween(180)) + slideInHorizontally(tween(210)) { -it / 28 }
+                        fadeIn(tween(ReedMotion.selection)) + slideInHorizontally(tween(ReedMotion.navigation)) { -it / 28 }
                     },
                 ) {
                     Screen.entries.forEach { route ->
@@ -307,9 +341,10 @@ private fun PracticeApp(
                                                             label = "Home tab",
                                                         ) { tab ->
                                                             tabState.SaveableStateProvider(tab.name) {
-                                                                ScreenColumn(Modifier.fillMaxSize()) {
+                                                                val sections = if (tab == HomeTab.Account) AccountSections else emptyList()
+                                                                LearnerSections(Modifier.fillMaxSize(), labels = sections, enabled = !state.busy) { section ->
                                                                     LearningStatus(state, viewModel::retry)
-                                                                    LearningHome(state, viewModel, tab, currentSoundsEnabled.value, updateSounds.value)
+                                                                    LearningHome(state, viewModel, tab, section, currentSoundsEnabled.value, updateSounds.value)
                                                                 }
                                                             }
                                                         }
@@ -320,56 +355,85 @@ private fun PracticeApp(
                                         }
                                     } else if (route == Screen.SupportChat) {
                                         SupportChatScreen(state, viewModel, navigateBack.value, Modifier.weight(1f))
-                                    } else ScreenColumn(Modifier.weight(1f), study = route in studyRoutes) {
-                                        LearningStatus(state, viewModel::retry)
-                                        when (route) {
-                                            Screen.Login, Screen.Home -> Unit
-                                            Screen.Subjects -> SubjectSelection(state, viewModel)
-                                            Screen.Topics -> TopicSelection(state, viewModel::toggleTopic)
-                                            Screen.Setup -> SessionSetup(state, viewModel)
-                                            Screen.Question -> state.run?.let { LearningQuestion(it, state, viewModel) }
-                                            Screen.Results -> state.run?.session?.let { session ->
-                                                val owner = state.account?.id
-                                                val syncStatus = if (state.offlineRun && owner != null) key(owner, session.id) {
-                                                    val status by remember {
-                                                        viewModel.offlineResultSyncStatus(owner, session.id)
-                                                    }.collectAsStateWithLifecycle(initialValue = null)
-                                                    status
-                                                } else null
-                                                DetailedResult(
-                                                    session, state.busy, state.offlineRun,
-                                                    onPracticeMore = {
-                                                        if (state.offlineRun) viewModel.offlineLibrary() else viewModel.subjects(session.mode)
-                                                    },
-                                                    onHome = viewModel::home,
-                                                    syncStatus = syncStatus,
-                                                    onSyncHelp = viewModel::support,
-                                                    onRetryMissed = viewModel::retryMissedQuestions,
-                                                    loadImage = { itemId, assetId -> viewModel.image(session.id, itemId, assetId) },
-                                                )
-                                            }
-                                            Screen.Progress -> ProgressScreen(state, viewModel)
-                                            Screen.Bookmarks, Screen.Review -> CollectionScreen(state, viewModel)
-                                            Screen.History -> HistoryScreen(state, viewModel)
-                                            Screen.Reports -> MyReportsScreen(state, viewModel)
-                                            Screen.AccountAccess -> AccountAccessScreen(state, viewModel)
-                                            Screen.Support -> SupportScreen(state, viewModel)
-                                            Screen.SupportChat -> Unit
-                                            Screen.AccessLocked -> {
-                                                Title(stringResource(R.string.premium_locked_title))
-                                                Text(stringResource(R.string.premium_locked_body))
-                                                Action(stringResource(R.string.view_account_access), !state.busy, click = viewModel::accountAccess)
-                                                if (state.run?.session?.result == null && state.run != null) {
-                                                    Action(stringResource(R.string.finish_current_practice), !state.busy, click = viewModel::finish)
+                                    } else if (route == Screen.Question && state.run != null) {
+                                        LearningQuestion(state.run, state, viewModel, Modifier.weight(1f))
+                                    } else if (route == Screen.History || route == Screen.OfflineHistory) {
+                                        val offline = route == Screen.OfflineHistory
+                                        val historyModifier = Modifier.weight(1f)
+                                        tabState.SaveableStateProvider(route.name) {
+                                            PracticeHistoryScreen(state, offline, historyModifier,
+                                                retry = viewModel::retry,
+                                                openRecord = if (offline) viewModel::openOfflineRecord else viewModel::openRecord,
+                                                loadMore = {
+                                                    if (offline) viewModel.offlineHistory(more = true)
+                                                    else viewModel.history(more = true)
+                                                })
+                                        }
+                                    } else {
+                                        val sections = learnerSectionLabels(route)
+                                        val initial = when {
+                                            route == Screen.Support -> state.supportSection
+                                            else -> sections.firstOrNull() ?: 0
+                                        }
+                                        val destinationBody: @Composable () -> Unit = {
+                                            LearnerSections(Modifier.weight(1f), learnerSectionTitle(route, state.run?.session?.mode),
+                                                sections, initialSection = initial, study = route in studyRoutes, enabled = !state.busy) { section ->
+                                                LearningStatus(state, viewModel::retry)
+                                                when (route) {
+                                                    Screen.Login, Screen.Home -> Unit
+                                                    Screen.Subjects -> SubjectSelection(state, viewModel)
+                                                    Screen.Topics -> TopicSelection(state, viewModel::toggleTopic)
+                                                    Screen.Setup -> SessionSetup(state, viewModel)
+                                                    Screen.Question -> Unit
+                                                    Screen.Results -> state.run?.session?.let { session ->
+                                                        val owner = state.account?.id
+                                                        val syncStatus = if (state.offlineRun && owner != null) key(owner, session.id) {
+                                                            val status by remember {
+                                                                viewModel.offlineResultSyncStatus(owner, session.id)
+                                                            }.collectAsStateWithLifecycle(initialValue = null)
+                                                            status
+                                                        } else null
+                                                        DetailedResult(
+                                                            session, state.busy, state.offlineRun,
+                                                            onPracticeMore = {
+                                                                if (state.offlineRun) viewModel.offlineLibrary() else viewModel.subjects(session.mode)
+                                                            },
+                                                            onHome = viewModel::home,
+                                                            syncStatus = syncStatus,
+                                                            onSyncHelp = viewModel::support,
+                                                            onRetryMissed = viewModel::retryMissedQuestions,
+                                                            section = section,
+                                                            loadImage = { itemId, assetId -> viewModel.image(session.id, itemId, assetId) },
+                                                        )
+                                                    }
+                                                    Screen.Progress -> ProgressScreen(state, viewModel, section)
+                                                    Screen.Bookmarks, Screen.Review -> CollectionScreen(state, viewModel)
+                                                    Screen.History, Screen.OfflineHistory -> Unit
+                                                    Screen.Reports -> MyReportsScreen(state, viewModel)
+                                                    Screen.AccountAccess -> AccountAccessScreen(state, viewModel, section)
+                                                    Screen.Support -> SupportScreen(state, viewModel, section)
+                                                    Screen.SupportChat -> Unit
+                                                    Screen.AccessLocked -> {
+                                                        Title(stringResource(R.string.premium_locked_title))
+                                                        Text(stringResource(R.string.premium_locked_body))
+                                                        Action(stringResource(R.string.view_account_access), !state.busy, click = viewModel::accountAccess)
+                                                        if (state.run?.session?.result == null && state.run != null) {
+                                                            Action(stringResource(R.string.finish_current_practice), !state.busy, click = viewModel::finish)
+                                                        }
+                                                    }
+                                                    Screen.OfflineLibrary -> OfflineLibrary(state, viewModel, section)
+                                                    Screen.OfflineSetup -> OfflineSetup(state, viewModel)
+                                                    Screen.OfflineReview, Screen.OfflineBookmarks -> OfflineCollection(state, viewModel)
+                                                    Screen.CompetitionHub, Screen.CompetitionDetails, Screen.CompetitionRules, Screen.CompetitionBoard,
+                                                    Screen.CompetitionProfile, Screen.CompetitionRatings, Screen.CompetitionHistory, Screen.CompetitionResult ->
+                                                        CompetitionScreen(state, viewModel, section)
                                                 }
                                             }
-                                            Screen.OfflineLibrary -> OfflineLibrary(state, viewModel)
-                                            Screen.OfflineSetup -> OfflineSetup(state, viewModel)
-                                            Screen.OfflineHistory -> OfflineHistory(state, viewModel)
-                                            Screen.OfflineReview, Screen.OfflineBookmarks -> OfflineCollection(state, viewModel)
-                                            Screen.CompetitionHub, Screen.CompetitionDetails, Screen.CompetitionRules, Screen.CompetitionBoard,
-                                            Screen.CompetitionProfile, Screen.CompetitionRatings, Screen.CompetitionHistory, Screen.CompetitionResult ->
-                                                CompetitionScreen(state, viewModel)
+                                        }
+                                        when (route) {
+                                            Screen.OfflineLibrary, Screen.Progress, Screen.CompetitionHub ->
+                                                tabState.SaveableStateProvider(route.name, destinationBody)
+                                            else -> destinationBody()
                                         }
                                     }
                                     if (route == Screen.Topics && state.topics.isNotEmpty()) {
@@ -396,13 +460,13 @@ private val studyRoutes = setOf(
 )
 
 @Composable
-private fun ScreenColumn(modifier: Modifier, study: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+internal fun ScreenColumn(modifier: Modifier, study: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val gutter = if (maxWidth >= 560.dp) 28.dp else 16.dp
+        val gutter = if (maxWidth >= 560.dp) ReedLayout.wideInset else ReedLayout.inset
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = gutter, vertical = if (study) 12.dp else 20.dp),
-            verticalArrangement = Arrangement.spacedBy(if (study) 14.dp else if (usesMyanmarLayout()) 22.dp else 18.dp),
+            verticalArrangement = Arrangement.spacedBy(if (study) 14.dp else if (usesMyanmarLayout()) ReedLayout.sectionGap else 18.dp),
             content = content,
         )
     }
@@ -437,7 +501,7 @@ private fun PracticeHeader(
     } else {
         val frame = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
         val row = if (route in studyRoutes) frame else frame.padding(vertical = 6.dp)
-            .frostedSurface(MaterialTheme.shapes.large).padding(horizontal = 8.dp, vertical = 4.dp)
+            .tonalSurface(MaterialTheme.shapes.large).padding(horizontal = 8.dp, vertical = 4.dp)
         Row(row, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(enabled = !busy, onClick = back, contentPadding = PaddingValues(horizontal = 8.dp)) {
                 Text(if (route == Screen.Question) stringResource(R.string.pause_session) else stringResource(R.string.go_back))
@@ -452,9 +516,11 @@ internal fun LearningStatus(state: PracticeState, retry: () -> Unit) {
     if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     if (state.reportOpen) return
     state.error?.let { error ->
-        Text(stringResource(error), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
-        if (state.offline && state.run?.session?.mode == Mode.EXAM) Text(stringResource(R.string.exam_offline_timer))
-        if (state.canRetry) SecondaryButton(enabled = !state.busy, onClick = retry) { Text(stringResource(R.string.try_again)) }
+        StudyPanel(tone = StudyTone.Error) {
+            Text(stringResource(error), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            if (state.offline && state.run?.session?.mode == Mode.EXAM) Text(stringResource(R.string.exam_offline_timer))
+            if (state.canRetry) SecondaryButton(enabled = !state.busy, onClick = retry) { Text(stringResource(R.string.try_again)) }
+        }
     }
 }
 
@@ -466,6 +532,7 @@ internal fun Title(text: String) {
 @Composable
 internal fun QuestionDiagram(diagram: Diagram, load: suspend () -> Bitmap?) {
     val state by produceState<Pair<Boolean, Bitmap?>>(false to null, diagram.id) {
+        value = false to null
         value = try {
             true to load()
         } catch (cancelled: CancellationException) {
@@ -480,13 +547,14 @@ internal fun QuestionDiagram(diagram: Diagram, load: suspend () -> Bitmap?) {
                 .background(Color.White, MaterialTheme.shapes.small).padding(8.dp))
     } ?: Text(if (state.first) diagram.alt else stringResource(R.string.loading_image),
         style = MaterialTheme.typography.bodySmall)
+    StudyLoading(!state.first)
 }
 
 @Composable
 private fun ReportDialog(busy: Boolean, @StringRes error: Int?, close: () -> Unit, submit: (ReportReason, String) -> Unit) {
     var reason by rememberSaveable { mutableStateOf<ReportReason?>(null) }
     var details by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
+    StudyDialog(
         onDismissRequest = close,
         title = { Text(stringResource(R.string.report_question)) },
         text = {
@@ -538,5 +606,5 @@ private fun MyReportsScreen(state: PracticeState, viewModel: PracticeViewModel) 
 
 @Composable
 internal fun ReadingPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    GlassPanel(modifier, content = content)
+    TonalPanel(modifier, content = content)
 }

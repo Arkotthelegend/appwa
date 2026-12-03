@@ -1,5 +1,6 @@
 package org.myanmarpractice.app
 
+import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -22,13 +23,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -37,21 +38,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -67,22 +72,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 
 @Composable
 internal fun SupportChatEntry(enabled: Boolean, openChat: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val dark = colors.background == ReedPalette.CanvasDark
-    val entryModifier = if (!dark) {
-        Modifier.fillMaxWidth().frostedSurface(MaterialTheme.shapes.large, prominent = true).semantics { role = Role.Button }
-    } else {
-        Modifier.fillMaxWidth().semantics { role = Role.Button }
-    }
+    val entryModifier = Modifier.fillMaxWidth().semantics { role = Role.Button }
     Surface(
         onClick = openChat, enabled = enabled, modifier = entryModifier,
         shape = MaterialTheme.shapes.large,
-        color = if (dark) colors.primaryContainer else Color.Transparent,
+        color = colors.primaryContainer,
         contentColor = colors.onPrimaryContainer,
-        border = if (dark) BorderStroke(1.dp, colors.primary.copy(alpha = .25f)) else null,
+        border = BorderStroke(1.dp, colors.primary.copy(alpha = .25f)),
     ) {
         Row(
             Modifier.padding(14.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
@@ -106,7 +107,8 @@ internal fun SupportChatScreen(
     modifier: Modifier = Modifier,
 ) {
     val chat = state.supportChat
-    val language = if (usesMyanmarLayout()) "my" else "en"
+    val language = chat.replyLanguage ?: if (usesMyanmarLayout()) "my" else "en"
+    val suggestions = chat.suggestions.takeIf { chat.suggestionsLanguage == language }.orEmpty()
     val maxInput = chat.usage?.maxInput ?: 500
     val pending = chat.pending
     val canSend = !state.busy && !state.offline && pending == null && chat.usage != null
@@ -118,7 +120,7 @@ internal fun SupportChatScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     val timeline = rememberLazyListState()
-    val turns = chat.turns.filterNot { it.requestId == pending?.requestId }
+    val turns = remember(chat.turns, pending?.requestId) { chat.turns.filterNot { it.requestId == pending?.requestId } }
     val isEmpty = turns.isEmpty() && pending == null
     val showStatus = state.offline || (pending == null && (state.error != null || chat.usage == null || state.busy))
     val tail = turns.size + (if (isEmpty) 1 else 0) + (if (showStatus) 1 else 0) + (if (pending != null) 1 else 0) - 1
@@ -127,6 +129,14 @@ internal fun SupportChatScreen(
             timeline.scrollToItem(tail)
         } else {
             timeline.scrollToItem(0)
+        }
+    }
+
+    LaunchedEffect(isEmpty, state.busy, state.offline, chat.usage != null, language, chat.suggestionsLanguage) {
+        if (isEmpty && !state.busy && !state.offline && chat.usage != null &&
+            chat.replyLanguage != null && chat.suggestionsLanguage != language
+        ) {
+            vm.loadSupportChatSuggestions(language)
         }
     }
 
@@ -152,21 +162,22 @@ internal fun SupportChatScreen(
                 enabled = !state.busy, canStartNew = !isEmpty, back = back,
                 history = { showHistory = true }, newChat = ::newChat,
             )
+            ChatReplyLanguagePicker(language, vm::setSupportReplyLanguage)
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f), state = timeline,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                contentPadding = PaddingValues(horizontal = ReedLayout.inset, vertical = ReedLayout.cardPadding),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (isEmpty && showStatus) item(key = "status") { ChatStatus(state, language, vm) }
                 if (isEmpty) {
                     item(key = "intro") {
-                        ChatWelcome(chat.suggestions.take(2), canSend, chat.usage?.enabled == false, vm::support, !state.busy) { question, faqId ->
+                        ChatWelcome(language, suggestions.take(2), canSend, chat.usage?.enabled == false, vm::support, !state.busy) { question, faqId ->
                             vm.sendSupportChat(question, language, faqId)
                         }
                     }
                 }
                 items(turns, key = { it.id }) { turn ->
-                    ChatTurnCard(turn, turn.id == turns.lastOrNull()?.id && pending == null, !state.busy, vm::support)
+                    ChatTurnCard(turn, turn.id == turns.lastOrNull()?.id && pending == null, !state.busy, vm::requestSupport)
                 }
                 if (!isEmpty && showStatus) item(key = "status") { ChatStatus(state, language, vm) }
                 if (pending != null) {
@@ -175,7 +186,7 @@ internal fun SupportChatScreen(
                             ChatBubble(pending.message, learner = true)
                             ChatNotice(
                                 if (state.busy) R.string.support_chat_waiting else state.error ?: R.string.support_chat_retry_notice,
-                                if (state.busy) StudyTone.Slate else StudyTone.Amber,
+                                if (state.busy) StudyTone.Slate else StudyTone.Warning,
                                 loading = state.busy, enabled = !state.offline, action = if (state.busy) null else vm::retrySupportChat,
                             )
                         }
@@ -183,13 +194,16 @@ internal fun SupportChatScreen(
                 }
             }
             if (everydayAvailable && !compact) {
-                EverydayChatToggle(active = everydayChat, enabled = canSend, change = { everydayChat = it })
+                DailyAiAssistToggle(usage = chat.usage!!, active = everydayChat, enabled = canSend, change = { everydayChat = it })
+            } else if (chat.usage?.everydayPremiumRequired == true && !compact) {
+                Text(stringResource(R.string.everyday_ai_premium), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodySmall)
             }
-            ChatComposer(draft, maxInput, canSend, { draft = it.take(1000) }, compact, ::sendDraft)
+            ChatComposer(draft, maxInput, canSend, { draft = it.take(1000) }, compact, assistActive = everydayChat && everydayAvailable, send = ::sendDraft)
         }
     }
 
-    if (showHistory) AlertDialog(
+    if (showHistory) StudyDialog(
         onDismissRequest = { showHistory = false },
         title = { Text(stringResource(R.string.support_chat_history)) },
         text = {
@@ -228,7 +242,7 @@ internal fun SupportChatScreen(
             }
         },
     )
-    if (confirmClear) AlertDialog(
+    if (confirmClear) StudyDialog(
         onDismissRequest = { confirmClear = false },
         title = { Text(stringResource(R.string.support_chat_clear)) },
         text = { Text(stringResource(R.string.support_chat_clear_notice)) },
@@ -249,16 +263,35 @@ internal fun SupportChatScreen(
 }
 
 @Composable
-internal fun EverydayChatToggle(active: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
+internal fun DailyAiAssistToggle(usage: ChatUsage, active: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
     var showEverydayConsent by rememberSaveable { mutableStateOf(false) }
-    TextButton(
-        onClick = { if (active) change(false) else showEverydayConsent = true },
-        enabled = enabled,
-        modifier = Modifier.padding(horizontal = 12.dp),
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        shape = MaterialTheme.shapes.medium,
+        color = if (active) colors.primaryContainer else colors.surfaceContainerLow,
+        contentColor = if (active) colors.onPrimaryContainer else colors.onSurface,
     ) {
-        Text(stringResource(if (active) R.string.support_chat_everyday_on else R.string.support_chat_everyday_enable))
+        Row(
+            Modifier.toggleable(value = active, enabled = enabled, role = Role.Switch) { requested ->
+                if (requested) showEverydayConsent = true else change(false)
+            }.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(if (active) R.string.support_chat_everyday_on else R.string.support_chat_everyday_enable),
+                    style = MaterialTheme.typography.titleSmall)
+                if (!active) Text(stringResource(R.string.support_chat_assist_reminder), style = MaterialTheme.typography.bodySmall)
+                if (usage.used != null && usage.limit != null) {
+                    Text(stringResource(R.string.support_chat_credits, (usage.limit - usage.used).coerceAtLeast(0), usage.limit),
+                        style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            Switch(checked = active, enabled = enabled, onCheckedChange = null)
+        }
     }
-    if (showEverydayConsent) AlertDialog(
+    if (showEverydayConsent) StudyDialog(
         onDismissRequest = { showEverydayConsent = false },
         title = { Text(stringResource(R.string.support_chat_everyday_enable)) },
         text = { Text(stringResource(R.string.support_chat_everyday_consent)) },
@@ -274,11 +307,31 @@ internal fun EverydayChatToggle(active: Boolean, enabled: Boolean, change: (Bool
 }
 
 @Composable
+internal fun ChatReplyLanguagePicker(language: String, select: (AppLanguage) -> Unit) {
+    val languages = listOf(AppLanguage.English, AppLanguage.Myanmar)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = ReedLayout.inset)) {
+        languages.forEachIndexed { index, option ->
+            val name = when (option) {
+                AppLanguage.English -> "English"
+                AppLanguage.Myanmar -> "မြန်မာ"
+            }
+            val description = stringResource(R.string.support_chat_reply_in, name)
+            SegmentedButton(
+                selected = language == option.tag,
+                onClick = { select(option) },
+                shape = SegmentedButtonDefaults.itemShape(index, languages.size),
+                modifier = Modifier.semantics { contentDescription = description },
+            ) { Text(name) }
+        }
+    }
+}
+
+@Composable
 private fun ChatToolbar(enabled: Boolean, canStartNew: Boolean, back: () -> Unit, history: () -> Unit, newChat: () -> Unit) {
     Column {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)
-                .frostedSurface(MaterialTheme.shapes.large).padding(horizontal = 4.dp),
+                .tonalSurface(MaterialTheme.shapes.large).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ChatTool(PracticeIcon.Back, R.string.go_back, enabled, back)
@@ -325,16 +378,10 @@ internal fun ChatGreeting() {
     val accent = StudyTone.Gold.colors()
     val largeText = LocalDensity.current.fontScale > 1.3f
     val colors = MaterialTheme.colorScheme
-    val dark = colors.background == ReedPalette.CanvasDark
-    val greetingModifier = if (!dark) {
-        Modifier.fillMaxWidth().frostedSurface(MaterialTheme.shapes.extraLarge)
-    } else {
-        Modifier.fillMaxWidth()
-    }
     Surface(
-        greetingModifier, shape = MaterialTheme.shapes.extraLarge,
-        color = if (dark) field.fill else Color.Transparent, contentColor = field.ink,
-        border = if (dark) BorderStroke(1.dp, field.ink.copy(alpha = .18f)) else null,
+        Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+        color = field.fill, contentColor = field.ink,
+        border = BorderStroke(1.dp, field.ink.copy(alpha = .18f)),
     ) {
         BoxWithConstraints(Modifier.padding(16.dp)) {
             val greeting: @Composable () -> Unit = {
@@ -380,6 +427,7 @@ internal fun ChatGreeting() {
 
 @Composable
 private fun ChatWelcome(
+    language: String,
     suggestions: List<ChatFaq>,
     canSend: Boolean,
     aiOff: Boolean,
@@ -389,14 +437,20 @@ private fun ChatWelcome(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ChatGreeting()
-        if (aiOff) ChatNotice(R.string.support_chat_ai_off, StudyTone.Amber)
+        if (aiOff) ChatNotice(R.string.support_chat_ai_off, StudyTone.Warning)
         Text(
             stringResource(R.string.support_chat_suggestions), Modifier.padding(top = 4.dp).semantics { heading() },
             style = MaterialTheme.typography.titleMedium,
         )
-        val catalogQuestion = stringResource(R.string.support_chat_catalog_question)
+        val context = LocalContext.current
+        val configuration = LocalConfiguration.current
+        val replyResources = remember(context, configuration, language) {
+            val localized = Configuration(configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+            context.createConfigurationContext(localized).resources
+        }
+        val catalogQuestion = replyResources.getString(R.string.support_chat_catalog_question)
         ChatSuggestion(catalogQuestion, canSend, featured = true) { ask(catalogQuestion, null) }
-        val practiceQuestion = stringResource(R.string.support_chat_practice_question)
+        val practiceQuestion = replyResources.getString(R.string.support_chat_practice_question)
         ChatSuggestion(practiceQuestion, canSend) { ask(practiceQuestion, null) }
         suggestions.forEach { faq -> ChatSuggestion(faq.question, canSend) { ask(faq.question, faq.id) } }
         TextButton(onClick = openHelp, enabled = helpEnabled) { Text(stringResource(R.string.help)) }
@@ -410,18 +464,13 @@ private fun ChatWelcome(
 @Composable
 private fun ChatSuggestion(question: String, enabled: Boolean, featured: Boolean = false, ask: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val dark = colors.background == ReedPalette.CanvasDark
-    val tint = (if (featured) StudyTone.Slate else StudyTone.Blue).colors()
-    val suggestionModifier = if (!dark) {
-        Modifier.fillMaxWidth().semantics { role = Role.Button }.frostedSurface(MaterialTheme.shapes.medium)
-    } else {
-        Modifier.fillMaxWidth().semantics { role = Role.Button }
-    }
+    val tint = (if (featured) StudyTone.Slate else StudyTone.Brand).colors()
+    val suggestionModifier = Modifier.fillMaxWidth().semantics { role = Role.Button }
     Surface(
         onClick = ask, enabled = enabled, modifier = suggestionModifier,
         shape = MaterialTheme.shapes.medium,
-        color = if (dark) colors.surface else Color.Transparent, contentColor = colors.onSurface,
-        border = if (dark) BorderStroke(1.dp, colors.outlineVariant) else null,
+        color = colors.surface, contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Row(
             Modifier.heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 9.dp),
@@ -442,7 +491,7 @@ private fun ChatStatus(state: PracticeState, language: String, vm: PracticeViewM
     val error = state.error
     when {
         state.offline -> ChatNotice(
-            R.string.support_chat_offline, StudyTone.Amber,
+            R.string.support_chat_offline, StudyTone.Warning,
             action = if (chat.pending == null) ({ vm.openSupportChat(language) }) else null, enabled = !state.busy,
         )
         error != null -> ChatNotice(
@@ -455,7 +504,7 @@ private fun ChatStatus(state: PracticeState, language: String, vm: PracticeViewM
             }, enabled = !state.busy,
         )
         state.busy -> ChatNotice(R.string.support_chat_connecting, StudyTone.Slate, loading = true)
-        else -> ChatNotice(R.string.support_chat_not_ready, StudyTone.Amber, action = { vm.openSupportChat(language) })
+        else -> ChatNotice(R.string.support_chat_not_ready, StudyTone.Warning, action = { vm.openSupportChat(language) })
     }
 }
 
@@ -495,7 +544,7 @@ private fun ChatTurnCard(turn: ChatTurn, latest: Boolean, enabled: Boolean, open
             "DISABLED", "UNAVAILABLE" -> R.string.support_chat_ai_off
             else -> null
         }
-        if (notice != null) ChatNotice(notice, StudyTone.Amber)
+        if (notice != null) ChatNotice(notice, StudyTone.Warning)
         if (turn.source == "ESCALATE") {
             TextButton(onClick = openTickets, enabled = enabled) { Text(stringResource(R.string.request_support)) }
         }
@@ -532,28 +581,11 @@ internal fun ChatBubble(content: String, learner: Boolean, announce: Boolean = f
                 topStart = 20.dp, topEnd = 20.dp,
                 bottomStart = if (learner) 20.dp else 5.dp, bottomEnd = if (learner) 5.dp else 20.dp,
             )
-            val dark = colors.background == ReedPalette.CanvasDark
-            val bubbleModifier = if (!dark) {
-                Modifier.shadow(
-                    elevation = if (learner) 5.dp else 3.dp,
-                    shape = bubbleShape,
-                    clip = false,
-                    ambientColor = Color(0x300F2544),
-                    spotColor = Color(0x400F2544),
-                ).border(
-                    1.dp,
-                    if (learner) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.85f), colors.primaryContainer))
-                    else Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color(0xFFBFDBFE).copy(alpha = 0.5f), Color.White)),
-                    bubbleShape,
-                )
-            } else Modifier
             Surface(
-                modifier = bubbleModifier,
+                modifier = Modifier,
                 shape = bubbleShape,
-                color = if (learner) (if (dark) colors.primaryContainer else Color(0xFFD6E4FF).copy(alpha = 0.90f))
-                    else (if (dark) colors.surface else Color.White.copy(alpha = 0.90f)),
-                contentColor = if (learner) colors.onPrimaryContainer else colors.onSurface,
-                border = if (dark) (if (learner) null else BorderStroke(1.dp, colors.outlineVariant)) else null,
+                color = if (learner) colors.primaryContainer else colors.surfaceContainer,
+                contentColor = colors.onSurface,
             ) {
                 SelectionContainer {
                     Text(content, Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyLarge)
@@ -564,26 +596,16 @@ internal fun ChatBubble(content: String, learner: Boolean, announce: Boolean = f
 }
 
 @Composable
-internal fun ChatComposer(draft: String, maxInput: Int, canSend: Boolean, change: (String) -> Unit, compact: Boolean = false, send: () -> Unit) {
+internal fun ChatComposer(draft: String, maxInput: Int, canSend: Boolean, change: (String) -> Unit, compact: Boolean = false, assistActive: Boolean = false, send: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val count = draft.trim().length
     val tooLong = count > maxInput
     val sendEnabled = canSend && count > 0 && !tooLong
     val sendLabel = stringResource(R.string.support_chat_send)
-    val dark = colors.background == ReedPalette.CanvasDark
-    val composerModifier = if (!dark) {
-        Modifier.shadow(
-            elevation = 14.dp,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            clip = false,
-            ambientColor = Color(0x400F2544),
-            spotColor = Color(0x500F2544),
-        )
-    } else Modifier
     Surface(
-        modifier = composerModifier,
-        shape = if (dark) RoundedCornerShape(0.dp) else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        color = if (dark) colors.surface else Color.White.copy(alpha = 0.90f),
+        modifier = Modifier,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        color = colors.surface,
         contentColor = colors.onSurface,
     ) {
         Column(Modifier.fillMaxWidth()) {
@@ -594,8 +616,9 @@ internal fun ChatComposer(draft: String, maxInput: Int, canSend: Boolean, change
             ) {
                 OutlinedTextField(
                     value = draft, onValueChange = change, modifier = Modifier.weight(1f),
-                    label = { Text(stringResource(R.string.support_chat_input)) },
-                    maxLines = if (compact) 1 else 3, shape = MaterialTheme.shapes.large, isError = tooLong,
+                    label = { Text(stringResource(if (compact && assistActive) R.string.support_chat_assist_input else R.string.support_chat_input)) },
+                    maxLines = if (compact) 1 else 3, shape = MaterialTheme.shapes.small, isError = tooLong,
+                    colors = studyFieldColors(),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { if (sendEnabled) send() }),
                     textStyle = MaterialTheme.typography.bodyMedium,

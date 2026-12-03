@@ -345,3 +345,139 @@ On December 2, 2026, the Admin build based on 4eda0ba added a branded startup sc
 The production-mode build and Hosting configuration check passed. All 17 Edge browser cases passed with simulated Firebase and API responses. The new case held the account and Dashboard requests separately, then verified phase changes, pause, success, failure and retry.
 
 On December 2, 2026, Render and Firebase Hosting deployed Admin commit 1e0749e. Both public Admin hosts returned the matching index-CmhTquMt.js entry bundle. [Render deployment](https://dashboard.render.com/static/srv-dbtc6jgae00c73aam3jg/deploys/dep-dc80gquc6qcc73dru4dg) · [Firebase Admin](https://reed-774b9.web.app/)
+
+## Android chat language and image zoom
+
+On December 3, 2026, Android debug 0.1.0 (1) from the Windows working tree based on `8b447bc` built successfully. All 15 unit tests and 12 focused instrumentation tests passed on the API 37 Medium Phone emulator. The Compose checks covered switching the chat reply language in both directions while the draft and transcript stay visible, pinch zoom and double-tap reset on the profile photo, and the zoom buttons on an owned Premium cover without selecting the plan. Debug APK SHA-256 `e39dd9f3c58a5a2b4e077751128833441a5bf86b60bdbb3129d1f946ad3aa4c4`. Signed-in device checks of replies against the hosted API remain open. [Android learner guide](ANDROID_APP.md#account-access-and-support) · [Support acceptance](CUSTOMER_SUPPORT_AI.md#manual-android-check)
+
+## Looping study loading
+
+On December 2, 2026, Windows Android debug 0.1.0 (1) from the working tree based on `8b447bc` assembled with the repeating bot animation and bilingual encouragement. All 15 Android unit tests and 47 local support tests passed. APK SHA-256 `80de0fe1648c0636f450a48f20701ce1f299eaa40bc1ef40aaa23ad029f234bc`. [UX audit](ANDROID_UX_AUDIT.md#looping-study-loading)
+
+On the API 37 Medium Phone emulator, all five loading-screen Compose tests passed. They covered the two-second threshold, remaining visible across two loop periods, completion, dismissal, theme changes and Myanmar loading text.
+
+On December 2, 2026, hosted debug 0.1.25 (26) built with the Render API and local Firebase configuration. It updated 0.1.24 in place on the Infinix X678B running Android 14. ADB verified the installed version and a successful cold launch. APK SHA-256 `8af6426691677bb3edcca5f8377bbb42322ac62ed70661259125406dc9b2af2e`.
+
+## Study break theme
+
+On December 1, 2026, Android debug 0.1.0 (1) from the Windows working tree based on `8b447bc` built with the full-screen study break wired to Reed’s app theme. All 15 Android unit tests passed. APK SHA-256 `d5189da1ba3b083688ca3155d18cd8d9ea9d88e7aa490516e7fe23cc33f95c64`. [UX audit](ANDROID_UX_AUDIT.md#full-screen-study-break)
+
+All five loading-screen Compose tests passed on the API 37 Medium Phone emulator. The theme regression test captured the canvas in light mode, switched themes while the study break was open and matched the dark canvas to Reed’s palette.
+
+On December 2, 2026, hosted Android debug 0.1.24 (25) updated 0.1.23 in place on the Infinix X678B running Android 14. ADB confirmed the installed version and a successful cold launch.
+
+## Full-screen study break
+
+On December 1, 2026, Android debug 0.1.0 (1) assembled from the Windows working tree based on `8b447bc`. All 15 Android unit tests and all 47 local support tests passed. Android lint reported zero errors and 44 warnings. APK SHA-256 `1ea79844d3efa2727a8a79d6afed76bac44596793a4902a2047a2386d847209c`. [Learner guide](ANDROID_APP.md#longer-loading-waits) · [UX audit](ANDROID_UX_AUDIT.md#full-screen-study-break)
+
+On the Android API 37 Medium Phone emulator, five focused Compose tests passed. They verified timing, manual dismissal, completion while a hint is open, Myanmar controls, and the launch screen. Original-palette emulator captures show the English challenge, its hint, and the Myanmar challenge. Comparing the bot at two animation times showed motion with Android animations enabled and identical bot pixels with animations disabled. Physical-device frame pacing and signed-beta acceptance remain open. [Emulator captures](screenshots/2026-12-01-full-screen-study-break.jpg)
+
+## Android History filters
+
+On November 29, 2026, hosted Android debug 0.1.23 (24) built from the Windows working tree based on `8b447bc`. Android unit tests passed. An in-place installation and app launch succeeded on the Infinix X678B. A focused Compose test on the phone verified combined mode and Myanmar-date filtering, result row selection, and older-page availability with fixture sessions. Live account history and offline paging remain to be exercised. The local support suite passed 47 tests. The integration support chat suite skipped its 61 tests in this run. [History navigation audit](ANDROID_UX_AUDIT.md#history-navigation)
+
+## Support chat current feature verification
+
+On November 29, 2026, the Windows working tree based on `8b447bc` passed the backend build, TypeScript lint, and all 170 tests. The PostgreSQL 17 fixture started with populated Phase 1 records and applied migrations through `20261129020000_android_payment_reference`. Firebase and the AI provider used test doubles.
+
+Twenty-two English and Myanmar workflow prompts returned built-in guidance with AI Assist both off and on, with zero provider calls. Three labeled payment-reference examples were omitted from chat history. Authenticated tests distinguished directions from account lookup, returned an Android review when a newer portal review existed, and denied cross-account disclosure. Hosted and Android-client acceptance remain pending. [Feature audit](chatbot-implementation-report.md#november-29-2026-feature-refresh) · [Manual acceptance](CUSTOMER_SUPPORT_AI.md#manual-android-check)
+
+## Android KPay reference verification
+
+On November 29, 2026, the Windows working tree based on `8b447bc` passed all 145 backend tests on disposable PostgreSQL 17 after installing the populated Phase 1 fixture and applying all migrations. The new payment case verified authenticated and owner-scoped submissions, retry behavior, reviewer matching, one grant after concurrent approvals, rejection feedback, and receipt reuse protection across the portal and Android. Both stock review FAQs updated to version 2.
+
+The Admin CMS and portal Firebase-mode builds passed. Local Edge passed four focused browser tests using simulated provider and API responses, covering portal upload retry, screenshot approval, reviewer permissions and rejection, and Android reference approval. The portal’s four unit tests passed. Android debug 0.1.0, version code 1, passed 15 unit tests and the targeted submission and retry UI test on the Medium Phone API 37 emulator. Beta and release variants assembled, with reference submission enabled for debug and beta. Debug APK SHA-256 `1746f5d068b721fee16143ce0379a169cf5fdeaf7e0e749da02243dac203a17c`.
+
+Hosted approval and verification on a signed private beta with designated accounts remain pending. [Android learner guide](ANDROID_APP.md#account-access-and-support) · [Reviewer guide](PAYMENT_VERIFICATION.md) · [Beta audit](PHASE8_AUDIT.md#november-29-2026-android-kpay-and-support-deployment)
+
+## Ranking photo verification
+
+On November 29, 2026, the Windows working tree based on `8b447bc` passed all 144 backend tests with simulated Firebase authentication on disposable PostgreSQL 17. The schema upgraded from the populated Phase 1 fixture through `20261129010000_ranking_profile_photos`. The tests checked private defaults, opt-in thumbnails on Daily, Weekly and Elo boards, opt-out, stale consent, and photo replacement through both current and earlier write paths. The English and Myanmar support prompts passed.
+
+Android debug 0.1.0 (1) passed all 15 unit tests and seven focused API 37 emulator tests. The emulator covered the sharing switch, shared photos on the podium and ranking rows, and fallback when a shared photo disappears. Lint reported zero errors and 43 warnings. The debug APK SHA-256 is `071ff317b4ee9727193538c3531ceb0fd9c0e7e819ae5a061e2860f90d00cd61`. Hosted verification with two designated accounts and a signed beta APK remains pending. [Leaderboard behavior](LEADERBOARDS.md) · [Rollout](DEPLOYMENT.md#profile-photo-rollout)
+
+## Profile photo verification
+
+On November 29, 2026, the Windows working tree based on `8b447bc` built and type-checked the API. All 142 backend tests passed on disposable PostgreSQL 17 upgraded from the populated Phase 1 fixture through `20261129000000_profile_photo`. The new HTTP test used simulated Firebase authentication and verified owner isolation, upload validation, metadata stripping, concurrent replacement and repeat deletion. English and Myanmar support prompts used the built-in guide. A rerun during the Android build hit database setup and test timeouts. The final run with one Vitest worker and a 30-second test timeout passed all 142 tests. [API contract](API.md#profile-photos) · [Database migration](DATABASE.md#profile-photos)
+
+Android debug 0.1.0 (1) passed all 15 unit tests. The initial API 37 emulator run passed the 18 navigation and screen regressions and the photo controls check. Its image preparation test exposed lost detail in wide crops. After adjusting sampling, both focused photo tests passed on the same emulator. The rebuilt debug APK passed signature and manifest checks and requests no shared photo-library permissions. Lint reported zero errors and 43 warnings, including three suggestions in the photo preparation code for AndroidX EXIF and Kotlin bitmap APIs. APK SHA-256 `4e576073d0bbd3a23b824e7327f452e46ef230c5e26167d3cbb37a00c87769e7`. [Learner guide](ANDROID_APP.md#account-access-and-support) · [Test checklist](TESTING.md#manual-local-or-hosted-checklist)
+
+Both web apps passed their local Firebase-mode builds and Hosting configuration checks. Public HTTPS checks returned HTTP 200 from the current Render API health endpoint and Render Admin CMS. Both Firebase Hosting domains timed out from the Windows workspace. Provider dashboard usage and private bucket access were outside the public checks. [Hosting inventory](DEPLOYMENT.md) · [Storage and capacity](INFRASTRUCTURE_LIMITS.md#storage-layout-and-capacity)
+
+## Premium Gold dark mode refresh
+
+On November 28, 2026, Windows debug build 0.1.0 (1) for `org.myanmarpractice.app.debug`, from the working tree based on `8b447bc`, assembled and passed all 15 unit tests. Lint reported zero errors and 38 warnings. The palette tests check 4.5:1 text contrast on the lightest and darkest combinations of the translucent featured panels and navigation. They also check the contrast of the theme toggle icon. The debug APK SHA-256 is `4d1fdba275203f7ba5d2b5401c3c3afbe3f969888507b18d6efc8b67cc2641a4`. [Android UX audit](ANDROID_UX_AUDIT.md#dark-mode-refresh)
+
+The API 37 emulator reported startup timeouts for system processes and ended the instrumentation run before any tests ran. An isolated preview APK from the same working tree, `org.myanmarpractice.app.darkpreview` version 0.1.0 (1), passed all 19 focused tests on the Infinix X678B running Android 14 (API 34). The tests covered the Today practice action in both themes, bottom and rail navigation, practice and result states, the timed exam header at 160% text size, and sign-in after rotation. The preview APK SHA-256 is `8905a8272456012f2578dd52aae739a21254edadea9867e99f188117ece9768a`.
+
+The Today fixture was rerun on the same phone after matching its heading color to the app. The focused test passed, and the English Today fixture and running Myanmar sign-in screen were visually reviewed on the phone. [Today capture](screenshots/2026-11-28-premium-gold-dark-today.png)
+
+Later on November 28, Windows built hosted debug 0.1.14 (15), package `org.myanmarpractice.app.debug`, from the working tree based on `8b447bc`. All 15 unit tests passed. APK Signature Scheme v2 and the packaged Render HTTPS origin verified, and the Render health endpoint returned `ok`. The APK SHA-256 was `c49b544402a648ef5737c69c7b4f53cb986050c901a8e3d2589e6dff55d98f62`. On the Infinix X678B running Android 14, ADB upgraded hosted debug 0.1.13 (14) in place, confirmed 0.1.14 (15) was installed, and cold-launched the app successfully.
+
+## Premium Gold Android presentation
+
+On November 27, 2026, the first Windows debug build of the Premium Gold presentation passed all 14 unit tests and assembled both the app and instrumentation APKs. Lint completed with zero errors and 38 warnings. The local debug build was version 0.1.0, version code 1, package `org.myanmarpractice.app.debug`, on the working tree based on `8b447bc`. Its APK SHA-256 was `d41c22f291574f9fec76781da4403a37f92991c99fd0d9eec6ae5f186eab3278`.
+
+The first API 37 Medium Phone emulator run at 1080 × 2400 and 420 dpi passed 31 tests. Three seeded API flows skipped because a seeded learner and API were unavailable. The sign-in rotation test reproduced the earlier timeout waiting for the software keyboard. English chapter, graded-practice and result fixtures were captured for visual review. [Premium Gold UX audit](ANDROID_UX_AUDIT.md#premium-gold)
+
+The revised debug APK on the same base and version has SHA-256 `e99a0807409188be2d1ccc0c350614bdee7b25013b206c50dbd4b82cce71ba66`. The app and instrumentation APKs assembled, all 14 unit tests passed again, lint reported zero errors and 38 warnings, and `apksigner` verified the debug APK's v2 signature. The English and Myanmar resources each contain the same 471 string identifiers. The follow-up emulator run used a 720 × 1600 display override at 280 dpi and system dark mode. The targeted checks passed for touch-driven sign-in rotation and for the exam timer and question list at 160% text size.
+
+The full follow-up suite passed 33 tests and skipped three credentialed flows for seeded practice and exams, ranked competition, and download-to-sync. It covered tab navigation, chapter selection, graded practice, result review, ranked standings, local offline Room behavior, pickers, and the support interface. Hosted service checks, TalkBack traversal, physical-device performance and signed-beta acceptance remain open. [Preview captures and audit](ANDROID_UX_AUDIT.md#premium-gold)
+
+### Hosted Infinix install
+
+On November 27, 2026, Windows built hosted debug 0.1.12, version code 13, from the working tree based on `8b447bc`. All 14 unit tests passed. The APK signature verified, the package included the Render HTTPS origin and Firebase client configuration, and Render readiness returned HTTP 200. APK SHA-256 was `95ea99b0a7daf9842025899459e268b826538c82a029bd706957010e4138a859`.
+
+A fresh ADB install on the Infinix X678B running Android 14 succeeded. The installed package reported 0.1.12, cold launch completed, and the two sign-in fields appeared. Signed-in acceptance remains open.
+
+### 90 Hz display verification
+
+On November 27, 2026, Windows built hosted debug 0.1.13, version code 14, from the working tree based on `8b447bc`. All 14 unit tests passed, and lint finished with zero errors and 38 warnings. The APK signature, packaged Render HTTPS origin and Firebase client configuration verified. APK SHA-256 was `af8f2dd233e8c73aad18137ec8157dd6ebd0598a260914557fcc7a2cb86b4c0f`.
+
+The in-place update installed on the Infinix X678B running Android 14. Android reported display mode 2 and a 90 Hz render rate at 1080 × 2400 during cold launch to Reed's sign-in screen and after reopening Reed from the home screen. The home screen used mode 1 at 120 Hz between the two Reed checks. [Learner guide](ANDROID_APP.md#connectivity-and-display)
+
+## Android usability and sound
+
+On November 20, 2026, hosted debug 0.1.9 (10) built from the local Windows working tree, passed 14 unit tests and completed lint with 25 warnings. Android SDK tools verified the APK signature. On an API 37 medium-phone emulator, 27 of 28 selected instrumentation cases passed. A focused sign-in rotation rerun again timed out waiting for the password keyboard. The app packages six sound effects, including three new regular-practice cues. [Measurements and scope](ANDROID_UX_AUDIT.md) · [Acceptance gaps](PHASE8_AUDIT.md#android-usability-and-sound)
+
+The roadmap tracks the next milestones and links to their verification results. The entries below record earlier implementation and testing. [Development roadmap](ROADMAP.md)
+
+## Private beta readiness verification
+
+On November 19, 2026, the Windows workspace based on `8b447bc` built Reed Android 0.1.0 (version code 1). Android lint and all 14 unit tests passed. The debug and instrumentation APKs built successfully. The unsigned `org.myanmarpractice.app.beta` APK had SHA-256 `5ab94465c6952153c89f924bef4116425db99a7685706bed28155898ce0841e1`.
+
+On the local API 37 emulator, AndroidJUnitRunner discovered 31 instrumentation tests. The first run passed 26, skipped three seeded-account flows, and exposed two test assertion issues. After placing the Today fixture in its normal vertical layout and identifying the Wi-Fi switch by its visible label, all seven tests in those two classes passed on rerun. The debug APK SHA-256 was `554d27b80c24f6366250df65189469fa4c99e44f891e4d98e231b451eef9c154`. The rebuilt instrumentation APK SHA-256 was `ed020fbb64138c921e96daaf77c9f2912aceff09e31b23fb055196ab7da0575a`.
+
+Backend TypeScript and 41 non-database tests passed. The 71 database-backed tests were skipped in this run. Local checks parsed the Platform CI YAML and verified the Bash syntax of the emulator setup and release steps.
+
+The GitHub emulator and protected signing jobs need a run from the candidate commit. Record the signed artifact’s metadata and complete the physical-device and live diagnostics checks before distribution. [Phase 8 follow-up](PHASE8_AUDIT.md#november-19-2026-private-beta-readiness-follow-up) · [Private beta checklist](BETA_TESTING.md#release-checklist)
+
+## Full hosted Android 0.1.19 build
+
+On November 29, 2026, hosted debug 0.1.19 (20) was built from the full Android working tree based on `8b447bc`. It includes the recent navigation and result review, dark mode, loading tips, profile and ranking photo controls, chapter selection without difficulty, and KPay submission. All 15 Android unit tests passed, and the APK signature and packaged Render API origin verified. APK SHA-256 `b79ff7f82e6c7b0c57090b0345fdd1c2202f7180542cc238dd1c5c4bb0f606ae`.
+
+ADB updated the Infinix X678B in place from 0.1.18 (19). The installed APK matched the build digest and cold-launched successfully. The signed-in launch showed the new Today, Study and Account navigation. Account displayed Add profile photo, and Account access showed Submit a KPay payment with the no-packages message from the hosted service. The hosted photo route returned HTTP 404 and photo upload and ranking thumbnails remain pending server rollout.
+
+## Profile photo server rollout
+
+On November 29, 2026, production Supabase applied `20261129000000_profile_photo` and `20261129010000_ranking_profile_photos` after verification of the restricted `quiz` backup. Prisma reported the schema up to date. Render deployed API commit `fa97830`. All three health endpoints returned HTTP 200. Unsigned photo GET, upload and visibility requests returned HTTP 401, and the hosted CMS origin passed the upload CORS preflight. KPay reference GET and POST still required sign-in. An authenticated upload on the physical Android 0.1.19 build remains to be verified. [Render deployment](https://dashboard.render.com/web/srv-dbtbertckfvc73ec75u0/deploys/dep-dc5u33ec6qcc73aetdh0)
+
+The Windows release checkout based on `1463888` also passed the API build, type check and 170 tests on PostgreSQL 17 upgraded from the populated Phase 1 fixture with the KPay migration already applied.
+
+## Question difficulty removal
+
+The November 28 workspace rehearsal removed difficulty from the Android practice, exam, and offline setup screens. The local rehearsal also evaluated removing difficulty from the API and database. The December 3 integration retains the deployed API contracts, offline pack IDs, GitHub import and stored difficulty values.
+
+## Focused Android navigation
+
+On November 28, 2026, Windows built hosted Android debug 0.1.17 (18), package `org.myanmarpractice.app.debug`, from the working tree based on `8b447bc`. APK signature verification and the packaged hosted HTTPS origin check passed. The APK SHA-256 is `13f8121a318e279a8e87a43cf29a1bc73d48cd03783738a08b0d5ed231ed2951`. All 15 Android unit tests passed. Lint reported zero errors and 40 warnings. Backend type checking and 35 support tests passed. The 61 database-backed support chat tests were skipped. [UX audit](ANDROID_UX_AUDIT.md#focused-mobile-navigation) · [Learner guide](ANDROID_APP.md)
+
+The initial local API 37 emulator run passed 29 of 30 focused UI tests. The remaining test exposed a crash when switching result tabs. After separating Summary and Questions state, the rebuilt APK passed the result navigation and offline sync status tests on the same emulator. Visual review used a 360 dp question review fixture. Physical phone testing was deferred at the learner's request. [Question review capture](screenshots/2026-11-28-question-review-tabs.png)
+
+## Delayed study encouragement
+
+On November 28, 2026, hosted Android debug 0.1.16 (17), from the working tree based on `8b447bc`, passed 15 unit tests. Lint completed with zero errors and 38 warnings. On an Android 14 Infinix X678B, two Compose tests verified the two-second threshold, immediate clearing, cancellation of short waits and manual dismissal during ongoing loading. The signed debug APK updated 0.1.15 in place and cold-launched successfully. APK SHA-256 `03fdb3d23feb89fb53bf46c3c4a9b801e34d65d3efdfeaa7318d9f12e4140097`. [Learner guide](ANDROID_APP.md#longer-loading-waits) · [UX audit](ANDROID_UX_AUDIT.md#delayed-study-encouragement)
+
+## Binance-inspired Android palette
+
+On November 28, 2026, hosted debug 0.1.15 (16) from the working tree based on `8b447bc` applied yellow `#FCD535` actions, `#F0B90B` pressed actions, charcoal surfaces and neutral-gray glass layers across Android. Light mode uses yellow primary buttons with dark text and neutral surfaces. All 15 unit tests passed. APK signature verification passed. The APK SHA-256 is `0f26cf501bd7848bb766217c68d8f41b5da37cff2b58f82bc8a35a68304674fa`. The Infinix X678B accepted the in-place update and cold-launched successfully. Visual review covered the authenticated Today screen on that phone. [Learner guide](ANDROID_APP.md)

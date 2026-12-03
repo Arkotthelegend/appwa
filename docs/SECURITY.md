@@ -1,4 +1,18 @@
-# Ranked competition security
+# Platform security
+
+The Phase 8 API verifies Firebase ID tokens with the Admin SDK before checking the account and resolving the PostgreSQL UUID. Staff permissions remain server-side. The API generates an `X-Request-Id` and records sanitized error metadata. Help answers are plain text with audited staff edits and version checks. Android diagnostics are available only on configured builds and require tester opt-in. [Authentication](AUTHENTICATION.md) · [Phase 8 audit](PHASE8_AUDIT.md)
+
+The account directory requires `admin.manage` for names and emails and is served with `Cache-Control: no-store`. The Overview shows aggregate counts to staff with `admin:read`. [Admin account API](API.md#admin-account-activity)
+
+## Support chat
+
+Daily AI Assist requires learner opt-in before eligible text can go to the configured provider. The API filters common sensitive patterns and sends the current question and public help titles. The provider selects candidate indices. Reed keeps conversation history and resolves authenticated account status, catalog permissions, FAQ publication and chat ownership on the server. [Support routing and privacy](CUSTOMER_SUPPORT_AI.md#routing-and-privacy)
+
+## Profile photos
+
+Only the authenticated owner can read or change the full photo. The API rate-limits changes before parsing multipart input, bounds decoding, strips metadata during WebP conversion, and responds with `Cache-Control: no-store`. An authenticated ranking request can receive a small thumbnail after that owner opts in for the current photo. Enabling sharing checks the displayed photo's version. Replacing or removing it revokes sharing without leaving a separate live object. The Android system picker supplies the chosen image without a shared-storage permission grant to Reed. [Photo API](API.md#profile-photos)
+
+## Ranked competition security
 
 The server verifies Firebase ID tokens and checks resource ownership. It issues a timed session with a protected question set and computes deadline, score, correct count, duration, Elo and league on the server. Unique official entry and rating history constraints, row locks, database transactions, and repeat-safe APIs keep the same result under retries. Competition endpoints apply bounded per-account request limits. Shared exam writes have a separate limit. Limits are process-local in the current single-instance configuration.
 
@@ -11,6 +25,7 @@ The system cannot fully prevent screenshots, collaboration, multiple accounts, o
 ## Phase 7 payment controls
 
 - Firebase credentials resolve the backend account. Owner routes filter by account and payment ID, and reviewer routes require current RBAC with assignment checks. Support Agent access is limited to tickets and structured status.
+- Android submissions accept a completed transfer reference and return only its last four characters in the Android history. Reviewers must independently verify the matching reference before approval. Receipt reuse checks cover Android and portal submissions together.
 - Evidence is decoded, checked against its declared MIME, size- and pixel-bounded, and rewritten as metadata-free WebP. The private bucket is isolated from question images. The generated object key is server-side. The backend authorizes reads and streams bytes with `Cache-Control: no-store`.
 - Rate limits apply to payment API requests before multipart parsing. PostgreSQL also bounds draft and evidence reservations per account. The API logs exception classes and codes. Keep receipt details out of ordinary operational logs, analytics, ticket replies, and payment audit notes.
 - The evidence cleanup action defaults to 90 days for terminal submissions. Pending reviews retain their evidence. Abandoned upload reservations become eligible after one hour. A Super Admin may explicitly redact a selected evidence file. Database state changes are recorded, and a failed storage deletion remains retryable. A separate operational decision governs financial metadata and any legal hold.

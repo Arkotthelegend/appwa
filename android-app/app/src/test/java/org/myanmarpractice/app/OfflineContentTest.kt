@@ -9,7 +9,7 @@ import org.junit.Test
 class OfflineContentTest {
     private val options = listOf(OfflineOption("a", "က", true), OfflineOption("b", "ခ", false), OfflineOption("c", "ဂ", true))
     private val multi = OfflineQuestion("revision", "question", "မေးခွန်း", "ရှင်းလင်းချက်", "MULTIPLE_CHOICE",
-        Difficulty.MEDIUM, Subject("topic", "ခေါင်းစဉ်"), null, null, options)
+        Subject("topic", "ခေါင်းစဉ်"), null, null, options)
 
     @Test fun localGradingUsesExactSetsForAllQuestionTypes() {
         assertTrue(multi.correct(listOf("c", "a")))

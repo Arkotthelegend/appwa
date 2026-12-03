@@ -10,10 +10,12 @@ Use the Gradle wrapper in `android-app/` with Android SDK Platform 37.0 and Buil
 
 Set `PRACTICE_FIREBASE_PROJECT_ID` and `PRACTICE_FIREBASE_API_KEY` for the existing project through your shell or private Gradle properties. Debug permits a loopback development origin. For an online test set the Render HTTPS origin explicitly. Set `PRACTICE_VERSION_CODE` and `PRACTICE_VERSION_NAME` for each distributed build. Increase the beta version code and reuse its signing key for each update.
 
+`debug` and `beta` include the KPay reference form and history under **Account access**. Build `release` for the consumption-only variant. The form needs the upgraded API and an active KPay recipient and package. [Deployment order](DEPLOYMENT.md#android-kpay-and-support-chat-rollout) · [Distribution assumptions](GOOGLE_PLAY_COMPLIANCE.md)
+
 For a hosted debug APK to install on a phone, pass the Render origin as a command-line Gradle property so it takes precedence over the developer's loopback setting. With the hosted Firebase project and key configured locally, run this example from `android-app` and use a version code at least as high as the installed debug build.
 
 ~~~powershell
-.\gradlew.bat '-PPRACTICE_API_DEBUG=https://reed-v0z7.onrender.com' '-PPRACTICE_VERSION_CODE=9' '-PPRACTICE_VERSION_NAME=0.1.8' :app:testDebugUnitTest :app:assembleDebug
+.\gradlew.bat '-PPRACTICE_API_DEBUG=https://reed-v0z7.onrender.com' '-PPRACTICE_VERSION_CODE=28' '-PPRACTICE_VERSION_NAME=0.1.27' :app:testDebugUnitTest :app:assembleDebug
 ~~~
 
 Before installing, verify the generated debug `BuildConfig.API_URL` is the hosted HTTPS origin and that the Firebase project and API key are present. Keep a separately named copy of the verified APK because both debug configurations write to `app/build/outputs/apk/debug/app-debug.apk`.
@@ -30,11 +32,19 @@ apksigner verify --verbose --print-certs app/build/outputs/apk/beta/app-beta.apk
 
 When the key settings are absent, Gradle produces `app-beta-unsigned.apk` for build verification. The debug APK at `app/build/outputs/apk/debug/app-debug.apk` is installable on trusted development devices. The beta has a separate package and local app data.
 
+To use CI for signing, configure required reviewers on the GitHub `private-beta` environment, then add `PRACTICE_API_BETA`, `PRACTICE_FIREBASE_PROJECT_ID`, and `PRACTICE_FIREBASE_API_KEY` as environment variables. Add `BETA_KEYSTORE_BASE64` and the three signing secrets `PRACTICE_BETA_STORE_PASSWORD`, `PRACTICE_BETA_KEY_ALIAS`, and `PRACTICE_BETA_KEY_PASSWORD`. Add `BETA_GOOGLE_SERVICES_JSON_BASE64` with the base64-encoded JSON downloaded for `org.myanmarpractice.app.beta` from the same Firebase project. The job checks the project and package before building and removes both temporary files after signing.
+
+Run **Platform CI** manually from the release candidate commit with signed beta enabled, a version code greater than the previous beta, and the intended version name. The signing job waits for the test jobs, including the Android emulator suite, and for the environment’s configured review. Keep artifact access limited to authorized collaborators. The artifact name includes the version code and Git SHA. Its `release-metadata.txt` records the checked-out commit, application ID, version code, version name, signing certificate SHA-256, and APK SHA-256. Verify the APK against that digest before installing it for the [acceptance checks](BETA_TESTING.md#release-checklist).
+
 ## Firebase monitoring
 
-A diagnostics-enabled beta build keeps Analytics and Crashlytics collection off until the tester opts in under Help. For a local diagnostics-capable build, register the exact package in the existing Firebase project, place its `google-services.json` in the variant’s source set, and set `PRACTICE_FIREBASE_TELEMETRY=true` when building that variant. The Google Services and Crashlytics Gradle plugins apply only to telemetry-enabled builds.
+The protected signed beta job builds with diagnostics available. Analytics and Crashlytics collection default off and the tester opts in under Help. For a local diagnostics-capable build, register the exact package in the existing Firebase project, place its `google-services.json` in the variant’s source set, and set `PRACTICE_FIREBASE_TELEMETRY=true` when building that variant. The Google Services and Crashlytics Gradle plugins apply only to telemetry-enabled builds.
 
 For controlled testing, use the matching package and build version in Analytics DebugView and Crashlytics. For Analytics on a connected debug device, set `adb shell setprop debug.firebase.analytics.app PACKAGE_ID`, opt in, then exercise login, study, ranked and Help flows. Turn debug mode off with `adb shell setprop debug.firebase.analytics.app .none.`. Verify an approved test crash or sanitized diagnostic from a development build and check symbolication. Current builds are not minified. If R8 is enabled later, confirm that the matching Crashlytics mapping is uploaded for each build. [Analytics DebugView](https://firebase.google.com/docs/analytics/debugview) · [Crashlytics setup](https://firebase.google.com/docs/crashlytics/get-started?platform=android)
+
+## Bundled fonts
+
+Android packages the Inter and Noto Sans Myanmar variable TrueType fonts and selects the family by the app language. Their SIL Open Font License texts ship in the APK's assets. The fonts load locally on API 26 and later. [Inter license](../android-app/app/src/main/assets/licenses/inter-ofl.txt) · [Noto Sans Myanmar license](../android-app/app/src/main/assets/licenses/noto-sans-myanmar-ofl.txt)
 
 ## Bundled practice artwork and audio
 

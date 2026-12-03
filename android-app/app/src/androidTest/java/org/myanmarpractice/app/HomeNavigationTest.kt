@@ -1,5 +1,7 @@
 package org.myanmarpractice.app
 
+import android.graphics.Bitmap
+import android.util.Base64
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +11,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -17,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 
 class HomeNavigationTest {
     @get:Rule val compose = createComposeRule()
@@ -73,6 +78,29 @@ class HomeNavigationTest {
         compose.runOnIdle { podium.value = false }
         compose.onNodeWithText("Top ranks").assertDoesNotExist()
         for (rank in 1..4) compose.onAllNodesWithText("#$rank").assertCountEquals(1)
+    }
+
+    @Test fun leaderboardShowsSharedPhotosOnPodiumAndRowsUntilRemovedFromResponse() {
+        val thumbnail = ByteArrayOutputStream().use { output ->
+            val bitmap = Bitmap.createBitmap(24, 24, Bitmap.Config.ARGB_8888)
+            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+            Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+        }
+        val rows = mutableStateOf((1..4).map { rank ->
+            BoardRow("Learner $rank", rank, 100 - rank, 1, null, false,
+                photoThumbnail = thumbnail.takeIf { rank == 1 || rank == 4 })
+        })
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) { LeaderboardStandings(rows.value, "points", showPodium = true) }
+        }
+        fun photoFor(rank: Int) = hasText("Learner $rank") and hasContentDescription("Profile photo")
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(photoFor(1) or photoFor(4)).fetchSemanticsNodes().size == 2
+        }
+        compose.onNode(photoFor(2)).assertDoesNotExist()
+        compose.runOnIdle { rows.value = rows.value.map { it.copy(photoThumbnail = null) } }
+        compose.onNode(photoFor(1)).assertDoesNotExist()
+        compose.onNode(photoFor(4)).assertDoesNotExist()
     }
 
     private fun selectTabs(rail: Boolean) {

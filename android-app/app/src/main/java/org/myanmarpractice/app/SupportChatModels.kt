@@ -13,7 +13,9 @@ data class ChatTurn(
 )
 data class ChatTranscript(val id: String, val updatedAt: String, val messages: List<ChatTurn>)
 data class ChatPage<T>(val items: List<T>)
-data class ChatUsage(val enabled: Boolean, val maxInput: Int, val conversationEnabled: Boolean = false)
+data class ChatUsage(val enabled: Boolean, val maxInput: Int, val conversationEnabled: Boolean = false,
+    val used: Int? = null, val limit: Int? = null, val everydayPremiumRequired: Boolean = false,
+)
 data class ChatInput(
     val conversationId: String,
     val requestId: String,
@@ -28,7 +30,9 @@ data class SupportChatUi(
     val conversationId: String? = null,
     val history: List<ChatConversation> = emptyList(),
     val turns: List<ChatTurn> = emptyList(),
+    val replyLanguage: String? = null,
     val suggestions: List<ChatFaq> = emptyList(),
+    val suggestionsLanguage: String? = null,
     val usage: ChatUsage? = null,
     val pending: ChatInput? = null,
 )

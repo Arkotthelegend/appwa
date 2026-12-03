@@ -3,6 +3,7 @@ package org.myanmarpractice.app
 import androidx.annotation.StringRes
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.Headers
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -27,6 +28,7 @@ data class CompetitionResult(
 )
 data class BoardRow(
     val displayName: String, val rank: Int, val points: Int, val participation: Int, val league: String?, val isMe: Boolean,
+    val photoThumbnail: String? = null,
 )
 data class CompetitionBoard(
     val title: String, val status: String, val rows: List<BoardRow>, val me: BoardRow?, val next: Int?, val previous: Int?,
@@ -67,6 +69,7 @@ interface CompetitionApi {
     @GET("v1/competitions/{id}/my-entry") suspend fun entry(@Header("Authorization") token: String, @Path("id") id: String): MyCompetitionEntry
     @POST("v1/competitions/{id}/enter") suspend fun enter(@Header("Authorization") token: String, @Path("id") id: String): LearningSession
     @GET("v1/competitions/{id}/result") suspend fun result(@Header("Authorization") token: String, @Path("id") id: String): CompetitionResult
+    @Headers("X-Reed-Ranking-Photos: true")
     @GET("v1/leaderboards/{kind}") suspend fun board(@Header("Authorization") token: String, @Path("kind") kind: String,
         @Query("limit") limit: Int, @Query("offset") offset: Int, @Query("near") near: Boolean,
         @Query("eventId") eventId: String?, @Query("day") day: String?, @Query("seasonId") seasonId: String?): CompetitionBoard

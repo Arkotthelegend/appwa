@@ -46,21 +46,26 @@ class OfflineFlowTest {
         if (compose.onAllNodes(delete).fetchSemanticsNodes().isNotEmpty()) {
             tap("ဖျက်ရန်")
             compose.onNodeWithTag("offline-delete-confirm").performClick()
-            waitFor(hasText("မေးခွန်းအစု မရှိသေးပါ။ အင်တာနက်ချိတ်ပြီး အောက်မှ ဒေါင်းလုဒ်လုပ်ပါ။"))
+            waitFor(hasText("မေးခွန်းအစု မရှိသေးပါ။", substring = true))
         }
+        tap("စီမံရန်", scroll = false)
         val wifi = compose.onNodeWithTag("offline-wifi-only")
         if (wifi.fetchSemanticsNode().config.getOrNull(SemanticsProperties.ToggleableState) == ToggleableState.On) {
             wifi.performScrollTo().performClick()
         }
+        tap("မေးခွန်းအုပ် ရှာရန်", scroll = false)
         compose.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("သင်္ချာ")
         tap("ရှာရန်")
         tap("သင်္ချာ · မေးခွန်း 3 ခု")
         tap("ဒေါင်းလုဒ်လုပ်ရန်", scroll = false)
+        tap("ဒေါင်းလုဒ်များ", scroll = false)
         waitFor(hasText("လေ့ကျင့်ရန်") and isEnabled(), 60_000)
 
         try {
             network(false)
+            tap("စီမံရန်", scroll = false)
             waitFor(hasText("အင်တာနက် ပြန်ရလျှင် ဆက်ပို့ပါမည်။"))
+            tap("ဒေါင်းလုဒ်များ", scroll = false)
             tap("လေ့ကျင့်ရန်")
             pickOneQuestion()
             tap("အော့ဖ်လိုင်း လေ့ကျင့်မှု စတင်ရန်")

@@ -1,104 +1,284 @@
 package org.myanmarpractice.app
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.platform.LocalDensity
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun LearnerProfile(displayName: String?, summary: LearningSummary?) {
-    val colors = MaterialTheme.colorScheme
-    val dark = colors.background == ReedPalette.CanvasDark
-    val profileModifier = if (!dark) {
-        Modifier.fillMaxWidth().frostedSurface(MaterialTheme.shapes.extraLarge)
-    } else {
-        Modifier.fillMaxWidth()
+internal fun LearnerProfile(state: PracticeState, vm: PracticeViewModel) {
+    val resolver = LocalContext.current.applicationContext.contentResolver
+    val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
+        uri?.let { vm.uploadProfilePhoto(resolver, it) }
     }
+    LaunchedEffect(state.account?.id, state.offline) {
+        if (!state.offline) vm.refreshProfilePhoto()
+    }
+    LearnerProfileCard(
+        state = state,
+        choosePhoto = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+        removePhoto = vm::removeProfilePhoto,
+        retryPhoto = vm::refreshProfilePhoto,
+        changeSharing = vm::setRankingPhotoVisibility,
+    )
+}
+
+@Composable
+internal fun LearnerProfileCard(
+    state: PracticeState, choosePhoto: () -> Unit, removePhoto: () -> Unit, retryPhoto: () -> Unit, changeSharing: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    var confirmRemoval by rememberSaveable(state.account?.id) { mutableStateOf(false) }
+    val summary = state.summary
+    val photo = state.profilePhoto
+    var showPhoto by remember(state.account?.id, photo?.bitmap) { mutableStateOf(false) }
+    val enabled = state.account != null && !state.offline && !state.profilePhotoBusy && !state.busy
+    val name = state.account?.displayName?.trim().orEmpty()
+    val accent = if (colors.isReedDark) ReedPalette.DarkPrimary else ReedPalette.Primary
+    val heroInk = ReedPalette.TextPrimary
+    val heroMuted = ReedPalette.TextSecondary
+    val heroRule = heroInk.copy(alpha = .14f)
+
     Surface(
-        modifier = profileModifier,
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        color = if (dark) colors.surface else Color.Transparent,
-        border = if (dark) panelEdge() else null,
-        shadowElevation = if (dark) 3.dp else 0.dp,
+        color = colors.surface,
+        border = panelEdge(),
     ) {
         Column(Modifier.fillMaxWidth()) {
-            Row(
+            // ── Identity and learning stats on a dark hero band ──
+            Column(
                 Modifier.fillMaxWidth()
-                    .background(Brush.linearGradient(listOf(ReedPalette.BlueDeep, ReedPalette.PrimaryBlue)))
-                    .drawBehind {
-                        val center = Offset(size.width, 0f)
-                        for (ring in 1..4) {
-                            drawCircle(ReedPalette.BlueBright.copy(alpha = .30f), ring * 22.dp.toPx(),
-                                center, style = Stroke(1.dp.toPx()))
-                        }
-                    }.padding(20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    .background(Brush.verticalGradient(listOf(
+                        ReedPalette.SurfaceElevated, ReedPalette.SurfaceContainer,
+                    )))
+                    .padding(horizontal = ReedLayout.inset, vertical = ReedLayout.inset),
+                verticalArrangement = Arrangement.spacedBy(ReedLayout.groupGap),
             ) {
-                Box(Modifier.size(54.dp).background(ReedPalette.Amber, RoundedCornerShape(18.dp)),
-                    contentAlignment = Alignment.Center) {
-                    CompositionLocalProvider(LocalContentColor provides ReedPalette.BlueDeep) {
-                        PracticeSymbol(PracticeIcon.Notebook, Modifier.size(28.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(ReedLayout.cardPadding),
+                ) {
+                    val viewPhoto = if (photo == null) Modifier else Modifier.clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.view_profile_photo),
+                        onClick = { showPhoto = true },
+                    )
+                    Box(Modifier.size(80.dp).clip(CircleShape).then(viewPhoto)
+                        .border(2.dp, accent, CircleShape).padding(3.dp)) {
+                        ProfileAvatar(photo?.bitmap, Modifier.fillMaxSize())
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        val displayName = if (name.isBlank()) stringResource(R.string.learner_profile) else name
+                        Text(
+                            text = displayName,
+                            modifier = Modifier.semantics { heading() },
+                            style = type.headlineSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = heroInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (name.isBlank()) {
+                            Text(stringResource(R.string.no_display_name_set),
+                                style = type.bodySmall, color = heroMuted)
+                        }
                     }
                 }
-                Column(Modifier.weight(1f)) {
-                    val name = displayName?.trim().orEmpty()
-                    Text(stringResource(R.string.learner_profile), Modifier.semantics { heading() },
-                        color = ReedPalette.Paper,
-                        style = if (name.isEmpty()) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.labelLarge)
-                    if (name.isNotEmpty()) Text(name, style = MaterialTheme.typography.headlineSmall, color = ReedPalette.Paper)
+
+                if (summary != null) {
+                    HorizontalDivider(color = heroRule)
+                    ProfileStats(summary, valueColor = heroInk, labelColor = heroMuted, dividerColor = heroRule)
+                } else if (!state.busy) {
+                    HorizontalDivider(color = heroRule)
+                    Text(stringResource(R.string.profile_no_stats),
+                        style = type.bodySmall, color = heroMuted)
                 }
             }
-            if (summary != null) BoxWithConstraints(Modifier.fillMaxWidth().padding(12.dp)) {
-                val columns = when {
-                    LocalDensity.current.fontScale > 1.45f || maxWidth < 240.dp -> 1
-                    maxWidth >= 580.dp -> 4
-                    else -> 2
+
+            // ── Profile photo controls ───────────────────────────
+            Column(Modifier.fillMaxWidth().padding(horizontal = ReedLayout.inset, vertical = ReedLayout.gap)) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                        .clickable(enabled = enabled, role = Role.Button, onClick = choosePhoto)
+                        .padding(vertical = ReedLayout.gap)
+                        .semantics(mergeDescendants = true) {},
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(ReedLayout.groupGap),
+                ) {
+                    Text(
+                        stringResource(if (photo == null) R.string.add_profile_photo else R.string.change_profile_photo),
+                        Modifier.weight(1f),
+                        style = type.bodyLarge,
+                        color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+                    )
+                    NavigationChevron()
                 }
-                val metrics = listOf(
-                    summary.answered.toString() to R.string.profile_answered,
-                    percent(summary.accuracy) to R.string.profile_accuracy,
-                    summary.completedSessions.toString() to R.string.profile_sessions,
-                    summary.studyStreak.toString() to R.string.profile_streak,
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    metrics.chunked(columns).forEach { group ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            group.forEach { (value, label) ->
-                                Column(Modifier.weight(1f).background(colors.surfaceContainerLow, MaterialTheme.shapes.medium)
-                                    .semantics(mergeDescendants = true) {}.padding(12.dp)) {
-                                    Text(value, color = colors.primary, style = MaterialTheme.typography.headlineSmall)
-                                    Text(stringResource(label), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                                }
+
+                if (photo != null) {
+                    if (photo.version != null) {
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                .toggleable(photo.shared, enabled = enabled, role = Role.Switch,
+                                    onValueChange = changeSharing).padding(vertical = ReedLayout.gap),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(stringResource(R.string.profile_photo_share_rankings),
+                                    style = type.bodyLarge)
+                                Text(stringResource(R.string.profile_photo_rankings_visibility),
+                                    color = colors.onSurfaceVariant, style = type.bodySmall)
                             }
+                            Switch(checked = photo.shared, onCheckedChange = null, enabled = enabled)
+                        }
+                    }
+                    TextButton(
+                        enabled = enabled,
+                        onClick = { confirmRemoval = true },
+                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.remove_profile_photo),
+                            color = if (enabled) colors.error else colors.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                if (state.profilePhotoBusy) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
+                }
+                val notice = if (state.offline) R.string.profile_photo_online else state.profilePhotoError
+                if (notice != null) {
+                    Text(stringResource(notice), Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        style = type.bodySmall,
+                        color = if (state.offline) colors.onSurfaceVariant else colors.error)
+                }
+                if (!state.offline && state.profilePhotoError in
+                    listOf(R.string.profile_photo_load_error, R.string.profile_photo_sharing_reload)) {
+                    TextButton(enabled = enabled, onClick = retryPhoto) { Text(stringResource(R.string.try_again)) }
+                }
+            }
+        }
+    }
+
+    if (showPhoto && photo != null) {
+        val label = stringResource(R.string.profile_photo)
+        StudyImagePreview(photo.bitmap, title = label, description = label, onDismiss = { showPhoto = false })
+    }
+
+    if (confirmRemoval) {
+        StudyDialog(
+            onDismissRequest = { confirmRemoval = false },
+            title = { Text(stringResource(R.string.confirm_remove_profile_photo)) },
+            confirmButton = {
+                TextButton(enabled = enabled, onClick = {
+                    confirmRemoval = false
+                    removePhoto()
+                }) { Text(stringResource(R.string.remove_profile_photo)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRemoval = false }) { Text(stringResource(R.string.keep_profile_photo)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ProfileStats(
+    summary: LearningSummary,
+    valueColor: Color,
+    labelColor: Color,
+    dividerColor: Color,
+) {
+    val type = MaterialTheme.typography
+    val metrics = listOf(
+        summary.answered.toString() to R.string.profile_answered,
+        percent(summary.accuracy) to R.string.profile_accuracy,
+        summary.completedSessions.toString() to R.string.profile_sessions,
+        summary.studyStreak.toString() to R.string.profile_streak,
+    )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val perRow = when {
+            LocalDensity.current.fontScale > 1.45f -> 1
+            maxWidth >= 480.dp -> 4
+            else -> 2
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(ReedLayout.groupGap)) {
+            metrics.chunked(perRow).forEachIndexed { rowIndex, group ->
+                if (rowIndex > 0) HorizontalDivider(color = dividerColor)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    group.forEachIndexed { index, (value, label) ->
+                        if (index > 0) {
+                            Spacer(Modifier.width(1.dp).height(34.dp).background(dividerColor))
+                        }
+                        Column(
+                            Modifier.weight(1f)
+                                .padding(start = if (index == 0) 0.dp else ReedLayout.groupGap)
+                                .semantics(mergeDescendants = true) {},
+                            verticalArrangement = Arrangement.spacedBy(1.dp),
+                        ) {
+                            Text(value, style = type.titleLarge.copy(fontFeatureSettings = "tnum"),
+                                color = valueColor, maxLines = 1)
+                            Text(stringResource(label), style = type.bodySmall,
+                                color = labelColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -108,14 +288,27 @@ internal fun LearnerProfile(displayName: String?, summary: LearningSummary?) {
 }
 
 @Composable
+internal fun ProfileAvatar(photo: Bitmap?, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Box(modifier.clip(CircleShape).background(colors.primaryContainer), contentAlignment = Alignment.Center) {
+        if (photo != null) {
+            Image(photo.asImageBitmap(), stringResource(R.string.profile_photo),
+                modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        } else {
+            CompositionLocalProvider(LocalContentColor provides colors.onPrimaryContainer) {
+                PracticeSymbol(PracticeIcon.Person, Modifier.fillMaxSize(.5f))
+            }
+        }
+    }
+}
+
+@Composable
 internal fun ProfileDailyProgress(summary: LearningSummary) {
     val colors = MaterialTheme.colorScheme
-    val progress by animateFloatAsState(summary.dailyProgress, tween(380), label = "Daily goal progress")
-    GlassPanel {
+    TonalPanel {
         Text(stringResource(R.string.todays_practice), Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleMedium)
-        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(),
-            color = colors.primary, trackColor = colors.secondaryContainer)
+        StudyProgressBar(summary.dailyProgress)
         Text(stringResource(R.string.daily_question_count, summary.todayAnswered, summary.dailyGoal),
             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }

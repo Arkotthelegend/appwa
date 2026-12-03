@@ -5,15 +5,10 @@ import java.time.Instant
 
 enum class Mode { PRACTICE, EXAM }
 enum class SessionStatus { ACTIVE, COMPLETED, EXPIRED }
-enum class Difficulty(@get:StringRes val label: Int) {
-    EASY(R.string.difficulty_easy), MEDIUM(R.string.difficulty_medium), HARD(R.string.difficulty_hard),
-}
-
 data class Setup(
     val mode: Mode,
     val subject: Subject? = null,
     val topicIds: Set<String> = emptySet(),
-    val difficulties: Set<Difficulty> = emptySet(),
     val count: Int = 10,
     val minutes: Int = 10,
     val available: Int? = null,
@@ -24,13 +19,12 @@ data class LearningInput(
     val requestId: String,
     val questionCount: Int,
     val topicIds: List<String>,
-    val difficulties: List<Difficulty>,
     val durationMinutes: Int? = null,
     val questionId: String? = null,
     val retrySessionId: String? = null,
 )
 
-data class Availability(val count: Int)
+data class Availability(val count: Int, val remaining: Int? = null, val resetsAt: String? = null)
 data class ActiveLearning(val session: LearningSession?)
 data class BookmarkChange(val questionId: String, val bookmarked: Boolean)
 data class BookmarkInput(val questionId: String)

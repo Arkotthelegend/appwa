@@ -1,10 +1,8 @@
 package org.myanmarpractice.app
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,10 +16,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,14 +33,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 
@@ -94,18 +90,12 @@ internal fun ReedLoginScreen(
     BackHandler(enabled = creatingAccount && !busy, onBack = switchMode)
 
     val colors = MaterialTheme.colorScheme
-    val dark = colors.background == ReedPalette.CanvasDark
     val fieldShape = MaterialTheme.shapes.small
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = if (dark) colors.surface else Color.White.copy(alpha = 0.88f),
-        unfocusedContainerColor = if (dark) colors.surfaceContainerLow else Color(0xFFF1F5F9).copy(alpha = 0.72f),
-        unfocusedBorderColor = if (dark) colors.outline else Color(0xFF94A3B8).copy(alpha = 0.50f),
-        focusedBorderColor = colors.primary,
-    )
+    val fieldColors = studyFieldColors()
 
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val showBanner = maxHeight >= 400.dp
-        val gutter = if (maxWidth < 360.dp) 14.dp else 22.dp
+        val gutter = if (maxWidth < 360.dp) 12.dp else ReedLayout.inset
         Column(
             Modifier.widthIn(max = 488.dp).fillMaxSize()
                 .verticalScroll(rememberScrollState())
@@ -124,20 +114,13 @@ internal fun ReedLoginScreen(
                 }
             }
             if (showBanner) ReedLoginBanner()
-            val loginCardModifier = if (!dark) {
-                Modifier.fillMaxWidth().frostedSurface(MaterialTheme.shapes.extraLarge)
-            } else {
-                Modifier.fillMaxWidth()
-            }
             Surface(
-                modifier = loginCardModifier,
+                modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.extraLarge,
-                color = if (dark) colors.surface else Color.Transparent,
-                border = if (dark) BorderStroke(1.dp, colors.outlineVariant) else null,
-                shadowElevation = if (dark) 2.dp else 0.dp,
+                color = colors.surface,
             ) {
                 Column(
-                    Modifier.padding(horizontal = gutter, vertical = 18.dp),
+                    Modifier.padding(horizontal = gutter, vertical = ReedLayout.cardPadding),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Section(stringResource(action))
@@ -173,8 +156,10 @@ internal fun ReedLoginScreen(
                         keyboardActions = KeyboardActions(onDone = { if (canSubmit) submit() }),
                         trailingIcon = if (password.isEmpty()) null else {
                             {
-                                TextButton(onClick = { showPassword = !showPassword }, enabled = !busy) {
-                                    Text(stringResource(if (showPassword) R.string.hide_password else R.string.show_password))
+                                val label = stringResource(if (showPassword) R.string.hide_password else R.string.show_password)
+                                IconButton(onClick = { showPassword = !showPassword }, enabled = !busy,
+                                    modifier = Modifier.size(ReedLayout.touch).semantics { contentDescription = label }) {
+                                    PracticeSymbol(if (showPassword) PracticeIcon.EyeOff else PracticeIcon.Eye)
                                 }
                             }
                         },
@@ -198,14 +183,7 @@ internal fun ReedLoginScreen(
                             keyboardActions = KeyboardActions(onDone = { if (canSubmit) submit() }),
                         )
                     }
-                    Button(
-                        onClick = submit,
-                        enabled = canSubmit,
-                        shape = fieldShape,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    ) {
-                        Text(stringResource(action))
-                    }
+                    StudyPrimaryButton(stringResource(action), canSubmit, onClick = submit)
                     TextButton(
                         onClick = switchMode,
                         enabled = !busy,
@@ -222,16 +200,13 @@ internal fun ReedLoginScreen(
 
 @Composable
 private fun ReedLoginBanner() {
-    StudyBanner(primary = true, illustration = R.drawable.reed_study_notebook) {
+    StudyBanner(primary = true) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Surface(shape = MaterialTheme.shapes.small, color = Color.White) {
                 Image(painterResource(R.drawable.reed_logo), contentDescription = null,
                     modifier = Modifier.size(40.dp).padding(4.dp))
             }
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium.copy(
-                fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium,
-                fontSize = 34.sp, lineHeight = 41.sp,
-            ))
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
         }
         Text(stringResource(R.string.reed_login_description), modifier = Modifier.widthIn(max = 260.dp),
             style = MaterialTheme.typography.bodyMedium, color = StudyBannerTint)

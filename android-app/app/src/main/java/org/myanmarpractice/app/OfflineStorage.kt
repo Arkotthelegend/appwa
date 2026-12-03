@@ -36,7 +36,7 @@ data class OfflineTransfer(
 )
 data class OfflinePackQuestion(
     val ownerId: String, val packId: String, val revisionId: String, val questionId: String, val topicId: String,
-    val difficulty: Difficulty, val position: Int, val checksum: String, val payload: String,
+    val position: Int, val checksum: String, val payload: String,
 )
 
 @Entity(
@@ -139,9 +139,8 @@ interface OfflineDao {
     suspend fun questions(owner: String, pack: String): List<OfflinePackQuestion>
 
     @Query("""SELECT count(*) FROM OfflinePackQuestion WHERE ownerId = :owner AND packId = :pack
-        AND (:allTopics OR topicId IN (:topics)) AND (:allDifficulties OR difficulty IN (:difficulties))""")
-    suspend fun countQuestions(owner: String, pack: String, topics: List<String>, allTopics: Boolean,
-        difficulties: List<String>, allDifficulties: Boolean): Int
+        AND (:allTopics OR topicId IN (:topics))""")
+    suspend fun countQuestions(owner: String, pack: String, topics: List<String>, allTopics: Boolean): Int
 
     @Query("""SELECT q.* FROM OfflinePackQuestion q JOIN OfflinePack p ON p.ownerId = q.ownerId AND p.id = q.packId
         WHERE q.ownerId = :owner AND q.questionId = :question ORDER BY p.downloadedAt DESC, p.id LIMIT 1""")
@@ -236,4 +235,12 @@ interface OfflineDao {
     suspend fun sync(owner: String): OfflineSyncState?
 
     @Upsert suspend fun saveSync(state: OfflineSyncState)
+
+    @Query("SELECT * FROM OfflineQuestionAllowance WHERE ownerId = :owner")
+    suspend fun questionAllowance(owner: String): OfflineQuestionAllowance?
+
+    @Upsert suspend fun saveQuestionAllowance(allowance: OfflineQuestionAllowance)
+
+    @Query("DELETE FROM OfflineQuestionAllowance WHERE ownerId = :owner")
+    suspend fun deleteQuestionAllowance(owner: String)
 }

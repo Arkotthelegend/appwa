@@ -3,8 +3,16 @@ package org.myanmarpractice.app
 import android.database.SQLException
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.ResponseBody
+import retrofit2.HttpException
+import retrofit2.Response
+import java.io.IOException
 import javax.inject.Inject
 
 class PracticeRepository @Inject constructor(
@@ -12,12 +20,65 @@ class PracticeRepository @Inject constructor(
     private val sessions: SessionStore,
     private val database: LocalDatabase,
 ) {
+    private val packageImages = LruCache<String, Bitmap>(8)
     suspend fun signIn(email: String, password: String) = sessions.login(email, password)
     suspend fun register(email: String, password: String) = sessions.register(email, password)
     suspend fun restoreSignIn() = sessions.restore()
     suspend fun localAccount() = sessions.localAccount()
+    suspend fun profilePhoto(owner: String): ProfilePhoto? = try {
+        sessions.authorized(owner) { api.profilePhoto(it).decodeProfilePhoto() }
+    } catch (error: HttpException) {
+        if (error.code() != 404) throw error
+        error.response()?.errorBody()?.close()
+        null
+    }
+
+    suspend fun uploadProfilePhoto(owner: String, photo: ByteArray): ProfilePhoto {
+        val part = MultipartBody.Part.createFormData("photo", "profile.jpg", photo.toRequestBody("image/jpeg".toMediaType()))
+        return sessions.authorized(owner) { api.uploadProfilePhoto(it, part).decodeProfilePhoto() }
+    }
+
+    suspend fun removeProfilePhoto(owner: String) = sessions.authorized(owner) { api.removeProfilePhoto(it) }
+
+    suspend fun setRankingPhotoVisibility(owner: String, photo: ProfilePhoto, shared: Boolean) = sessions.authorized(owner) {
+        val result = api.setRankingPhotoVisibility(it, photo.version, RankingPhotoVisibility(shared))
+        photo.copy(shared = result.shared)
+    }
+
+    private suspend fun Response<ResponseBody>.decodeProfilePhoto(): ProfilePhoto {
+        if (!isSuccessful) throw HttpException(this)
+        val body = body() ?: throw IOException("Missing profile photo response")
+        val bitmap = body.use {
+            withContext(Dispatchers.IO) {
+                BitmapFactory.decodeStream(it.byteStream()) ?: throw IOException("Invalid profile photo response")
+            }
+        }
+        val headers = headers()
+        return ProfilePhoto(bitmap, headers["X-Reed-Photo-Shared"] == "true", headers["ETag"])
+    }
+
     suspend fun access(owner: String) = sessions.authorized(owner) { api.access(it) }
     suspend fun paymentProducts() = api.paymentProducts()
+    suspend fun paymentPackageImage(product: PaymentProduct): Bitmap? {
+        val key = "${product.id}:${product.version}"
+        packageImages.get(key)?.let { return it }
+        return try {
+            api.paymentPackageImage(product.id).use { body ->
+                withContext(Dispatchers.IO) { BitmapFactory.decodeStream(body.byteStream()) }
+                    ?.also { packageImages.put(key, it) }
+            }
+        } catch (error: HttpException) {
+            error.response()?.errorBody()?.close()
+            null
+        } catch (_: IOException) {
+            null
+        }
+    }
+    suspend fun paymentOptions(owner: String) = sessions.authorized(owner) { api.paymentOptions(it) }
+    suspend fun paymentNotices(owner: String) = sessions.authorized(owner) { api.paymentNotices(it) }
+    suspend fun paymentNoticeSeen(owner: String, id: String) = sessions.authorized(owner) { api.paymentNoticeSeen(it, id) }
+    suspend fun reserveOfflineQuestions(owner: String, requestId: String) =
+        sessions.authorized(owner) { api.reserveOfflineQuestions(it, OfflineQuestionRequest(requestId)) }
     suspend fun paymentReferences(owner: String, offset: Int = 0) = sessions.authorized(owner) { api.paymentReferences(it, offset) }
     suspend fun submitPaymentReference(owner: String, input: PaymentReferenceInput) = sessions.authorized(owner) {
         api.submitPaymentReference(it, input)
@@ -47,8 +108,7 @@ class PracticeRepository @Inject constructor(
     suspend fun subjects() = sessions.authorized { api.subjects(it) }
     suspend fun topics(subjectId: String) = sessions.authorized { api.topics(it, subjectId) }
     suspend fun count(setup: Setup) = sessions.authorized {
-        api.count(it, requireNotNull(setup.subject).id, setup.topicIds.joinToString(",").ifEmpty { null },
-            setup.difficulties.joinToString(",") { value -> value.name }.ifEmpty { null }).count
+        api.count(it, requireNotNull(setup.subject).id, setup.topicIds.joinToString(",").ifEmpty { null })
     }
 
     suspend fun start(ownerId: String, input: LearningInput, source: Screen): LearningSession {
@@ -57,7 +117,7 @@ class PracticeRepository @Inject constructor(
                 Screen.Bookmarks -> api.startBookmarks(it, input)
                 Screen.Review -> api.startReview(it, input)
                 else -> api.start(it, PracticeInput(input.subjectId, input.requestId, input.questionCount,
-                    input.topicIds, input.difficulties, retrySessionId = input.retrySessionId))
+                    input.topicIds, retrySessionId = input.retrySessionId))
             }
         }
         return session(Mode.PRACTICE, session.id)

@@ -1,22 +1,30 @@
 # Reed customer support chat
 
-Open **Account → Support chat** or **Account → Help → Support chat**. Ask in Myanmar Unicode, English, or a mix. The chat uses the active app language for suggestions and answers. Help and its built-in FAQs remain available offline. Reconnect and retry the pending turn to send it with the original request ID.
+Open **Account → Support → Support chat** or **Account → Support → Help → Topics → Support chat**. Ask in Myanmar Unicode, English, or a mix. Chat starts in the app language. Tap **English** or **မြန်မာ** at the top of Support chat to change the language of new answers and suggestions. The choice carries across conversations while you stay signed in during the current app session. Earlier replies stay in their original language. A pending turn in the open chat retries in the language it was sent with. Help and its built-in FAQs remain available offline. Reconnect and retry the pending turn to send it with the original request ID.
 
-When available, tap **Turn on Reed AI help → Turn on** (Reed AI အကူအညီ ဖွင့်ရန် → ဖွင့်ရန်) to help Reed match your question to an approved help topic. For example, ask “Why is my downloaded result waiting to sync?” or “Where do I check my access?” For an unrelated request, Reed politely offers help with the app. Tap **Reed AI help is on · Turn off** (Reed AI အကူအညီ ဖွင့်ထားပါတယ် · ပိတ်ရန်) to return to regular support. Starting or switching chats turns the option off.
+Support chat ထိပ်က **English** သို့မဟုတ် **မြန်မာ** ကို နှိပ်ပြီး နောက်အဖြေတွေရဲ့ ဘာသာစကား ပြောင်းနိုင်ပါတယ်။ ရေးလက်စ စာနဲ့ အရင်က ပြောထားတဲ့ စကားတွေ ဆက်ရှိနေပါမယ်။
 
-For staff replies, direct learners to **Account → Help → Your support requests** (အကောင့် → အကူအညီ → သင့်အကူအညီ တောင်းဆိုမှုများ). The request status appears above the original message. A staff response appears under **Support reply** (အကူအညီအဖွဲ့၏ အကြောင်းပြန်ချက်). Use **Reload status** (အခြေအနေ ပြန်ဖွင့်ရန်) by the section heading to check for updates.
+When available, tap **Turn on Daily AI Assist → Turn on** (နေ့စဉ် AI အကူအညီ ဖွင့်ရန် → ဖွင့်ရန်) to help Reed match your question to an approved help topic. For example, ask “Why is my downloaded result waiting to sync?” or “Where do I check my access?” For an unrelated request, Reed politely offers help with the app. Tap **Daily AI Assist is on · Turn off** (နေ့စဉ် AI အကူအညီ ဖွင့်ထားပါတယ် · ပိတ်ရန်) to return to regular support. Starting or switching chats turns the option off.
+
+Try regular chat first. Turn on Daily AI Assist only if your question is still unanswered. The switch reads **Daily AI Assist is on · Turn off** after confirmation. The control shows your remaining and total daily AI credits. The allowance resets at midnight UTC (6:30 a.m. in Myanmar). A matching FAQ, guide or built-in study answer costs zero credits. Each provider attempt uses one credit, including retries.
+
+For staff replies, direct learners to **Account → Support → Help → Requests** (အကောင့် → အကူအညီရယူရန် → အကူအညီ → တောင်းဆိုမှုများ). The request status appears above the original message. A staff response appears under **Support reply** (အကူအညီအဖွဲ့၏ အကြောင်းပြန်ချက်). Use **Reload status** (အခြေအနေ ပြန်ဖွင့်ရန်) by the section heading to check for updates.
 
 When an offline practice result reports a sync conflict, **Help** on the result opens the built-in **Offline practice** FAQ in Myanmar or English. The result stays on the phone. Ask the learner for the subject and approximate practice time if they submit a support request. Back returns them to the result.
 
 For a completed practice result, direct learners to **Retry missed questions** below the score. In Myanmar the button reads **မှားခဲ့တဲ့၊ မဖြေခဲ့တဲ့ မေးခွန်း … ခု ပြန်ဖြေရန်**. It includes available incorrect and unanswered questions from that session. If an offline result has no eligible downloaded questions, the action is hidden.
 
-In regular practice, **Save answer** (အဖြေ သိမ်းရန်) stays at the bottom and changes to **Next question** or **View result** after feedback appears. For sound questions, direct learners to **Account → Account settings → Practice sounds** (အကောင့် → အကောင့် ဆက်တင်များ → လေ့ကျင့်မှု အသံများ) and check whether the phone is in normal sound mode. Sounds are optional and work in downloaded regular practice.
-
-The sign-out confirmation opens from **Account → Account settings → Sign out** (အကောင့် → အကောင့် ဆက်တင်များ → အကောင့်မှ ထွက်ရန်). **Stay signed in** (အကောင့် ဆက်သုံးရန်) closes it.
+In regular practice, **Save answer** (အဖြေ သိမ်းရန်) stays at the bottom and changes to **Next question** or **View result** after feedback appears. For sound questions, direct learners to **Account → Settings → Practice sounds** (အကောင့် → ဆက်တင်များ → လေ့ကျင့်မှု အသံများ) and check whether the phone is in normal sound mode. Optional cues cover starting practice from setup, adding or removing a bookmark on a practice question, grading and completion, including downloaded regular practice.
 
 For photo questions, direct learners to **Account → Profile → Add profile photo** (အကောင့် → ကိုယ်ရေးအချက်အလက် → ကိုယ်ရေးပုံ ထည့်ရန်). **Show my photo in rankings** (အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ပြရန်) lets other signed-in learners see the photo on leaderboards. **Change profile photo** (ကိုယ်ရေးပုံ ပြောင်းရန်) replaces the photo with sharing off. **Remove photo** (ပုံ ဖယ်ရန်) removes it after confirmation. The built-in guide covers these controls in English and Myanmar. The learner needs internet access for photo changes.
 
-To view a larger copy, tap the saved picture on **Account → Profile**. Use **Close** or Android Back to return. အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ကိုယ်ရေးပုံကို နှိပ်ပြီး အကြီးကြည့်နိုင်ပါတယ်။ **ပိတ်ရန်** သို့မဟုတ် Android နောက်ပြန်ခလုတ်နဲ့ ပြန်ထွက်နိုင်ပါတယ်။
+Tap the saved picture on **Account → Profile** or the cover image in **KPay payments**. Pinch, double-tap, or use **+** and **−** to zoom. Drag an enlarged image to see another part. Use **Close** or Android Back to return.
+
+ကိုယ်ရေးပုံ ဒါမှမဟုတ် Premium အစီအစဉ်ရဲ့ မျက်နှာဖုံးပုံကို နှိပ်ဖွင့်ပြီး လက်နှစ်ချောင်းနဲ့ ချဲ့ကြည့်နိုင်သလို နှစ်ချက်နှိပ်တာ၊ **+** နဲ့ **−** ခလုတ် သုံးတာနဲ့လည်း ချဲ့ချုံ့နိုင်ပါတယ်။ ချဲ့ထားတဲ့ပုံကို ဆွဲရွှေ့ပြီး ကြည့်နိုင်ပါတယ်။ [Android လမ်းညွှန်](ANDROID_APP.md#account-access-and-support)
+
+The sign-out confirmation opens from **Account → Settings → Sign out** (အကောင့် → ဆက်တင်များ → အကောင့်မှ ထွက်ရန်). **Stay signed in** (အကောင့် ဆက်သုံးရန်) closes it.
+
+When the membership policy is enabled, Everyday AI is available to learners with an active full Premium grant. The API rejects a Free account’s explicit Everyday AI request while regular Reed chat remains available. Use bilingual guidance for the 10-question daily allowance, Myanmar midnight reset, and Premium eligibility. For KPay questions direct learners to **Account → Profile → Account access → KPay payments** (KPay ငွေပေးချေမှု). Explain what **Payment not received** (ငွေပေးချေမှု မရရှိသေးပါ) means and direct learners to payment history for staff instructions.
 
 ## Approved knowledge
 
@@ -40,9 +48,9 @@ The guide IDs, localized labels, workflow copy and related entries live in [supp
 | `progress` | Study → Your progress; Today → recent practice → View all | Individual results open from practice history. Bookmarks and wrong-answer review are in Study. |
 | `ranked`, `leaderboard` | Study → Ranked competitions → event or Leaderboard. Account also links to Leaderboard. | Online competition rules and Elo are documented in their FAQs. Ranked answer keys stay private. |
 | `signin` | Reed sign-in screen; the sign-up action opens registration | Check the original email and password. The account-recovery FAQ points to staffed help. Use the same identity to recover access and synced progress. |
-| `access` | Account → Account access | The authenticated own-access answer reads the entitlement service. The access guide describes what to check when a verified payment is followed by locked access. |
+| `access` | Account → Profile → Account access | The authenticated own-access answer reads the entitlement service. The access guide describes what to check when a verified payment is followed by locked access. |
 | `payment` | Separate payment portal → payment history (ငွေလွှဲမှတ်တမ်း) | Portal handles package selection and receipt submission. A staff reviewer verifies the KPay transfer before granting access. The bot can show the signed-in learner their own review state. |
-| `support` | Account → Help → Request support; both Account and Help open chat | Existing staff ticket workflow handles unresolved issues. The Help entry marker can omit Account navigation. |
+| `support` | Account → Support → Help → New request. Support chat opens from Account’s Support tab or Help’s Topics tab. | Existing staff ticket workflow handles unresolved issues. The Help entry marker can omit Account navigation. |
 | Live catalog | Subject, topic, format and difficulty summaries from published practice questions | Ask “How many questions are on [topic]?” or “Does Reed have [subject] questions?” Live counts apply the learner’s access rules and omit ranked-only material, drafts and answer keys. “What chapters are there?” can inherit a subject named in the same conversation. |
 | Supplementary FAQs | App installation/update, settings, sign-in, bookmarks, review, offline sync and troubleshooting | Published entries and Android’s offline Help cover these topics. Keep APK guidance tied to Reed’s release notice. |
 

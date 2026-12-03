@@ -84,3 +84,33 @@ The API and both Admin sites went live on December 2, 2026 at `9ac54d9`. A signe
 Admin release 1a433a8 matched Android and tested native dropdowns in both appearance modes. The Dashboard and catalog load independently. Both hosts served the verified build on December 2, and the signed-in Render check expanded More filters and loaded the Subject choices. [Theme verification](PHASE_PROGRESS.md#admin-theme-dropdowns-and-performance)
 
 Admin release 1e0749e added startup messages and pausable tips to both Admin hosts. The browser regression simulated delayed requests and checked exit on success and retry after failure. [Verification](PHASE_PROGRESS.md#admin-startup-loading-screen)
+
+## December 3, 2026 chat language and image zoom follow-up
+
+The Android working tree adds a reply language picker to the existing transcript and zoom controls to the saved profile photo and Premium package cover preview. Signed-in device acceptance with the hosted API remains open. [Verification](PHASE_PROGRESS.md#android-chat-language-and-image-zoom) · [Support acceptance](CUSTOMER_SUPPORT_AI.md#manual-android-check)
+
+## November 29, 2026 full Android 0.1.19 follow-up
+
+Hosted debug 0.1.19 updated the Infinix X678B in place. Signed-in device verification covered the redesigned navigation, the profile photo entry point and the KPay submission screen. The photo API and migrations are live. [Photo rollout](PHASE_PROGRESS.md#profile-photo-server-rollout) KPay needs an active package and receiving account for production acceptance. [Build and device verification](PHASE_PROGRESS.md#full-hosted-android-0119-build)
+
+## November 29, 2026 support chat feature follow-up
+
+The working tree based on `8b447bc` adds English and Myanmar support for the current payment, profile, result and question setup flows. Local checks on PostgreSQL 17 with simulated Firebase and AI verified that directions and status requests route correctly, labeled payment references stay out of stored chat, and the new guides use zero provider requests. Run the bilingual acceptance prompts against the hosted API with a designated learner account before closing the beta check. [Verification](PHASE_PROGRESS.md#support-chat-current-feature-verification) · [Manual acceptance](CUSTOMER_SUPPORT_AI.md#manual-android-check)
+
+## November 29, 2026 ranking photos follow-up
+
+Local PostgreSQL and Android checks verified opt-in sharing on ranked boards and the return to the default icon after opt-out or replacement. Hosted acceptance remains open. Verify the shared thumbnail across two designated sign-ins and confirm it disappears on refresh after sharing is disabled. [Verification](PHASE_PROGRESS.md#ranking-photo-verification) · [Rollout](DEPLOYMENT.md#profile-photo-rollout)
+
+## November 29, 2026 profile photo follow-up
+
+The working tree adds private photo upload, replacement and removal in Android Account → Profile. The populated PostgreSQL upgrade, authenticated photo route, Android profile controls, and image preparation passed local verification. The hosted migration and API deployment passed production checks. The signed Android picker flow remains open. Use a designated account to check persistence across sign-in and account switching. [Verification](PHASE_PROGRESS.md#profile-photo-verification) · [Rollout](DEPLOYMENT.md#profile-photo-rollout)
+
+## November 19, 2026 private beta readiness follow-up
+
+The Platform CI Android job now runs instrumentation on an API 36 emulator before the protected signing job can run. The signing job requires Firebase configuration for the beta package, builds with diagnostics available, and publishes APK metadata with the verified file. The [local verification record](PHASE_PROGRESS.md#private-beta-readiness-verification) lists checks run from the Windows working tree based on `8b447bc`.
+
+GitHub job results, a distribution-signed APK, fresh sign-in, a signed in-place update, offline and exam acceptance on physical hardware, and live opt-in diagnostics still need evidence from the intended beta environment. [Android build](ANDROID_BUILD.md) · [Private beta checklist](BETA_TESTING.md#release-checklist)
+
+## Android usability and sound
+
+November 20, 2026. Debug 0.1.9 (10), SHA-256 `921e1295338c4def6eaf3fa022c4c801d6cd74c382afc1468beacc2a63c5df38`, contained the hosted API origin and all six audio resources. Cold-launch and keyboard frame samples showed substantial delays on the emulator. Physical-device timings, password entry through rotation, TalkBack traversal and audible playback remain open. [Component findings and measurements](ANDROID_UX_AUDIT.md)

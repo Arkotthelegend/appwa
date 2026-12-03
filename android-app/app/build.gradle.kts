@@ -80,10 +80,10 @@ android {
         create("beta") {
             initWith(getByName("release"))
             applicationIdSuffix = ".beta"
-            buildConfigField("boolean", "KPAY_REFERENCE_SUBMISSION", "true")
             versionNameSuffix = "-beta"
             matchingFallbacks += "release"
             signingConfig = signingConfigs.findByName("beta")
+            buildConfigField("boolean", "KPAY_REFERENCE_SUBMISSION", "true")
             buildConfigField("String", "API_URL", buildConfigString(baseUrl("PRACTICE_API_BETA", "https://unconfigured.invalid")))
         }
     }

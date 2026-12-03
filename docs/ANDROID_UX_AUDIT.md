@@ -1,0 +1,142 @@
+# Reed Android usability and performance audit
+
+## Interactive image previews
+
+The profile photo and Premium cover open fitted to their preview. Learners can use pinch, double-tap or the labeled zoom buttons and drag an enlarged image. Reopening a preview restores its initial fit. [Verification](PHASE_PROGRESS.md#android-chat-language-and-image-zoom)
+
+## Profile photo preview
+
+On December 3, 2026, Android added a preview action to the saved picture in Account → Profile. The modal fits the saved image within the screen and can be closed from the preview. The avatar action has an English and Myanmar accessibility label. The local check covered the saved photo online and offline, the default profile state, and the separate editing controls. [Verification](PHASE_PROGRESS.md#android-profile-photo-preview)
+
+On the signed-in Infinix X678B, build 0.1.27 displayed the saved picture at 816 pixels high from a 222-pixel avatar. The Myanmar Close button and Android Back both returned to the profile. The same build opened a Premium package cover and disabled the send control for an active, owned plan. [Production verification](PHASE_PROGRESS.md#android-image-previews-and-purchase-lock-production-rollout)
+
+## Looping study loading
+
+On December 2, 2026, the full-screen wait shifted to a repeating hover and tilt with three orbiting lights. The animation shares a single phase so its motion repeats smoothly. The remaining text gives encouragement and shows loading status. Android’s animation setting controls whether the illustration moves. [Verification](PHASE_PROGRESS.md#looping-study-loading)
+
+## Full-screen study break
+
+On December 1, 2026, the app-wide wait replaced its small dialog with a full-screen scene. The study bot floats and tilts above a recall challenge with an optional hint. The learner can return to the previous screen, and a completed or failed request closes the study break immediately. The scene uses the existing two-second threshold and keeps the bot still when Android animations are disabled. [Learner guide](ANDROID_APP.md#longer-loading-waits) · [Verification](PHASE_PROGRESS.md#full-screen-study-break)
+
+The Android API 37 emulator captures show the screen extending behind the system bars in both languages. The progress status uses a polite accessibility announcement, with the challenge and hint available as interactive text. [Original-palette emulator captures](screenshots/2026-12-01-full-screen-study-break.jpg)
+
+The theme follow-up uses Reed’s shared canvas, panel and text colors. The dialog also switches its system-bar icon appearance with the app theme. [Theme verification](PHASE_PROGRESS.md#study-break-theme)
+
+## History navigation
+
+On November 29, 2026, History moved session type into a horizontal tab row and added a horizontal time filter row. The results list scrolls independently beneath them. Offline practice history uses the same time controls for saved sessions. A focused test exercised the online layout with fixture sessions on the Infinix X678B. [Learner guide](ANDROID_APP.md) · [Build and verification](PHASE_PROGRESS.md#android-history-filters)
+
+## Question setup without difficulty
+
+On November 28, 2026, practice and timed exam setup dropped the difficulty controls. Learners choose a subject and chapters, then set the question count or exam duration as applicable. Offline pack search uses the subject or topic. Offline practice setup uses topic and question count. [Learner guide](ANDROID_APP.md) · [Verification](PHASE_PROGRESS.md#question-difficulty-removal)
+
+## Focused mobile navigation
+
+November 28, 2026. The screen review traced entry points, the first visible action, related content, and where Back leads across Today, Study, Account, sign-in, practice and timed exams, results, history and collections, offline practice, rankings, and support.
+
+| Area | What made the screen work harder | Navigation change |
+| --- | --- | --- |
+| Today and Study | Recent sessions competed with the next study action. Study used large cards for links with similar importance. | Today previews one recent session and links to full history. Study shows a compact menu with a direct History entry. |
+| Account | Profile stats, chat, account actions, and settings all shared one scroll position. | Profile, Settings, and Support are separate tabs. Access and Leaderboard appear above the profile statistics. |
+| Offline library | Learners had to scroll past installed packs and transfers to find search, then past search results to reach sync or Wi-Fi controls. | Downloaded, Find packs, and Manage each have a stable tab. Basic offline practice shortcuts remain on Downloaded. |
+| Progress and results | Summary numbers, topic breakdowns, recent results, and expanded question details were stacked together. | Progress has Summary, Topics, and Results. A completed session opens on Summary. In Questions, a picker and Previous and Next move through one answer at a time. Back from a past result returns to the list that opened it. |
+| Competitions | Event entry, standings and league information competed for attention. | Events and Rankings have separate tabs. Opening a detail and returning restores the hub section. |
+| Help | FAQs, the ticket form, and staff replies shared one long screen. | Topics, New request, and Requests are independent tabs. Request support from a chat reply opens the form directly. |
+
+Section tabs stay visible while their content scrolls, and each tab keeps its own position and inputs when switching. Chat, history, question collections, standings, chapter lists, and long question content still use scrolling where it serves a single task. Review of those screens covered their existing filters, paging, or fixed actions. [Learner guide](ANDROID_APP.md) · [Support guidance](CUSTOMER_SUPPORT_AI.md)
+
+The local API 37 emulator verified that the result’s Questions tab remains visible while its contents scroll, that the missed-question filter survives switching tabs, and that Previous and Next select a single answer to review. The capture uses sample content. [Question review capture](screenshots/2026-11-28-question-review-tabs.png) · [Build and verification](PHASE_PROGRESS.md#focused-android-navigation)
+
+## Delayed study encouragement
+
+Hosted debug 0.1.16 shows an encouragement and a short recall prompt in the learner’s selected language after a two-second wait. The app-wide prompt can be dismissed during loading. Inline prompts for downloads and answer sync leave their status and controls on screen. The November 28 device run exercised the prompt timing and dismissal on Android 14. [Verification](PHASE_PROGRESS.md#delayed-study-encouragement)
+
+## November 20 audit baseline
+
+November 20, 2026 · Android debug 0.1.9 (10), Windows working tree based on `8b447bc`. This review covers the learner APK. Observations about task complexity are an engineering walkthrough. Representative learner completion rates still need a usability study.
+
+## Where learners spend effort
+
+| Component | What the learner encounters | Priority and proposed change |
+|---|---|---|
+| Launch and welcome | A fresh Activity with system animations enabled waits 940 ms for the illustrated introduction. Disabled animations skip it. This delay precedes interaction even on a fast device. | **High for frequent users.** Show the introduction once per installation or allow interaction as soon as the login/home state is ready. Measure time to the first usable control. |
+| Login and registration | One scrollable form supports both modes. Sign-up adds password confirmation. The email keyboard, Next action, password visibility and retained draft help on rotation. A large banner and keyboard compete for the same vertical space. | Keep registration secondary. Test a first-time Myanmar reader finding Submit with the keyboard open and a password manager filling the form. |
+| Today | Start practice is prominent and recent sessions are capped at three. An active exam, active practice and downloaded session can bring several resume/start actions onto one screen. An active exam takes precedence when connected. | Keep the primary resume action. Group alternate starts under one secondary action when a session is active. Keep the subject name visible so learners recognize their work. |
+| Navigation, header and Back | Today, Study and Account give the app three stable destinations. The navigation rail appears in short landscape windows. Secondary routes are rebuilt from screen state. Several Back paths go directly home, and the handler declines Back while the app is busy. | **High.** Preserve the entry screen and scroll position on drill-downs. Allow leaving read-only loads while retaining protective confirmation for an active exam or an unsaved action. |
+| Subject, chapter and setup | An ordinary practice start passes through subject, chapters, then setup. An empty chapter selection already includes all chapters. The pinned Continue action helps on long lists. Number selection introduces a modal wheel and a second confirmation. | **High for new learners.** Offer one-tap practice with sensible defaults after subject selection. Keep chapter, count and difficulty available as customization. Show the effective chapter scope in plain language. |
+| Practice question and diagrams | Answer choices, save, grading feedback, explanation, bookmark, report and pause serve different jobs on one screen. A pinned Save/Next action helps prevent accidental grading. Online and offline image decoding runs on IO. | Keep the question, choices and primary action together. De-emphasize report/bookmark visually while preserving their accessible labels. Exercise missing images, slow images and long Myanmar explanations. |
+| Timed and ranked exam | Selection saves a server response. During a pending save, the shared busy flag prevents another choice and Back. The timer, question palette, mark action and submission add genuine exam complexity. | **High on slow connections.** Show a per-answer saving state. A future change allowing continued input needs ordered writes and safe handling of expiry. Keep timed exams quiet. |
+| Results and review | Score, counts, retry missed questions, filters and expandable answer details support review. The result screen creates every visible-filter match in a scrolling Column even when details are closed. | Keep the score and retry action at the top. Use a lazy list with stable item IDs for long reviews. Compare time to first score and scroll frame times with long, image-rich sessions. |
+| Progress, history, bookmarks and wrong answers | Today’s three recent entries lead naturally to full history. Study groups the review tools. Separate offline collections have similar labels, and paginated collections append to eagerly composed lists. | Preserve the short Today preview. Label device-only collections close to their titles. Virtualize accumulated history and collection rows. |
+| Offline library, downloads and sync | The library combines installed packs, active transfers, search and filters, downloadable packs, history, bookmarks, review and sync. A returning learner may need only one installed pack. Progress, cancel/retry and local-result sync labels are valuable. | **Highest information density.** Lead with resume/installed packs. Separate browsing available packs from using downloads. Keep failed transfers and actionable sync conflicts visible without opening a settings section. |
+| Competitions, rules, leaderboard and ratings | The hub branches into event details, rules, profile, history, ratings and the board. A podium repeats the top ranks conceptually, but the remaining rows exclude those displayed in the podium. | Keep event entry and rules together. Make profile/history secondary. Keep the distinct Account shortcut only if leaderboard use warrants it. The board composes all loaded rows. |
+| Account, profile, access and settings | Profile, daily progress, leaderboard, access, reports, support chat, Help, settings and sign-out share a tab. Daily goal information also appears on Today. Access and payment reviews describe different stages of the learner’s entitlement. | Keep progress on Today and account identity/access on Account. Keep staff payment review distinct from active access. Retain the sign-out confirmation. |
+| Reports, staffed help and tickets | Learners can report a question, request support, open chat and inspect existing tickets. “My reports” and support requests both sound like places to look for a reply. | Use task-specific labels at the entry points, such as “Report this question” and “Get help with my account”. Show where the reply will appear immediately after submission. Keep Help reachable offline. |
+| Support chat | The conversation uses a lazy list, a fixed composer and accessible send control. The empty view offers suggestions. Daily AI Assist has a separate opt-in with a regular-chat-first reminder, a credit balance and a blue active state. In a very short window with the keyboard open, the toolbar and switch disappear. The input label identifies AI Assist while it is active. | Keep direct Account and Help entrances. Avoid adding a third entrance. Test discovering history and changing mode after dismissing the keyboard. Preserve the draft during recoverable failures. |
+| Shared controls, theme and accessibility | Headings, live error announcements, labelled controls, minimum-height action rows, wrapping groups and responsive gutters help. Picker labels can ellipsize after two lines. The numerical wheel adapts to text height, but exposes only three rows inside a dialog. | Check full TalkBack traversal and switch access, particularly the wheel, palette and modal dismissal. Check selected/focused/disabled states in both themes. Text and icons should continue to convey every audio event. |
+
+## Compatibility and performance boundaries
+
+### Three examples of avoidable repetition
+
+1. **Practice or exam is chosen twice.** Today has separate practice and timed-exam actions. Session setup shows a mode selector again. Keep the initial choice visible as a summary with an optional Change action. Preserve a deliberate way to switch modes.
+2. **Daily goal appears on Today and Account.** It helps answer “What should I do next?” on Today. On Account it pushes Help, access and settings farther down. Test replacing the second card with a link to Progress.
+3. **History, bookmarks and wrong answers exist at two scopes.** The installed-pack versions operate on local data and matter when disconnected. Use “On this phone” next to those headings and keep that distinction when returning from a result. Removing all duplicate entry points would make recovery harder.
+
+### Error handling and readability
+
+The global error mapper groups HTTP 400 and 401 under invalid selection, most 403 responses under competition eligibility and 410 under expired exam. A learner receiving one of those statuses outside the corresponding flow can act on the wrong advice. Map errors to the current operation or structured server code, particularly in chat, access and practice setup. Preserve the inline error and retry controls already present.
+
+Diagrams have an accessible description, fall back to the diagram’s alternative text when loading fails, and render with a 300 dp height cap. Check a dense diagram on a small phone: useful alternative text and the ability to inspect small labels matter more than a larger decorative header. The login banner hides below 400 dp available height. Login clears the password immediately after submitting, which increases the effort of recovering from a transient failure. The report dialog has a scrollable body, labelled radio rows with a 48 dp minimum and an inline error. Include it in keyboard and large-text checks.
+
+The build supports Android API 26 and above. Resource sets cover Myanmar and English. Orientation changes and short landscape layouts have explicit handling. Home content is capped at 880 dp and secondary screens at 680 dp. Wide tablets gain margins but most tasks remain single-column. OS eligibility alone cannot establish usability for most learners.
+
+The most important network delay is interaction blocking. Dashboard loading checks the active exam first, then waits for concurrent practice, summary and history requests before presenting their combined update. A slow request can hold back faster results. This is independent of drawing speed. The main scrolling wrapper eagerly composes its children. Offline packs, leaderboard pages, collections and result reviews are the strongest candidates for frame profiling as data grows. Chat already uses lazy composition.
+
+For release acceptance, prioritize a low-memory physical phone near the minimum supported OS, a current mid-range phone, and a tablet or split-screen window. Exercise large text and display scaling together, both languages, TalkBack, slow or interrupted connections, and an image-heavy completed session. Ask first-time learners to start practice, resume offline, find a wrong answer and locate a staff reply without guidance. Record completion, wrong turns and time to recover.
+
+## Measurements on build 0.1.9
+
+The debug APK targets API 36, sets API 26 as the minimum, and packages native libraries for arm64-v8a, armeabi-v7a, x86 and x86_64. The English and Myanmar string files each contain the same 469 resource identifiers. This checks resource availability. Glyph shaping, truncation, translations and interactions still need review in context.
+
+The API 37 Medium Phone emulator ran at 1080 × 2400, 420 dpi, 2 GB configured RAM and four virtual cores. With Gradle finished, three force-stop launches measured 7.403 s, 7.397 s and 6.940 s using Android Activity Manager. Median launch was 7.397 s. This measures Activity launch on this machine, not time until the learner can start practice. The fixed welcome delay is a separate source-code observation.
+
+After resetting Android frame statistics, three cycles of opening and dismissing the keyboard on the login form produced 51 app frames. Android flagged all 51 as janky, with a median of 250 ms and a 95th percentile of 450 ms. This is a reproducible concern on this emulator run. Debug code, emulated graphics, keyboard transitions and host scheduling all contribute. A separate swipe-only sample produced just one frame and is too small to interpret. No instrumented trace attributes the stalls to a specific composable. A physical-device profile of a release-like build is the next performance check.
+
+The Android build passed all 14 unit tests, including contrast checks for the palette, status tones and exam timer. Lint completed with 25 warnings. Selected UI tests exercise 320–360 dp components, both languages, font scales up to 1.6 for selected components, home rail and bottom navigation, multiple-choice semantics, picker confirmation, offline controls, chat and ticket history. These fixtures do not constitute a complete end-to-end hosted session.
+
+### Sign-in checks
+
+**Rotation finding.** Of 28 selected instrumentation tests, 27 passed. The remaining test timed out waiting for the software keyboard after tapping the password field following rotation. It failed again at 160% system text with the software keyboard explicitly enabled. A separate landscape check on the running login screen found both fields and successfully opened the keyboard on the email field. The issue is narrower than a general landscape keyboard failure. Reproduce rotation while continuing an already-started password and capture focus/insets transitions on a physical device before signing off.
+
+**Portrait visual check.** The Myanmar sign-in screen on the medium emulator showed the email field, password field, submit and create-account controls together with the keyboard closed. The brand banner occupies roughly one sixth of the display height. The disabled submit label is visually subdued. This capture establishes the resting portrait layout only.
+
+### Practice audio verification
+
+Build 0.1.9 adds three packaged PCM cues: regular practice start from setup (217 ms), bookmark saved (144 ms) and bookmark removed (136 ms). The existing correct, incorrect and completion cues remain available. The player preloads samples, respects the Practice sounds preference and normal ringer mode, and collects events only while resumed. Each new cue follows a successful action. The emulator ran without audio output, so speaker loudness, timbre and balance with TalkBack still need a listening check.
+
+## Premium Gold
+
+The November 27, 2026 pass gives the daily goal and the primary practice action one shared surface. Other session actions form a list, and the current Elo rating retains its own line when available. Subject and chapter selection retain their published-content and entitlement rules. The catalog's subject and chapter records provide names and IDs. Learners can see measured accuracy by subject and chapter in Progress.
+
+Timed exams show the countdown, answered count and question list together. That area stays above the scroll on taller displays at standard font sizes. It joins the scroll on shorter displays and at larger font sizes. Regular practice keeps its fixed bottom action and announces grading with text and symbols. The results summary pairs the existing score, accuracy and time with an accuracy ring when there is room.
+
+Shared Compose styles cover light and dark themes, offline fonts, forms, progress indicators, dialogs, and error panels. Account access groups active grants by entitlement. The leaderboard uses a gold, silver and bronze podium with divider-separated standings. Chat retains labelled bubbles, a keyboard-aware composer and its existing pending, error and offline states. Payment plan selection and manual receipt submission live in the separate payment portal. [Learner guide](ANDROID_APP.md) · [Font packaging](ANDROID_BUILD.md#bundled-fonts) · [Payment flow](PAYMENT_SYSTEM.md)
+
+The revised local debug build passed 33 API 37 emulator tests, including touch-driven sign-in rotation and the exam header at 160% text size. Three seeded API flows skipped. Visual review covered the running Myanmar sign-in screen in dark mode and a light-mode result fixture with a Myanmar question. The screenshots show the reviewed layouts. [Myanmar sign-in](screenshots/2026-11-27-premium-gold-sign-in.png) · [Practice result fixture](screenshots/2026-11-27-premium-gold-result.png) · [Build and test record](PHASE_PROGRESS.md#premium-gold-android-presentation)
+
+## Dark mode refresh
+
+The November 28 follow-up uses Binance-inspired yellow actions and neutral charcoal surfaces throughout Android. Hosted debug 0.1.15 passed all 15 unit tests and was visually reviewed on the authenticated Today screen after an in-place update on the Infinix X678B. [Palette verification](PHASE_PROGRESS.md#binance-inspired-android-palette)
+
+On November 28, 2026, the Android dark theme adopted a slate palette and a softer gold for actions and selected states. Solid surfaces carry questions and lists. The Today practice card, prominent banners and learner navigation use translucent gradients with edge highlights. The theme toggle has a recessed treatment within its existing touch target. [Learner guide](ANDROID_APP.md) · [Build and test record](PHASE_PROGRESS.md#premium-gold-dark-mode-refresh)
+
+The local preview passed 19 UI tests on the Infinix X678B running Android 14. Visual review covered the running Myanmar sign-in screen and an English Today fixture with sample progress. The Today fixture also exercises the practice action in dark and light mode. Signed-beta acceptance remains open. [Today capture](screenshots/2026-11-28-premium-gold-dark-today.png) · [Build and test record](PHASE_PROGRESS.md#premium-gold-dark-mode-refresh)
+
+Hosted debug 0.1.14 (15) upgraded the existing hosted debug app in place on the same phone and cold-launched successfully. [Hosted build record](PHASE_PROGRESS.md#premium-gold-dark-mode-refresh)
+
+## Source trail
+
+[Theme tokens](../android-app/app/src/main/java/org/myanmarpractice/app/PracticeTheme.kt) · [English and Myanmar typography](../android-app/app/src/main/java/org/myanmarpractice/app/PracticeTypography.kt) · [Shared buttons, panels, progress and dialogs](../android-app/app/src/main/java/org/myanmarpractice/app/StudySurfaces.kt)
+
+[Navigation and startup](../android-app/app/src/main/java/org/myanmarpractice/app/MainActivity.kt) · [Practice, setup and results](../android-app/app/src/main/java/org/myanmarpractice/app/LearningScreens.kt) · [Network and input state](../android-app/app/src/main/java/org/myanmarpractice/app/PracticeViewModel.kt) · [Offline library](../android-app/app/src/main/java/org/myanmarpractice/app/OfflineScreens.kt) · [Ranked play](../android-app/app/src/main/java/org/myanmarpractice/app/CompetitionScreens.kt) · [Chat](../android-app/app/src/main/java/org/myanmarpractice/app/SupportChatScreen.kt) · [Help and access](../android-app/app/src/main/java/org/myanmarpractice/app/AccountAccess.kt) · [Shared controls](../android-app/app/src/main/java/org/myanmarpractice/app/SelectionControls.kt)

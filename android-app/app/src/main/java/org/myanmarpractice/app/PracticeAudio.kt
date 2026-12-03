@@ -7,6 +7,9 @@ import android.media.SoundPool
 import androidx.annotation.RawRes
 
 internal enum class PracticeCue(@get:RawRes val sound: Int) {
+    Start(R.raw.reed_practice_start),
+    BookmarkSaved(R.raw.reed_bookmark_saved),
+    BookmarkRemoved(R.raw.reed_bookmark_removed),
     Correct(R.raw.reed_answer_correct),
     Incorrect(R.raw.reed_answer_incorrect),
     Complete(R.raw.reed_practice_complete),

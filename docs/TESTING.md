@@ -1,4 +1,8 @@
-# Phase 3 testing
+# Platform testing
+
+For Phase 8, run the full backend suite against disposable PostgreSQL after applying the populated Phase 1 fixture and all migrations. Include both health routes, the CORS allowlist, request ID uniqueness, an invalid Firebase token, learner denial of FAQ writes, concurrent payment fulfillment and private evidence controls. Run both Firebase-mode Vite builds and `node scripts/verify-hosting.mjs admin` and `node scripts/verify-hosting.mjs payment` from the root. Run `:app:assembleBeta` alongside the existing Android checks. Follow the [private beta checklist](BETA_TESTING.md) for tests that require the deployed services or a signed APK.
+
+## Phase 3 testing
 
 ## Hosted Android and Myanmar localization
 
@@ -25,6 +29,8 @@ From `android-app/`, with Android SDK Platform 37.0 installed, run the following
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
+Platform CI runs the connected suite on an API 36 Google APIs emulator and uploads its reports. The suite covers Compose navigation, the Today offline and reconnect states, Room migration, and offline sync. Tests that require a seeded API and dedicated learner or ranked event use the opt-in runner arguments below. Verify those flows on the signed release candidate during private beta acceptance.
+
 On Windows use `.\gradlew.bat`. The unit tests cover selections, navigation, palette state, countdown reanchoring, and restored item choice. The Compose tests cover multi-select, palette navigation, result counts, progress emptiness and retry. From `admin-web/`, run `npm run build` to verify the existing CMS.
 
 The API 37 emulator checks use Espresso 3.7, which uses the supported Android input service API. [AndroidX Test release notes](https://developer.android.com/jetpack/androidx/releases/test#espresso-3.7.0)
@@ -33,8 +39,12 @@ The API 37 emulator checks use Espresso 3.7, which uses the supported Android in
 
 ## Manual local or hosted checklist
 
+For membership, use an updated Android build and designated Free learner and reviewer accounts. Check the tenth and eleventh attempt across question modes, retry the same start, and verify the reset at Myanmar midnight. Prepare an offline reservation, confirm another device shares the same balance, and sync twice. Confirm regular Reed chat works and Everyday AI is Premium-only. In the KPay tab, verify the recipient and price, submit a simulated reference, place it on hold and confirm the hold message. Approve after checking the simulated incoming transfer, then verify a single grant, the Premium message, and Free access after expiry. [Rollout](DEPLOYMENT.md#membership-policy-rollout)
+
+For profile photos, the PostgreSQL integration suite exercises authentication, owner isolation, metadata removal, invalid and oversized uploads, concurrent replacement, repeat deletion, and opt-in thumbnails on the Daily, Weekly and Elo boards. Android's `ProfilePhotoTest` covers the profile controls and EXIF orientation, cropping and resize. `HomeNavigationTest` checks images in both the podium and ranking list. On a release candidate, use the picker with a ranked learner, switch accounts, confirm the thumbnail appears after opt-in, then refresh the board after disabling sharing or replacing the photo.
+
 1. Apply migrations, optionally seed the sample questions, and configure the Android API origin and Firebase project settings. Sign in as a Firebase learner. Verify the name and empty Home state with a new account.
-2. Select a subject and topic. Test a filter with zero questions and request more questions than are available. Confirm only published content is served. Submit single-choice, multiple-choice and true/false answers. Verify explanations, image alt text, bookmarks, and the learner report action.
+2. Select a grade or subject. On **Choose chapters**, verify **All chapters** when every box is clear, then select two chapters and verify the count and the fixed **Continue** action while scrolling. Test a filter with zero questions and request more questions than are available. Confirm only published content is served. Submit single-choice, multiple-choice and true/false answers. Verify explanations, image alt text, bookmarks, and the learner report action.
 3. Leave a practice session, reopen it, and check the saved answer. Finish with at least one item unanswered. Open the detailed result from History.
 4. Start a one-minute exam with at least three items. Answer one, mark one for review and visit another without answering. Check the palette labels and the manual submission summary. Rotate and background the app. Force-stop and reopen with time remaining. Verify the same exam, saved selections and remaining time.
 5. Repeat and disconnect the device before expiry. Attempt a change and observe the retry state. Reconnect after expiry. Verify only saved choices count, unanswered items are included, and no correct keys or explanations were visible before completion. Submit a separate exam manually and compare its outcome.
@@ -56,6 +66,8 @@ The pilot exercises the first Super Admin bootstrap and staff delegation, pinned
 ## Phase 4 offline checks
 
 The existing backend integration run covers authenticated downloads, checksums, content deltas, concurrent duplicate delivery, partial rejection, account isolation, bookmark tombstones and historical grades. Android adds local grading and checksum unit tests, a real Room 1→2 upgrade and reopen test, and an instrumented sync test using controlled responses. The optional `OfflineFlowTest` uses a seeded API and a dedicated synthetic account. Pass `offlineLearnerEmail` and `offlineLearnerPassword` as instrumentation runner arguments on an emulator whose connectivity can be toggled.
+
+The Room tests check that partial acknowledgments keep the session waiting, a conflict takes precedence over pending events, and another account's events, other sessions and bookmarks cannot affect a practice result. The Compose test checks the result labels and the conflict Help action. The seeded flow leaves the reopened result on screen during reconnection and waits for its label to update automatically.
 
 1. Sign in and download a Mathematics pack from **အော့ဖ်လိုင်း မေးခွန်းများ**. Check the displayed size and switch between unrestricted and Wi-Fi-only settings. Try canceling an in-progress download and retry it.
 2. Turn off Wi-Fi and mobile data. Start downloaded practice, select an answer, force-stop the app, and reopen. Check that the question and draft selection return. Submit, read the explanation, bookmark a question and finish the session.
@@ -80,6 +92,10 @@ For a multi-device smoke test, change another learner's score while the board is
 On a disposable local PostgreSQL database, run the backend build, lint, and tests. For the populated upgrade fixture, set both `RUN_DB_TESTS=1` and `RUN_UPGRADE_TEST=1`, then run `npm run test:phase-one-fixture` before `npm run db:migrate`. Run the full suite on a fresh fixture for each full upgrade test. The payment cases simulate Firebase and Supabase, and use PostgreSQL to verify rollback and concurrent fulfillment.
 
 In `payment-web`, run `npm test` and `npm run build`. Install dependencies in both web apps, then run `npx playwright install chromium` and `npm run test:browser` from the portal. Alternatively, set `PHASE7_BROWSER_BINARY` to a local Chromium or Chrome executable. Browser cases exercise the actual components with deterministic provider and API responses. Test fixtures do not perform transfers.
+
+For Android KPay references, run `backend/test/payments.test.ts` with the PostgreSQL fixture, the Playwright test matching `KPay references`, and `PaymentReferencesUiTest` on a debug emulator or device. Verify owner-only history, concurrent retries, reviewer reference matching, and reuse across screenshot and Android records. Use the [beta checklist](BETA_TESTING.md#release-checklist) for a deployed private build.
+
+For Admin bulk question actions, run the `allows and publishes selected revisions atomically` case in `backend/test/vertical-slice.test.ts` with `RUN_DB_TESTS=1`. Run the `bulk allow and publish` case from the portal Playwright suite to verify eligible selection, confirmation, stale-version recovery, and the narrow layout. During hosted acceptance, use designated test revisions under an authorized reviewer and confirm per-question audit entries after publication. [CMS guide](ADMIN_CMS.md#bulk-question-actions)
 
 In `android-app`, run `testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest` with the Gradle wrapper. Run the Room, offline sync, and Compose tests on a disposable emulator. Do a release manifest and app navigation inspection for checkout entry points. The built release APK is unsigned.
 

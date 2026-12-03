@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -14,12 +15,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
@@ -30,6 +33,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -44,12 +48,82 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
 
 class LearningScreensTest {
     @get:Rule val compose = createComposeRule()
     private val item = LearningItem("q1", 0, Question("r1", "ကိန်းစုံများကို ရွေးပါ",
         listOf(Choice("a", "၂"), Choice("b", "၄")), type = "MULTIPLE_CHOICE"),
         visited = false, marked = false, selectedIds = emptyList(), bookmarked = false, feedback = null)
+
+    @Test fun historyCombinesModeAndTimeAndKeepsOlderPagesReachable() {
+        val zone = ZoneId.of("Asia/Yangon")
+        val today = LocalDate.now(zone)
+        val practice = SessionRecord("p", Mode.PRACTICE, Subject("m", "Algebra"),
+            today.atStartOfDay(zone).toInstant().toString(),
+            null, SessionStatus.ACTIVE, 10, 3, null, null, null)
+        val exam = practice.copy(id = "e", mode = Mode.EXAM, subject = Subject("s", "Geometry"),
+            createdAt = today.minusDays(1).atStartOfDay(zone).toInstant().toString())
+        var opened = ""
+        var loadRequests = 0
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                PracticeHistoryScreen(PracticeState(history = listOf(practice, exam), nextHistory = "next"),
+                    offline = false, modifier = Modifier.fillMaxSize(), retry = {},
+                    openRecord = { opened = it.id }, loadMore = { loadRequests++ })
+            }
+        }
+
+        compose.onNode(hasText("Timed exam") and isSelectable()).performClick()
+        compose.onNodeWithText("Geometry").assertIsDisplayed().performClick()
+        assertEquals("e", opened)
+        compose.onNodeWithText("Algebra").assertDoesNotExist()
+        compose.onNodeWithText("Today").performClick().assertIsSelected()
+        compose.onNodeWithText("Geometry").assertDoesNotExist()
+        compose.onNodeWithText("Load older sessions").assertDoesNotExist()
+        compose.onNodeWithText("Last 7 days").performScrollTo().performClick()
+        compose.onNodeWithText("Geometry").assertIsDisplayed()
+        compose.onNodeWithText("Load older sessions").performClick()
+        assertEquals(1, loadRequests)
+    }
+
+    @Test fun todayKeepsThePracticeActionAvailableWhenTheThemeChanges() {
+        var starts = 0
+        val state = PracticeState(summary = LearningSummary(
+            answered = 12, correct = 9, incorrect = 3, uniqueQuestions = 12,
+            lastPracticedAt = null, accuracy = .75, completedSessions = 2,
+            todayAnswered = 6, dailyGoal = 10, studyStreak = 3,
+        ))
+        compose.setContent {
+            var dark by remember { mutableStateOf(true) }
+            PracticeTheme(AppLanguage.English, dark = dark) {
+                PracticeBackdrop {
+                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+                        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                            Box(Modifier.fillMaxWidth().padding(horizontal = ReedLayout.inset),
+                                contentAlignment = Alignment.CenterEnd) {
+                                ThemeToggle { dark = !dark }
+                            }
+                            ScreenColumn(Modifier.weight(1f)) {
+                                Title("Today")
+                                TodayPracticeActions(state, { starts++ }, {}, {}, {})
+                            }
+                            HomeNavigation(HomeTab.Today) {}
+                        }
+                    }
+                }
+            }
+        }
+
+        val toggle = compose.onNodeWithContentDescription("Dark mode").assertIsOn()
+        val start = compose.onNodeWithText("Start practice").assertIsDisplayed()
+        capturePreview("dark-today.png")
+        start.performClick()
+        toggle.performClick().assertIsOff()
+        start.assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(2, starts) }
+    }
 
     @Test fun chapterSelectionSummarizesTheScopeAndKeepsContinueVisibleWhenScrolling() {
         val chapters = listOf("Sets and functions", "Polynomials", "Linear equations", "Geometry",
@@ -152,6 +226,32 @@ class LearningScreensTest {
         compose.onNodeWithTag("palette-1").performClick().assertIsSelected()
     }
 
+    @Test fun examHeaderKeepsTimerAndQuestionListReachableAtLargeTextSize() {
+        val countdown = mutableStateOf<Long?>(65)
+        var paletteOpened = false
+        val run = LearningRun(LearningSession(
+            id = "exam", mode = Mode.EXAM, subject = Subject("math", "Mathematics"),
+            createdAt = "", deadline = null, serverNow = "", status = SessionStatus.ACTIVE,
+            items = listOf(item.copy(selectedIds = listOf("a"))), result = null,
+        ))
+        compose.setContent {
+            PracticeTheme(AppLanguage.English, dark = true) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 1.6f)) {
+                    Box(Modifier.width(320.dp)) {
+                        ExamQuestionHeader(run, countdown, enabled = true, insideScroll = true) { paletteOpened = true }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Time remaining 01:05").assertIsDisplayed()
+        compose.onNodeWithText("Answered: 1").assertIsDisplayed()
+        compose.runOnIdle { countdown.value = 59 }
+        compose.onNodeWithContentDescription("Time remaining 00:59").assertIsDisplayed()
+        compose.onNodeWithText("Question list").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(true, paletteOpened) }
+    }
+
     @Test fun resultSeparatesCorrectWrongAndUnanswered() {
         compose.setContent {
             PracticeTheme(AppLanguage.Myanmar) {
@@ -231,7 +331,7 @@ class LearningScreensTest {
         }
     }
 
-    @Test fun practiceResultShowsReviewFilterBeforeScrollingAndKeepsMissedQuestions() {
+    @Test fun practiceResultSeparatesSummaryAndBrowsesMissedQuestionsOneAtATime() {
         val correct = item.copy(
             revision = item.revision.copy(prompt = "Correct question"),
             feedback = Feedback(true, listOf("a"), "", null),
@@ -251,25 +351,38 @@ class LearningScreensTest {
             PracticeTheme(AppLanguage.English, dark = false) {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) {
-                    Column(Modifier.width(360.dp).heightIn(max = 540.dp).verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp)) {
-                        DetailedResult(session, busy = false, offline = false, onPracticeMore = {}, onHome = {}) { _, _ -> null }
+                    LearnerSections(Modifier.width(360.dp).height(540.dp), labels = ResultSections) { section ->
+                        DetailedResult(session, busy = false, offline = false, onPracticeMore = {}, onHome = {},
+                            section = section) { _, _ -> null }
                     }
                 }
             }
         }
 
         val review = compose.onNodeWithText("Show questions to practice again")
+        review.assertDoesNotExist()
         compose.onNodeWithText("Retry", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Questions").performClick().assertIsSelected()
         val correctQuestion = compose.onNodeWithText("1. Correct question")
         review.assertIsDisplayed().assertIsOff()
         correctQuestion.assertExists()
         review.performClick().assertIsOn()
         correctQuestion.assertDoesNotExist()
-        compose.onNodeWithText("3. Unanswered question").assertExists()
-        compose.onNodeWithText("2. Incorrect question").performScrollTo().performClick()
+        compose.onNodeWithText("2. Incorrect question").assertExists()
+        compose.onNodeWithText("3. Unanswered question").assertDoesNotExist()
+        capturePreview("reed-question-review.png")
         compose.onNodeWithText("Answer explanation").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Questions").assertIsDisplayed()
+        compose.onNodeWithText("Summary").performClick().assertIsSelected()
+        review.assertDoesNotExist()
+        compose.onNodeWithText("Questions").performClick().assertIsSelected()
+        review.performScrollTo().assertIsOn()
+        compose.onNodeWithText("2. Incorrect question").assertExists()
+        compose.onNodeWithText("Next question").performScrollTo().performClick()
+        compose.onNodeWithText("3. Unanswered question").assertExists()
         review.performScrollTo().performClick().assertIsOff()
+        compose.onNodeWithText("Previous question").performScrollTo().performClick()
+        compose.onNodeWithText("Previous question").performScrollTo().performClick()
         correctQuestion.assertExists()
     }
 
@@ -326,7 +439,8 @@ class LearningScreensTest {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
                     Column(Modifier.width(320.dp).verticalScroll(rememberScrollState())) {
-                        LearnerProfile("မေသီတာ", summary)
+                        LearnerProfileCard(PracticeState(account = Account("learner", "မေသီတာ"), summary = summary),
+                            choosePhoto = {}, removePhoto = {}, retryPhoto = {}, changeSharing = {})
                         ProfileDailyProgress(summary)
                     }
                 }

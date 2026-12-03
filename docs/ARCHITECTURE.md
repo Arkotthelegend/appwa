@@ -1,10 +1,22 @@
 # Platform architecture
 
-The Kotlin Android app and React admin use the NestJS REST API. Both sign in with Firebase Authentication. The API validates ID tokens with Google's Identity Toolkit and resolves the Firebase project and UID to an app account UUID in PostgreSQL. It checks PostgreSQL role assignments for privileged requests. The Vite admin is a static Cloudflare Pages build. The API is deployable to Render with the included Dockerfile.
+The Kotlin Android app and the React Admin and Payment sites use the NestJS REST API. The sites are separate Firebase Hosting targets. The Admin CMS also has a Render static site. Firebase Authentication issues the ID token, the API verifies it and checks the account, and PostgreSQL resolves the identity to an internal UUID with application roles and entitlements. [Authentication](AUTHENTICATION.md) · [Hosted endpoints](DEPLOYMENT.md)
+
+```mermaid
+flowchart LR
+  Sites["Firebase Hosting · Admin and Payment<br/>Render Static Site · Admin"] --> API["Render · NestJS API"]
+  Android["Android · Compose"] --> API
+  Sites --> Auth["Firebase Authentication"]
+  Android --> Auth
+  API --> Auth
+  API --> DB[("Supabase PostgreSQL · quiz")]
+  API --> Evidence["Supabase Storage · private payment evidence"]
+  Android --> Room[("Room · offline packs and sync queue")]
+```
 
 ## Manual payment and premium access
 
-The separate React payment portal uses the same Firebase identity. NestJS records fixed package terms in PostgreSQL and mediates private Supabase evidence uploads and reads. CMS approval after independent KBZPay verification atomically records the decision and creates the entitlement. The learning API uses that entitlement for catalog, sessions, collections, assets, and pack access. Android's account-access screen shares those server results and the Android client checks expiring authorizations for downloaded Premium content. Support has built-in FAQs, owner-scoped review status, and a ticket queue for staff. [Payments](PAYMENT_SYSTEM.md), [Premium access](PREMIUM_ENTITLEMENTS.md)
+Private Android builds send KPay references to NestJS under the learner’s Firebase identity. The separate React portal uses the same identity and APIs for screenshot submissions, with NestJS mediating private Supabase evidence uploads and reads. PostgreSQL snapshots package terms for both paths. CMS approval after independent KBZPay verification atomically records the decision and creates the entitlement. The learning API uses that entitlement for catalog, sessions, collections, assets, and pack access. Android's Account access screen reads the same entitlement state, and the client checks expiring authorizations for downloaded Premium content. Support has built-in FAQs, owner-scoped review status, and a ticket queue for staff. [Payments](PAYMENT_SYSTEM.md) · [Premium access](PREMIUM_ENTITLEMENTS.md)
 
 ## Content and publication
 
@@ -19,7 +31,7 @@ flowchart LR
   Published --> Archived
 ```
 
-A question holds a stable ID, its original creator, a working revision pointer, and an optional published revision pointer. Each draft save adds a snapshot containing the topic, question type, difficulty, options, explanation, tags, references, diagrams and authorship. Moving a question to a new topic changes its catalog placement after publication. Previous publications keep their original topic and keys.
+A question holds a stable ID, its original creator, a working revision pointer, and an optional published revision pointer. Each draft save adds a snapshot containing the topic, question type, options, explanation, tags, references, diagrams and authorship. Moving a question to a new topic changes its catalog placement after publication. Previous publications keep their original topic and keys.
 
 Publication switches the pointer and archives the previous publication in one transaction. Every operation affecting a draft checks its version. A serializable transaction retries database serialization conflicts, then detects stale client versions and returns HTTP 409. Review decisions and administrative audit events are append-only. The database enforces snapshot content immutability, matching pointer ownership and publication state.
 
@@ -48,6 +60,8 @@ A learner report references a revision in that learner's practice history. Repor
 ## Image storage and rich text
 
 PNG, JPEG and WebP files are decoded, dimension-limited and re-encoded as static WebP. Images are private rows in the `quiz` PostgreSQL schema and served by authorized API routes. This keeps local and hosted Phase 2 on the same storage path and limits image storage to about 64 MiB of encoded data. Admin previews render Markdown and KaTeX with raw HTML and remote images disabled. Android displays text and attached diagrams using native components. [Sharp input options](https://sharp.pixelplumbing.com/api-constructor/), [React Markdown security](https://github.com/remarkjs/react-markdown#security).
+
+Android profile photos use an independent private PostgreSQL row per account. The API decodes and crops the upload to a 256 × 256 WebP and caps the stored bytes at 64 KiB. When the owner opts in, the API adds an 80 × 80 thumbnail to the same row and returns it on authenticated leaderboard pages that request photos. A single database write replaces the full photo and clears its thumbnail. Android uses the system picker and keeps displayed images in memory. [Photo API](API.md#profile-photos) · [Storage and capacity](INFRASTRUCTURE_LIMITS.md#storage-layout-and-capacity)
 
 ## Ranked competitions
 

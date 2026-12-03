@@ -1,10 +1,13 @@
 package org.myanmarpractice.app
 
+import android.content.ContentResolver
+import android.net.Uri
 import androidx.annotation.StringRes
 import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.gson.JsonParser
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import retrofit2.HttpException
@@ -62,11 +66,16 @@ data class PracticeState(
     val offline: Boolean = false,
     val canRetry: Boolean = false,
     val account: Account? = null,
+    val profilePhoto: ProfilePhoto? = null,
+    val profilePhotoBusy: Boolean = false,
+    @get:StringRes val profilePhotoError: Int? = null,
     val access: AccountAccess? = null,
     val paymentReferenceUi: PaymentReferenceUi = PaymentReferenceUi(),
+    val paymentNotices: List<PaymentNotice> = emptyList(),
     val premiumSubjects: List<PremiumSubject> = emptyList(),
     val support: SupportContext? = null,
     val supportFromOfflineResult: Boolean = false,
+    @get:StringRes val supportSection: Int = R.string.section_topics,
     val supportChat: SupportChatUi = SupportChatUi(),
     val tickets: List<SupportTicket> = emptyList(),
     val nextTicket: Int? = null,
@@ -120,6 +129,9 @@ class PracticeViewModel @Inject constructor(
     private var catalogRequest: Job? = null
     private var dashboardRequest: Job? = null
     private var accessRequest: Job? = null
+    private val pendingNoticeAcknowledgements = mutableSetOf<String>()
+    private var profilePhotoRequest: Job? = null
+    private var profilePhotoReading = false
     private var offlineAccessWatch: Job? = null
 
     init { restore() }
@@ -166,6 +178,7 @@ class PracticeViewModel @Inject constructor(
         mutable.update { it.copy(account = account, screen = Screen.Home, offline = !offlineSettings.connected(),
             local = it.local.copy(active = false)) }
         updateActive(account.id)
+        updateQuestionBalance(account.id)
         observeOffline(account.id)
         offlineWork.enable(account.id)
         if (offlineSettings.connected()) refreshAccess(account.id)
@@ -179,6 +192,7 @@ class PracticeViewModel @Inject constructor(
                 if (mutable.value.account?.id != owner) return@collect
                 if (!connected) mutable.update { it.copy(offline = true) }
                 else {
+                    refreshAccess(owner)
                     offlineWork.enqueueSync(owner)
                     val state = mutable.value
                     if (state.screen == Screen.Home && state.offline) refreshDashboard()
@@ -237,11 +251,71 @@ class PracticeViewModel @Inject constructor(
 
     fun signOut() = perform {
         dashboardRequest?.cancel()
+        profilePhotoRequest?.cancel()
         mutable.value.account?.let {
             repository.signOut(it.id)
             offlineWork.cancelAccount(it.id)
         }
         reset()
+    }
+
+    fun refreshProfilePhoto() = requestProfilePhoto(R.string.profile_photo_load_error, readOnly = true) { repository.profilePhoto(it) }
+
+    fun uploadProfilePhoto(resolver: ContentResolver, uri: Uri) = requestProfilePhoto(R.string.profile_photo_upload_error) { owner ->
+        val image = try {
+            prepareProfilePhoto(resolver, uri)
+        } catch (_: IOException) {
+            throw InvalidProfilePhoto()
+        } catch (_: SecurityException) {
+            throw InvalidProfilePhoto()
+        }
+        repository.uploadProfilePhoto(owner, image)
+    }
+
+    fun removeProfilePhoto() = requestProfilePhoto(R.string.profile_photo_remove_error) {
+        repository.removeProfilePhoto(it)
+        null
+    }
+
+    fun setRankingPhotoVisibility(shared: Boolean) {
+        val photo = mutable.value.profilePhoto ?: return
+        requestProfilePhoto(R.string.profile_photo_sharing_error) { repository.setRankingPhotoVisibility(it, photo, shared) }
+    }
+
+    private fun requestProfilePhoto(@StringRes errorLabel: Int, readOnly: Boolean = false, request: suspend (String) -> ProfilePhoto?) {
+        val current = mutable.value
+        val owner = current.account?.id ?: return
+        if (current.offline || (current.profilePhotoBusy && (readOnly || !profilePhotoReading))) return
+        // A picker result can arrive while a recreated Profile tab is refreshing.
+        profilePhotoRequest?.cancel()
+        profilePhotoReading = readOnly
+        mutable.update { it.copy(profilePhotoBusy = true, profilePhotoError = null) }
+        profilePhotoRequest = viewModelScope.launch {
+            try {
+                val photo = request(owner)
+                mutable.update { if (it.account?.id == owner) it.copy(profilePhoto = photo) else it }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: SignInRequired) {
+                if (mutable.value.account?.id == owner && repository.localAccount() == null) {
+                    reset()
+                    mutable.update { it.copy(error = R.string.sign_in_again) }
+                }
+            } catch (error: Exception) {
+                val httpError = error as? HttpException
+                httpError?.response()?.errorBody()?.close()
+                val message = when {
+                    error is InvalidProfilePhoto || httpError?.code() in listOf(400, 413) -> R.string.profile_photo_invalid
+                    errorLabel == R.string.profile_photo_sharing_error && httpError?.code() in listOf(404, 409) ->
+                        R.string.profile_photo_sharing_reload
+                    httpError?.code() == 429 -> R.string.rate_limited
+                    else -> errorLabel
+                }
+                mutable.update { if (it.account?.id == owner) it.copy(profilePhotoError = message) else it }
+            } finally {
+                if (isActive) mutable.update { if (it.account?.id == owner) it.copy(profilePhotoBusy = false) else it }
+            }
+        }
     }
 
     fun home() = perform {
@@ -326,32 +400,33 @@ class PracticeViewModel @Inject constructor(
         mutable.update { it.copy(setup = it.setup.copy(count = count ?: it.setup.count, minutes = minutes ?: it.setup.minutes)) }
     }
 
-    fun toggleDifficulty(value: Difficulty) {
-        if (mutable.value.busy) return
-        mutable.update { it.copy(setup = it.setup.copy(difficulties = it.setup.difficulties.toggle(value), available = null)) }
-        perform {
-            if (mutable.value.screen == Screen.OfflineSetup) refreshOfflineCount() else checkAvailability()
-        }
-    }
-
     private suspend fun checkAvailability() {
-        val count = repository.count(mutable.value.setup)
-        mutable.update { it.copy(setup = it.setup.copy(available = count)) }
+        val availability = repository.count(mutable.value.setup)
+        mutable.update { state ->
+            val membership = availability.remaining?.let { MembershipStatus(true, false, it, availability.resetsAt) }
+            state.copy(setup = state.setup.copy(available = availability.count), access = state.access?.let {
+                if (membership == null) it else it.copy(membership = membership)
+            })
+        }
     }
 
     fun start() = perform {
         val setup = mutable.value.setup
         val subject = requireNotNull(setup.subject)
-        val input = LearningInput(subject.id, "", setup.count, setup.topicIds.toList(), setup.difficulties.toList(),
+        val remaining = mutable.value.access?.membership?.remaining ?: setup.count
+        val count = minOf(setup.count, setup.available ?: setup.count, remaining).coerceAtLeast(1)
+        val input = LearningInput(subject.id, "", count, setup.topicIds.toList(),
             setup.minutes.takeIf { setup.mode == Mode.EXAM })
         startSession(input, Screen.Setup)
+        if (setup.mode == Mode.PRACTICE && mutable.value.screen == Screen.Question) practiceCueEvents.tryEmit(PracticeCue.Start)
     }
 
     fun startCollection(question: CollectionQuestion? = null) = perform {
         val screen = mutable.value.screen
         val subjectId = question?.subjectId ?: mutable.value.collectionSubject?.id ?: return@perform
         val topics = if (question == null) listOfNotNull(mutable.value.collectionTopic?.id) else emptyList()
-        startSession(LearningInput(subjectId, "", if (question == null) 10 else 1, topics, emptyList(),
+        val remaining = mutable.value.access?.membership?.remaining
+        startSession(LearningInput(subjectId, "", if (question == null) (remaining ?: 10).coerceIn(1, 10) else 1, topics,
             questionId = question?.questionId), screen)
     }
 
@@ -360,7 +435,7 @@ class PracticeViewModel @Inject constructor(
         val session = current.run?.session ?: return@perform
         if (current.screen != Screen.Results || session.retryQuestionCount <= 0) return@perform
         if (current.offlineRun) localWrite { offlinePractice.retryMissed(it, session.id) }
-        else startSession(LearningInput(session.subject.id, "", session.retryQuestionCount, emptyList(), emptyList(),
+        else startSession(LearningInput(session.subject.id, "", session.retryQuestionCount, emptyList(),
             retrySessionId = session.id), Screen.Results)
     }
 
@@ -379,6 +454,7 @@ class PracticeViewModel @Inject constructor(
             }
         } else repository.start(owner.id, request, source)
         show(session)
+        refreshAccess(owner.id)
         telemetry.event(if (session.mode == Mode.EXAM) ReedTelemetry.Event.EXAM_STARTED else ReedTelemetry.Event.PRACTICE_STARTED)
         pendingStart = null
     }
@@ -680,6 +756,7 @@ class PracticeViewModel @Inject constructor(
                 offlinePractice.bookmark(owner, questionId, !run.item.bookmarked)
                 offlinePractice.run(owner, run.session.id)
             }
+            announceBookmark(!run.item.bookmarked, run.session.mode)
             return@perform
         }
         val change = repository.setBookmark(questionId, !run.item.bookmarked)
@@ -688,6 +765,11 @@ class PracticeViewModel @Inject constructor(
             it[run.index] = run.item.copy(bookmarked = change.bookmarked)
         }
         mutable.update { it.copy(run = run.copy(session = run.session.copy(items = items))) }
+        announceBookmark(change.bookmarked, run.session.mode)
+    }
+
+    private fun announceBookmark(saved: Boolean, mode: Mode) {
+        if (mode == Mode.PRACTICE) practiceCueEvents.tryEmit(if (saved) PracticeCue.BookmarkSaved else PracticeCue.BookmarkRemoved)
     }
 
     fun progress() = perform {
@@ -707,12 +789,26 @@ class PracticeViewModel @Inject constructor(
 
     fun history(more: Boolean = false) = perform {
         val after = if (more) mutable.value.nextHistory ?: return@perform else null
-        mutable.update { it.copy(screen = Screen.History) }
+        if (!more) mutable.update { it.copy(screen = Screen.History, history = emptyList(), nextHistory = null) }
         val page = repository.history(after)
         mutable.update { it.copy(history = if (more) it.history + page.items else page.items, nextHistory = page.next) }
     }
 
-    fun openRecord(record: SessionRecord) = perform { show(repository.session(record.mode, record.id)) }
+    private var resultOrigin: Pair<String, Screen>? = null
+
+    fun openRecord(record: SessionRecord) = perform {
+        val origin = mutable.value.screen
+        show(repository.session(record.mode, record.id))
+        resultOrigin = (record.id to origin).takeIf { origin == Screen.History || origin == Screen.Progress }
+    }
+
+    fun backFromResult() {
+        val origin = resultOrigin?.takeIf { it.first == mutable.value.run?.session?.id }?.second
+        resultOrigin = null
+        if (origin == null) home() else perform {
+            mutable.update { it.copy(screen = origin, run = null, countdown = null, offlineRun = false) }
+        }
+    }
 
     fun collection(review: Boolean) = perform {
         mutable.update { it.copy(screen = if (review) Screen.Review else Screen.Bookmarks,
@@ -791,7 +887,10 @@ class PracticeViewModel @Inject constructor(
     private fun refreshAccess(owner: String) {
         if (accessRequest?.isActive == true) return
         accessRequest = viewModelScope.launch {
-            try { updateAccess(owner) }
+            try {
+                updateAccess(owner)
+                refreshPaymentNotices(owner)
+            }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { /* Keep the previous server result and its check time. */ }
         }
@@ -800,7 +899,46 @@ class PracticeViewModel @Inject constructor(
     private suspend fun updateAccess(owner: String) {
         val access = repository.access(owner)
         if (access.access != "PREMIUM") downloads.clearAuthorizations(owner)
+        offlinePractice.updateMembership(owner, access.membership)
+        updateQuestionBalance(owner)
         mutable.update { if (it.account?.id == owner) it.copy(access = access) else it }
+    }
+
+    private suspend fun refreshPaymentNotices(owner: String) {
+        if (!BuildConfig.KPAY_REFERENCE_SUBMISSION) return
+        val notices = try { repository.paymentNotices(owner) } catch (error: HttpException) {
+            if (error.code() != 404) throw error
+            error.response()?.errorBody()?.close()
+            emptyList()
+        }
+        val bySubmission = notices.associateBy { it.submissionId }
+        mutable.update { state ->
+            if (state.account?.id != owner) return@update state
+            val history = state.paymentReferenceUi.history.map { payment ->
+                bySubmission[payment.id]?.let { payment.copy(status = it.status, customerFeedback = it.feedback) } ?: payment
+            }
+            state.copy(paymentNotices = notices.filterNot { it.id in pendingNoticeAcknowledgements },
+                paymentReferenceUi = state.paymentReferenceUi.copy(history = history))
+        }
+        for (notice in notices.filter { it.id in pendingNoticeAcknowledgements }) acknowledgePaymentNotice(owner, notice.id)
+    }
+
+    fun dismissPaymentNotice(id: String) {
+        val owner = mutable.value.account?.id ?: return
+        pendingNoticeAcknowledgements.add(id)
+        mutable.update { it.copy(paymentNotices = it.paymentNotices.filterNot { notice -> notice.id == id }) }
+        viewModelScope.launch { acknowledgePaymentNotice(owner, id) }
+    }
+
+    private suspend fun acknowledgePaymentNotice(owner: String, id: String) {
+        try {
+            repository.paymentNoticeSeen(owner, id)
+            pendingNoticeAcknowledgements.remove(id)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Retry dismissal during the next online access refresh.
+        }
     }
 
     fun accountAccess() = perform {
@@ -810,23 +948,36 @@ class PracticeViewModel @Inject constructor(
         if (offlineSettings.connected()) {
             updateAccess(owner)
             mutable.update { it.copy(offline = false) }
-            if (BuildConfig.KPAY_REFERENCE_SUBMISSION) loadPaymentReferences(owner)
+            if (BuildConfig.KPAY_REFERENCE_SUBMISSION) {
+                loadPaymentReferences(owner)
+                refreshPaymentNotices(owner)
+            }
         }
     }
 
     private suspend fun loadPaymentReferences(owner: String) {
         try {
-            val (products, history) = coroutineScope {
-                val products = async { repository.paymentProducts() }
+            val (options, history) = coroutineScope {
+                val options = async {
+                    try { repository.paymentOptions(owner) } catch (error: HttpException) {
+                        if (error.code() != 404) throw error
+                        error.response()?.errorBody()?.close()
+                        null
+                    }
+                }
                 val history = async { repository.paymentReferences(owner) }
-                products.await() to history.await()
+                options.await() to history.await()
             }
-            mutable.update { it.copy(paymentReferenceUi = PaymentReferenceUi(products, history.items, history.next)) }
+            val products = options?.products ?: repository.paymentProducts()
+            mutable.update { it.copy(paymentReferenceUi = PaymentReferenceUi(products, history.items, history.next,
+                recipient = options?.recipient, needsRecipient = options != null)) }
         } catch (error: HttpException) {
             if (error.code() != 404) throw error
             mutable.update { it.copy(paymentReferenceUi = PaymentReferenceUi(error = R.string.payment_reference_unavailable)) }
         }
     }
+
+    suspend fun paymentPackageImage(product: PaymentProduct) = repository.paymentPackageImage(product)
 
     fun morePaymentReferences() = perform {
         val current = mutable.value.paymentReferenceUi
@@ -843,6 +994,15 @@ class PracticeViewModel @Inject constructor(
         val row = try {
             repository.submitPaymentReference(owner(), input)
         } catch (error: HttpException) {
+            val alreadyPurchased = error.code() == 409 && error.response()?.errorBody()?.use { body ->
+                runCatching { JsonParser.parseReader(body.charStream()).asJsonObject.get("code").asString }.getOrNull()
+            } == "PLAN_ALREADY_PURCHASED"
+            if (alreadyPurchased) {
+                mutable.update { it.copy(paymentReferenceUi = current.copy(error = null, products = current.products?.map { product ->
+                    if (product.id == input.productId) product.copy(alreadyPurchased = true, quote = null) else product
+                })) }
+                return@perform
+            }
             val message = when (error.code()) {
                 400 -> R.string.payment_reference_invalid
                 404, 409 -> R.string.payment_reference_refresh
@@ -859,11 +1019,17 @@ class PracticeViewModel @Inject constructor(
         sent()
     }
 
-    fun support() = perform {
+    fun support() = openSupport()
+
+    fun requestSupport() = openSupport(R.string.section_new_request)
+
+    private fun openSupport(@StringRes section: Int? = null) = perform {
         if (mutable.value.screen != Screen.Support) telemetry.event(ReedTelemetry.Event.SUPPORT_OPENED)
         val owner = owner()
         mutable.update {
-            it.copy(screen = Screen.Support, supportFromOfflineResult = when (it.screen) {
+            it.copy(screen = Screen.Support,
+                supportSection = section ?: if (it.screen == Screen.Support) it.supportSection else R.string.section_topics,
+                supportFromOfflineResult = when (it.screen) {
                 Screen.Results -> it.offlineRun
                 Screen.Support, Screen.SupportChat -> it.supportFromOfflineResult
                 else -> false
@@ -883,7 +1049,8 @@ class PracticeViewModel @Inject constructor(
         } else home()
     }
 
-    fun openSupportChat(language: String, fromAccount: Boolean? = null) = perform {
+    fun openSupportChat(appLanguage: String, fromAccount: Boolean? = null) = perform {
+        val language = mutable.value.supportChat.replyLanguage ?: appLanguage
         mutable.update {
             it.copy(screen = Screen.SupportChat, supportChat = it.supportChat.copy(
                 fromAccount = fromAccount ?: it.supportChat.fromAccount,
@@ -905,13 +1072,35 @@ class PracticeViewModel @Inject constructor(
             val selected = current.conversationId ?: history.firstOrNull()?.id
             val transcript = selected?.takeIf { current.pending == null && history.any { entry -> entry.id == it } }
                 ?.let { repository.supportConversation(owner, it).messages } ?: current.turns
-            mutable.update { it.copy(offline = false, supportChat = current.copy(
-                conversationId = selected, history = history, turns = transcript, suggestions = faqs, usage = usage,
+            mutable.update { it.copy(offline = false, supportChat = it.supportChat.copy(
+                conversationId = selected, history = history, turns = transcript, usage = usage,
+                suggestions = faqs, suggestionsLanguage = language,
                 pending = current.pending ?: pendingChatTurn(selected, transcript, language),
             )) }
         } catch (error: HttpException) {
             if (error.code() != 404) throw error
             mutable.update { it.copy(error = R.string.support_chat_not_ready, offline = false) }
+        }
+    }
+
+    internal fun setSupportReplyLanguage(language: AppLanguage) {
+        mutable.update { it.copy(supportChat = it.supportChat.copy(replyLanguage = language.tag)) }
+    }
+
+    internal suspend fun loadSupportChatSuggestions(language: String) {
+        val owner = mutable.value.account?.id ?: return
+        val suggestions = try {
+            repository.supportFaqs(owner, language)
+        } catch (_: IOException) {
+            return
+        } catch (_: HttpException) {
+            return
+        } catch (_: SignInRequired) {
+            return
+        }
+        mutable.update {
+            if (it.account?.id != owner || it.supportChat.replyLanguage != language) it
+            else it.copy(supportChat = it.supportChat.copy(suggestions = suggestions, suggestionsLanguage = language))
         }
     }
 
@@ -947,6 +1136,18 @@ class PracticeViewModel @Inject constructor(
             }
             it.copy(offline = false, supportChat = current.copy(pending = null, history = history,
                 turns = current.turns.filterNot { item -> item.id == row.id } + row))
+        }
+        if (chat.usage?.conversationEnabled == true) {
+            val refreshed = try {
+                repository.supportUsage(owner())
+            } catch (_: IOException) {
+                null
+            } catch (_: HttpException) {
+                null
+            }
+            mutable.update {
+                it.copy(supportChat = it.supportChat.copy(usage = refreshed ?: it.supportChat.usage?.copy(used = null)))
+            }
         }
     }
 
@@ -1000,22 +1201,36 @@ class PracticeViewModel @Inject constructor(
         mutable.update { it.copy(screen = Screen.OfflineLibrary, run = null, offlineRun = false,
             local = it.local.copy(preview = null, catalogLoading = false)) }
         val owner = owner()
+        updateQuestionBalance(owner)
         updateActive(owner)
         val bytes = downloads.bytes(owner)
         updateLocal(owner) { it.copy(bytes = bytes) }
         if (offlineSettings.connected()) loadCatalog(mutable.value.local.catalogQuery)
     }
 
-    fun loadCatalog(query: String, more: Boolean = false, difficulty: Difficulty? = mutable.value.local.catalogDifficulty) {
+    private suspend fun updateQuestionBalance(owner: String) {
+        val balance = offlinePractice.questionBalance(owner)
+        updateLocal(owner) { it.copy(questionBalance = balance) }
+    }
+
+    fun reserveOfflineQuestions() = perform {
+        val owner = owner()
+        updateAccess(owner)
+        offlinePractice.reserveQuestions(owner) { requestId -> repository.reserveOfflineQuestions(owner, requestId) }
+        updateAccess(owner)
+        if (mutable.value.screen == Screen.OfflineSetup) refreshOfflineCount()
+    }
+
+    fun loadCatalog(query: String, more: Boolean = false) {
         val owner = mutable.value.account?.id ?: return
         val next = if (more) mutable.value.local.catalogNext ?: return else null
         val search = query.trim().take(120)
         catalogRequest?.cancel()
         mutable.update { it.copy(local = it.local.copy(catalogLoading = true, catalogFailed = false, catalogQuery = search,
-            catalogDifficulty = difficulty, catalog = if (more) it.local.catalog else emptyList(), catalogNext = if (more) next else null)) }
+            catalog = if (more) it.local.catalog else emptyList(), catalogNext = if (more) next else null)) }
         catalogRequest = viewModelScope.launch {
             try {
-                val page = withTimeoutOrNull(15_000) { downloads.catalog(owner, next, search.ifEmpty { null }, difficulty) }
+                val page = withTimeoutOrNull(15_000) { downloads.catalog(owner, next, search.ifEmpty { null }) }
                     ?: throw OfflineDataError("SYNC_FAILED")
                 updateLocal(owner) {
                     it.copy(catalog = if (more) it.catalog + page.items else page.items, catalogNext = page.next, catalogLoading = false)
@@ -1091,7 +1306,9 @@ class PracticeViewModel @Inject constructor(
     fun startOffline() = perform {
         val state = mutable.value
         val pack = state.local.selectedPack ?: return@perform
-        localWrite { offlinePractice.start(it, pack.id, state.setup.topicIds, state.setup.difficulties, state.setup.count) }
+        val count = minOf(state.setup.count, state.setup.available ?: state.setup.count).coerceAtLeast(1)
+        localWrite { offlinePractice.start(it, pack.id, state.setup.topicIds, count) }
+        practiceCueEvents.tryEmit(PracticeCue.Start)
     }
 
     fun resumeOffline() = perform { offlinePractice.active(owner())?.let(::showOffline) }
@@ -1103,7 +1320,10 @@ class PracticeViewModel @Inject constructor(
             local = it.local.copy(next = page.next?.toInt())) }
     }
 
-    fun openOfflineRecord(record: SessionRecord) = perform { showOffline(offlinePractice.run(owner(), record.id)) }
+    fun openOfflineRecord(record: SessionRecord) = perform {
+        showOffline(offlinePractice.run(owner(), record.id))
+        resultOrigin = record.id to Screen.OfflineHistory
+    }
 
     internal fun offlineResultSyncStatus(owner: String, sessionId: String) = offlineSync.resultSyncStatus(owner, sessionId)
 
@@ -1128,6 +1348,7 @@ class PracticeViewModel @Inject constructor(
     private suspend fun localWrite(write: suspend (String) -> OfflineRun) {
         val owner = owner()
         showOffline(write(owner))
+        updateQuestionBalance(owner)
         offlineWork.enqueueSync(owner)
         updateActive(owner)
     }
@@ -1178,6 +1399,8 @@ class PracticeViewModel @Inject constructor(
         catalogRequest?.cancel()
         dashboardRequest?.cancel()
         accessRequest?.cancel()
+        pendingNoticeAcknowledgements.clear()
+        profilePhotoRequest?.cancel()
         offlineAccessWatch?.cancel()
         retryWork = null
         pendingStart = null
@@ -1203,9 +1426,17 @@ class PracticeViewModel @Inject constructor(
                 mutable.update { it.copy(error = R.string.sign_in_again) }
             } catch (error: Exception) {
                 if (diagnostic != null && error !is IOException && error !is HttpException) telemetry.failure(diagnostic)
-                if (error is HttpException && error.code() == 403 &&
-                    error.response()?.errorBody()?.string()?.contains("PREMIUM_LOCKED") == true) {
+                val errorCode = (error as? HttpException)?.takeIf { it.code() == 403 || it.code() == 409 }
+                    ?.response()?.errorBody()?.use { body ->
+                        runCatching { JsonParser.parseReader(body.charStream()).asJsonObject.get("code").asString }.getOrNull()
+                    }
+                if (errorCode == "PREMIUM_LOCKED") {
                     mutable.update { it.copy(screen = Screen.AccessLocked, run = null, countdown = null, reportOpen = false) }
+                    return@launch
+                }
+                if (errorCode == "DAILY_QUESTION_LIMIT") {
+                    mutable.value.account?.id?.let(::refreshAccess)
+                    mutable.update { it.copy(error = R.string.daily_question_limit) }
                     return@launch
                 }
                 val retry = retryable && (error is IOException || error is HttpException)

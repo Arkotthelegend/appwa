@@ -5,8 +5,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -46,7 +44,11 @@ import androidx.compose.ui.unit.dp
 import java.util.UUID
 
 data class AccessGrant(val name: String, val scope: String, val scopeLabel: String?, val expiresAt: String?)
-data class AccountAccess(val access: String, val checkedAt: String, val hadPremium: Boolean, val active: List<AccessGrant>)
+data class MembershipStatus(val enabled: Boolean, val premium: Boolean, val remaining: Int?, val resetsAt: String?)
+data class AccountAccess(
+    val access: String, val checkedAt: String, val hadPremium: Boolean, val active: List<AccessGrant>,
+    val membership: MembershipStatus? = null,
+)
 data class PremiumSubject(val id: String, val name: String, val lockedCount: Int, val availableCount: Int)
 data class ReviewStatus(val id: String, val status: String, val updatedAt: String)
 data class SupportFaq(val category: String, val language: String, val answer: String)
@@ -60,36 +62,50 @@ data class TicketPage(val items: List<SupportTicket>, val next: Int?)
 @Composable
 internal fun accessLabel(access: AccountAccess?): String = when {
     access == null -> stringResource(R.string.access_check_needed)
+    access.membership?.premium == false && access.access == "PREMIUM" -> stringResource(R.string.access_scoped_premium)
     access.access == "PREMIUM" -> stringResource(R.string.access_premium_active)
     access.hadPremium -> stringResource(R.string.access_premium_inactive)
     else -> stringResource(R.string.access_free)
 }
 
 @Composable
-internal fun AccountAccessScreen(state: PracticeState, vm: PracticeViewModel) {
-    Title(stringResource(R.string.account_access))
-    Text(state.account?.displayName ?: state.account?.id.orEmpty())
-    ReadingPanel {
-        Text(accessLabel(state.access))
-        state.access?.let { access ->
-            Text(stringResource(R.string.access_last_checked, displayDate(access.checkedAt)))
-            access.active.forEach { grant ->
-                Section(grant.name)
-                Text(when (grant.scope) {
-                    "SUBJECT" -> stringResource(R.string.access_subject, grant.scopeLabel.orEmpty())
-                    "PACK" -> stringResource(R.string.access_pack, grant.scopeLabel.orEmpty())
-                    else -> stringResource(R.string.access_all_premium)
-                })
-                Text(grant.expiresAt?.let { stringResource(R.string.access_expiration, displayDate(it)) } ?: stringResource(R.string.access_no_expiration))
-            }
+internal fun AccountAccessScreen(state: PracticeState, vm: PracticeViewModel, section: Int) {
+    if (section == R.string.section_kpay_payments) {
+        PaymentReferences(state.paymentReferenceUi, state.account?.id, state.busy, state.offline,
+            vm::submitPaymentReference, vm::morePaymentReferences, vm::paymentPackageImage)
+        Action(stringResource(R.string.check_access_again), !state.busy, click = vm::accountAccess)
+        return
+    }
+    val access = state.access
+    val premium = access?.membership?.premium ?: (access?.access == "PREMIUM")
+    if (section == 0) Title(stringResource(R.string.account_access))
+    StudyPanel(featured = true) {
+        StudyTag(accessLabel(access), if (premium) StudyTone.Gold else StudyTone.Neutral)
+        access?.membership?.remaining?.let { Text(stringResource(R.string.question_allowance_remaining, it)) }
+        val name = state.account?.displayName ?: state.account?.id
+        if (!name.isNullOrBlank()) Text(name, style = MaterialTheme.typography.titleMedium)
+        access?.let { Text(stringResource(R.string.access_last_checked, displayDate(it.checkedAt)),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+    access?.active?.forEach { grant ->
+        StudyPanel {
+            Section(grant.name)
+            Text(when (grant.scope) {
+                "SUBJECT" -> stringResource(R.string.access_subject, grant.scopeLabel.orEmpty())
+                "PACK" -> stringResource(R.string.access_pack, grant.scopeLabel.orEmpty())
+                else -> stringResource(R.string.access_all_premium)
+            })
+            Text(
+                grant.expiresAt?.let { stringResource(R.string.access_expiration, displayDate(it)) }
+                    ?: stringResource(R.string.access_no_expiration),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
-    if (state.offline) Text(stringResource(R.string.access_online_required))
-    Action(stringResource(R.string.check_access_again), !state.busy, click = vm::accountAccess)
-    if (BuildConfig.KPAY_REFERENCE_SUBMISSION) {
-        PaymentReferences(state.paymentReferenceUi, state.account?.id, state.busy, state.offline,
-            vm::submitPaymentReference, vm::morePaymentReferences)
+    if (state.offline) StudyPanel(tone = StudyTone.Warning) {
+        Text(stringResource(R.string.access_online_required))
     }
+    Action(stringResource(R.string.check_access_again), !state.busy, click = vm::accountAccess)
 }
 
 private enum class HelpTopic(
@@ -100,9 +116,9 @@ private enum class HelpTopic(
     val tone: StudyTone,
     @get:StringRes val ticketLabel: Int = title,
 ) {
-    ACCOUNT(R.string.faq_sign_in_title, R.string.faq_sign_in_answer, R.string.faq_sign_in_keywords, PracticeIcon.Person, StudyTone.Blue),
+    ACCOUNT(R.string.faq_sign_in_title, R.string.faq_sign_in_answer, R.string.faq_sign_in_keywords, PracticeIcon.Person, StudyTone.Brand),
     ACCESS(R.string.faq_access_title, R.string.faq_access_answer, R.string.faq_access_keywords, PracticeIcon.Trophy, StudyTone.Gold),
-    REVIEW(R.string.faq_review_title, R.string.faq_review_answer, R.string.faq_review_keywords, PracticeIcon.Review, StudyTone.Blue),
+    REVIEW(R.string.faq_review_title, R.string.faq_review_answer, R.string.faq_review_keywords, PracticeIcon.Review, StudyTone.Brand),
     APP(R.string.faq_offline_title, R.string.faq_offline_answer, R.string.faq_offline_keywords,
         PracticeIcon.Download, StudyTone.Slate, R.string.support_app_category),
 }
@@ -118,11 +134,12 @@ internal fun matchesHelpTopic(question: String, title: String, answer: String, k
 
 private val statusLabels = mapOf(
     "SUBMITTED" to R.string.review_submitted, "UNDER_REVIEW" to R.string.review_in_progress,
+    "ON_HOLD" to R.string.payment_not_received,
     "MORE_INFO_REQUIRED" to R.string.review_needs_info, "APPROVED" to R.string.review_approved, "REJECTED" to R.string.status_rejected,
 )
 
 @Composable
-internal fun SupportScreen(state: PracticeState, vm: PracticeViewModel) {
+internal fun SupportScreen(state: PracticeState, vm: PracticeViewModel, section: Int) {
     val language = if (usesMyanmarLayout()) "my" else "en"
     var expandedTopic by rememberSaveable(state.supportFromOfflineResult) {
         mutableStateOf(HelpTopic.APP.takeIf { state.supportFromOfflineResult })
@@ -134,100 +151,100 @@ internal fun SupportScreen(state: PracticeState, vm: PracticeViewModel) {
     var requestId by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
     var requestSent by rememberSaveable { mutableStateOf(false) }
 
-    StudyBanner {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            PracticeSymbol(PracticeIcon.Help)
-            Title(stringResource(R.string.help))
-        }
-    }
-    SupportChatEntry(enabled = !state.busy) {
-        vm.openSupportChat(language, fromAccount = false)
-    }
+    when (section) {
+        R.string.section_topics -> {
+            SupportChatEntry(enabled = !state.busy) {
+                vm.openSupportChat(language, fromAccount = false)
+            }
 
-    StudyPanel {
-        Section(stringResource(R.string.help_topics))
-        OutlinedTextField(
-            value = question,
-            onValueChange = { question = it.take(120) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.help_search)) },
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
-        )
-        val topics = HelpTopic.entries.map { topic ->
-            val usesSyncGuidance = state.supportFromOfflineResult && topic == HelpTopic.APP
-            val published = state.support?.faqs?.firstOrNull { it.category == topic.name && it.language == language }
-            val answer = published?.answer?.takeUnless { usesSyncGuidance } ?: stringResource(topic.answer)
-            Triple(topic, stringResource(topic.title), answer)
-        }.filter { (topic, title, answer) ->
-            matchesHelpTopic(question, title, answer, stringResource(topic.keywords))
-        }
-        if (topics.isEmpty()) Text(stringResource(R.string.help_no_match), style = MaterialTheme.typography.bodyMedium)
-        topics.forEach { (topic, title, answer) ->
-            val expanded = expandedTopic == topic || (topics.size == 1 && showSingleMatch)
-            HelpTopicItem(topic, title, answer, expanded, state, vm::support) {
-                showSingleMatch = false
-                expandedTopic = if (expanded) null else topic
+            StudyPanel {
+                Section(stringResource(R.string.help_topics))
+                OutlinedTextField(
+                    value = question,
+                    onValueChange = { question = it.take(120) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.help_search)) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                )
+                val topics = HelpTopic.entries.map { topic ->
+                    val usesSyncGuidance = state.supportFromOfflineResult && topic == HelpTopic.APP
+                    val published = state.support?.faqs?.firstOrNull { it.category == topic.name && it.language == language }
+                    val answer = published?.answer?.takeUnless { usesSyncGuidance } ?: stringResource(topic.answer)
+                    Triple(topic, stringResource(topic.title), answer)
+                }.filter { (topic, title, answer) ->
+                    matchesHelpTopic(question, title, answer, stringResource(topic.keywords))
+                }
+                if (topics.isEmpty()) Text(stringResource(R.string.help_no_match), style = MaterialTheme.typography.bodyMedium)
+                topics.forEach { (topic, title, answer) ->
+                    val expanded = expandedTopic == topic || (topics.size == 1 && showSingleMatch)
+                    HelpTopicItem(topic, title, answer, expanded, state, vm::support) {
+                        showSingleMatch = false
+                        expandedTopic = if (expanded) null else topic
+                    }
+                }
             }
         }
-    }
-
-    StudyPanel {
-        Section(stringResource(R.string.request_support))
-        OptionDropdown(
-            stringResource(R.string.support_category), HelpTopic.entries, { it == category },
-            { stringResource(it.ticketLabel) }, enabled = !state.busy, onSelect = {
-                category = it
-                requestId = UUID.randomUUID().toString()
-                requestSent = false
-            },
-        )
-        OutlinedTextField(
-            value = message,
-            onValueChange = {
-                message = it.take(1000)
-                requestId = UUID.randomUUID().toString()
-                requestSent = false
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !state.busy,
-            label = { Text(stringResource(R.string.support_problem)) },
-            supportingText = { Text(stringResource(R.string.support_sensitive_info)) },
-            shape = MaterialTheme.shapes.medium,
-            minLines = 3,
-            maxLines = 6,
-        )
-        if (state.offline) StudyTag(stringResource(R.string.support_online_required), StudyTone.Amber)
-        Action(stringResource(R.string.send_support_request), !state.busy && !state.offline && message.isNotBlank(), primary = true) {
-            vm.sendTicket(TicketInput(requestId, category.name, message.trim())) {
-                message = ""
-                requestId = UUID.randomUUID().toString()
-                requestSent = true
+        R.string.section_new_request -> {
+            StudyPanel {
+                Section(stringResource(R.string.request_support))
+                OptionDropdown(
+                    stringResource(R.string.support_category), HelpTopic.entries, { it == category },
+                    { stringResource(it.ticketLabel) }, enabled = !state.busy, onSelect = {
+                        category = it
+                        requestId = UUID.randomUUID().toString()
+                        requestSent = false
+                    },
+                )
+                OutlinedTextField(
+                    value = message,
+                    onValueChange = {
+                        message = it.take(1000)
+                        requestId = UUID.randomUUID().toString()
+                        requestSent = false
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.busy,
+                    label = { Text(stringResource(R.string.support_problem)) },
+                    supportingText = { Text(stringResource(R.string.support_sensitive_info)) },
+                    shape = MaterialTheme.shapes.medium,
+                    minLines = 3,
+                    maxLines = 6,
+                )
+                if (state.offline) StudyTag(stringResource(R.string.support_online_required), StudyTone.Warning)
+                Action(stringResource(R.string.send_support_request), !state.busy && !state.offline && message.isNotBlank(), primary = true) {
+                    vm.sendTicket(TicketInput(requestId, category.name, message.trim())) {
+                        message = ""
+                        requestId = UUID.randomUUID().toString()
+                        requestSent = true
+                    }
+                }
+                if (requestSent) {
+                    val tint = StudyTone.Slate.colors()
+                    Text(
+                        stringResource(R.string.support_sent),
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = tint.ink,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
         }
-        if (requestSent) {
-            val tint = StudyTone.Slate.colors()
-            Text(
-                stringResource(R.string.support_sent),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                color = tint.ink,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
-
-    SupportRequestHistory(state.tickets, state.nextTicket != null, !state.busy && !state.offline,
-        refresh = vm::support, loadMore = vm::moreTickets)
-    if (vm.diagnosticsAvailable) {
-        var enabled by rememberSaveable { mutableStateOf(vm.diagnosticsEnabled) }
-        val label = stringResource(R.string.beta_diagnostics)
-        StudyPanel {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                Switch(checked = enabled, onCheckedChange = { enabled = it; vm.setDiagnosticsEnabled(it) },
-                    modifier = Modifier.semantics { contentDescription = label })
+        R.string.section_requests -> {
+            SupportRequestHistory(state.tickets, state.nextTicket != null, !state.busy && !state.offline,
+                refresh = vm::support, loadMore = vm::moreTickets)
+            if (vm.diagnosticsAvailable) {
+                var enabled by rememberSaveable { mutableStateOf(vm.diagnosticsEnabled) }
+                val label = stringResource(R.string.beta_diagnostics)
+                StudyPanel {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        Switch(checked = enabled, onCheckedChange = { enabled = it; vm.setDiagnosticsEnabled(it) },
+                            modifier = Modifier.semantics { contentDescription = label })
+                    }
+                    Text(stringResource(R.string.beta_diagnostics_description), style = MaterialTheme.typography.bodySmall)
+                }
             }
-            Text(stringResource(R.string.beta_diagnostics_description), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -244,31 +261,14 @@ private fun HelpTopicItem(
 ) {
     val tint = topic.tone.colors()
     val colors = MaterialTheme.colorScheme
-    val dark = colors.background == ReedPalette.CanvasDark
     val typography = MaterialTheme.typography
     val rotation by animateFloatAsState(if (expanded) 90f else 0f, label = "Help topic chevron")
     val expansion = stringResource(if (expanded) R.string.help_expanded else R.string.help_collapsed)
-    val itemModifier = if (!dark) {
-        Modifier.fillMaxWidth().shadow(
-            elevation = if (expanded) 8.dp else 4.dp,
-            shape = MaterialTheme.shapes.medium,
-            clip = false,
-            ambientColor = Color(0x300F2544),
-            spotColor = Color(0x400F2544),
-        ).border(
-            1.dp,
-            if (expanded) Brush.linearGradient(listOf(Color.White, tint.fill, Color.White)) else panelEdge().brush,
-            MaterialTheme.shapes.medium,
-        )
-    } else {
-        Modifier.fillMaxWidth()
-    }
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = if (dark) (if (expanded) tint.fill else colors.surfaceContainerLow)
-            else (if (expanded) tint.fill.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.82f)),
+        color = if (expanded) tint.fill else colors.surfaceContainerLow,
         contentColor = if (expanded) tint.ink else colors.onSurface,
-        modifier = itemModifier,
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column {
             Surface(
@@ -325,7 +325,7 @@ private fun HelpTopicItem(
 private fun ReviewUpdate(review: ReviewStatus) {
     val tone = when (review.status) {
         "APPROVED" -> StudyTone.Slate
-        "MORE_INFO_REQUIRED" -> StudyTone.Amber
+        "MORE_INFO_REQUIRED" -> StudyTone.Warning
         "REJECTED" -> StudyTone.Error
         else -> StudyTone.Neutral
     }

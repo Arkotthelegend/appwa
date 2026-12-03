@@ -15,11 +15,11 @@ data class OfflineUi(
     val catalog: List<PackCatalogItem> = emptyList(),
     val catalogNext: String? = null,
     val catalogQuery: String = "",
-    val catalogDifficulty: Difficulty? = null,
     val catalogLoading: Boolean = false,
     val catalogFailed: Boolean = false,
     val preview: PackManifest? = null,
     val selectedPack: OfflinePack? = null,
     val collection: List<OfflineCollectionItem> = emptyList(),
     val next: Int? = null,
+    val questionBalance: OfflineQuestionBalance = OfflineQuestionBalance(false, true, null),
 )

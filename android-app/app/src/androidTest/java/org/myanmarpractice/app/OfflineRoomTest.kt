@@ -47,6 +47,35 @@ class OfflineRoomTest {
         }
     }
 
+    @Test fun offlineQuestionPermitChargesEachNewSessionOnceInRoom() = runBlocking {
+        Room.inMemoryDatabaseBuilder(context, LocalDatabase::class.java).build().useTestDatabase { db ->
+            val clock = OfflineAccess(context)
+            val practice = OfflinePractice(db, gson, clock)
+            val pack = OfflinePack(owner, "s.subject.0", "subject", "Math", null, "v1", "cursor", 1, 10, 1)
+            val option = OfflineOption("option", "4", true)
+            val question = OfflineQuestion("revision", "question", "2 + 2", "4", "SINGLE_CHOICE",
+                Subject("topic", "Math"), null, null, listOf(option))
+            db.offline().savePack(pack)
+            db.offline().addQuestions(listOf(OfflinePackQuestion(owner, pack.id, question.id, question.questionId,
+                question.topic.id, 0, "checksum", gson.toJson(question))))
+            practice.updateMembership(owner, MembershipStatus(true, false, 2, null))
+            val blocked = runCatching { practice.start(owner, pack.id, emptySet(), 1) }.exceptionOrNull()
+            assertEquals("OFFLINE_QUESTION_ALLOWANCE_INVALID", (blocked as OfflineDataError).reason)
+            practice.reserveQuestions(owner) {
+                OfflineQuestionPermit(true, 2, System.currentTimeMillis(), 60_000, "fixture.signature")
+            }
+            val first = practice.start(owner, pack.id, emptySet(), 1)
+            practice.run(owner, first.session.id)
+            assertEquals(1, practice.questionBalance(owner).remaining)
+            practice.start(owner, pack.id, emptySet(), 1)
+            val spent = runCatching { practice.start(owner, pack.id, emptySet(), 1) }.exceptionOrNull()
+            assertEquals("DAILY_QUESTION_LIMIT", (spent as OfflineDataError).reason)
+            val pending = db.outbox().pending(owner, 10)
+            assertEquals(2, pending.size)
+            assertTrue(pending.all { it.payloadJson.contains("fixture.signature") })
+        }
+    }
+
     @Test fun premiumExpiryHidesHistoryContentAndPreservesTheScoreAndFreePractice() = runBlocking {
         Room.inMemoryDatabaseBuilder(context, LocalDatabase::class.java).build().useTestDatabase { db ->
             val access = OfflineAccess(context)
@@ -58,14 +87,14 @@ class OfflineRoomTest {
             val options = listOf(OfflineOption("a", "4", true), OfflineOption("b", "5", false))
             suspend fun install(pack: OfflinePack, isPremium: Boolean) {
                 val item = OfflineQuestion(pack.id, pack.id, "၂ + ၂", "၄ ဖြစ်သည်။", "SINGLE_CHOICE",
-                    Difficulty.EASY, Subject("topic", "အခြေခံ"), null, null, options, isPremium)
+                    Subject("topic", "အခြေခံ"), null, null, options, isPremium)
                 dao.savePack(pack)
                 dao.addQuestions(listOf(OfflinePackQuestion(owner, pack.id, item.id, item.questionId, "topic",
-                    item.difficulty, 0, "checksum", gson.toJson(item))))
+                    0, "checksum", gson.toJson(item))))
             }
             install(free, false)
             install(premium, true)
-            val paid = practice.start(owner, premium.id, emptySet(), emptySet(), 1)
+            val paid = practice.start(owner, premium.id, emptySet(), 1)
             val itemId = paid.session.items.single().id
             practice.draft(owner, paid.session.id, itemId, setOf("a"))
             practice.answer(owner, paid.session.id, itemId)
@@ -77,12 +106,12 @@ class OfflineRoomTest {
             assertTrue(history.session.accessLocked)
             assertTrue(history.session.items.isEmpty())
             assertEquals(1, history.session.result?.score)
-            assertTrue(runCatching { practice.start(owner, premium.id, emptySet(), emptySet(), 1) }.isFailure)
-            assertEquals(1, practice.start(owner, free.id, emptySet(), emptySet(), 1).session.items.size)
+            assertTrue(runCatching { practice.start(owner, premium.id, emptySet(), 1) }.isFailure)
+            assertEquals(1, practice.start(owner, free.id, emptySet(), 1).session.items.size)
         }
     }
 
-    @Test fun upgradeFromRoomOnePreservesLegacyDataAndSupportsOfflineRecovery() = runBlocking {
+    @Test fun upgradesPreserveLegacyDataAndSupportOfflineRecovery() = runBlocking {
         val name = "offline-migration-${UUID.randomUUID()}.db"
         val path = context.getDatabasePath(name).also { it.parentFile?.mkdirs() }
         SQLiteDatabase.openOrCreateDatabase(path, null).use { v1 ->
@@ -99,8 +128,9 @@ class OfflineRoomTest {
             v1.version = 1
         }
         val pack = OfflinePack(owner, "pack", "subject", "သင်္ချာ", "အခြေခံ", "v1", "cursor", 1, 20, 1)
-        val revision = OfflineQuestion("rev", "question", "၂ + ၂", "၄ ဖြစ်သည်။", "SINGLE_CHOICE", Difficulty.EASY,
+        val revision = OfflineQuestion("rev", "question", "၂ + ၂", "၄ ဖြစ်သည်။", "SINGLE_CHOICE",
             Subject("topic", "အခြေခံ"), null, null, listOf(OfflineOption("a", "၄", true), OfflineOption("b", "၅", false)))
+        val legacyPayload = gson.toJsonTree(revision).asJsonObject.apply { addProperty("difficulty", "EASY") }.toString()
         val initial = Room.databaseBuilder(context, LocalDatabase::class.java, name).build()
         var sessionId = ""
         try {
@@ -113,16 +143,23 @@ class OfflineRoomTest {
                 val dao = db.offline()
                 dao.savePack(pack)
                 dao.addQuestions(listOf(OfflinePackQuestion(owner, pack.id, revision.id, revision.questionId,
-                    revision.topic.id, revision.difficulty, 0, "checksum", gson.toJson(revision))))
+                    revision.topic.id, 0, "checksum", legacyPayload)))
                 val practice = OfflinePractice(db, gson, OfflineAccess(context))
-                val run = practice.start(owner, pack.id, setOf("topic"), setOf(Difficulty.EASY), 1)
+                val run = practice.start(owner, pack.id, setOf("topic"), 1)
                 sessionId = run.session.id
                 practice.draft(owner, sessionId, run.session.items.single().id, setOf("b"))
                 assertNull(practice.active(other))
                 assertTrue(dao.packs(other).isEmpty())
             }
+            // Restore the v3 column and schema marker on the populated fixture before upgrading again.
+            SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READWRITE).use { v3 ->
+                v3.execSQL("ALTER TABLE OfflinePackQuestion ADD COLUMN difficulty TEXT NOT NULL DEFAULT 'EASY'")
+                v3.execSQL("UPDATE room_master_table SET identity_hash = '09dadfdbe937b93883bc29b2981c15e1' WHERE id = 42")
+                v3.version = 3
+            }
             Room.databaseBuilder(context, LocalDatabase::class.java, name).build().useTestDatabase { db ->
                 val practice = OfflinePractice(db, gson, OfflineAccess(context))
+                assertEquals(legacyPayload, db.offline().questions(owner, pack.id).single().payload)
                 val restored = requireNotNull(practice.active(owner))
                 assertEquals(sessionId, restored.session.id)
                 assertEquals(setOf("b"), restored.draft)
@@ -166,7 +203,7 @@ class OfflineRoomTest {
                 assertTrue(db.offline().session(owner, "pending-old") != null)
                 db.offline().savePack(pack)
                 db.offline().addQuestions(listOf(OfflinePackQuestion(owner, pack.id, revision.id, revision.questionId,
-                    revision.topic.id, revision.difficulty, 0, "checksum", gson.toJson(revision))))
+                    revision.topic.id, 0, "checksum", gson.toJson(revision))))
                 val retried = practice.retryMissed(owner, sessionId).session
                 assertFalse(retried.id == sessionId)
                 assertNull(retried.result)

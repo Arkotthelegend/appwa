@@ -11,7 +11,7 @@
 
     <style name="Theme.MyanmarPractice.Light" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/reed_canvas_light</item>
-        <item name="android:colorAccent">@color/reed_primary_blue</item>
+        <item name="android:colorAccent">@color/reed_primary_light_theme</item>
         <item name="android:statusBarColor">@color/reed_canvas_light</item>
         <item name="android:navigationBarColor">@color/reed_canvas_dark</item>
         <item name="android:windowLightStatusBar">true</item>

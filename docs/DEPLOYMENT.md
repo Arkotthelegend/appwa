@@ -1,5 +1,9 @@
 # Deployment
 
+## Environment runbooks
+
+Use the service-specific guides for [Firebase projects and Hosting](FIREBASE_SETUP.md), [Render](RENDER_SETUP.md), [Supabase](SUPABASE_SETUP.md), and [backup and recovery](BACKUP_RECOVERY.md). Use the [Android build guide](ANDROID_BUILD.md) and [private beta checklist](BETA_TESTING.md) for signing, artifacts, and device acceptance.
+
 ## Firebase Hosting for the admin and payment sites
 
 Firebase Hosting on the Spark plan serves the two Vite sites over HTTPS. Firebase Authentication handles email/password registration and sign-in. Deploy the NestJS API and PostgreSQL separately. Keep payment evidence in the private storage configured below. [Hosting pricing](https://firebase.google.com/pricing) · [Firebase Hosting and dynamic services](https://firebase.google.com/docs/hosting/serverless-overview)
@@ -173,3 +177,8 @@ Back up the private schema and apply `20261110020000_phase_five`. Build the Andr
 
 Use one API instance for the current process-local rate limits. Persisted deadlines and pairs allow a sleeping API to catch up on the next relevant request.
 
+## Rollback
+
+Roll back Hosting to the previous release in Firebase. Re-deploy the last verified API image or commit in Render. Phase 8 adds an independent FAQ table, so the previous app and API can operate with the extra table present. For schema or data failures, follow the restore runbook on a disposable target and inspect writes since the backup before any live recovery decision. Record the Git SHA, Hosting versions, migration name and APK digest in the release log.
+
+The support migration changes the FAQ key and permits multiple entries per category and language. If the support release needs rollback, turn off AI first and keep the new FAQ editing routes behind maintenance until a compatible API/admin pair is available. Rehearse a forward fix or coordinated rollback on a disposable copy before restoring any live schema.

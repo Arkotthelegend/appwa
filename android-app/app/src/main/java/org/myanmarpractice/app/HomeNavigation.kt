@@ -2,12 +2,13 @@ package org.myanmarpractice.app
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -16,18 +17,21 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 internal enum class PracticeIcon {
     Calendar, Notebook, Person, Progress, Review, Bookmark, Download, Trophy, Help, Chat, Back, Add, Send,
-    Play, Timer, Check, Close, Skip, Sound, SignOut,
+    Play, Timer, Check, Close, Skip, Sound, SignOut, Eye, EyeOff,
 }
 
 internal enum class HomeTab(@get:StringRes val label: Int, val icon: PracticeIcon) {
@@ -39,22 +43,30 @@ internal enum class HomeTab(@get:StringRes val label: Int, val icon: PracticeIco
 @Composable
 internal fun HomeNavigation(selected: HomeTab, rail: Boolean = false, select: (HomeTab) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val fill = if (colors.isReedDark) Color.Transparent else colors.surface
+    val finish = if (colors.isReedDark) Modifier.navigationGlass(rail) else Modifier
     if (rail) {
-        NavigationRail(containerColor = colors.surface, windowInsets = WindowInsets(0, 0, 0, 0)) {
+        NavigationRail(modifier = finish, containerColor = fill, windowInsets = WindowInsets(0, 0, 0, 0)) {
             HomeTab.entries.forEach { tab ->
                 NavigationRailItem(
                     selected = selected == tab, onClick = { select(tab) },
-                    icon = { PracticeSymbol(tab.icon) },
+                    icon = { PracticeSymbol(tab.icon, emphasized = selected == tab) },
                     label = { Text(stringResource(tab.label), maxLines = 2) },
+                    colors = NavigationRailItemDefaults.colors(
+                        selectedIconColor = colors.onPrimaryContainer,
+                        selectedTextColor = colors.primary,
+                        indicatorColor = colors.primaryContainer,
+                        unselectedIconColor = colors.onSurfaceVariant,
+                        unselectedTextColor = colors.onSurfaceVariant,
+                    ),
                 )
             }
         }
         return
     }
     NavigationBar(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp)
-            .frostedSurface(MaterialTheme.shapes.extraLarge),
-        containerColor = Color.Transparent,
+        modifier = Modifier.fillMaxWidth().then(finish),
+        containerColor = fill,
         tonalElevation = 0.dp,
         windowInsets = WindowInsets(0, 0, 0, 0),
     ) {
@@ -62,7 +74,7 @@ internal fun HomeNavigation(selected: HomeTab, rail: Boolean = false, select: (H
             NavigationBarItem(
                 selected = tab == selected,
                 onClick = { select(tab) },
-                icon = { PracticeSymbol(tab.icon) },
+                icon = { PracticeSymbol(tab.icon, emphasized = selected == tab) },
                 label = { Text(stringResource(tab.label), style = MaterialTheme.typography.bodySmall, maxLines = 2) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = colors.onPrimaryContainer,
@@ -76,12 +88,25 @@ internal fun HomeNavigation(selected: HomeTab, rail: Boolean = false, select: (H
     }
 }
 
+private val navigationGlass = Brush.verticalGradient(listOf(ReedDarkLayers.NavigationTop, ReedDarkLayers.NavigationBottom))
+
+private fun Modifier.navigationGlass(rail: Boolean) = background(navigationGlass).drawWithContent {
+    drawContent()
+    val edge = 1.dp.toPx()
+    if (rail) {
+        val x = if (layoutDirection == LayoutDirection.Ltr) size.width - edge else 0f
+        drawRect(ReedDarkLayers.Rim, topLeft = Offset(x, 0f), size = Size(edge, size.height))
+    } else {
+        drawRect(ReedDarkLayers.Rim, size = Size(size.width, edge))
+    }
+}
+
 @Composable
-internal fun PracticeSymbol(icon: PracticeIcon, modifier: Modifier = Modifier) {
+internal fun PracticeSymbol(icon: PracticeIcon, modifier: Modifier = Modifier, emphasized: Boolean = false) {
     val ink = LocalContentColor.current
     Canvas(modifier.size(22.dp)) {
         val unit = size.width / 24
-        val pen = Stroke(1.8f * unit, cap = StrokeCap.Round)
+        val pen = Stroke((if (emphasized) 2.35f else 1.8f) * unit, cap = StrokeCap.Round)
         fun line(x1: Int, y1: Int, x2: Int, y2: Int) {
             drawLine(ink, Offset(x1 * unit, y1 * unit), Offset(x2 * unit, y2 * unit), pen.width, pen.cap)
         }
@@ -162,6 +187,12 @@ internal fun PracticeSymbol(icon: PracticeIcon, modifier: Modifier = Modifier) {
             PracticeIcon.SignOut -> {
                 line(11, 4, 5, 4); line(5, 4, 5, 20); line(5, 20, 11, 20)
                 line(9, 12, 20, 12); line(16, 8, 20, 12); line(20, 12, 16, 16)
+            }
+            PracticeIcon.Eye, PracticeIcon.EyeOff -> {
+                drawArc(ink, 195f, 150f, false, Offset(2 * unit, 6 * unit), Size(20 * unit, 18 * unit), style = pen)
+                drawArc(ink, 15f, 150f, false, Offset(2 * unit, 0f), Size(20 * unit, 18 * unit), style = pen)
+                drawCircle(ink, 2.5f * unit, Offset(12 * unit, 12 * unit), style = pen)
+                if (icon == PracticeIcon.EyeOff) line(4, 4, 20, 20)
             }
         }
     }

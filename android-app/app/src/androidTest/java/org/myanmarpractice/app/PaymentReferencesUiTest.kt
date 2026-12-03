@@ -1,5 +1,6 @@
 package org.myanmarpractice.app
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -8,23 +9,113 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
 class PaymentReferencesUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun opensOwnedPlanCoverWithoutSelectingThePlan() {
+        val monthly = PaymentProduct("month", "Monthly Premium", 3500, 4,
+            durationDays = 30, hasImage = true, alreadyPurchased = true)
+        val weekly = PaymentProduct("week", "Weekly Premium", 1000, 2, "week-quote", 7)
+        val image = Bitmap.createBitmap(30, 60, Bitmap.Config.ARGB_8888)
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    PaymentReferences(
+                        PaymentReferenceUi(products = listOf(monthly, weekly)), "owner", false, false,
+                        submit = { _, _ -> error("Viewing a cover must not submit a payment") },
+                        more = {}, loadCover = { image },
+                    )
+                }
+            }
+        }
+        val cover = compose.onNode(hasContentDescription("Cover image for Monthly Premium") and hasClickAction())
+        cover.performClick()
+        val zoomIn = compose.onNodeWithContentDescription("Zoom in")
+        val zoomOut = compose.onNodeWithContentDescription("Zoom out")
+        zoomOut.assertIsNotEnabled()
+        zoomIn.performClick()
+        zoomIn.performClick().assertIsNotEnabled()
+        zoomOut.assertIsEnabled().performClick()
+        zoomIn.assertIsEnabled()
+        compose.onNodeWithText("Close").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Close").assertDoesNotExist()
+        compose.onNodeWithText("Send for review").assertDoesNotExist()
+        compose.onNodeWithText(monthly.name).performClick()
+        compose.onNodeWithText("Send for review").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test fun purchasedMonthlyPlanCanBeReadButCannotSubmit() {
+        val weekly = PaymentProduct("week", "Weekly Premium", 1000, 2, "week-quote", 7)
+        val monthly = PaymentProduct("month", "Monthly Premium", 3500, 4, durationDays = 30,
+            descriptionEn = "Thirty days of full access.", alreadyPurchased = true)
+        val attempts = mutableListOf<PaymentReferenceInput>()
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    PaymentReferences(PaymentReferenceUi(products = listOf(weekly, monthly),
+                        recipient = PaymentRecipient("Fixture receiver", "0900000000"), needsRecipient = true),
+                        "owner", false, false, submit = { input, _ -> attempts += input }, more = {})
+                }
+            }
+        }
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
+        compose.onNodeWithText(monthly.name).performClick()
+        compose.onNodeWithText("Thirty days of full access.").performScrollTo().assertIsDisplayed()
+        assertTrue(compose.onAllNodesWithText("You already purchased this plan").fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithText("Send for review").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("0900000000", substring = true).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(0, attempts.size) }
+    }
+
+    @Test fun selectingAnOfferShowsItsTermsAndUsesItsOwnQuote() {
+        val weekly = PaymentProduct("week", "Weekly Premium", 1000, 2, "week-quote", 7, descriptionEn = "Seven days of access.")
+        val monthly = PaymentProduct("month", "Monthly Premium", 3500, 4, "month-quote", 30,
+            descriptionEn = "Thirty days of full access.")
+        val attempts = mutableListOf<PaymentReferenceInput>()
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    PaymentReferences(PaymentReferenceUi(products = listOf(weekly, monthly),
+                        recipient = PaymentRecipient("Fixture receiver", "0900000000"), needsRecipient = true),
+                        "owner", false, false, submit = { input, _ -> attempts += input }, more = {})
+                }
+            }
+        }
+        compose.onNodeWithText("Send for review").assertDoesNotExist()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
+        compose.onNodeWithText(monthly.name).performClick()
+        compose.onNodeWithText("Thirty days of full access.").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("KPay-1234")
+        compose.onNodeWithText("Send for review").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(monthly.id, attempts.single().productId)
+            assertEquals(monthly.quote, attempts.single().quote)
+        }
+    }
+
     @Test fun submitsTheReferenceAndUpdatesHistoryWithoutReenteringAfterRetry() {
-        val product = PaymentProduct("package", "Math Premium", 3000, 3)
-        var state by mutableStateOf(PaymentReferenceUi(products = listOf(product)))
+        val product = PaymentProduct("package", "Math Premium", 3000, 3, "fixture-quote")
+        val recipient = PaymentRecipient("Fixture receiver", "0900000000")
+        var state by mutableStateOf(PaymentReferenceUi(products = listOf(product), recipient = recipient, needsRecipient = true))
         val attempts = mutableListOf<PaymentReferenceInput>()
         compose.setContent {
             PracticeTheme(AppLanguage.English) {
@@ -41,6 +132,7 @@ class PaymentReferencesUiTest {
                 }
             }
         }
+        compose.onNodeWithText(recipient.transferIdentifier, substring = true).performScrollTo().assertIsDisplayed()
         val send = compose.onNodeWithText("Send for review").performScrollTo().assertIsNotEnabled()
         compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("KPay-1234")
         send.performScrollTo().performClick()
@@ -52,6 +144,7 @@ class PaymentReferencesUiTest {
             assertEquals(product.id, attempts[0].productId)
             assertEquals(product.version, attempts[0].version)
             assertEquals("KPay-1234", attempts[0].claimedReference)
+            assertEquals(product.quote, attempts[0].quote)
         }
     }
 }

@@ -2,6 +2,18 @@ name: Platform CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      signed_beta:
+        description: Build a signed APK using the private-beta environment
+        type: boolean
+        default: false
+      beta_version_code:
+        description: Increasing Android version code for the signed APK
+        type: string
+      beta_version_name:
+        description: Android version name for the signed APK
+        type: string
 
 permissions:
   contents: read
@@ -49,6 +61,11 @@ jobs:
     defaults:
       run:
         working-directory: admin-web
+    env:
+      VITE_API_URL: https://api.example.com
+      VITE_FIREBASE_PROJECT_ID: reed-ci-fixture
+      VITE_FIREBASE_API_KEY: fixture_key_for_build_only
+      VITE_FIREBASE_APP_ID: '1:111111111111:web:1111111111111111111111'
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -57,10 +74,13 @@ jobs:
           cache: npm
           cache-dependency-path: admin-web/package-lock.json
       - run: npm ci
-      - run: npm run build
+      - run: npm run lint
+      - run: npm run build -- --mode firebase
+      - run: node ../scripts/verify-hosting.mjs admin
 
   android:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: android-app
@@ -72,13 +92,44 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
-      - run: bash gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+      - run: bash gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleBeta
+      - name: Enable emulator hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run Android instrumentation tests
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          working-directory: android-app
+          script: bash gradlew :app:connectedDebugAndroidTest
+      - name: Upload Android instrumentation results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: reed-android-instrumentation-results
+          path: |
+            android-app/app/build/reports/androidTests/connected/
+            android-app/app/build/outputs/androidTest-results/connected/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reed-ci-debug-apk
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
 
   payment-portal:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: payment-web
+    env:
+      VITE_API_URL: https://api.example.com
+      VITE_FIREBASE_PROJECT_ID: reed-ci-fixture
+      VITE_FIREBASE_API_KEY: fixture_key_for_build_only
+      VITE_FIREBASE_APP_ID: '1:111111111111:web:2222222222222222222222'
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -91,6 +142,87 @@ jobs:
       - run: npm ci
       - run: npm --prefix ../admin-web ci
       - run: npm test
-      - run: npm run build
+      - run: npm run lint
+      - run: npm run build -- --mode firebase
+      - run: node ../scripts/verify-hosting.mjs payment
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+
+  signed-beta:
+    if: github.event_name == 'workflow_dispatch' && inputs.signed_beta
+    needs: [backend, admin, android, payment-portal]
+    runs-on: ubuntu-latest
+    environment: private-beta
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
+      - name: Build and verify the signed APK
+        env:
+          PRACTICE_API_BETA: ${{ vars.PRACTICE_API_BETA }}
+          PRACTICE_FIREBASE_PROJECT_ID: ${{ vars.PRACTICE_FIREBASE_PROJECT_ID }}
+          PRACTICE_FIREBASE_API_KEY: ${{ vars.PRACTICE_FIREBASE_API_KEY }}
+          PRACTICE_FIREBASE_TELEMETRY: 'true'
+          PRACTICE_VERSION_CODE: ${{ inputs.beta_version_code }}
+          PRACTICE_VERSION_NAME: ${{ inputs.beta_version_name }}
+          BETA_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.BETA_GOOGLE_SERVICES_JSON_BASE64 }}
+          BETA_KEYSTORE_BASE64: ${{ secrets.BETA_KEYSTORE_BASE64 }}
+          PRACTICE_BETA_STORE_PASSWORD: ${{ secrets.PRACTICE_BETA_STORE_PASSWORD }}
+          PRACTICE_BETA_KEY_ALIAS: ${{ secrets.PRACTICE_BETA_KEY_ALIAS }}
+          PRACTICE_BETA_KEY_PASSWORD: ${{ secrets.PRACTICE_BETA_KEY_PASSWORD }}
+        run: |
+          : "${PRACTICE_API_BETA:?}" "${PRACTICE_FIREBASE_PROJECT_ID:?}" "${PRACTICE_FIREBASE_API_KEY:?}"
+          : "${PRACTICE_VERSION_CODE:?Supply the next beta version code}" "${PRACTICE_VERSION_NAME:?Supply the beta version name}"
+          : "${BETA_KEYSTORE_BASE64:?}" "${PRACTICE_BETA_STORE_PASSWORD:?}" "${PRACTICE_BETA_KEY_ALIAS:?}" "${PRACTICE_BETA_KEY_PASSWORD:?}"
+          : "${BETA_GOOGLE_SERVICES_JSON_BASE64:?Supply the Firebase configuration for the beta app}"
+          umask 077
+          export PRACTICE_BETA_KEYSTORE
+          PRACTICE_BETA_KEYSTORE=$(mktemp "$RUNNER_TEMP/reed-beta.XXXXXXXX.keystore")
+          firebase_config=app/src/beta/google-services.json
+          trap 'rm -f -- "$PRACTICE_BETA_KEYSTORE" "$firebase_config"' EXIT
+          mkdir -p -- "$(dirname "$firebase_config")"
+          printf '%s' "$BETA_KEYSTORE_BASE64" | base64 --decode > "$PRACTICE_BETA_KEYSTORE"
+          printf '%s' "$BETA_GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > "$firebase_config"
+          unset BETA_KEYSTORE_BASE64 BETA_GOOGLE_SERVICES_JSON_BASE64
+          python3 - "$firebase_config" <<'PY'
+          import json
+          import os
+          import sys
+
+          with open(sys.argv[1], encoding='utf-8-sig') as config_file:
+              config = json.load(config_file)
+          if config['project_info']['project_id'] != os.environ['PRACTICE_FIREBASE_PROJECT_ID']:
+              sys.exit('The beta Google Services configuration targets a different Firebase project.')
+          packages = [client['client_info'].get('android_client_info', {}).get('package_name') for client in config['client']]
+          if 'org.myanmarpractice.app.beta' not in packages:
+              sys.exit('The beta Google Services configuration is missing org.myanmarpractice.app.beta.')
+          PY
+          bash gradlew :app:assembleBeta
+      - name: Record APK release metadata
+        run: |
+          apk=app/build/outputs/apk/beta/app-beta.apk
+          signature=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk")
+          cert_digest=$(awk -F ': ' '/^Signer #1 certificate SHA-256 digest:/ { print $2 }' <<< "$signature")
+          [[ "$cert_digest" =~ ^[[:xdigit:]]{64}$ ]]
+          apk_summary=$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" apk summary "$apk")
+          read -r package_id version_code version_name <<< "$apk_summary"
+          [[ "$package_id" == org.myanmarpractice.app.beta && "$version_code" =~ ^[1-9][0-9]*$ && -n "$version_name" ]]
+          apk_digest=$(sha256sum "$apk")
+          printf 'git_sha=%s\npackage_id=%s\nversion_code=%s\nversion_name=%s\ncertificate_sha256=%s\napk_sha256=%s\n' \
+            "$(git rev-parse HEAD)" "$package_id" "$version_code" "$version_name" "$cert_digest" "${apk_digest%% *}" \
+            > "$(dirname "$apk")/release-metadata.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reed-signed-beta-${{ inputs.beta_version_code }}-${{ github.sha }}
+          path: |
+            android-app/app/build/outputs/apk/beta/app-beta.apk
+            android-app/app/build/outputs/apk/beta/release-metadata.txt
+          if-no-files-found: error
+          retention-days: 7

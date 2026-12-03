@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,9 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -56,89 +53,90 @@ internal fun offlineError(code: String?) = when (code) {
     "AUTH_REQUIRED" -> R.string.offline_auth_required
     "QUESTION_UNAVAILABLE" -> R.string.offline_questions_unavailable
     "PREMIUM_OFFLINE_LOCKED" -> R.string.offline_premium_refresh
+    "OFFLINE_QUESTION_ALLOWANCE_INVALID" -> R.string.offline_question_reserve_details
+    "DAILY_QUESTION_LIMIT" -> R.string.daily_question_limit
     "SYNC_FAILED" -> R.string.offline_server_error
     else -> R.string.download_incomplete
 }
 
 @Composable
-internal fun OfflineLibrary(state: PracticeState, vm: PracticeViewModel) {
+internal fun OfflineLibrary(state: PracticeState, vm: PracticeViewModel, section: Int) {
     val local = state.local
     val colors = MaterialTheme.colorScheme
     var query by rememberSaveable { mutableStateOf(local.catalogQuery) }
     var removeId by rememberSaveable { mutableStateOf<String?>(null) }
-    StudyBanner(offline = true, icon = PracticeIcon.Download) {
-        Title(stringResource(R.string.offline_library))
-        Text(stringResource(R.string.pack_storage_summary, local.packs.count { it.count > 0 }, local.packs.sumOf { it.count }, size(local.bytes)),
-            color = StudyBannerTint)
-        if (state.offline) Text(stringResource(R.string.offline_library_description), color = StudyBannerTint,
-            style = MaterialTheme.typography.bodySmall)
-    }
-    if (local.active) StudyLink(stringResource(R.string.resume_saved_practice), !state.busy, StudyTone.Slate, vm::resumeOffline)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SecondaryButton(enabled = !state.busy, onClick = { vm.offlineHistory() }) { Text(stringResource(R.string.history)) }
-        SecondaryButton(enabled = !state.busy, onClick = { vm.offlineCollection(review = false) }) { Text(stringResource(R.string.bookmarks)) }
-        SecondaryButton(enabled = !state.busy, onClick = { vm.offlineCollection(review = true) }) { Text(stringResource(R.string.review_wrong_offline)) }
-    }
-    Section(stringResource(R.string.downloaded_packs))
-    if (local.packs.isEmpty()) {
-        StudyPanel(tone = StudyTone.Neutral) { Text(stringResource(R.string.no_downloaded_packs)) }
-    }
-    local.packs.forEach { pack ->
-        val transferring = local.transfers.any { it.packId == pack.id && it.status in working }
-        DownloadedPackCard(pack, !state.busy, transferring, { vm.offlineSetup(pack) }, { vm.previewPack(pack.id) }) {
-            removeId = pack.id
+    when (section) {
+        R.string.section_downloaded -> {
+            if (state.offline) Text(stringResource(R.string.offline_library_description))
+            OfflineQuestionAllowancePanel(state, vm)
+            if (local.active) StudyLink(stringResource(R.string.resume_saved_practice), !state.busy, StudyTone.Slate, onClick = vm::resumeOffline)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SecondaryButton(enabled = !state.busy, onClick = { vm.offlineHistory() }) { Text(stringResource(R.string.history)) }
+                SecondaryButton(enabled = !state.busy, onClick = { vm.offlineCollection(review = false) }) { Text(stringResource(R.string.bookmarks)) }
+                SecondaryButton(enabled = !state.busy, onClick = { vm.offlineCollection(review = true) }) { Text(stringResource(R.string.review_wrong_offline)) }
+            }
+            Section(stringResource(R.string.downloaded_packs))
+            if (local.packs.isEmpty()) {
+                StudyPanel(tone = StudyTone.Neutral) { Text(stringResource(R.string.no_downloaded_packs)) }
+            }
+            local.packs.forEach { pack ->
+                val transferring = local.transfers.any { it.packId == pack.id && it.status in working }
+                DownloadedPackCard(pack, !state.busy, transferring, { vm.offlineSetup(pack) }, { vm.previewPack(pack.id) }) {
+                    removeId = pack.id
+                }
+            }
+            local.transfers.filter { it.status != "COMPLETE" }.forEach { transfer ->
+                DownloadStatus(transfer, !state.busy, { vm.cancelDownload(transfer.packId) },
+                    { vm.downloadPack(transfer.packId, transfer.name) })
+            }
         }
-    }
-    local.transfers.filter { it.status != "COMPLETE" }.forEach { transfer ->
-        DownloadStatus(transfer, !state.busy, { vm.cancelDownload(transfer.packId) },
-            { vm.downloadPack(transfer.packId, transfer.name) })
-    }
-    Section(stringResource(R.string.available_packs))
-    StudyPanel {
-        val focus = LocalFocusManager.current
-        val search = {
-            focus.clearFocus()
-            vm.loadCatalog(query)
+        R.string.section_find_packs -> {
+            Section(stringResource(R.string.available_packs))
+            StudyPanel {
+                val focus = LocalFocusManager.current
+                val search = {
+                    focus.clearFocus()
+                    vm.loadCatalog(query)
+                }
+                OutlinedTextField(query, { query = it.take(120) }, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.search_packs_hint)) }, singleLine = true,
+                    shape = MaterialTheme.shapes.small, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { if (!local.catalogLoading) search() }))
+                SecondaryButton(onClick = search, enabled = !local.catalogLoading) { Text(stringResource(R.string.search)) }
+            }
+            if (local.catalogLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (local.catalogFailed) StudyPanel(tone = StudyTone.Error) { Text(stringResource(R.string.pack_catalog_error)) }
+            if (state.offline && !local.catalogFailed && local.catalog.isEmpty()) {
+                StudyPanel(tone = StudyTone.Neutral) { Text(stringResource(R.string.network_to_find_packs)) }
+            }
+            if (!state.offline && !local.catalogLoading && !local.catalogFailed && local.catalog.isEmpty()) {
+                StudyPanel(tone = StudyTone.Neutral) { Text(stringResource(R.string.no_matching_packs)) }
+            }
+            if (local.catalog.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                local.catalog.forEach { item ->
+                    CatalogPackRow(item, local.packs.any { it.id == item.id && it.count > 0 }, !state.busy) { vm.previewPack(item.id) }
+                }
+            }
+            if (local.catalogNext != null) Action(stringResource(R.string.more_packs), !local.catalogLoading) {
+                vm.loadCatalog(local.catalogQuery, more = true)
+            }
         }
-        OutlinedTextField(query, { query = it.take(120) }, modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.search_packs_hint)) }, singleLine = true,
-            shape = MaterialTheme.shapes.small, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { if (!local.catalogLoading) search() }))
-        OptionDropdown(stringResource(R.string.difficulty), listOf<Difficulty?>(null) + Difficulty.entries,
-            { it == local.catalogDifficulty }, { stringResource(it?.label ?: R.string.all_difficulties) },
-            enabled = !local.catalogLoading) {
-            focus.clearFocus()
-            vm.loadCatalog(query, difficulty = it)
+        R.string.section_manage -> {
+            Text(stringResource(R.string.pack_storage_summary, local.packs.count { it.count > 0 },
+                local.packs.sumOf { it.count }, size(local.bytes)), color = colors.onSurfaceVariant)
+            SyncPanel(local, state.offline, !state.busy, vm::syncNow)
+            StudyPanel {
+                Section(stringResource(R.string.on_device_storage))
+                Text(stringResource(R.string.answers_on_device, local.answered), color = colors.onSurfaceVariant)
+                SwitchRow(stringResource(R.string.wifi_only_downloads), local.wifiOnly, !state.busy,
+                    modifier = Modifier.testTag("offline-wifi-only"), onCheckedChange = vm::wifiOnly)
+                TextButton(enabled = !state.busy, onClick = vm::cleanOfflineStorage) { Text(stringResource(R.string.clear_unused_images)) }
+            }
         }
-        SecondaryButton(onClick = search, enabled = !local.catalogLoading) { Text(stringResource(R.string.search)) }
-    }
-    if (local.catalogLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
-    if (local.catalogFailed) StudyPanel(tone = StudyTone.Error) { Text(stringResource(R.string.pack_catalog_error)) }
-    if (state.offline && !local.catalogFailed && local.catalog.isEmpty()) {
-        StudyPanel(tone = StudyTone.Neutral) { Text(stringResource(R.string.network_to_find_packs)) }
-    }
-    if (!state.offline && !local.catalogLoading && !local.catalogFailed && local.catalog.isEmpty()) {
-        StudyPanel(tone = StudyTone.Neutral) { Text(stringResource(R.string.no_matching_packs)) }
-    }
-    if (local.catalog.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        local.catalog.forEach { item ->
-            CatalogPackRow(item, local.packs.any { it.id == item.id && it.count > 0 }, !state.busy) { vm.previewPack(item.id) }
-        }
-    }
-    if (local.catalogNext != null) Action(stringResource(R.string.more_packs), !local.catalogLoading) {
-        vm.loadCatalog(local.catalogQuery, more = true)
-    }
-    SyncPanel(local, state.offline, !state.busy, vm::syncNow)
-    StudyPanel {
-        Section(stringResource(R.string.on_device_storage))
-        Text(stringResource(R.string.answers_on_device, local.answered), color = colors.onSurfaceVariant)
-        SwitchRow(stringResource(R.string.wifi_only_downloads), local.wifiOnly, !state.busy,
-            modifier = Modifier.testTag("offline-wifi-only"), onCheckedChange = vm::wifiOnly)
-        TextButton(enabled = !state.busy, onClick = vm::cleanOfflineStorage) { Text(stringResource(R.string.clear_unused_images)) }
     }
     local.preview?.let { pack ->
         val title = pack.topic?.name ?: pack.subject.name
-        AlertDialog(onDismissRequest = vm::closePreview, icon = { PackIcon(StudyTone.Slate) }, title = { Text(title) },
+        StudyDialog(onDismissRequest = vm::closePreview, icon = { PackIcon(StudyTone.Slate) }, title = { Text(title) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     StudyTag(stringResource(R.string.pack_download_summary, pack.count, size(pack.bytes)).trim(), StudyTone.Slate)
@@ -149,7 +147,7 @@ internal fun OfflineLibrary(state: PracticeState, vm: PracticeViewModel) {
             } }, dismissButton = { TextButton(onClick = vm::closePreview) { Text(stringResource(R.string.close)) } })
     }
     removeId?.let { pack ->
-        AlertDialog(onDismissRequest = { removeId = null }, title = { Text(stringResource(R.string.delete_pack_question)) },
+        StudyDialog(onDismissRequest = { removeId = null }, title = { Text(stringResource(R.string.delete_pack_question)) },
             text = { Text(stringResource(R.string.delete_pack_notice)) },
             confirmButton = { TextButton(onClick = { removeId = null; vm.deletePack(pack) },
                 modifier = Modifier.testTag("offline-delete-confirm")) { Text(stringResource(R.string.delete), color = colors.error) } },
@@ -173,14 +171,14 @@ private fun DownloadedPackCard(pack: OfflinePack, enabled: Boolean, transferring
         if (pack.id.isPremiumPack() || pack.updateAvailable || pack.count == 0) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (pack.id.isPremiumPack()) StudyTag("Premium", StudyTone.Gold)
-                if (pack.updateAvailable) StudyTag(stringResource(R.string.pack_update_available), StudyTone.Amber)
+                if (pack.updateAvailable) StudyTag(stringResource(R.string.pack_update_available), StudyTone.Warning)
                 if (pack.count == 0) StudyTag(stringResource(R.string.pack_removed), StudyTone.Neutral)
             }
         }
         Text(stringResource(R.string.pack_count_and_size, pack.count, size(pack.bytes)), color = colors.onSurfaceVariant)
         Text(stringResource(R.string.last_downloaded, date(pack.downloadedAt)), color = colors.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall)
-        if (pack.count > 0) StudyLink(stringResource(R.string.practice_action), enabled, StudyTone.Slate, practice)
+        if (pack.count > 0) StudyLink(stringResource(R.string.practice_action), enabled, StudyTone.Slate, onClick = practice)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TextButton(enabled = enabled && !transferring, onClick = preview) {
                 Text(stringResource(if (pack.id.isPremiumPack()) R.string.check_access_and_updates else R.string.check_for_updates))
@@ -198,19 +196,14 @@ private fun CatalogPackRow(item: PackCatalogItem, installed: Boolean, enabled: B
     val part = if (item.parts > 1) stringResource(R.string.pack_part, item.part, item.parts) else ""
     val description = stringResource(R.string.pack_catalog_row, title, part, item.count)
     val colors = MaterialTheme.colorScheme
-    val dark = colors.background == ReedPalette.CanvasDark
-    val rowModifier = if (!dark) {
-        Modifier.fillMaxWidth().semantics { role = Role.Button }.frostedSurface(MaterialTheme.shapes.medium)
-    } else {
-        Modifier.fillMaxWidth().semantics { role = Role.Button }
-    }
+    val rowModifier = Modifier.fillMaxWidth().semantics { role = Role.Button }
     Surface(onClick = preview, enabled = enabled, modifier = rowModifier,
         shape = MaterialTheme.shapes.medium,
-        color = if (dark) colors.surface else Color.Transparent,
-        border = if (dark) panelEdge() else null) {
+        color = colors.surface,
+        border = panelEdge()) {
         Row(Modifier.heightIn(min = 58.dp).padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PackIcon(if (installed) StudyTone.Slate else StudyTone.Blue)
+            PackIcon(if (installed) StudyTone.Slate else StudyTone.Brand)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(description, style = MaterialTheme.typography.bodyMedium)
                 if (installed) StudyTag(stringResource(R.string.pack_downloaded_badge), StudyTone.Slate)
@@ -225,14 +218,15 @@ internal fun SyncPanel(local: OfflineUi, offline: Boolean, enabled: Boolean, syn
     val status = local.sync?.status
     val tone = when {
         status == "FAILED" -> StudyTone.Error
-        status == "AUTH_REQUIRED" || local.conflicts > 0 -> StudyTone.Amber
+        status == "AUTH_REQUIRED" || local.conflicts > 0 -> StudyTone.Warning
         offline -> StudyTone.Neutral
-        status == "SYNCING" || local.pending > 0 -> StudyTone.Blue
+        status == "SYNCING" || local.pending > 0 -> StudyTone.Information
         local.sync?.lastSync != null -> StudyTone.Slate
         else -> StudyTone.Neutral
     }
     StudyPanel {
         Section(stringResource(R.string.sync_answers))
+        StudyLoading(status == "SYNCING" && !offline)
         StudyTag(when {
             status == "AUTH_REQUIRED" -> stringResource(offlineError("AUTH_REQUIRED"))
             offline -> stringResource(R.string.sync_when_online)
@@ -254,8 +248,8 @@ internal fun SyncPanel(local: OfflineUi, offline: Boolean, enabled: Boolean, syn
 internal fun DownloadStatus(transfer: OfflineTransfer, enabled: Boolean, cancel: () -> Unit, retry: () -> Unit) {
     val tone = when (transfer.status) {
         "DOWNLOADING" -> StudyTone.Slate
-        "QUEUED" -> StudyTone.Blue
-        "RETRYING" -> StudyTone.Amber
+        "QUEUED" -> StudyTone.Information
+        "RETRYING" -> StudyTone.Warning
         "CANCELED" -> StudyTone.Neutral
         else -> StudyTone.Error
     }
@@ -264,6 +258,7 @@ internal fun DownloadStatus(transfer: OfflineTransfer, enabled: Boolean, cancel:
             PackIcon(tone)
             Text(transfer.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
         }
+        StudyLoading(transfer.status == "DOWNLOADING")
         val percent = if (transfer.total > 0) ((transfer.done * 100) / transfer.total).coerceIn(0, 100).toInt() else null
         StudyTag(when (transfer.status) {
             "DOWNLOADING" -> stringResource(R.string.download_in_progress)
@@ -297,27 +292,32 @@ internal fun OfflineSetup(state: PracticeState, vm: PracticeViewModel) {
         Text(stringResource(R.string.offline_keep_all_topics), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     StudyPanel {
-        Section(stringResource(R.string.difficulty))
-        Chips(Difficulty.entries, { it in state.setup.difficulties }, { stringResource(it.label) }, !state.busy,
-            StudyTone.Slate, vm::toggleDifficulty)
-        NumberWheelPicker(stringResource(R.string.question_count), PracticeQuestionCounts, state.setup.count,
+        val remaining = state.local.questionBalance.remaining
+        val counts = remaining?.takeIf { it > 0 }?.let { (1..it).toList() } ?: PracticeQuestionCounts
+        NumberWheelPicker(stringResource(R.string.question_count), counts, minOf(state.setup.count, counts.last()),
             modifier = Modifier.testTag("question-count-picker"), enabled = !state.busy) { vm.changeLimits(count = it) }
         state.setup.available?.let {
-            StudyTag(stringResource(R.string.downloaded_question_count, it), if (it > 0) StudyTone.Slate else StudyTone.Amber)
+            StudyTag(stringResource(R.string.downloaded_question_count, it), if (it > 0) StudyTone.Slate else StudyTone.Warning)
         }
     }
-    Action(stringResource(R.string.start_offline_practice), !state.busy && (state.setup.available ?: 0) > 0,
+    OfflineQuestionAllowancePanel(state, vm)
+    Action(stringResource(R.string.start_offline_practice),
+        !state.busy && (state.setup.available ?: 0) > 0 && state.local.questionBalance.remaining != 0,
         primary = true, click = vm::startOffline)
 }
 
 @Composable
-internal fun OfflineHistory(state: PracticeState, vm: PracticeViewModel) {
-    StudyBanner(offline = true, icon = PracticeIcon.Calendar) { Title(stringResource(R.string.offline_practice_history)) }
-    if (state.history.isEmpty() && !state.busy && state.error == null) {
-        StudyPanel(tone = StudyTone.Neutral) { Text(stringResource(R.string.no_offline_history)) }
+private fun OfflineQuestionAllowancePanel(state: PracticeState, vm: PracticeViewModel) {
+    val balance = state.local.questionBalance
+    if (!balance.enabled || (balance.ready && balance.remaining == null)) return
+    StudyPanel {
+        if (balance.ready) {
+            balance.remaining?.let { Text(stringResource(R.string.offline_question_balance, it)) }
+        } else {
+            Text(stringResource(R.string.offline_question_reserve_details))
+            Action(stringResource(R.string.offline_question_reserve), !state.busy && !state.offline, click = vm::reserveOfflineQuestions)
+        }
     }
-    SessionRecords(state.history, !state.busy, open = vm::openOfflineRecord)
-    if (state.local.next != null) Action(stringResource(R.string.load_more), !state.busy) { vm.offlineHistory(more = true) }
 }
 
 @Composable
@@ -334,9 +334,9 @@ internal fun OfflineCollection(state: PracticeState, vm: PracticeViewModel) {
             Text(item.prompt ?: stringResource(R.string.question_needs_download), style = MaterialTheme.typography.titleMedium)
             item.mastered?.let {
                 StudyTag(stringResource(if (it) R.string.last_answer_was_correct else R.string.needs_review),
-                    if (it) StudyTone.Slate else StudyTone.Amber)
+                    if (it) StudyTone.Slate else StudyTone.Warning)
             }
-            if (!item.available) Text(stringResource(R.string.redownload_pack_notice), color = StudyTone.Amber.colors().ink)
+            if (!item.available) Text(stringResource(R.string.redownload_pack_notice), color = StudyTone.Warning.colors().ink)
             if (item.available) StudyLink(stringResource(R.string.answer_again), !state.busy, StudyTone.Slate) {
                 vm.retryOfflineQuestion(item.questionId)
             }

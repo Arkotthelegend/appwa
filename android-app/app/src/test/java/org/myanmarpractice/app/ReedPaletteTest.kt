@@ -48,16 +48,29 @@ class ReedPaletteTest {
     }
 
     @Test fun illustrationSurfacesAndExamTimerKeepTheirTextContrast() {
-        assertContrast("light practice action", ReedPalette.Paper, ReedPalette.PrimaryBlue, 4.5f)
-        assertContrast("dark practice action", ReedPalette.BlueDeep, ReedPalette.BlueLight, 4.5f)
-        assertContrast("practice banner caption", StudyBannerTint, ReedPalette.PrimaryBlue, 4.5f)
-        assertContrast("practice banner heading", StudyBannerInk, ReedPalette.PrimaryBlue, 4.5f)
-        for (fill in listOf(ReedPalette.BlueDeep, ReedPalette.PrimaryBlue, ReedPalette.SlateDark)) {
+        assertContrast("pressed action", ReedPalette.OnPrimary, ReedPalette.PrimaryPressed, 4.5f)
+        assertContrast("urgent exam timer", ReedPalette.Warning, ReedPalette.WarningContainer, 4.5f)
+        for (fill in listOf(ReedPalette.SurfaceContainer, ReedPalette.SurfaceElevated)) {
             assertContrast("banner heading", StudyBannerInk, fill, 4.5f)
             assertContrast("banner caption", StudyBannerTint, fill, 4.5f)
-            val urgentFill = ReedPalette.Amber.copy(alpha = .15f).compositeOver(fill)
-            assertContrast("urgent exam timer", ReedPalette.AmberLight, urgentFill, 4.5f)
         }
+    }
+
+    @Test fun darkGlassKeepsLegibleTextAcrossTheCanvas() {
+        val colors = ReedDarkColors
+        for (canvas in listOf(ReedDarkLayers.CanvasTop, colors.background)) {
+            for (layer in listOf(ReedDarkLayers.GlassTop, ReedDarkLayers.GlassBottom)) {
+                val fill = layer.compositeOver(canvas)
+                assertContrast("featured heading", colors.onSurface, fill, 4.5f)
+                assertContrast("featured caption", colors.onSurfaceVariant, fill, 4.5f)
+            }
+            for (layer in listOf(ReedDarkLayers.NavigationTop, ReedDarkLayers.NavigationBottom)) {
+                val fill = layer.compositeOver(canvas)
+                assertContrast("navigation label", colors.onSurfaceVariant, fill, 4.5f)
+                assertContrast("selected navigation label", colors.primary, fill, 4.5f)
+            }
+        }
+        assertContrast("theme toggle icon", colors.primary, ReedDarkLayers.ControlWell, 3f)
     }
 
     private fun assertContrast(label: String, ink: Color, fill: Color, threshold: Float) {

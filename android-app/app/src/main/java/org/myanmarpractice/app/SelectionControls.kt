@@ -10,8 +10,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +31,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -140,39 +137,20 @@ private fun PickerButton(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val dark = colors.background == ReedPalette.CanvasDark
     val border by animateColorAsState(if (expanded) colors.primary else colors.outlineVariant, tween(160), label = "Picker border")
     val rotation by animateFloatAsState(if (expanded) 180f else 0f, tween(180), label = "Picker arrow")
     val pickerShape = if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.medium
-    val pickerModifier = if (!dark) {
-        modifier.semantics {
-            role = Role.Button
-            if (compact) contentDescription = label
-        }.shadow(
-            elevation = 4.dp,
-            shape = pickerShape,
-            clip = false,
-            ambientColor = Color(0x300F2544),
-            spotColor = Color(0x400F2544),
-        ).border(
-            1.dp,
-            if (expanded) Brush.linearGradient(listOf(Color.White, colors.primary, Color.White))
-            else Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color(0xFFBFDBFE).copy(alpha = 0.5f), Color.White)),
-            pickerShape,
-        )
-    } else {
-        modifier.semantics {
-            role = Role.Button
-            if (compact) contentDescription = label
-        }
+    val pickerModifier = modifier.semantics {
+        role = Role.Button
+        if (compact) contentDescription = label
     }
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = pickerModifier,
         shape = pickerShape,
-        border = if (dark) BorderStroke(1.dp, border) else null,
-        color = if (dark) colors.surface else Color.White.copy(alpha = 0.88f),
+        border = BorderStroke(1.dp, border),
+        color = colors.surface,
         contentColor = if (enabled) colors.onSurface else colors.onSurfaceVariant.copy(alpha = .60f),
     ) {
         Row(
@@ -219,7 +197,7 @@ internal fun NumberWheelPicker(
     val type = MaterialTheme.typography.titleLarge
     val rowHeight = maxOf(52.dp, with(LocalDensity.current) { type.lineHeight.toDp() } + 8.dp)
 
-    AlertDialog(
+    StudyDialog(
         onDismissRequest = { open = false },
         title = { Text(label) },
         text = {
@@ -276,31 +254,20 @@ internal fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val dark = colors.background == ReedPalette.CanvasDark
     val track = if (highlight) colors.tertiary else colors.primary
     val thumb = if (highlight) colors.onTertiary else colors.onPrimary
     val checkedFill = if (highlight) colors.tertiaryContainer else colors.primaryContainer
     val fill by animateColorAsState(if (checked) checkedFill else colors.surface, tween(180), label = "Switch row fill")
-    val rowModifier = if (!dark) {
-        modifier.fillMaxWidth().shadow(
-            elevation = 4.dp,
-            shape = MaterialTheme.shapes.medium,
-            clip = false,
-            ambientColor = Color(0x250F2544),
-            spotColor = Color(0x350F2544),
-        ).border(panelEdge(), MaterialTheme.shapes.medium)
-    } else {
-        modifier.fillMaxWidth()
-    }
+    val rowModifier = modifier.fillMaxWidth()
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = if (dark) fill else if (checked) checkedFill.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.85f),
+        color = fill,
         contentColor = colors.onSurface,
-        border = if (dark) panelEdge() else null,
+        border = panelEdge(),
         modifier = rowModifier,
     ) {
         Row(
-            modifier.fillMaxWidth().heightIn(min = 56.dp)
+            Modifier.fillMaxWidth().heightIn(min = 56.dp)
                 .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

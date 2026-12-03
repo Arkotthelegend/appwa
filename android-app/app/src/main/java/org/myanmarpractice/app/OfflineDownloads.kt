@@ -81,8 +81,8 @@ class OfflineDownloads @Inject constructor(
 
     fun packs(owner: String) = dao.observePacks(owner)
     fun transfers(owner: String) = dao.observeTransfers(owner)
-    suspend fun catalog(owner: String, after: String?, query: String?, difficulty: Difficulty?) =
-        sessions.authorized(owner) { api.catalog(it, after, query, difficulty) }
+    suspend fun catalog(owner: String, after: String?, query: String?) =
+        sessions.authorized(owner) { api.catalog(it, after, query) }
 
     suspend fun manifest(owner: String, id: String) = sessions.authorized(owner) { api.manifest(it, id) }
 
@@ -174,7 +174,7 @@ class OfflineDownloads @Inject constructor(
                         checked(assets[it.id] == PackAsset(it.id, it.bytes, it.checksum))
                     }
                     OfflinePackQuestion(owner, packId, question.id, question.questionId, question.topic.id,
-                        question.difficulty, index, reference.checksum, payload)
+                        index, reference.checksum, payload)
                 }
                 try {
                     for (asset in toDownload) {

@@ -369,7 +369,9 @@ export class Payments {
   }
 
   async purge(actor: string, only?: string) {
-    requireCode(await codesFor(this.db, actor), p.manageAdmin);
+    const codes = await codesFor(this.db, actor);
+    requireCode(codes, p.manageAdmin);
+    requireCode(codes, p.paymentAudit);
     const cutoff = new Date(Date.now() - this.env.PAYMENT_EVIDENCE_RETENTION_DAYS * day);
     const oldUpload = { state: 'UPLOADING', createdAt: { lt: new Date(Date.now() - 3600_000) } };
     const eligible: Prisma.PaymentEvidenceWhereInput = only ? { id: only, OR: [

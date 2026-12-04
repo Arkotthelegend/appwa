@@ -25,10 +25,10 @@ export function AdminOverview({
   const { t, lang, statusText, formatDate } = useI18n();
   const number = new Intl.NumberFormat(lang === 'my' ? 'my-MM' : 'en-US');
   const queues = [
-    { label: t('metricReviewAction'), icon: Clock, count: dashboard.awaitingReview, open: onReview },
-    { label: t('readyToPublish'), icon: Upload, count: dashboard.approved, open: onPublish },
-    { label: t('taskExplanations'), icon: FileText, count: dashboard.assigned.explanations, open: onExplanations },
-    { label: t('taskReports'), icon: AlertTriangle, count: dashboard.assigned.reports, open: onReports },
+    { key: 'review', label: t('metricReviewAction'), icon: Clock, count: dashboard.awaitingReview, open: onReview },
+    { key: 'publish', label: t('readyToPublish'), icon: Upload, count: dashboard.approved, open: onPublish },
+    { key: 'explain', label: t('taskExplanations'), icon: FileText, count: dashboard.assigned.explanations, open: onExplanations },
+    { key: 'report', label: t('taskReports'), icon: AlertTriangle, count: dashboard.assigned.reports, open: onReports },
   ].filter(queue => queue.open);
   const summary = dashboard.accountActivity;
   const activityDate = summary && new Intl.DateTimeFormat(lang === 'my' ? 'my-MM' : 'en-US',
@@ -40,8 +40,8 @@ export function AdminOverview({
         <section className="overview-panel overview-work" aria-labelledby="task-heading">
           <h2 id="task-heading"><ListTodo size={18} aria-hidden="true" />{t('myTasks')}</h2>
           <ul className="task-list">
-            {queues.map(({ label, icon: Icon, count, open }) => (
-              <li key={label}>
+            {queues.map(({ key, label, icon: Icon, count, open }) => (
+              <li key={key}>
                 <button type="button" className="task-row" disabled={opening} onClick={open}>
                   <Icon size={18} aria-hidden="true" />
                   <span>{label}</span>

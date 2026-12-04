@@ -125,7 +125,6 @@ export const difficultyText: Record<Difficulty, string> = { EASY: 'လွယ်'
 export type Page<T> = { items: T[]; next: string | null };
 export type UserRow = { id: string; createdAt: string; roles: { roleCode: string }[] };
 export type DirectoryUser = UserRow & { displayName: string | null; email: string | null };
-export type Role = { code: string; permissions: { permissionCode: string }[] };
 export type ExplanationTask = {
   id: string; questionId: string; sourceRevisionId: string; workingRevision: Revision; assigneeId: string;
   assignedById: string; note: string; status: string; version: number; updatedAt: string;

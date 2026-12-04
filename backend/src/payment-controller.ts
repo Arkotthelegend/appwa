@@ -218,7 +218,7 @@ export class PaymentAdminController {
   }
 
   @Post('payment-evidence/purge')
-  @Requires(p.manageAdmin)
+  @Requires(p.manageAdmin, p.paymentAudit)
   @BodyContract(z.strictObject({ evidenceId: id.optional(), confirmed: z.literal(true) }))
   purge(@CurrentUser() user: Identity, @Body() body: unknown) {
     return this.payments.purge(user.id, read(z.strictObject({ evidenceId: id.optional(), confirmed: z.literal(true) }), body).evidenceId);

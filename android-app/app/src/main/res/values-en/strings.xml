@@ -46,6 +46,10 @@
     <string name="registration_password_mismatch">Passwords do not match.</string>
     <string name="registration_invalid_email">Enter a valid email address.</string>
     <string name="registration_account_exists">An account already uses this email. Go back to sign in.</string>
+    <string name="continue_with_google">Continue with Google</string>
+    <string name="google_sign_in_error">Google sign-in is unavailable. Try again or use your Reed email and password.</string>
+    <string name="google_sign_in_no_account">No Google account is available. Add one in your device settings and try again.</string>
+    <string name="google_sign_in_account_exists">This email already has a Reed account. Sign in using your original method.</string>
     <string name="registration_weak_password">Choose a stronger password and try again.</string>
     <string name="registration_service_error">Could not create your account. Try again.</string>
     <string name="registration_finish_sign_in">Your account was created. Go back to sign in and try again.</string>

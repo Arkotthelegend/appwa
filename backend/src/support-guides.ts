@@ -48,8 +48,8 @@ export const supportGuides = {
     title: { en: 'Create a Reed account', my: 'Reed အကောင့် ဖွင့်ရန်' },
     feature: /\b(?:sign up|register|create (?:a |an )?(?:reed )?account)\b|အကောင့်\s*ဖွင့်|စာရင်း\s*သွင်း/u,
     answer: {
-      en: 'On the Reed sign-in screen, tap Create account. Enter your email and choose a password, confirm it, then submit the form. If you already have an account, sign in with the original email to keep access to your synced progress.',
-      my: 'Reed အကောင့်ဝင်တဲ့ မျက်နှာပြင်မှာ အကောင့်ဖွင့်ရန်ကို နှိပ်ပါ။ အီးမေးလ်နဲ့ စကားဝှက် ထည့်၊ စကားဝှက်ကို အတည်ပြုပြီး စာရင်းသွင်းပါ။ အကောင့် ရှိပြီးသားဆိုရင် ချိန်ကိုက်ထားတဲ့ လေ့ကျင့်မှုတွေ ပြန်ကြည့်ဖို့ မူလ အီးမေးလ်နဲ့ ဝင်ပါ။',
+      en: 'On the Reed sign-in screen, use Continue with Google if it is available. To register with email, tap Create account, enter your email, then choose and confirm a password. If you already have a Reed account, use your original sign-in method to keep access to your synced progress.',
+      my: 'Reed အကောင့်ဝင်တဲ့ မျက်နှာပြင်မှာ «Google ဖြင့် ဆက်လုပ်ရန်» ပေါ်ရင် နှိပ်နိုင်ပါတယ်။ အီးမေးလ်ဖြင့် စာရင်းသွင်းလိုရင် «အကောင့်ဖွင့်ရန်» ကို နှိပ်ပြီး အီးမေးလ် ထည့်ပါ။ စကားဝှက် သတ်မှတ်ပြီး အတည်ပြုပါ။ ချိန်ကိုက်ထားတဲ့ လေ့ကျင့်မှုတွေ ပြန်ကြည့်ဖို့ မူလ အကောင့်ဝင်နည်းကို သုံးပါ။',
     },
     related: ['signin', 'access', 'practice'],
   },
@@ -166,10 +166,10 @@ export const supportGuides = {
   signin: {
     screen: 'Login',
     title: { en: 'Sign in to Reed', my: 'Reed အကောင့်ဝင်ရန်' },
-    feature: /\b(?:log in|sign in|login|signing in)\b|အကောင့်\s*ဝင်/u,
+    feature: /\b(?:log in|sign in|login|signing in|continue with google)\b|အကောင့်\s*ဝင်|google\s*ဖြင့်\s*ဆက်လုပ်ရန်/iu,
     answer: {
-      en: 'Check the connection and use the email you registered with. Check your password, then try Sign in again. If you still cannot sign in, contact the Reed team for account recovery. Keep your password and verification codes private.',
-      my: 'အင်တာနက် ချိတ်ဆက်ထားကြောင်း စစ်ပါ။ အကောင့်ဖွင့်ခဲ့တဲ့ အီးမေးလ်ကို သုံးပါ။ စကားဝှက် စစ်ပြီး «အကောင့်ဝင်ရန်» ကို ပြန်နှိပ်ပါ။ ဝင်မရသေးရင် အကောင့် ပြန်ရယူဖို့ Reed အဖွဲ့ကို ဆက်သွယ်ပါ။ စကားဝှက်နဲ့ အတည်ပြုကုဒ်တွေကို ဘယ်သူ့ကိုမှ မပေးပါနဲ့။',
+      en: 'Check your internet connection. If you signed up with Google, tap Continue with Google and choose the same Google account. If you registered with email, enter your Reed email and password and tap Sign in. Contact the Reed team if you still cannot sign in. Keep your password and verification codes private.',
+      my: 'အင်တာနက် ချိတ်ဆက်ထားကြောင်း စစ်ပါ။ Google ဖြင့် အကောင့်ဖွင့်ခဲ့ရင် «Google ဖြင့် ဆက်လုပ်ရန်» ကို နှိပ်ပြီး မူလ Google အကောင့်ကို ရွေးပါ။ အီးမေးလ်ဖြင့် စာရင်းသွင်းခဲ့ရင် Reed အီးမေးလ်နဲ့ စကားဝှက်ကို ထည့်ပြီး «အကောင့်ဝင်ရန်» ကို နှိပ်ပါ။ ဝင်မရသေးရင် Reed အဖွဲ့ကို ဆက်သွယ်ပါ။ စကားဝှက်နဲ့ အတည်ပြုကုဒ်တွေကို ဘယ်သူ့ကိုမှ မပေးပါနဲ့။',
     },
     related: ['access', 'support'],
   },

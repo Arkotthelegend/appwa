@@ -47,7 +47,7 @@ The guide IDs, localized labels, workflow copy and related entries live in [supp
 | `offline` | Study → Offline library → Available packs → Download | While offline, Today opens Offline library or resumes active offline practice. See the pack storage, offline entitlement renewal and sync FAQs for restrictions. |
 | `progress` | Study → Your progress; Today → recent practice → View all | Individual results open from practice history. Bookmarks and wrong-answer review are in Study. |
 | `ranked`, `leaderboard` | Study → Ranked competitions → event or Leaderboard. Account also links to Leaderboard. | Online competition rules and Elo are documented in their FAQs. Ranked answer keys stay private. |
-| `signin` | Reed sign-in screen; the sign-up action opens registration | Check the original email and password. The account-recovery FAQ points to staffed help. Use the same identity to recover access and synced progress. |
+| `signin` | Reed sign-in screen; the sign-up action opens registration | On configured Android builds, **Continue with Google** is available alongside email and password. Returning learners should use their original sign-in method to keep access and synced progress. The account-recovery FAQ points to staffed help. |
 | `access` | Account → Profile → Account access | The authenticated own-access answer reads the entitlement service. The access guide describes what to check when a verified payment is followed by locked access. |
 | `payment` | Separate payment portal → payment history (ငွေလွှဲမှတ်တမ်း) | Portal handles package selection and receipt submission. A staff reviewer verifies the KPay transfer before granting access. The bot can show the signed-in learner their own review state. |
 | `support` | Account → Support → Help → New request. Support chat opens from Account’s Support tab or Help’s Topics tab. | Existing staff ticket workflow handles unresolved issues. The Help entry marker can omit Account navigation. |
@@ -107,7 +107,7 @@ All routes below use the existing Firebase bearer token and application account 
 | GET, POST | `/v1/admin/support/faqs` | Staff search by `q`, `language`, `status` and `offset`; draft creation |
 | PATCH | `/v1/admin/support/faqs/:id` | Update draft fields or transition status with `version` |
 | GET | `/v1/admin/support/tickets`, `/v1/admin/support/staff` | Filtered inbox and eligible assignees. Tickets accept `status`, `offset`, and `assignment=mine` or `assignment=unassigned`. Use `summary=true` for compact rows. |
-| GET | `/v1/admin/support/tickets/:id` | Full ticket, staff reply, and learner access and payment review context for authorized support staff |
+| GET | `/v1/admin/support/tickets/:id` | Full ticket, staff reply, and learner access and payment review context. Payment-review (`REVIEW`) and Premium-access (`ACCESS`) tickets and learner payment context require Superadmin (`payment.read`), while Admin handles non-payment tickets. |
 | PATCH | `/v1/admin/support/tickets/:id` | Set `status` and `assignedToId` with `version` |
 | POST | `/v1/admin/support/tickets/:id/reply` | Send the existing audited human reply and resolve the ticket |
 | GET, PATCH | GET `/v1/admin/support/ai-usage`, PATCH `/v1/admin/support/ai-settings` | Usage/errors and the AI switch |

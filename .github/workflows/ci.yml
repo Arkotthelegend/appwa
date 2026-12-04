@@ -168,6 +168,7 @@ jobs:
       - run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
       - name: Build and verify the signed APK
         env:
+          PRACTICE_GOOGLE_WEB_CLIENT_ID: ${{ vars.PRACTICE_GOOGLE_WEB_CLIENT_ID }}
           PRACTICE_API_BETA: ${{ vars.PRACTICE_API_BETA }}
           PRACTICE_FIREBASE_PROJECT_ID: ${{ vars.PRACTICE_FIREBASE_PROJECT_ID }}
           PRACTICE_FIREBASE_API_KEY: ${{ vars.PRACTICE_FIREBASE_API_KEY }}

@@ -9,7 +9,7 @@ import { SupportAiDesk, SupportKnowledgeDesk, ticketStates, useSupportLabels, ty
 type TicketRow = {
   id: string; category: string; message: string; createdAt: string; assignedToId: string | null; status: TicketState;
 };
-type Ticket = TicketRow & { userId: string; response: string | null; access: string; reviewStatus: string | null; version: number };
+type Ticket = TicketRow & { userId: string; response: string | null; access?: string; reviewStatus?: string | null; version: number };
 type Page = { items: TicketRow[]; next: number | null };
 
 function useTicketData<T>(path: string | undefined, revision: number) {
@@ -144,7 +144,7 @@ function TicketDetail({ row, userId, disabled, setSaving, refresh }: {
   row: Ticket; userId: string; disabled: boolean; setSaving: (value: boolean) => void; refresh: () => void;
 }) {
   const labels = useSupportLabels();
-  const { formatDate, t } = useI18n();
+  const { formatDate, t, localize } = useI18n();
   const [reply, setReply] = useState<{ requestId: string; text: string }>();
   const [error, setError] = useState('');
   const [agents, setAgents] = useState<{ id: string }[]>();
@@ -181,10 +181,10 @@ function TicketDetail({ row, userId, disabled, setSaving, refresh }: {
     <p className="support-message">{row.message}</p>
     <dl className="support-detail-context">
       <div><dt>{labels.learnerId}</dt><dd><code>{row.userId}</code></dd></div>
-      <div><dt>{t('accessLevel')}</dt><dd>{row.access}</dd></div>
+      {row.access && <div><dt>{t('accessLevel')}</dt><dd>{row.access}</dd></div>}
       {row.reviewStatus && <div><dt>{labels.reviewStatus}</dt><dd>{row.reviewStatus}</dd></div>}
     </dl>
-    {error && <p role="alert" className="banner">{error}</p>}
+    {error && <p role="alert" className="banner">{localize(error)}</p>}
     <TicketControls key={row.version} row={row} agents={agents} userId={userId} disabled={disabled || Boolean(reply)}
       save={(status, assignedToId) => void save(path, 'PATCH', { status, assignedToId, version: row.version })} />
     {row.response ? <div className="support-reply"><h4>{t('responseLabel')}</h4><p className="support-message">{row.response}</p></div>

@@ -4,6 +4,12 @@ Migration `20261204020000_scheduled_competitions` keeps existing events as daily
 
 Apply migrations from `backend/` with `DATABASE_URL` and `DIRECT_URL` pointing to the private `quiz` schema.
 
+## Two admin roles and Google sign-in FAQ
+
+Migration `20261204010000_two_admin_roles` consolidates non-Superadmin legacy staff roles into `ADMIN`, removes legacy role rows, enforces one staff role per account via unique `UserRole(userId)`, and excludes payment permissions from `ADMIN`. [Migration](../backend/prisma/migrations/20261204010000_two_admin_roles/migration.sql) · [Rollout](DEPLOYMENT.md#two-admin-roles-and-account-directory)
+
+Migration `20261204000000_google_sign_in_faq` refreshes the original version-1 published `ACCOUNT:en` and `ACCOUNT:my` FAQ answers to mention **Continue with Google** while preserving staff revisions. [Migration](../backend/prisma/migrations/20261204000000_google_sign_in_faq/migration.sql) · [Rollout](DEPLOYMENT.md#android-google-sign-in-rollout)
+
 ## Premium package covers
 
 The Premium package rollout adds `PremiumProductImage` through migration `20261202000000_premium_product_images`. The table keeps one optional WebP cover per package and caps each image at 256 KiB. Existing packages need no backfill. [Rollout](DEPLOYMENT.md#premium-package-rollout)

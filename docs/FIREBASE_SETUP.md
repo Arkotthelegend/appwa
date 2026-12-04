@@ -28,6 +28,13 @@ For each site, open its HTTPS root, reload a direct child URL, and check that th
 
 ## Android and diagnostics
 
-The CLI returned no Android app registrations for this project during the Phase 8 audit. Android Auth currently uses the Firebase REST API with the same project and works independently of SDK telemetry registration. To test diagnostics and App Distribution, register the beta Android package `org.myanmarpractice.app.beta` in the existing project, download its `google-services.json` into `android-app/app/src/beta/`, and follow [Android build](ANDROID_BUILD.md). Obtain separate matching configs if enabling another variant.
+Android Auth uses the Firebase REST API independently of SDK telemetry registration. To test diagnostics and App Distribution, register the beta Android package `org.myanmarpractice.app.beta` in the existing project, download its `google-services.json` into `android-app/app/src/beta/`, and follow [Android builds](ANDROID_BUILD.md). Use the configuration matching each variant.
 
 Opt in to **Share beta diagnostics** under Help on the designated test device. Use Analytics DebugView and verify a feature event. Verify a sanitized nonfatal with the Crashlytics test procedure on a controlled instrumented build and then verify that opting out stops collection. Leave database IDs, auth credentials, support content and financial information out of event parameters and logs. [Android Firebase setup](https://firebase.google.com/docs/android/setup) · [Crashlytics](https://firebase.google.com/docs/crashlytics/get-started?platform=android)
+
+## Android Google sign-in
+
+1. In **Authentication → Sign-in method**, enable Google with the Reed public project name and the approved support email.
+2. In **Project settings → General → Your apps**, register the exact Android package for the intended build and add the SHA-1 and SHA-256 certificate fingerprints of the key that signs the installed APK. A different debug key or a signed beta needs its own matching certificate registration.
+3. Set `PRACTICE_GOOGLE_WEB_CLIENT_ID` to the Web client ID in the Google provider settings or the `client_type: 3` OAuth client ID in the refreshed Android Firebase config. Pass the public client ID to Gradle with the project ID and Firebase API key. Keep the Web client secret out of the APK.
+4. Deploy the API version that accepts Firebase Google tokens and test the configured APK on a device with Google Play services. [Rollout](DEPLOYMENT.md#android-google-sign-in-rollout) · [Firebase Android Google sign-in](https://firebase.google.com/docs/auth/android/google-signin)

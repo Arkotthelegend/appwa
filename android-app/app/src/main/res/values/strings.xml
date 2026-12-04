@@ -46,6 +46,10 @@
     <string name="registration_password_mismatch">စကားဝှက်နှစ်ခု မတူပါ။</string>
     <string name="registration_invalid_email">မှန်ကန်သော အီးမေးလ်လိပ်စာ ထည့်ပါ။</string>
     <string name="registration_account_exists">ဤအီးမေးလ်ဖြင့် အကောင့် ရှိပြီးသားပါ။ အကောင့်ဝင်ရန် ပြန်သွားပါ။</string>
+    <string name="continue_with_google">Google ဖြင့် ဆက်လုပ်ရန်</string>
+    <string name="google_sign_in_error">Google ဖြင့် အကောင့်ဝင်၍ မရသေးပါ။ ထပ်စမ်းပါ သို့မဟုတ် Reed အီးမေးလ်နှင့် စကားဝှက်ကို သုံးပါ။</string>
+    <string name="google_sign_in_no_account">Google အကောင့် မတွေ့ပါ။ စက်၏ ဆက်တင်များတွင် Google အကောင့် ထည့်ပြီး ထပ်စမ်းပါ။</string>
+    <string name="google_sign_in_account_exists">ဤအီးမေးလ်ဖြင့် Reed အကောင့် ရှိပြီးသားပါ။ ယခင် အသုံးပြုခဲ့သည့် နည်းလမ်းဖြင့် အကောင့်ဝင်ပါ။</string>
     <string name="registration_weak_password">ပိုခိုင်မာသော စကားဝှက် သတ်မှတ်ပြီး ထပ်စမ်းပါ။</string>
     <string name="registration_service_error">အကောင့် ဖွင့်၍မရသေးပါ။ ထပ်စမ်းပါ။</string>
     <string name="registration_finish_sign_in">အကောင့် ဖွင့်ပြီးပါပြီ။ အကောင့်ဝင်ရန် ပြန်သွားပြီး ထပ်စမ်းပါ။</string>

@@ -1,5 +1,8 @@
 # Android learning app
 
+On a configured Android build, choose **Continue with Google** and select your Google account. Returning learners should use the original sign-in method to reopen their existing progress. [Google sign-in setup](FIREBASE_SETUP.md#android-google-sign-in)
+
+
 Under **Study → Ranked competitions**, open a scheduled event to see the Myanmar opening and closing times. Free and Premium learners can join scheduled events without spending daily questions. Starting late can shorten the timer to the time remaining in the event.
 
 | Tab | What you can open |

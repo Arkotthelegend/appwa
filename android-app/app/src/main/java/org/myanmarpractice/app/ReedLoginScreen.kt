@@ -1,6 +1,7 @@
 package org.myanmarpractice.app
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,6 +60,7 @@ internal fun ReedLoginScreen(
     clearError: () -> Unit,
     retry: () -> Unit,
     toggleTheme: () -> Unit,
+    loginWithGoogle: (suspend () -> String?) -> Unit,
 ) {
     var creatingAccount by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
@@ -66,6 +69,7 @@ internal fun ReedLoginScreen(
     val confirmation = credentials.confirmation
     var showPassword by remember { mutableStateOf(false) }
     val busy = state.busy
+    val activity = LocalActivity.current
     val mismatch = confirmation.isNotEmpty() && confirmation != password
     val canSubmit = !busy && email.isNotBlank() && password.isNotEmpty() &&
         (!creatingAccount || password.length >= 6 && confirmation == password)
@@ -184,6 +188,22 @@ internal fun ReedLoginScreen(
                         )
                     }
                     StudyPrimaryButton(stringResource(action), canSubmit, onClick = submit)
+                    if (activity != null && BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank() &&
+                        BuildConfig.FIREBASE_API_KEY.isNotBlank() && BuildConfig.FIREBASE_PROJECT_ID.isNotBlank()
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                clearPasswords()
+                                loginWithGoogle { selectGoogleIdToken(activity) }
+                            },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            shape = fieldShape,
+                        ) {
+                            Image(painterResource(R.drawable.google_g), null, Modifier.size(18.dp))
+                            Text(stringResource(R.string.continue_with_google), Modifier.padding(start = 10.dp))
+                        }
+                    }
                     TextButton(
                         onClick = switchMode,
                         enabled = !busy,

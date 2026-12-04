@@ -20,6 +20,7 @@ const inboxQuery = pages.extend({ status: ticketStatus.optional(), assignment: z
   summary: z.literal('true').optional() });
 const ticketChange = z.strictObject({ status: ticketStatus, assignedToId: id.nullable(), version: z.number().int().min(1).max(2_147_483_646) });
 const aiSettings = z.strictObject({ enabled: z.boolean() });
+const paymentTicketCategories = ['ACCESS', 'REVIEW'];
 function learnerTicket(row: { id: string; category: string; message: string; response: string | null; createdAt: Date; status: string }) {
   const { id, category, message, response, createdAt, status } = row;
   return { id, category, message, response, createdAt, status };
@@ -42,12 +43,18 @@ export class Support {
 
   updateTicket(actor: string, id: string, input: z.infer<typeof ticketChange>) {
     return this.db.serializable(async (tx) => {
-      requireCode(await codesFor(tx, actor), p.support);
+      const codes = await codesFor(tx, actor);
+      requireCode(codes, p.support);
       const row = await tx.supportTicket.findUnique({ where: { id } });
       if (!row) throw new NotFoundException('Support ticket not found');
+      if (paymentTicketCategories.includes(row.category)) requireCode(codes, p.paymentRead);
       if (row.version !== input.version) throw new ConflictException('Ticket changed. Reload the inbox.');
       if (row.response && input.status !== 'RESOLVED') throw new ConflictException('A replied ticket is resolved');
-      if (input.assignedToId) requireCode(await codesFor(tx, input.assignedToId), p.support);
+      if (input.assignedToId) {
+        const assignee = await codesFor(tx, input.assignedToId);
+        requireCode(assignee, p.support);
+        if (paymentTicketCategories.includes(row.category)) requireCode(assignee, p.paymentRead);
+      }
       const saved = await tx.supportTicket.update({ where: { id }, data: {
         status: input.status, assignedToId: input.assignedToId, version: { increment: 1 },
         closedAt: input.status === 'RESOLVED' ? row.closedAt ?? new Date() : null,
@@ -63,21 +70,30 @@ export class Support {
     }, select: { id: true }, orderBy: { id: 'asc' }, take: 100 });
   }
 
-  async list(userId: string | undefined, offset: number, status?: string, assignedToId?: string | null, summary = false) {
+  async list(userId: string, offset: number) {
     const paging = ticketPage(offset);
-    const rows = await this.db.supportTicket.findMany({ ...paging, orderBy: [...paging.orderBy], where: { userId, status, assignedToId } });
-    const next = rows.length > 20 ? offset + 20 : null;
-    const items = rows.slice(0, 20);
-    if (userId) return { items: items.map(learnerTicket), next };
-    if (summary) return { items: items.map(({ id, category, message, status, createdAt, assignedToId }) =>
-      ({ id, category, message, status, createdAt, assignedToId })), next };
-    return { items: await Promise.all(items.map((row) => this.withContext(row))), next };
+    const rows = await this.db.supportTicket.findMany({ ...paging, orderBy: [...paging.orderBy], where: { userId } });
+    return { items: rows.slice(0, 20).map(learnerTicket), next: rows.length > 20 ? offset + 20 : null };
   }
 
-  async ticket(id: string) {
+  async inbox(actor: string, offset: number, status?: string, assignedToId?: string | null, summary = false) {
+    const canReadPayments = (await codesFor(this.db, actor)).includes(p.paymentRead);
+    const paging = ticketPage(offset);
+    const rows = await this.db.supportTicket.findMany({ ...paging, orderBy: [...paging.orderBy],
+      where: { status, assignedToId, category: canReadPayments ? undefined : { notIn: paymentTicketCategories } } });
+    const next = rows.length > 20 ? offset + 20 : null;
+    const items = rows.slice(0, 20);
+    if (summary) return { items: items.map(({ id, category, message, status, createdAt, assignedToId }) =>
+      ({ id, category, message, status, createdAt, assignedToId })), next };
+    return { items: canReadPayments ? await Promise.all(items.map((row) => this.withContext(row))) : items, next };
+  }
+
+  async ticket(actor: string, id: string) {
     const row = await this.db.supportTicket.findUnique({ where: { id } });
     if (!row) throw new NotFoundException('Support ticket not found');
-    return this.withContext(row);
+    const codes = await codesFor(this.db, actor);
+    if (paymentTicketCategories.includes(row.category)) requireCode(codes, p.paymentRead);
+    return codes.includes(p.paymentRead) ? this.withContext(row) : row;
   }
 
   private async withContext<T extends { userId: string }>(row: T) {
@@ -98,9 +114,11 @@ export class Support {
 
   reply(actor: string, id: string, input: z.infer<typeof ticketReply>) {
     return this.db.serializable(async (tx) => {
-      requireCode(await codesFor(tx, actor), p.support);
+      const codes = await codesFor(tx, actor);
+      requireCode(codes, p.support);
       const row = await tx.supportTicket.findUnique({ where: { id } });
       if (!row) throw new NotFoundException('Support ticket not found');
+      if (paymentTicketCategories.includes(row.category)) requireCode(codes, p.paymentRead);
       const action = 'support.reply';
       if (await tx.paymentAuditLog.findUnique({ where: { actorId_action_entityId_requestId: {
         actorId: actor, action, entityId: id, requestId: input.requestId,
@@ -184,12 +202,12 @@ export class SupportAdminController {
   @ApiQuery({ name: 'offset', type: Number, required: false })
   list(@CurrentUser() user: Identity, @Query() query: unknown) {
     const { offset, status, assignment, summary } = read(inboxQuery, query);
-    return this.support.list(undefined, offset, status,
+    return this.support.inbox(user.id, offset, status,
       assignment === 'mine' ? user.id : assignment === 'unassigned' ? null : undefined, summary === 'true');
   }
 
   @Get('tickets/:id')
-  ticket(@Param('id') ticketId: string) { return this.support.ticket(read(id, ticketId)); }
+  ticket(@CurrentUser() user: Identity, @Param('id') ticketId: string) { return this.support.ticket(user.id, read(id, ticketId)); }
 
   @Get('staff')
   staff() { return this.support.staff(); }

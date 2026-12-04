@@ -1,5 +1,9 @@
 # Reed development roadmap
 
+## Admin roles, directory and Android Google sign-in
+
+The integration branch based on `a72b76c` passed database upgrade, API, browser and Android build checks. Production staff conversion and a physical-device Google sign-in remain open. [December 5 verification](PHASE_PROGRESS.md#december-5-2026-admin-and-google-sign-in-integration)
+
 ## Scheduled competitions and ranked question imports
 
 The scheduled template is live in the production API and both Admin hosts on release `8d99100`. Staff can set Myanmar opening and closing times, find ranked questions, and upload GitHub JSON drafts. Free and Premium learners can enter, with an allowance exemption for Free learners. The local 200-seat rehearsal passed. Distribution signing, physical-device acceptance and the hosted performance rehearsal remain open. [Production verification](PHASE_PROGRESS.md#scheduled-competition-production-rollout) · [Audit](PHASE8_AUDIT.md#december-4-2026-scheduled-competition-follow-up) · [Release procedure](DEPLOYMENT.md#scheduled-competition-rollout)
@@ -18,7 +22,7 @@ Android KPay locks each purchased plan while access is active, including package
 
 Android also lets learners open a package cover without selecting the package. [Viewer verification](PHASE_PROGRESS.md#android-package-cover-viewer)
 
-Last updated December 3, 2026.
+Last updated December 5, 2026.
 
 ## Client-managed GitHub question import
 

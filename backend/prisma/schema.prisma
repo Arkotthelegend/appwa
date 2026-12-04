@@ -184,6 +184,7 @@ model UserRole {
   role     AdminRole @relation(fields: [roleCode], references: [code], onDelete: Cascade)
 
   @@id([userId, roleCode])
+  @@unique([userId])
   @@index([roleCode])
 }
 

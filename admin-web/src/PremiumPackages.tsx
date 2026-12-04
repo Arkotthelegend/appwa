@@ -62,7 +62,7 @@ function fromProduct(product: Product): Draft {
 export function PremiumPackages({ rows, subjects, onSave }: {
   rows?: Product[]; subjects: Subject[]; onSave: (product: Product) => void;
 }) {
-  const { lang } = useI18n();
+  const { lang, localize } = useI18n();
   const t = copy[lang];
   const number = new Intl.NumberFormat(lang === 'my' ? 'my-MM' : 'en');
   const price = (value: number) => number.format(value) + (lang === 'my' ? ' ကျပ်' : ' MMK');
@@ -72,10 +72,10 @@ export function PremiumPackages({ rows, subjects, onSave }: {
   const [storedImage, setStoredImage] = useState<Blob>();
   const [remove, setRemove] = useState(false);
   const [preview, setPreview] = useState<string>();
-  const [imageError, setImageError] = useState('');
+  const [imageError, setImageError] = useState(false);
   const [coverFailed, setCoverFailed] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(false);
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
@@ -116,7 +116,7 @@ export function PremiumPackages({ rows, subjects, onSave }: {
     setEditor({ original: duplicate ? undefined : row, template: duplicate ? row : undefined, initial: values });
     setDraft(values); setFile(undefined); setStoredImage(undefined); setRemove(false);
     if (uploadInput.current) uploadInput.current.value = '';
-    setCoverFailed(false); setImageError(''); setError(''); setNotice('');
+    setCoverFailed(false); setImageError(false); setError(''); setNotice(false);
   }
 
   const change = <K extends keyof Draft>(field: K, value: Draft[K]) => setDraft((previous) => ({ ...previous, [field]: value }));
@@ -137,7 +137,7 @@ export function PremiumPackages({ rows, subjects, onSave }: {
       if (input instanceof HTMLElement) input.focus();
       return;
     }
-    setBusy(true); setError(''); setNotice('');
+    setBusy(true); setError(''); setNotice(false);
     try {
       const original = editor.original;
       const fields = {
@@ -160,7 +160,7 @@ export function PremiumPackages({ rows, subjects, onSave }: {
       const saved = await api<Product>('/admin/products' + (original ? '/' + original.id : ''), {
         method: original ? 'PATCH' : 'POST', body,
       });
-      onSave(saved); setNotice(t.saved); close();
+      onSave(saved); setNotice(true); close();
     } catch (failure) { setError(message(failure)); }
     finally { setBusy(false); }
   }
@@ -170,7 +170,7 @@ export function PremiumPackages({ rows, subjects, onSave }: {
       <h3 id="premium-packages-title">{t.title}</h3>
       <Button ref={createButton} type="button" disabled={busy} onClick={() => open()}>{t.create}</Button>
     </div>
-    {notice && <p role="status" className="notice">{notice}</p>}
+    {notice && <p role="status" className="notice">{t.saved}</p>}
     {!rows && <p role="status">{t.loading}</p>}
     {rows?.length === 0 && !editor && <p>{t.empty}</p>}
     {!!rows?.length && <ul className="package-list">{rows.map((row) => <li key={row.id}>
@@ -217,19 +217,19 @@ export function PremiumPackages({ rows, subjects, onSave }: {
           <label>{t.image}<input ref={uploadInput} name="image" type="file" accept="image/png,image/jpeg,image/webp"
             aria-invalid={Boolean(imageError)} aria-describedby="package-image-help" onChange={(e) => {
               const upload = e.target.files?.[0];
-              if (!upload) { setFile(undefined); setImageError(''); return; }
+              if (!upload) { setFile(undefined); setImageError(false); return; }
               if (upload.size > 1048576 || !['image/png', 'image/jpeg', 'image/webp'].includes(upload.type)) {
-                setImageError(t.invalidImage); return;
+                setImageError(true); return;
               }
-              setFile(upload); setRemove(false); setImageError('');
+              setFile(upload); setRemove(false); setImageError(false);
             }} /><small id="package-image-help">{t.imageHint}</small></label>
-          {imageError && <p role="alert" className="error">{imageError}</p>}
+          {imageError && <p role="alert" className="error">{t.invalidImage}</p>}
           {coverFailed && !file && !remove && <p role="status">{t.imageUnavailable}</p>}
           {(file || source?.hasImage || imageError) && <div className="actions">
             {remove ? <Button type="button" variant="outline" onClick={() => setRemove(false)}>{t.restore}</Button> :
               <Button type="button" variant="outline" onClick={() => {
                 if (uploadInput.current) uploadInput.current.value = '';
-                setFile(undefined); setRemove(Boolean(source?.hasImage)); setImageError('');
+                setFile(undefined); setRemove(Boolean(source?.hasImage)); setImageError(false);
               }}>{t.remove}</Button>}
           </div>}
           <label className="check"><input name="active" type="checkbox" checked={draft.isActive}
@@ -248,7 +248,7 @@ export function PremiumPackages({ rows, subjects, onSave }: {
           </div>
         </aside>
       </div>
-      {error && <p role="alert" className="error">{error}</p>}
+      {error && <p role="alert" className="error">{localize(error)}</p>}
       <div className="actions">
         <Button type="submit" disabled={busy}>{busy ? t.saving : t.save}</Button>
         <Button type="button" variant="outline" disabled={busy} onClick={() => {

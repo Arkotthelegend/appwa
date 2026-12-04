@@ -57,8 +57,7 @@ export class IdentityController {
 
 const requestChanges = decisionInput.required({ note: true });
 const uploadBody = z.strictObject({ alt: contentText(160) });
-const roleCode = z.string().regex(/^[A-Z_]{1,40}$/);
-const userDirectoryQuery = pageQuery.extend({ admins: z.literal('true').optional() });
+const userDirectoryQuery = pageQuery.extend({ admins: z.literal('true').optional(), q: z.string().trim().max(254).optional() });
 
 function imageResponse(image: { bytes: Buffer; mime: string }) {
   return new StreamableFile(image.bytes, { type: image.mime, disposition: 'inline', length: image.bytes.length });
@@ -344,8 +343,8 @@ export class WorkflowController {
   @Get('users')
   @Requires(p.manageAdmin)
   users(@Query() query: unknown) {
-    const { after, admins } = read(userDirectoryQuery, query);
-    return this.admin.users(after, admins === 'true');
+    const { after, admins, q } = read(userDirectoryQuery, query);
+    return this.admin.users(after, admins === 'true', q);
   }
 
   @Get('assignees')
@@ -369,7 +368,7 @@ export class WorkflowController {
   @Delete('users/:userId/roles/:roleId')
   @Requires(p.manageAdmin)
   revoke(@CurrentUser() user: Identity, @Param('userId') userId: string, @Param('roleId') roleId: string) {
-    return this.admin.changeRole(user.id, read(id, userId), read(roleCode, roleId), false);
+    return this.admin.changeRole(user.id, read(id, userId), read(roleInput.shape.roleCode, roleId), false);
   }
 
   @Get('audit-logs')

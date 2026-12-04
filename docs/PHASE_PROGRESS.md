@@ -1,5 +1,16 @@
 # Phase progress
 
+## December 5, 2026 admin and Google sign-in integration
+
+Windows integration testing used production source `a72b76c` and the selected two-role, directory, Android authentication and dashboard localization changes. The build retains the deployed GitHub importer, scheduled competition and question difficulty contracts.
+
+- All 210 backend tests passed on disposable PostgreSQL 17 upgraded from the Phase 1 fixture. All 4 tests in `backend/test/github-question-import.test.ts` also passed on a disposable empty migrated PostgreSQL 17 database. A separate rehearsal applied the two new migrations after the already-applied scheduling migration. It consolidated legacy staff assignments, preserved Superadmin access and a learner without staff roles, and verified the importer table, difficulty column, unique user role and payment permissions.
+- After the final UI copy update, the Admin Firebase-mode build (`npm --prefix admin-web run build -- --mode firebase`), `node scripts/verify-hosting.mjs admin`, and all 17 Edge browser cases passed with fixture data, including account search, bilingual form state, GitHub import, payment boundaries and the scheduled editor.
+- The Android debug and instrumentation APKs built with a fixture Google Web client ID. Lint and all 15 JVM tests passed. A returning Google account and first sign-in on a physical device using the deployed API still require verification.
+- In a separate 200-user local competition rehearsal, p95 was 4.13 seconds for entry, 1.23 seconds for saving an answer and 2.60 seconds for submission and result retrieval. This used simulated authentication.
+
+The production staff migration and application rollout remain pending. Capture the existing staff assignments and review payment access before promotion. [Deployment procedure](DEPLOYMENT.md#two-admin-roles-and-account-directory)
+
 ## Scheduled competition production rollout
 
 On December 4, 2026, release `8d99100c68e5473c5748144f892fa3ff0c4938ca` went live after the operator resumed the deployment. The production rollout used Supabase SQL Editor to apply `20261204020000_scheduled_competitions` and record its source checksum in the Prisma ledger in the same transaction. The earlier request to defer taking a backup was honored. Preflight found no active events. The post-migration check found three existing Daily events and 31 practice sessions, a valid unique Myanmar-date index, two validated constraints and one finished migration record.

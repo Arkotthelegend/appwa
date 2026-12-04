@@ -22,6 +22,7 @@ class PracticeRepository @Inject constructor(
 ) {
     private val packageImages = LruCache<String, Bitmap>(8)
     suspend fun signIn(email: String, password: String) = sessions.login(email, password)
+    suspend fun signInWithGoogle(idToken: String) = sessions.loginWithGoogle(idToken)
     suspend fun register(email: String, password: String) = sessions.register(email, password)
     suspend fun restoreSignIn() = sessions.restore()
     suspend fun localAccount() = sessions.localAccount()

@@ -79,7 +79,7 @@ export function QuestionEditor({
   onReports: (questionId: string) => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const { t, lang, statusText, typeText, difficultyText } = useI18n();
+  const { t, lang, statusText, typeText, difficultyText, localize } = useI18n();
   const binaryChoices = lang === 'en' ? ['True', 'False'] : trueFalseChoices;
   const [form, setForm] = useState(() => fields(revision, catalog));
   const [tags, setTags] = useState(form.tags.join(', '));
@@ -89,7 +89,7 @@ export function QuestionEditor({
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState<'duplicateFoundNotice' | 'noDuplicatesNotice'>();
   const [preview, setPreview] = useState(revision?.status === 'IN_REVIEW' || revision?.status === 'APPROVED');
   const [history, setHistory] = useState(false);
   const [reviewNote, setReviewNote] = useState('');
@@ -176,7 +176,7 @@ export function QuestionEditor({
         method: 'POST',
         body: { prompt: form.prompt, questionId: revision?.questionId },
       });
-      setNotice(matches.length ? t('duplicateFoundNotice') : t('noDuplicatesNotice'));
+      setNotice(matches.length ? 'duplicateFoundNotice' : 'noDuplicatesNotice');
     } catch (failure) {
       setError(message(failure));
     } finally {
@@ -197,7 +197,7 @@ export function QuestionEditor({
       new Set(normalized).size !== normalized.length ||
       (form.type === 'MULTIPLE_CHOICE' ? correct < 2 : correct !== 1)
     ) {
-      setError(lang === 'en' ? 'Please fill in unique answer options and specify correct answers.' : 'အဖြေရွေးချယ်စရာ တစ်ခုစီကို ဖြည့်ပါ။ အဖြေတွေ ထပ်မနေစေဘဲ သတ်မှတ်ထားတဲ့ အရေအတွက်အတိုင်း အဖြေမှန် ရွေးပါ။');
+      setError('အဖြေရွေးချယ်စရာ တစ်ခုစီကို ဖြည့်ပါ။ အဖြေတွေ ထပ်မနေစေဘဲ သတ်မှတ်ထားတဲ့ အရေအတွက်အတိုင်း အဖြေမှန် ရွေးပါ။');
       return;
     }
     const input = {
@@ -213,7 +213,7 @@ export function QuestionEditor({
       input.references.length > 10 ||
       input.references.some((reference) => !reference.startsWith('https://'))
     ) {
-      setError(lang === 'en' ? 'Up to 12 tags and 10 HTTPS references are allowed.' : 'အမှတ်အသား ၁၂ ခုအထိနှင့် HTTPS ကိုးကားချက် ၁၀ ခုအထိ ထည့်နိုင်သည်။');
+      setError('အမှတ်အသား ၁၂ ခုအထိနှင့် HTTPS ကိုးကားချက် ၁၀ ခုအထိ ထည့်နိုင်သည်။');
       return;
     }
     await perform(async () => {
@@ -227,7 +227,7 @@ export function QuestionEditor({
           method: 'POST', body: { version: saved.version },
         });
       } catch (failure) {
-        onSaved(saved, t('saveAndSubmitFailed') + ' ' + message(failure));
+        onSaved(saved, message(failure));
         return null;
       }
     });
@@ -488,7 +488,7 @@ export function QuestionEditor({
                 <SearchCheck className="w-3.5 h-3.5" />
                 <span>{t('checkDuplicatesBtn')}</span>
               </Button>
-              {notice && <span className="text-xs text-blue-600 font-medium" role="status">{notice}</span>}
+              {notice && <span className="text-xs text-blue-600 font-medium" role="status">{t(notice)}</span>}
             </div>
           )}
 
@@ -653,7 +653,7 @@ export function QuestionEditor({
         {error && (
           <div className="banner flex items-center gap-2" role="alert">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            <span>{error}</span>
+            <span>{localize(error)}</span>
           </div>
         )}
 
@@ -758,7 +758,7 @@ export function QuestionEditor({
 }
 
 function AssignExplanation({ revision, onAssigned }: { revision: Revision; onAssigned: () => void }) {
-  const { t } = useI18n();
+  const { t, localize } = useI18n();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [assignee, setAssignee] = useState('');
   const [note, setNote] = useState('');
@@ -829,7 +829,7 @@ function AssignExplanation({ revision, onAssigned }: { revision: Revision; onAss
         <Button type="submit" size="sm" disabled={busy || !note.trim() || !assignee.trim()} className="justify-self-start">
           {t('assignWriterBtn')}
         </Button>
-        {notice && <p role="status" className="text-xs text-blue-600">{notice}</p>}
+        {notice && <p role="status" className="text-xs text-blue-600">{localize(notice)}</p>}
       </form>
     </details>
   );

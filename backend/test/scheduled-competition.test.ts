@@ -4,7 +4,7 @@ import { performance } from 'node:perf_hooks';
 import { type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule, configureApp } from '../src/app';
 import { FirebaseAuth } from '../src/auth';
 import { ENV, loadEnvironment } from '../src/config';
@@ -26,7 +26,9 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('scheduled competition with Po
   const api = () => request(app.getHttpServer());
 
   beforeAll(async () => {
-    const config = { ...loadEnvironment(), FIREBASE_PROJECT_ID: project, MEMBERSHIP_POLICY_ENABLED: true };
+    vi.stubEnv('FIREBASE_PROJECT_ID', project);
+    vi.stubEnv('FIREBASE_API_KEY', 'scheduled_competition_fixture_key');
+    const config = { ...loadEnvironment(), MEMBERSHIP_POLICY_ENABLED: true };
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(ENV).useValue(config)
       .overrideProvider(FirebaseAuth).useValue({ verify: async (token: string) => ({ uid: token.split('.')[1] }) })
@@ -40,7 +42,10 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('scheduled competition with Po
       ({ id, firebaseProjectId: project, firebaseUid: id })) });
     await db.userRole.createMany({ data: [author, reviewer].map(userId => ({ userId, roleCode: 'SUPER_ADMIN' })) });
   }, 30_000);
-  afterAll(async () => { await app?.close(); });
+  afterAll(async () => {
+    vi.unstubAllEnvs();
+    await app?.close();
+  });
 
   it('imports ranked drafts, enforces the window, and handles a full capacity burst', async () => {
     const base = '/v1/admin/competitions';

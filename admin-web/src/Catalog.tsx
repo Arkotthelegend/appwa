@@ -13,7 +13,7 @@ function NameForm({
   name?: string;
   save: (name: string) => Promise<void>;
 }) {
-  const { t } = useI18n();
+  const { t, localize } = useI18n();
   const [value, setValue] = useState(name);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -57,7 +57,7 @@ function NameForm({
       {error && (
         <div className="w-full text-xs text-rose-600 flex items-center gap-1.5 mt-1" role="alert">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-          <span>{error}</span>
+          <span>{localize(error)}</span>
         </div>
       )}
     </form>

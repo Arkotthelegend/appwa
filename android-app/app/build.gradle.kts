@@ -51,6 +51,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "FIREBASE_API_KEY", buildConfigString(setting("PRACTICE_FIREBASE_API_KEY").trim()))
         buildConfigField("String", "FIREBASE_PROJECT_ID", buildConfigString(setting("PRACTICE_FIREBASE_PROJECT_ID").trim()))
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", buildConfigString(setting("PRACTICE_GOOGLE_WEB_CLIENT_ID").trim()))
         buildConfigField("boolean", "FIREBASE_TELEMETRY_AVAILABLE", telemetryAvailable.toString())
     }
     buildFeatures {
@@ -103,6 +104,9 @@ dependencies {
     implementation("com.google.firebase:firebase-crashlytics")
     implementation(platform("androidx.compose:compose-bom:2026.02.01"))
     implementation("androidx.activity:activity-compose:1.10.0")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")

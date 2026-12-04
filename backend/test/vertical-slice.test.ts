@@ -69,12 +69,12 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       await db.appUser.update({ where: { id: accounts.upgrade }, data: { firebaseUid: 'upgrade', firebaseProjectId: project } });
     }
     await db.userRole.createMany({ data: [
-      { userId: accounts.editor, roleCode: 'EDITOR' },
+      { userId: accounts.editor, roleCode: 'ADMIN' },
       { userId: accounts.reviewer, roleCode: 'ADMIN' },
       { userId: accounts.root, roleCode: 'SUPER_ADMIN' },
-      { userId: accounts.manager, roleCode: 'CONTENT_MANAGER' },
-      { userId: accounts.writer, roleCode: 'QUESTION_WRITER' },
-      { userId: accounts.explainer, roleCode: 'EXPLANATION_WRITER' },
+      { userId: accounts.manager, roleCode: 'ADMIN' },
+      { userId: accounts.writer, roleCode: 'ADMIN' },
+      { userId: accounts.explainer, roleCode: 'ADMIN' },
     ] });
   }, 30_000);
 
@@ -141,7 +141,6 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     const directory = '/v1/admin/users';
     const profile = { displayName: 'Test Manager', email: 'manager@example.invalid' };
     profiles.set('manager', profile);
-    await db.userRole.create({ data: { userId: accounts.manager, roleCode: 'REVIEWER' } });
     try {
       vi.setSystemTime(new Date('2025-08-15T17:29:59Z'));
       const initial = (await api.get(overview).set(...authHeaders('root')).expect(200)).body.accountActivity;
@@ -155,14 +154,27 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       expect(summary).not.toHaveProperty('email');
 
       await api.get(directory).expect(401);
-      await api.get(directory).set(...authHeaders('manager')).expect(403);
-      const { body: admins } = await api.get(directory + '?admins=true').set(...authHeaders('root')).expect(200);
+      await api.get(directory).set(...authHeaders('learner')).expect(403);
+      const { body: admins } = await api.get(directory + '?admins=true').set(...authHeaders('manager')).expect(200)
+        .expect('Cache-Control', 'no-store');
       expect(admins.items.filter(({ id }: { id: string }) => id === accounts.manager)).toEqual([
-        expect.objectContaining({ ...profile, roles: [{ roleCode: 'CONTENT_MANAGER' }, { roleCode: 'REVIEWER' }] }),
+        expect.objectContaining({ ...profile, roles: [{ roleCode: 'ADMIN' }] }),
       ]);
       expect(admins.items.every((item: { roles: unknown[] }) => item.roles.length > 0)).toBe(true);
-      const { body: all } = await api.get(directory).set(...authHeaders('root')).expect(200);
-      expect(all.items).toContainEqual(expect.objectContaining({ id: accounts.learner, displayName: null, email: null, roles: [] }));
+      let after: string | undefined;
+      let foundLearner;
+      do {
+        const { body: all } = await api.get(directory).query(after ? { after } : {}).set(...authHeaders('root')).expect(200);
+        foundLearner = all.items.find(({ id }: { id: string }) => id === accounts.learner);
+        after = all.next ?? undefined;
+      } while (!foundLearner && after);
+      expect(foundLearner).toMatchObject({ id: accounts.learner, displayName: null, email: null, roles: [] });
+      for (const q of ['TEST MANAGER', 'MANAGER@EXAMPLE']) {
+        const filtered = await api.get(directory).query({ q }).set(...authHeaders('manager')).expect(200);
+        expect(filtered.body.items).toEqual([expect.objectContaining({ id: accounts.manager, ...profile })]);
+      }
+      const literal = await api.get(directory).query({ q: '%' }).set(...authHeaders('manager')).expect(200);
+      expect(literal.body.items).toEqual([]);
       const { body: assignees } = await api.get('/v1/admin/assignees?kind=report').set(...authHeaders('manager')).expect(200);
       const assignee = assignees.items.find(({ id }: { id: string }) => id === accounts.manager);
       expect(assignee).toBeDefined();
@@ -180,7 +192,6 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     } finally {
       vi.useRealTimers();
       profiles.delete('manager');
-      await db.userRole.delete({ where: { userId_roleCode: { userId: accounts.manager, roleCode: 'REVIEWER' } } });
     }
   });
 
@@ -233,7 +244,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     const saved = (await api.put(questionUrl).set(...editor).send({ ...input, version: created.version }).expect(200)).body;
     await api.put(questionUrl).set(...editor).send({ ...input, version: created.version }).expect(409);
     const reviewed = (await api.post(transition).set(...editor).send({ version: saved.version, action: 'submit' }).expect(201)).body;
-    await api.post(transition).set(...editor).send({ version: reviewed.version, action: 'publish' }).expect(403);
+    await api.post(questionUrl + '/approve').set(...editor).send({ version: reviewed.version }).expect(403);
     await api.post('/v1/practice/sessions').set(...learner).send(startInput).expect(404);
     await api.post(transition).set(...admin).send({ version: reviewed.version, action: 'publish' }).expect(409);
     const approved = (await api.post(questionUrl + '/approve').set(...admin).send({ version: reviewed.version }).expect(201)).body;
@@ -309,7 +320,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       .map(({ questionId, version }) => ({ questionId, version }));
     expect(items).toHaveLength(2);
     await api.post(approve).set(...editor).send({ items }).expect(403);
-    await api.post(publish).set(...editor).send({ items }).expect(403);
+    await api.post(publish).set(...authHeaders('learner')).send({ items }).expect(403);
     await api.post(approve).set(...reviewer).send({ items: [items[0], items[0]] }).expect(400);
     await api.post(publish).set(...reviewer).send({ items }).expect(409);
     await api.post(approve).set(...reviewer).send({ items: pending.map(({ questionId, version }) => ({ questionId, version })) }).expect(403);
@@ -338,20 +349,26 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     }
   }, 30_000);
 
-  it('enforces multi-role grants, revocations, and immutable audit records', async () => {
+  it('assigns one role and guards changes to Superadmin access', async () => {
     const api = request(app!.getHttpServer());
     const root = authHeaders('root');
     const manager = authHeaders('manager');
-    const writer = authHeaders('writer');
-    const target = '/v1/admin/users/' + accounts.writer + '/roles';
+    const target = '/v1/admin/users/' + accounts.stranger + '/roles';
     await api.post(target).set(...manager).send({ roleCode: 'SUPER_ADMIN' }).expect(403);
-    await api.post('/v1/admin/users/' + accounts.root + '/roles').set(...root).send({ roleCode: 'REVIEWER' }).expect(403);
-    await api.post(target).set(...root).send({ roleCode: 'EXPLANATION_WRITER' }).expect(201);
-    const codes = (await api.get('/v1/me').set(...writer).expect(200)).body.permissions;
-    expect(codes).toEqual(expect.arrayContaining(['question.create', 'question.explanation.edit']));
-    await api.get('/v1/admin/explanation-assignments').set(...writer).expect(200);
-    await api.delete(target + '/EXPLANATION_WRITER').set(...root).expect(200);
-    await api.get('/v1/admin/explanation-assignments').set(...writer).expect(403);
+    await api.post('/v1/admin/users/' + accounts.root + '/roles').set(...root).send({ roleCode: 'ADMIN' }).expect(403);
+    await api.post(target).set(...manager).send({ roleCode: 'ADMIN' }).expect(201);
+    const learner = authHeaders('stranger');
+    await api.get('/v1/admin/explanation-assignments').set(...learner).expect(200);
+    await api.get('/v1/admin/payments').set(...learner).expect(403);
+    await api.post(target).set(...root).send({ roleCode: 'SUPER_ADMIN' }).expect(201)
+      .expect({ userId: accounts.stranger, roles: [{ roleCode: 'SUPER_ADMIN' }] });
+    await api.get('/v1/admin/payments').set(...learner).expect(200);
+    await api.post(target).set(...manager).send({ roleCode: 'ADMIN' }).expect(403);
+    await api.delete(target + '/SUPER_ADMIN').set(...manager).expect(403);
+    await api.post(target).set(...root).send({ roleCode: 'ADMIN' }).expect(201);
+    await api.get('/v1/admin/payments').set(...learner).expect(403);
+    await api.delete(target + '/ADMIN').set(...manager).expect(200);
+    await api.get('/v1/admin/explanation-assignments').set(...learner).expect(403);
     const history = (await api.get('/v1/admin/audit-logs').set(...root).expect(200)).body.items;
     expect(history.map((entry: { action: string }) => entry.action)).toEqual(expect.arrayContaining(['admin.role.grant', 'admin.role.revoke']));
     await expect(db.adminAuditLog.update({ where: { id: history[0].id }, data: { action: 'altered' } })).rejects.toThrow();
@@ -384,7 +401,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       topicId: topic.id, prompt: 'အခြား မေးခွန်း', explanation: 'ဥပမာ',
       options: [{ text: 'မှန်', isCorrect: true }, { text: 'မှား', isCorrect: false }],
     }).expect(201)).body;
-    await api.patch('/v1/admin/questions/' + alien.questionId).set(...writer)
+    await api.patch('/v1/admin/questions/' + alien.questionId).set(...learner)
       .send({ version: alien.version, prompt: 'Unauthorized' }).expect(403);
     const races = await Promise.all(['ပထမ ပြင်ဆင်ချက်', 'ဒုတိယ ပြင်ဆင်ချက်'].map((prompt) =>
       api.patch('/v1/admin/questions/' + alien.questionId).set(...manager).send({ version: alien.version, prompt })));
@@ -404,7 +421,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       expect(body.items).toContainEqual(expect.objectContaining({ id: task.id })));
     await api.get(myAssignments).set(...manager).expect(200).expect(({ body }) =>
       expect(body.items).not.toContainEqual(expect.objectContaining({ id: task.id })));
-    await api.get(path).set(...explainer).expect(403);
+    await api.get(path).set(...explainer).expect(200);
     await api.patch(taskPath).set(...explainer).send({
       action: 'save', version: task.version, explanation: 'x', prompt: 'Tampered',
     }).expect(400);
@@ -771,16 +788,14 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       const topic = (await api.post('/v1/admin/subjects/' + subject.id + '/topics').set(...admin).send({ name: 'အဆင့်သတ်မှတ်' }).expect(201)).body;
       const question = { topicId: topic.id, prompt: 'Ranked နမူနာ ' + randomUUID(), explanation: 'Protected answer key',
         options: [{ text: 'မှန်', isCorrect: true }, { text: 'မှား', isCorrect: false }] };
-      await api.post('/v1/admin/questions/ranked').set(...authHeaders('writer')).send(question).expect(403);
+      await api.post('/v1/admin/questions/ranked').set(...authHeaders('learner')).send(question).expect(403);
       const draft = (await api.post('/v1/admin/questions/ranked').set(...admin).send(question).expect(201)).body;
       const cms = '/v1/admin/questions/' + draft.questionId;
       const submitted = (await api.post(cms + '/submit-review').set(...admin).send({ version: draft.version }).expect(201)).body;
       const approved = (await api.post(cms + '/approve').set(...reviewer).send({ version: submitted.version }).expect(201)).body;
       const published = (await api.post(cms + '/publish').set(...reviewer).send({ version: approved.version }).expect(201)).body;
-      await api.get(cms).set(...authHeaders('writer')).expect(404);
-      await api.get(cms + '/revisions/' + published.id).set(...authHeaders('writer')).expect(404);
-      expect((await api.get('/v1/admin/questions').set(...authHeaders('writer')).query({ subjectId: subject.id }).expect(200))
-        .body.items).toEqual([]);
+      await api.get(cms).set(...authHeaders('writer')).expect(200);
+      await api.get(cms + '/revisions/' + published.id).set(...authHeaders('writer')).expect(200);
       const publicCopy = (await api.post('/v1/admin/questions').set(...admin).send(question).expect(201)).body;
       const publicPath = '/v1/admin/questions/' + publicCopy.questionId;
       const publicReview = (await api.post(publicPath + '/submit-review').set(...admin).send({ version: publicCopy.version }).expect(201)).body;
@@ -799,7 +814,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       expect(offline.results.map((item: { status: string }) => item.status)).toEqual(['REJECTED', 'REJECTED']);
 
       const desk = '/v1/admin/competitions';
-      await api.get(desk).set(...authHeaders('writer')).expect(403);
+      await api.get(desk).set(...authHeaders('writer')).expect(200);
       const seasonInput = { name: 'ရာသီ ၁', startDay: '2026-09-01', endDayExclusive: '2026-10-01' };
       const season = (await api.post(desk + '/seasons').set(...admin).send(seasonInput).expect(201)).body;
       await api.post(desk + '/seasons').set(...admin).send(seasonInput).expect(409);

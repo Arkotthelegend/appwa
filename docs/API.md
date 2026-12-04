@@ -94,9 +94,9 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `GET /v1/admin/reports` | Filter and page the report inbox. Use `mine=true` for the caller's assignments and `status=OPEN` for open reports. |
 | `GET/PATCH /v1/admin/reports/:id` | Read exact revision and history or change assignment and priority |
 | `POST /v1/admin/reports/:id/resolve` | Close an open report with a resolution |
-| `GET /v1/admin/users?admins=true&after=<UUID>` | Account directory with optional administrators-only filter and cursor |
+| `GET /v1/admin/users?admins=true&q=<name-or-email>&after=<UUID>` | Admin and Superadmin directory with optional case-insensitive name or email search, staff filter and cursor |
 | `GET /v1/admin/roles` | List roles and their permissions |
-| `POST /v1/admin/users/:id/roles` | Assign another registered user's `roleCode` |
+| `POST /v1/admin/users/:id/roles` | Assign ADMIN or SUPER_ADMIN to another registered user. Only a Superadmin can change Superadmin access |
 | `DELETE /v1/admin/users/:id/roles/:roleId` | Revoke a role by its code |
 | `GET /v1/admin/assignees?kind=explanation\|report` | Find eligible assignee UUIDs |
 | `GET /v1/admin/audit-logs` | Read append-only administrative audit events |

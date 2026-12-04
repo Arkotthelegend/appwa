@@ -1,6 +1,7 @@
 package org.myanmarpractice.app
 
 import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
 import android.os.SystemClock
@@ -9,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.JsonParser
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -106,6 +108,7 @@ data class PracticeState(
 
 @HiltViewModel
 class PracticeViewModel @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val repository: PracticeRepository,
     private val saved: SavedStateHandle,
     private val offlinePractice: OfflinePractice,
@@ -164,6 +167,17 @@ class PracticeViewModel @Inject constructor(
 
     fun register(email: String, password: String) = perform(retryable = false) {
         enter(repository.register(email, password), resumeExam = false)
+    }
+
+    fun loginWithGoogle(selectToken: suspend () -> String?) = perform(retryable = false) {
+        if (!offlineSettings.connected()) {
+            mutable.update { it.copy(error = R.string.sign_in_offline_notice) }
+            return@perform
+        }
+        val idToken = selectToken() ?: return@perform
+        val account = repository.signInWithGoogle(idToken)
+        telemetry.event(ReedTelemetry.Event.LOGIN)
+        enter(account, resumeExam = true)
     }
 
     fun clearAuthenticationError() {
@@ -256,6 +270,7 @@ class PracticeViewModel @Inject constructor(
             repository.signOut(it.id)
             offlineWork.cancelAccount(it.id)
         }
+        clearGoogleCredentialState(context)
         reset()
     }
 

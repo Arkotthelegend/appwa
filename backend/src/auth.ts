@@ -19,7 +19,7 @@ const firebaseClockSkewSeconds = 5;
 const tokenClaims = z.object({
   iss: z.string(), aud: z.string(), sub: firebaseUid,
   exp: z.number().int(), iat: z.number().int(), auth_time: z.number().int(),
-  firebase: z.object({ sign_in_provider: z.literal('password'), tenant: z.never().optional() }),
+  firebase: z.object({ sign_in_provider: z.enum(['password', 'google.com']), tenant: z.never().optional() }),
 });
 const accounts = z.object({ users: z.tuple([z.object({
   localId: firebaseUid, displayName: z.string().optional(), email: z.string().optional(), disabled: z.boolean().optional(),

@@ -1,3 +1,4 @@
+import { useI18n } from './i18n';
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { api, imageBlob, message, type ImageAsset } from './api';
 import { Button } from './components/ui/button';
@@ -9,6 +10,7 @@ export function RichText({ text }: { text: string }) {
 }
 
 export function AssetPreview({ image }: { image: ImageAsset | null | undefined }) {
+  const { localize } = useI18n();
   const [state, setState] = useState<{ id: string; url?: string }>();
   useEffect(() => {
     if (!image) return;
@@ -22,13 +24,14 @@ export function AssetPreview({ image }: { image: ImageAsset | null | undefined }
     return () => { request.abort(); if (url) URL.revokeObjectURL(url); };
   }, [image]);
   if (!image) return null;
-  if (state?.id !== image.id) return <p className="muted" role="status">ပုံကို ရယူနေပါသည်…</p>;
-  return state.url ? <img className="diagram" src={state.url} alt={image.alt} /> : <p role="status">ပုံကို ဖွင့်၍ မရပါ။</p>;
+  if (state?.id !== image.id) return <p className="muted" role="status">{localize("ပုံကို ရယူနေပါသည်…")}</p>;
+  return state.url ? <img className="diagram" src={state.url} alt={image.alt} /> : <p role="status">{localize("ပုံကို ဖွင့်၍ မရပါ။")}</p>;
 }
 
 export function UploadField({ label, image, change }: {
   label: string; image: ImageAsset | null; change: (image: ImageAsset | null) => void;
 }) {
+  const { localize } = useI18n();
   const [file, setFile] = useState<File>();
   const [alt, setAlt] = useState('');
   const [busy, setBusy] = useState(false);
@@ -53,14 +56,14 @@ export function UploadField({ label, image, change }: {
     <summary>{label}{image ? ' ✓' : ''}</summary>
     <div className="stack">
       <AssetPreview image={image} />
-      <label>ပုံရွေးရန်<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy}
+      <label>{localize("ပုံရွေးရန်")}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy}
         onChange={(event) => setFile(event.target.files?.[0])} /></label>
-      <label>ပုံအကြောင်း ဖော်ပြချက်<input maxLength={160} value={alt} onChange={(event) => setAlt(event.target.value)} /></label>
+      <label>{localize("ပုံအကြောင်း ဖော်ပြချက်")}<input maxLength={160} value={alt} onChange={(event) => setAlt(event.target.value)} /></label>
       <div className="actions">
-        <Button variant="outline" disabled={busy || !file || !alt.trim()} onClick={(event) => void upload(event)}>ပုံ တင်ရန်</Button>
-        {image && <Button variant="ghost" disabled={busy} onClick={() => change(null)}>ပုံ ဖယ်ရန်</Button>}
+        <Button variant="outline" disabled={busy || !file || !alt.trim()} onClick={(event) => void upload(event)}>{localize("ပုံ တင်ရန်")}</Button>
+        {image && <Button variant="ghost" disabled={busy} onClick={() => change(null)}>{localize("ပုံ ဖယ်ရန်")}</Button>}
       </div>
-      {error && <p role="alert" className="error">{error}</p>}
+      {error && <p role="alert" className="error">{localize(error)}</p>}
     </div>
   </details>;
 }

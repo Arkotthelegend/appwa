@@ -316,6 +316,7 @@ private fun PracticeApp(
                                         viewModel::login, viewModel::register,
                                         viewModel::clearAuthenticationError, viewModel::retry,
                                         updateTheme.value,
+                                        loginWithGoogle = viewModel::loginWithGoogle,
                                     )
                                 } else Column(Modifier.fillMaxSize()) {
                                     if (route != Screen.SupportChat) {

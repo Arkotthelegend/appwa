@@ -112,13 +112,13 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     db = app.get(Database);
     await db.appUser.createMany({ data: Object.entries(ids).map(([actor, id]) => ({ id, firebaseUid: prefix + actor, firebaseProjectId: project })) });
     await db.userRole.createMany({ data: [
-      { userId: ids.root, roleCode: 'SUPER_ADMIN' }, { userId: ids.reviewer, roleCode: 'PAYMENT_REVIEWER' },
-      { userId: ids.second, roleCode: 'PAYMENT_REVIEWER' }, { userId: ids.support, roleCode: 'SUPPORT_AGENT' },
-      { userId: ids.referenceReviewer, roleCode: 'PAYMENT_REVIEWER' },
-      { userId: ids.membershipReviewer, roleCode: 'PAYMENT_REVIEWER' },
+      { userId: ids.root, roleCode: 'SUPER_ADMIN' }, { userId: ids.reviewer, roleCode: 'SUPER_ADMIN' },
+      { userId: ids.second, roleCode: 'SUPER_ADMIN' }, { userId: ids.support, roleCode: 'ADMIN' },
+      { userId: ids.referenceReviewer, roleCode: 'SUPER_ADMIN' },
+      { userId: ids.membershipReviewer, roleCode: 'SUPER_ADMIN' },
       { userId: ids.productManager, roleCode: 'SUPER_ADMIN' },
-      { userId: ids.planReviewer, roleCode: 'PAYMENT_REVIEWER' },
-      { userId: ids.content, roleCode: 'CONTENT_MANAGER' },
+      { userId: ids.planReviewer, roleCode: 'SUPER_ADMIN' },
+      { userId: ids.content, roleCode: 'ADMIN' },
     ] });
     const topic = await db.topic.create({ data: { name: 'Chapter', subject: { create: { name: 'ငွေပေးချေမှု ' + prefix } } } });
     subject = topic.subjectId;
@@ -219,12 +219,11 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     await api().get(ownerEvidence).set(...auth('stranger')).expect(404);
     await api().get(ownerEvidence).set(...auth('learner')).expect('Content-Type', /image\/webp/).expect('Cache-Control', 'no-store').expect(200);
     await api().get(review(firstDraft, '/evidence/' + firstEvidence)).set(...auth('content')).expect(403);
-    await api().get(review(firstDraft, '/evidence/' + firstEvidence)).set(...auth('reviewer')).expect(403);
-    const claims = await Promise.all([assign(firstDraft), assign(firstDraft, 'second')]);
-    expect(claims.map((row) => row.status).sort()).toEqual([200, 404]);
+    await api().get(review(firstDraft, '/evidence/' + firstEvidence)).set(...auth('reviewer')).expect(200);
+    expect((await assign(firstDraft)).status).toBe(200);
     await api().patch(review(firstDraft, '/assign')).set(...auth('root')).send({ requestId: randomUUID(), reviewerId: ids.reviewer }).expect(200);
     await api().get(review(firstDraft, '/evidence/' + firstEvidence)).set(...auth('reviewer')).expect(200);
-    await api().get(review(firstDraft, '/evidence/' + firstEvidence)).set(...auth('second')).expect(404);
+    await api().post(review(firstDraft, '/approve')).set(...auth('second')).send(approval()).expect(403);
   });
 
   it('records additional information, rejects a fake receipt and prevents unauthorized fulfillment', async () => {
@@ -259,7 +258,6 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     await Promise.all([
       api().post(review(firstDraft, '/approve')).set(...auth('reviewer')).send(decision).expect(201),
       api().post(review(firstDraft, '/approve')).set(...auth('reviewer')).send({ ...decision, requestId: randomUUID() }).expect(201),
-      api().post(review(firstDraft, '/approve')).set(...auth('second')).send(decision).expect(404),
     ]);
     await api().post(review(firstDraft, '/approve')).set(...auth('reviewer')).send(decision).expect(201);
     const grant = await db.userEntitlement.findUniqueOrThrow({ where: { sourceSubmissionId: firstDraft } });
@@ -287,7 +285,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     expect(grant.expiresAt!.getTime() - Date.parse(firstExpiry)).toBe(30 * 86_400_000);
     const changes = '/v1/admin/entitlements/' + secondGrant;
     const extension = { requestId: randomUUID(), reason: 'Fixture extension', confirmed: true, days: 2 };
-    await api().post(changes + '/extend').set(...auth('reviewer')).send(extension).expect(403);
+    await api().post(changes + '/extend').set(...auth('content')).send(extension).expect(403);
     await api().post(changes + '/extend').set(...auth('root')).send(extension).expect(201);
     await api().post(changes + '/extend').set(...auth('root')).send(extension).expect(201);
     expect((await db.userEntitlement.findUniqueOrThrow({ where: { id: secondGrant } })).expiresAt!.getTime() - grant.expiresAt!.getTime())
@@ -368,14 +366,20 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     const input = { requestId: randomUUID(), category: 'REVIEW', message: 'စစ်ဆေးမှုအကြောင်း သိလိုပါသည်။' };
     const submitted = await api().post('/v1/support/tickets').set(...auth('learner')).send(input).expect(201);
     expect((await api().post('/v1/support/tickets').set(...auth('learner')).send(input).expect(201)).body.id).toBe(submitted.body.id);
-    const tickets = await api().get('/v1/admin/support/tickets').set(...auth('support')).expect(200);
+    const ticketPath = '/v1/admin/support/tickets/' + submitted.body.id;
+    const ordinaryInbox = await api().get('/v1/admin/support/tickets').set(...auth('support')).expect(200);
+    expect(ordinaryInbox.body.items).not.toContainEqual(expect.objectContaining({ id: submitted.body.id }));
+    await api().get(ticketPath).set(...auth('support')).expect(403);
+    await api().patch(ticketPath).set(...auth('support')).send({ version: 1, status: 'IN_PROGRESS', assignedToId: ids.support }).expect(403);
+    const tickets = await api().get('/v1/admin/support/tickets').set(...auth('root')).expect(200);
     expect(tickets.body.items.find((row: { id: string }) => row.id === submitted.body.id)).toMatchObject({ reviewStatus: 'APPROVED' });
-    await api().post('/v1/admin/support/tickets/' + submitted.body.id + '/reply').set(...auth('support'))
-      .send({ requestId: randomUUID(), response: 'Checked the fixture.' }).expect(201);
-    await api().post('/v1/admin/payment-evidence/purge').set(...auth('reviewer')).send({ evidenceId: firstEvidence, confirmed: true }).expect(403);
+    const reply = { requestId: randomUUID(), response: 'Checked the fixture.' };
+    await api().post(ticketPath + '/reply').set(...auth('support')).send(reply).expect(403);
+    await api().post(ticketPath + '/reply').set(...auth('root')).send(reply).expect(201);
+    await api().post('/v1/admin/payment-evidence/purge').set(...auth('content')).send({ evidenceId: firstEvidence, confirmed: true }).expect(403);
     await api().post('/v1/admin/payment-evidence/purge').set(...auth('root')).send({ evidenceId: firstEvidence, confirmed: true }).expect(201);
     await api().get(payment(firstDraft) + '/evidence/' + firstEvidence).set(...auth('learner')).expect(404);
-    await api().get('/v1/admin/payment-audit').set(...auth('reviewer')).expect(403);
+    await api().get('/v1/admin/payment-audit').set(...auth('content')).expect(403);
     const audit = await api().get('/v1/admin/payment-audit').set(...auth('root')).expect(200);
     expect(audit.body.items.find((row: { entityId: string; action: string }) => row.entityId === firstEvidence && row.action === 'evidence.delete'))
       .toBeDefined();
@@ -554,7 +558,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
       expect(row).toMatchObject({ recipientId: options.recipient.id, amountExpectedMmk: 3000 });
       await api().patch(review(id, '/assign')).set(...reviewer).send({ requestId: randomUUID() }).expect(200);
       const hold = { requestId: randomUUID(), feedback: 'Check your transfer.' };
-      await api().post(review(id, '/hold')).set(...auth('second')).send(hold).expect(404);
+      await api().post(review(id, '/hold')).set(...auth('second')).send(hold).expect(403);
       await api().post(review(id, '/hold')).set(...reviewer).send(hold).expect(201, { id, status: 'ON_HOLD' });
       await api().post(review(id, '/hold')).set(...reviewer).send(hold).expect(201);
       const notices = () => api().get(route + '/notices').set(...learner).expect(200);

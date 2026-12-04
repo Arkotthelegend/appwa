@@ -49,7 +49,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     await app.init();
     db = app.get(Database);
     await db.appUser.createMany({ data: Object.values(actors).map((id) => ({ id, firebaseUid: id, firebaseProjectId: project })) });
-    await db.userRole.create({ data: { userId: actors.staff, roleCode: 'SUPPORT_AGENT' } });
+    await db.userRole.create({ data: { userId: actors.staff, roleCode: 'ADMIN' } });
   });
 
   afterAll(async () => {
@@ -138,7 +138,8 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     expect(summary).not.toHaveProperty('response');
     const detail = (await api().get(path).set(...auth('staff')).expect(200)).body;
     expect(detail).toMatchObject({ id: submitted.body.id, userId: actors.owner });
-    expect(detail).toHaveProperty('access');
+    expect(detail).not.toHaveProperty('access');
+    expect(detail).not.toHaveProperty('reviewStatus');
     await api().post(path + '/reply').set(...auth('staff')).send({ requestId: randomUUID(), response: 'Open Help for more information.' }).expect(201);
     const own = await api().get('/v1/support/tickets/me').set(...auth('owner')).expect(200);
     expect(own.body.items).toContainEqual(expect.objectContaining({ status: 'RESOLVED', id: submitted.body.id }));

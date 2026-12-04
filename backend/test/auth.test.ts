@@ -39,12 +39,13 @@ describe('Firebase ID token verification', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it('requires Firebase to confirm the user and returns the verified identity', async () => {
+  it.each(['password', 'google.com'])('requires Firebase to confirm the %s user and returns the verified identity', async (provider) => {
     const request = vi.fn().mockResolvedValue(Response.json({ users: [{ localId: uid, displayName: '  Learner  ', email: 'learner@example.invalid' }] }));
     vi.stubGlobal('fetch', request);
-    expect(await verifier().verify(token())).toEqual({ uid, displayName: 'Learner', email: 'learner@example.invalid' });
+    const credential = token({ firebase: { sign_in_provider: provider } });
+    expect(await verifier().verify(credential)).toEqual({ uid, displayName: 'Learner', email: 'learner@example.invalid' });
     expect(request).toHaveBeenCalledWith(new URL('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + config.FIREBASE_API_KEY),
-      expect.objectContaining({ method: 'POST', redirect: 'error', body: JSON.stringify({ idToken: token() }),
+      expect.objectContaining({ method: 'POST', redirect: 'error', body: JSON.stringify({ idToken: credential }),
     }));
   });
 

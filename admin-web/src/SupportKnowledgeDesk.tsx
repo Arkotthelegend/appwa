@@ -66,7 +66,7 @@ const blank: Fields = { category: 'APP', language: 'my', question: '', answer: '
 
 export function SupportKnowledgeDesk() {
   const labels = useSupportLabels();
-  const { t, formatDate, lang } = useI18n();
+  const { t, formatDate, lang, localize } = useI18n();
   const [filter, setFilter] = useState({ term: '', status: '', language: '', offset: 0 });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState<Page>();
@@ -148,7 +148,7 @@ export function SupportKnowledgeDesk() {
             setEditor({ values: { ...blank, language: lang } }); setFeedback(''); setError('');
           }}>{labels.newFaq}</Button>
         </form>
-        {error && <p role="alert" className="banner">{error}</p>}
+        {error && <p role="alert" className="banner">{localize(error)}</p>}
         {feedback && <p role="status">{feedback}</p>}
         {page?.items.length === 0 && <p className="muted">{labels.empty}</p>}
         <ul className="divide-y rounded-lg border border-slate-200">
@@ -208,7 +208,7 @@ type Report = {
 };
 export function SupportAiDesk() {
   const labels = useSupportLabels();
-  const { formatDate } = useI18n();
+  const { formatDate, localize } = useI18n();
   const [report, setReport] = useState<Report>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -234,7 +234,7 @@ export function SupportAiDesk() {
             {report.enabled ? labels.on : labels.off}
           </Button>}
         </div>
-        {error && <p role="alert" className="banner">{error}</p>}
+        {error && <p role="alert" className="banner">{localize(error)}</p>}
         {report && <>
           <p>{report.configured ? labels.configured : labels.unavailable} · {report.provider} · {report.model}</p>
           {report.cooldownUntil && Date.parse(report.cooldownUntil) > Date.now() && <p>{labels.cooldown} {formatDate(report.cooldownUntil)}</p>}

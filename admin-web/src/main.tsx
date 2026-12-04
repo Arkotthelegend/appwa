@@ -59,7 +59,7 @@ function Brand() {
 
 function Login() {
   const { t } = useI18n();
-  const [error, setError] = useState('');
+  const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
@@ -67,11 +67,11 @@ function Login() {
     if (!auth || busy) return;
     const fields = new FormData(event.currentTarget);
     setBusy(true);
-    setError('');
+    setError(false);
     try {
       await signInWithEmailAndPassword(auth, String(fields.get('email')).trim(), String(fields.get('password')));
     } catch {
-      setError(t('loginError'));
+      setError(true);
     } finally {
       setBusy(false);
     }
@@ -118,7 +118,7 @@ function Login() {
             {error && (
               <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-2" role="alert">
                 <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-                <span>{error}</span>
+                <span>{t('loginError')}</span>
               </div>
             )}
           </form>
@@ -155,7 +155,7 @@ const navigation: { title?: keyof Translations; sections: Section[] }[] = [
 ];
 
 function Workspace({ email }: { email: string | null }) {
-  const { t, lang, statusText } = useI18n();
+  const { t, lang, statusText, localize } = useI18n();
   const [account, setAccount] = useState<{ id: string; permissions: string[] }>();
   const [accountRetry, setAccountRetry] = useState(0);
   const [location, setLocation] = useState(window.location.search);
@@ -171,7 +171,7 @@ function Workspace({ email }: { email: string | null }) {
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState('');
   const [accountError, setAccountError] = useState('');
-  const [notice, setNotice] = useState<{ text: string; warning: boolean }>();
+  const [notice, setNotice] = useState<{ status: Revision['status']; warning?: string }>();
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const registerOrigin = useRef('register-title');
   const heading = useRef<HTMLHeadingElement>(null);
@@ -261,7 +261,7 @@ function Workspace({ email }: { email: string | null }) {
     setEditor(revision);
     dirtyEditor.current = false;
     if (search.get('record') === 'new') updateSearch({ record: revision.questionId }, true);
-    setNotice({ text: warning ?? statusText[revision.status] + ' · ' + t('savedNotice'), warning: Boolean(warning) });
+    setNotice({ status: revision.status, warning });
     afterChange();
   }
 
@@ -342,7 +342,7 @@ function Workspace({ email }: { email: string | null }) {
             size="sm"
             className="gap-1.5"
             onClick={() => {
-              if (auth) void signOut(auth).catch(() => setError('Unable to sign out. Try again.'));
+              if (auth) void signOut(auth).catch(() => setError('အကောင့်ထွက်၍ မရပါ။ ထပ်စမ်းပါ။'));
             }}
           >
             <LogOut className="w-3.5 h-3.5 text-slate-500" />
@@ -409,7 +409,7 @@ function Workspace({ email }: { email: string | null }) {
           <div className="banner" role="alert">
             <div className="flex items-center gap-2.5">
               <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-              <span>{visibleError}</span>
+              <span>{localize(visibleError)}</span>
             </div>
             <Button variant="outline" size="sm" disabled={loading} onClick={() => {
               if (accountError) { setAccountRetry(value => value + 1); return; }
@@ -429,7 +429,8 @@ function Workspace({ email }: { email: string | null }) {
             {notice.warning
               ? <AlertCircle className="w-4 h-4 shrink-0" />
               : <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
-            <span>{notice.text}</span>
+            <span>{notice.warning ? t('saveAndSubmitFailed') + ' ' + localize(notice.warning)
+              : statusText[notice.status] + ' · ' + t('savedNotice')}</span>
           </div>
         )}
 
@@ -518,7 +519,7 @@ function Workspace({ email }: { email: string | null }) {
             </div>}
             {activePage === 'reports' && <ReportInbox {...queueLocation} can={can} catalog={catalog} onEdit={open} />}
             {activePage === 'explanations' && <ExplanationDesk {...queueLocation} can={can} userId={account.id} onEdit={open} />}
-            {activePage === 'people' && <People {...queueLocation} userId={account.id} />}
+            {activePage === 'people' && <People {...queueLocation} userId={account.id} superadmin={can('payment.read')} />}
             {activePage === 'audit' && <AuditLog />}
             {activePage === 'competitions' && <CompetitionDesk subjects={catalog} />}
             {activePage === 'payments' && <PaymentDesk {...queueLocation} can={can} actor={account.id} subjects={catalog} />}

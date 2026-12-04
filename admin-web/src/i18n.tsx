@@ -84,7 +84,14 @@ export interface Translations {
   noAccounts: string;
   noAccountName: string;
   noAccountEmail: string;
-  rolePermissions: string;
+  searchAccounts: string;
+  searchAccountsButton: string;
+  clearAccountSearch: string;
+  manageAccountRole: string;
+  confirmAccountRole: string;
+  superadminRole: string;
+  adminRole: string;
+  learnerRole: string;
   newRole: string;
   chooseRole: string;
   grantRole: string;
@@ -115,6 +122,8 @@ export interface Translations {
   batchPublishConfirm: string;
   batchAllowedNotice: string;
   batchPublishedNotice: string;
+  refreshDashboard: string;
+  refreshingDashboard: string;
   refreshQuestions: string;
   noQuestionsFound: string;
   loadMoreBtn: string;
@@ -310,7 +319,14 @@ const translations: Record<Language, Translations> = {
     noAccounts: 'ဤစာရင်းတွင် အကောင့် မရှိသေးပါ။',
     noAccountName: 'အမည် မရှိသေးပါ',
     noAccountEmail: 'အီးမေးလ် မရှိသေးပါ',
-    rolePermissions: 'တာဝန်အလိုက် လုပ်ပိုင်ခွင့်များ',
+    searchAccounts: 'အမည် သို့မဟုတ် အီးမေးလ်ဖြင့် ရှာရန်',
+    searchAccountsButton: 'ရှာရန်',
+    clearAccountSearch: 'ရှာဖွေမှု ရှင်းရန်',
+    manageAccountRole: 'အကောင့်တာဝန် စီမံရန်',
+    confirmAccountRole: 'ဤအကောင့်ကို {role} အဖြစ် သတ်မှတ်မလား။',
+    superadminRole: 'အထက်အဆင့် စီမံသူ',
+    adminRole: 'စီမံသူ',
+    learnerRole: 'လေ့လာသူ',
     newRole: 'တာဝန်အသစ်',
     chooseRole: 'ရွေးပါ',
     grantRole: 'ခွင့်ပြုရန်',
@@ -342,6 +358,8 @@ const translations: Record<Language, Translations> = {
     batchPublishConfirm: 'ရွေးထားသည့် မေးခွန်း {count} ခုကို ယခု ထုတ်ဝေမည်လား။',
     batchAllowedNotice: 'မေးခွန်း {count} ခုကို အတည်ပြုပြီးပါပြီ။',
     batchPublishedNotice: 'မေးခွန်း {count} ခုကို ထုတ်ဝေပြီးပါပြီ။',
+    refreshDashboard: 'ပြန်ဖွင့်ရန်',
+    refreshingDashboard: 'ပြန်ဖွင့်နေသည်…',
     refreshQuestions: 'မေးခွန်းစာရင်း ပြန်ဖွင့်ရန်',
     noQuestionsFound: 'ကိုက်ညီသော မေးခွန်း မတွေ့ပါ',
     loadMoreBtn: 'နောက်ထပ် ဖော်ပြရန်',
@@ -537,7 +555,14 @@ const translations: Record<Language, Translations> = {
     noAccounts: 'No accounts in this list yet.',
     noAccountName: 'No name available',
     noAccountEmail: 'No email available',
-    rolePermissions: 'Permissions by role',
+    searchAccounts: 'Search by name or email',
+    searchAccountsButton: 'Search',
+    clearAccountSearch: 'Clear search',
+    manageAccountRole: 'Manage role',
+    confirmAccountRole: 'Set this account’s role to {role}?',
+    superadminRole: 'Superadmin',
+    adminRole: 'Admin',
+    learnerRole: 'Learner',
     newRole: 'New role',
     chooseRole: 'Choose a role',
     grantRole: 'Grant role',
@@ -569,6 +594,8 @@ const translations: Record<Language, Translations> = {
     batchPublishConfirm: 'Publish the selected questions ({count}) now?',
     batchAllowedNotice: '{count} approved',
     batchPublishedNotice: '{count} published',
+    refreshDashboard: 'Refresh',
+    refreshingDashboard: 'Refreshing…',
     refreshQuestions: 'Refresh questions',
     noQuestionsFound: 'No matching questions found.',
     loadMoreBtn: 'Load More',
@@ -796,14 +823,13 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setLangState(nextLang);
     try {
       localStorage.setItem(STORAGE_KEY, nextLang);
-      document.documentElement.lang = nextLang === 'my' ? 'my' : 'en';
     } catch {
       /* ignore */
     }
   };
 
   useEffect(() => {
-    document.documentElement.lang = lang === 'my' ? 'my' : 'en';
+    document.documentElement.lang = lang;
     document.title = translations[lang].browserTitle;
   }, [lang]);
 
@@ -867,6 +893,7 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
       <button
         type="button"
         aria-pressed={lang === 'my'}
+        lang="my"
         onClick={() => setLang('my')}
         className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
           lang === 'my'
@@ -879,6 +906,7 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
       <button
         type="button"
         aria-pressed={lang === 'en'}
+        lang="en"
         onClick={() => setLang('en')}
         className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
           lang === 'en'

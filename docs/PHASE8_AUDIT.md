@@ -1,5 +1,9 @@
 # Phase 8 beta readiness audit
 
+## December 5, 2026 integration checks
+
+The two-role conversion passed an upgrade rehearsal from the deployed schema. Android, Admin, GitHub import, payment access and scheduled competition results are recorded in the [verification record](PHASE_PROGRESS.md#december-5-2026-admin-and-google-sign-in-integration). Capture the staffing decisions before the production migration and verify Google authentication with the configured APK on a physical device.
+
 ## December 4, 2026 scheduled competition follow-up
 
 On December 4, 2026, Supabase migration `20261204020000_scheduled_competitions`, Render API and Render Admin `8d99100`, and the matching Firebase Admin bundle went live. Health, access controls and a signed-in bilingual editor check passed. Android debug 0.1.28 (29) passed the local emulator schedule check. Distribution signing, physical-device Free and Premium admission and timer behavior, and the hosted load rehearsal remain open. [Production verification](PHASE_PROGRESS.md#scheduled-competition-production-rollout) · [Local test results](PHASE_PROGRESS.md#scheduled-competitions-and-ranked-question-imports)

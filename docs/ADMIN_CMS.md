@@ -10,17 +10,14 @@ From `admin-web/`, run `npm ci` and `npm run dev`. Open the [local admin](http:/
 npm run db:bootstrap -- APP_ACCOUNT_UUID --confirm-first-super-admin
 ```
 
-This command works only when the database has no Super Admin. Public sign-up grants no staff roles. After bootstrap, use **Accounts** (**အကောင့်များ**) to assign or revoke roles on other registered accounts. Multiple roles combine their permissions. A user cannot change their own assignments. The API rechecks assignments on each privileged request.
+This command works only when the database has no Superadmin. Public sign-up creates a learner account. After bootstrap, use **Accounts** (**အကောင့်များ**) to manage access for another account. Each account has at most one staff role. Both roles can grant or remove ordinary Admin access. Superadmins can also grant or remove Superadmin access. The API rechecks permissions on each privileged request and prevents self-service role changes.
 
 | Role | Capabilities |
 | --- | --- |
-| Super Admin | Full content and report access, admin role assignment and revocation, audit read |
-| Content Manager | Catalog and any draft, assign explanations and reports, review and publish independently, archive questions |
-| Question Writer | Read question content, create questions, edit and submit own drafts |
-| Explanation Writer | Read assigned work, change explanation text or diagram, submit the assigned draft |
-| Reviewer | Read questions, request changes, independently approve, publish approved revisions, read and resolve reports |
+| Admin | Manage the catalog, questions, explanations, reports, competitions, non-payment support, FAQs, accounts, ordinary Admin access and the CMS audit log. |
+| Superadmin | All Admin capabilities plus payments, products and recipients, Premium grants, payment evidence and audit, payment support tickets and Superadmin access changes. |
 
-The migration extends Phase 1 `ADMIN`, `EDITOR` and `REVIEWER` assignments. `ADMIN` maps to content management and `EDITOR` retains its prior ability to edit drafts across authors. Neither legacy role grants access to user role management. For new users, assign the Phase 2 roles. Role definitions and mappings live in PostgreSQL and the defaults are tracked in source.
+Existing Superadmins retain that role. Other existing staff roles consolidate into Admin. Question approval and payment review still require an independent reviewer where the workflow calls for one. [Migration and rollout](DEPLOYMENT.md#two-admin-roles-and-account-directory)
 
 ## Overview and queue links
 
@@ -32,13 +29,15 @@ Use **မြန်မာ** or **English** in the language selector. In Myanmar, 
 
 **Work queues** (**လုပ်ဆောင်ရန်**) links to questions awaiting review, approved questions ready to publish, and your assigned explanation work and reports. The sidebar groups desks under **Content**, **Operations**, and **Administration** and shows the destinations available to your role. On a narrow screen, open the administration menu to see those groups.
 
+The selector updates the sign-in screen and the labels, statuses, dates and buttons in the open workspace. Reed keeps the selection in this browser. You can switch languages while reviewing a payment or editing a competition draft and keep the current form values. User-entered questions, names, notes and FAQ content appear in their original language.
+
 Copy the browser URL to reopen a desk later or share it with another authorized staff member. Question and report filters and their open records are included in the link, along with the support inbox view, filters and open ticket. Payment queue links include the status, product, page and open submission. The remaining payment filters stay local to the current queue session. An **Assigned to me** link uses the account of the person who opens it.
 
 ## Account activity and directory
 
 On **Dashboard**, **Account activity** shows three counts. **Total accounts** includes all accounts registered with the Reed API. **Total administrators** counts each account with at least one staff role once. **Online today** counts each learner or staff account that made an authenticated request to Reed today, using Myanmar time. The count starts again at local midnight. Offline activity contributes when the app next connects and makes an authenticated request.
 
-Super Admins can use **View accounts** or **Accounts** in the sidebar to see account names, emails, UUIDs and roles. Choose **Administrators only** to see staff accounts. Use **Load More** to continue through a long directory. Reed fills in saved Firebase profile details after an account connects to the updated API. Names and emails appear when Firebase supplies them.
+Both staff roles can use **View accounts** or **Accounts** in the sidebar. **All accounts** lists registered learners and staff with their display names, email addresses, registration dates and roles. Search by any part of a name or email. Choose **Administrators only** to narrow the list or **Load More** to continue through the results. Reed records accounts when they first connect to its API and shows the name and email supplied by Firebase when available. A Firebase-only account appears after it connects to Reed. **Manage role** opens the actions available for that account.
 
 ## Questions and approvals
 
@@ -64,7 +63,7 @@ Select individual rows or use **Select** to fill the selection from loaded eligi
 
 1. Open **Questions → Import from GitHub** (**မေးခွန်းများ → GitHub မှ တင်သွင်းရန်**). The repository field starts with [Arkotthelegend/reference](https://github.com/Arkotthelegend/reference). Keep it or enter another public GitHub repository URL, then choose **Find source files**. The screen shows the default branch and the commit it found.
 2. Choose the source grade, subject, chapter and subsection. Review the selected files. Use **Unrecognized files and study content** to inspect irregular paths and add them to the selection. Use **Confirm an irregular file mapping** to enter a source chapter that discovery could not identify. Files directly under quizzes can include shared content. Confirm their proposed grade against the repository.
-3. Select the destination subject and topic or review the suggested names. For the first pilot, choose Grade 11, Chemistry, Chapter 3, subsection 3.1. The default Reed destination is **Grade 11 Chemistry → Chapter 3.1**. Use a grade-specific topic. A Content Manager can approve creation of new catalog entries. A Question Writer can import into an existing destination.
+3. Select the destination subject and topic or review the suggested names. For the first pilot, choose Grade 11, Chemistry, Chapter 3, subsection 3.1. The default Reed destination is **Grade 11 Chemistry → Chapter 3.1**. Use a grade-specific topic. Both staff roles can select an existing destination or confirm creation of a new subject or topic.
 4. Choose **Preview questions** and check the commit, file counts, sample questions, answers, and item details. A failed download or malformed file has its own error and blocks confirmation of that selection. Fix the file in GitHub or deselect it and preview again. Use **Download source report** to retain pinned paths and item numbers for deferred content.
 5. If the preview calls for new catalog entries, check the creation approval. Choose **Import drafts**. Check the receipt for created question links and counts. **Recent imports** shows the 20 most recent receipts for your account.
 6. Use **Open draft queue**. Add explanations to drafts that need them and submit at most 20 ready drafts at a time. A separate reviewer approves the revisions and chooses **Publish**. Published questions appear through the existing Android subject and chapter selector.
@@ -73,7 +72,7 @@ For the Chapter 3.1 pilot, expect 25 multiple-choice questions and 30 true/false
 
 ## Explanation work
 
-Open a draft and assign its revision to a user with the explanation permission. In **ရှင်းလင်းချက်များ**, the assignee can see the question and answer key, save a new explanation snapshot, preview it, and submit. The API rejects stem, option and grading key fields on the assignment route. The assignee can see review notes, address change requests, and resubmit. A content manager may cancel work that has yet to be submitted or was returned for changes.
+Open a draft and assign its revision to a user with the explanation permission. In **ရှင်းလင်းချက်များ**, the assignee can see the question and answer key, save a new explanation snapshot, preview it, and submit. The API rejects stem, option and grading key fields on the assignment route. The assignee can see review notes, address change requests, and resubmit. An Admin or Superadmin may cancel work that has yet to be submitted or was returned for changes.
 
 ## Reports
 
@@ -81,11 +80,11 @@ The learner can report the displayed question from Android using a reason and op
 
 ## Competition management
 
-The `COMPETITION_MANAGER` role can manage seasons and events and create protected drafts. A separate reviewer handles question approval and publication. The Competition desk shows the ordered set and participant signals. Expand the Elo or audit section for calculations, the event checksum, and past actions. [Competition administration](COMPETITIONS.md#administration)
+The `ADMIN` and `SUPER_ADMIN` roles can manage seasons and events and create protected drafts. A separate reviewer handles question approval and publication. The Competition desk shows the ordered set and participant signals. Expand the Elo or audit section for calculations, the event checksum, and past actions. [Competition administration](COMPETITIONS.md#administration)
 
 ## Support Desk
 
-Open **Ticket inbox** to triage learner requests. Filter by ticket status and assignment, including **Assigned to me** and **Unassigned**. Each row shows the request preview, status, date and assignment. Open a row to read the complete request, see the learner context and review or send the staff reply. Changing a filter replaces the results and announces loading and the displayed ticket count.
+Open **Ticket inbox** to triage learner requests. Filter by ticket status and assignment, including **Assigned to me** and **Unassigned**. Each row shows the request preview, status, date and assignment. Open a row to read the complete request, see the learner context and review or send the staff reply. Payment-review (`REVIEW`) and Premium-access (`ACCESS`) tickets and learner payment context are restricted to Superadmin, while Admin handles non-payment tickets. Changing a filter replaces the results and announces loading and the displayed ticket count.
 
 Use **Knowledge base** to manage published guidance and **AI settings** to inspect usage or change routing. [Customer support guidance](CUSTOMER_SUPPORT_AI.md)
 
@@ -104,6 +103,6 @@ Open **Payments → Submission method → KPay reference from Android**. Claim t
 
 Open **Payments → Reviews**. Use **Status**, **Search**, and **Submission method** to find a payment. Expand **More filters** for account, reviewer, amount, reference, or date filters.
 
-Open an Android KPay submission to see its expected amount, reference, and recipient. **Take ownership** appears when the payment is unassigned and you can review it. An explanation appears for your own submission or one assigned to someone else. A Super Admin can assign a different reviewer under **Submission details**. Expand **Review history** for prior decisions.
+Open an Android KPay submission to see its expected amount, reference, and recipient. **Take ownership** appears when the payment is unassigned and you can review it. An explanation appears for your own submission or one assigned to someone else. A Superadmin can assign a different reviewer under **Submission details**. Expand **Review history** for prior decisions.
 
 Compare the reference, amount and recipient with the receiving account’s official KPay history. If the transfer cannot be matched, choose **Put payment on hold**. When the transfer is verified, use **Verify transfer and grant Premium**. [Reviewer guide](PAYMENT_VERIFICATION.md)

@@ -50,7 +50,7 @@ async function login(page, port, label = 'အကောင့်ဝင်ရန�
 
 test('admin overview shows account totals and opens a filterable account directory', async ({ page }) => {
   const admin = { id: reviewerId, createdAt, displayName: 'Test Administrator',
-    email: 'administrator@example.invalid', roles: [{ roleCode: 'SUPER_ADMIN' }] };
+    email: 'administrator@example.invalid', roles: [{ roleCode: 'ADMIN' }] };
   const learner = { id, createdAt, displayName: 'Test Learner', email: 'learner@example.invalid', roles: [] };
   await firebase(page);
   await api(page, (url) => {
@@ -60,6 +60,7 @@ test('admin overview shows account totals and opens a filterable account directo
       recent: [], openReports: null, assigned: { explanations: 0, reports: 0 },
       accountActivity: { totalUsers: 52, totalAdmins: 1, dailyOnlineUsers: 12, day: '2026-11-19' } } };
     if (url.pathname === '/v1/admin/users') {
+      if (url.searchParams.get('q') === 'learner@example.invalid') return { json: { items: [learner], next: null } };
       if (url.searchParams.get('admins') === 'true' || url.searchParams.get('after') === id) {
         return { json: { items: [admin], next: null } };
       }
@@ -75,8 +76,17 @@ test('admin overview shows account totals and opens a filterable account directo
   await expect(summary.getByText('Nov 19, 2026', { exact: false })).toBeVisible();
   await summary.getByRole('button', { name: 'View accounts' }).click();
   await expect(page.getByText(learner.email)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Payments', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Load More' }).click();
   await expect(page.getByText(admin.email)).toBeVisible();
+  await page.getByText('Manage role', { exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'New role' }).locator('option')).toHaveText(['Choose a role', 'Admin']);
+  await page.getByRole('searchbox', { name: 'Search by name or email' }).fill(learner.email);
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByText(learner.email)).toBeVisible();
+  await expect(page.getByText(admin.email)).toHaveCount(0);
+  await expect(page).toHaveURL(/desk=people$/);
+  await page.getByRole('button', { name: 'Clear search' }).click();
   const filter = page.getByRole('button', { name: 'Administrators only' });
   await filter.click();
   await expect(page).toHaveURL(/desk=people&admins=true$/);
@@ -363,6 +373,13 @@ test('admin filters the queue, previews assigned evidence, and only approves aft
   await page.locator('[name=receivedAt]').fill('2025-08-15T09:30:05');
   await page.locator('[name=reference]').last().fill('TEST1234');
   await page.locator('[name=notes]').fill('Verified fixture');
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  const amount = page.getByText('Expected amount', { exact: true }).locator('..');
+  await expect(amount.getByText('3,000 MMK', { exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'The amount received matches the expected amount.' })).toBeVisible();
+  await expect(page.locator('[name=notes]')).toHaveValue('Verified fixture');
+  await page.getByRole('button', { name: 'မြန်မာ', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: 'လက်ခံရရှိသည့် ငွေပမာဏနှင့် သတ်မှတ်ငွေပမာဏ တူညီသည်။' })).toBeVisible();
   const approve = page.getByRole('button', { name: 'ငွေလက်ခံမှု အတည်ပြုပြီး အသုံးပြုခွင့်ပေးရန်' });
   await approve.click();
   expect(action()).toBeUndefined();

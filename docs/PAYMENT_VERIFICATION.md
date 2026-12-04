@@ -1,6 +1,6 @@
 # Review a KBZPay submission
 
-1. Open the CMS payment queue. Use **Submission method** to find **KPay reference from Android** (Android မှ KPay ငွေလွှဲအမှတ်) or portal screenshot submissions. A Payment Reviewer claims an unassigned submission or a Super Admin assigns it. A reviewer cannot review their own submission.
+1. Open the CMS payment queue. Use **Submission method** to find **KPay reference from Android** (Android မှ KPay ငွေလွှဲအမှတ်) or portal screenshot submissions. A Superadmin may claim an unassigned submission or assign it to another Superadmin. A reviewer cannot review their own submission.
 2. Check the learner account, original package price, receiving account and submitted reference or screenshot. Open the official KPay transaction history for the receiving account and find the incoming transfer independently.
 3. Compare the destination, received amount, transaction reference and transfer time with the available submission details. Check prior approvals across both submission methods. Reject an Android submission with actionable feedback if the reference is wrong or cannot be matched. Use the amendment action for a portal screenshot that needs more evidence.
 4. Enter the amount and actual received time in Myanmar time, using the seconds displayed by the ledger. For an Android reference, enter the independently verified matching reference. Check every verification item, enter a private review note, and confirm approval with **Verify transfer and grant Premium** for an Android submission.
@@ -14,12 +14,10 @@ The no-reference confirmation applies to portal screenshot submissions. Compare 
 
 ## Permissions
 
-| Role | Phase 7 capabilities |
+| Role | Capabilities |
 | --- | --- |
-| Super Admin | Assign other reviewers, manage products and recipients, review payments, inspect audit records, delete evidence, and extend or revoke grants |
-| Payment Reviewer | See assigned records and the unclaimed queue, claim a record, then inspect its evidence and request information, reject, or approve |
-| Content Manager | Manage learning content and set Premium classification before first publication |
-| Support Agent | Read ticket messages and limited status summaries, send replies, and close tickets |
+| Superadmin | Review and assign payments, manage products and recipients, inspect payment evidence and audit records, and manage grants |
+| Admin | Manage content and its Premium classification and handle non-payment support |
 
 The PostgreSQL transaction locks the submission, validates permissions and receipt identity, creates one entitlement, marks approval, and appends decision and audit records. A failed write rolls back the transaction. A retried approval returns the committed result. Unique constraints cover verified references per recipient, the conservative receipt fingerprint, and fulfillment per submission.
 

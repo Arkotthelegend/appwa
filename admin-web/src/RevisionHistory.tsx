@@ -1,14 +1,13 @@
+import { useI18n } from './i18n';
 import { useEffect, useState } from 'react';
-import { api, difficultyText, message, query, statusText, typeText, type Page, type Revision } from './api';
+import { api, message, query, type Page, type Revision } from './api';
 import { AssetPreview, RichText } from './ContentPreview';
 import { Button } from './components/ui/button';
 
-const dateFormat = new Intl.DateTimeFormat('my-MM', { dateStyle: 'medium', timeStyle: 'short' });
-export const displayDate = (value: string) => dateFormat.format(new Date(value));
-
 export function RevisionSnapshot({ revision }: { revision: Revision }) {
+  const { localize, formatDate: displayDate, statusText, typeText, difficultyText } = useI18n();
   return <div className="stack snapshot">
-    <p className="muted">မူ {revision.number} · {statusText[revision.status]} · {displayDate(revision.updatedAt)}</p>
+    <p className="muted">{localize("မူ")}{' '}{revision.number} · {statusText[revision.status]} · {displayDate(revision.updatedAt)}</p>
     <p className="muted">{typeText[revision.type]} · {difficultyText[revision.difficulty]}</p>
     {revision.changeSummary && <p>{revision.changeSummary}</p>}
     <RichText text={revision.prompt} />
@@ -20,9 +19,9 @@ export function RevisionSnapshot({ revision }: { revision: Revision }) {
     {revision.references.length > 0 && <ul className="answer-preview">{revision.references.map((reference, index) =>
       <li key={index}><a href={reference} rel="noopener noreferrer" target="_blank">{reference}</a></li>)}</ul>}
     <dl className="metadata">
-      {[['ခေါင်းစဉ် ID', revision.topicId], ['မေးခွန်းဖန်တီးသူ', revision.question.creatorId],
-        ['မူရေးသားသူ', revision.authorId], ['ပြင်ဆင်သူ', revision.editorId], ['ရှင်းလင်းချက်ရေးသူ', revision.explanationAuthorId],
-        ['စစ်ဆေးသူ', revision.reviewerId], ['ထုတ်ဝေသူ', revision.publisherId]].map(([label, id]) =>
+      {[[localize("ခေါင်းစဉ် ID"), revision.topicId], [localize("မေးခွန်းဖန်တီးသူ"), revision.question.creatorId],
+        [localize("မူရေးသားသူ"), revision.authorId], [localize("ပြင်ဆင်သူ"), revision.editorId], [localize("ရှင်းလင်းချက်ရေးသူ"), revision.explanationAuthorId],
+        [localize("စစ်ဆေးသူ"), revision.reviewerId], [localize("ထုတ်ဝေသူ"), revision.publisherId]].map(([label, id]) =>
         id && <div key={label}><dt>{label}</dt><dd><code>{id}</code></dd></div>)}
     </dl>
     {revision.decisions?.length ? <ol className="timeline">{revision.decisions.map((event) => <li key={event.id}>
@@ -34,6 +33,7 @@ export function RevisionSnapshot({ revision }: { revision: Revision }) {
 
 type HistoryRow = Pick<Revision, 'id' | 'number' | 'status' | 'changeSummary' | 'updatedAt'>;
 export function RevisionHistory({ current }: { current: Revision }) {
+  const { localize, statusText } = useI18n();
   const [list, setList] = useState<Page<HistoryRow>>();
   const [selected, setSelected] = useState<Revision>();
   const [error, setError] = useState('');
@@ -66,14 +66,14 @@ export function RevisionHistory({ current }: { current: Revision }) {
   }
 
   return <section className="stack">
-    <h3>ပြင်ဆင်မှု မှတ်တမ်း</h3>
-    {error && <p role="alert" className="error">{error}</p>}
+    <h3>{localize("ပြင်ဆင်မှု မှတ်တမ်း")}</h3>
+    {error && <p role="alert" className="error">{localize(error)}</p>}
     <div className="actions">{list?.items.map((row) => <Button key={row.id} variant="outline" disabled={busy}
-      aria-pressed={selected?.id === row.id} onClick={() => void select(row.id)}>မူ {row.number} · {statusText[row.status]}</Button>)}</div>
-    {list?.next && <Button variant="outline" disabled={busy} onClick={() => void more()}>နောက်ထပ် ဖော်ပြရန်</Button>}
+      aria-pressed={selected?.id === row.id} onClick={() => void select(row.id)}>{localize("မူ")}{' '}{row.number} · {statusText[row.status]}</Button>)}</div>
+    {list?.next && <Button variant="outline" disabled={busy} onClick={() => void more()}>{localize("နောက်ထပ် ဖော်ပြရန်")}</Button>}
     {selected && <div className={selected.id === current.id ? 'inline-box' : 'revision-compare'}>
-      <section className="inline-box"><h3>ရွေးထားသည့် မူ</h3><RevisionSnapshot revision={selected} /></section>
-      {selected.id !== current.id && <section className="inline-box"><h3>လက်ရှိမူ</h3><RevisionSnapshot revision={current} /></section>}
+      <section className="inline-box"><h3>{localize("ရွေးထားသည့် မူ")}</h3><RevisionSnapshot revision={selected} /></section>
+      {selected.id !== current.id && <section className="inline-box"><h3>{localize("လက်ရှိမူ")}</h3><RevisionSnapshot revision={current} /></section>}
     </div>}
   </section>;
 }

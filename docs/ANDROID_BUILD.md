@@ -12,6 +12,8 @@ Set `PRACTICE_FIREBASE_PROJECT_ID` and `PRACTICE_FIREBASE_API_KEY` for the exist
 
 `debug` and `beta` include the KPay reference form and history under **Account access**. Build `release` for the consumption-only variant. The form needs the upgraded API and an active KPay recipient and package. [Deployment order](DEPLOYMENT.md#android-kpay-and-support-chat-rollout) · [Distribution assumptions](GOOGLE_PLAY_COMPLIANCE.md)
 
+To include **Continue with Google**, set `PRACTICE_GOOGLE_WEB_CLIENT_ID` after registering the package and signing certificate in Firebase. A blank setting hides the button. For signed beta CI, supply the same setting as a variable in the `private-beta` environment. [Firebase Google setup](FIREBASE_SETUP.md#android-google-sign-in)
+
 For a hosted debug APK to install on a phone, pass the Render origin as a command-line Gradle property so it takes precedence over the developer's loopback setting. With the hosted Firebase project and key configured locally, run this example from `android-app` and use a version code at least as high as the installed debug build.
 
 ~~~powershell

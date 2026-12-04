@@ -110,7 +110,7 @@ In `android-app`, run `testDebugUnitTest assembleDebug assembleRelease assembleD
 | Concurrent review | Claim the same submission from two reviewer sessions. Submit concurrent approval retries from the assigned reviewer and check for exactly one grant. |
 | Expiration and revocation | Confirm that protected download and asset reads fail and historical aggregate results remain visible. |
 | Premium offline | Download a pack, disconnect, answer, reconnect, and sync. Clear the permit or reboot offline and check that protected content is locked and free practice still works. |
-| Unauthorized staff | Sign in as Content Manager and verify payment actions are hidden and direct requests are denied. |
+| Unauthorized staff | Sign in as Admin and verify payment actions and payment support tickets are hidden and direct requests are denied. |
 | Backend unavailable | Interrupt a draft or screenshot response. Restore the API and retry with the existing request ID. Inspect payment history for duplicates. |
 | Storage privacy | Try direct anonymous and authenticated browser access to stored paths. Confirm that only configured backend-authorized evidence endpoints serve objects. |
 | Android release | Inspect installed navigation, account status and support screens on representative Android versions in the actual distribution build. |

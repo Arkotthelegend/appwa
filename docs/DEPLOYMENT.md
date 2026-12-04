@@ -1,5 +1,15 @@
 # Deployment
 
+## Two admin roles and account directory
+
+Back up the database and record the current staff assignments before the role migration. Confirm at least one existing Superadmin can sign in. Agree which former payment reviewers still need payment access because existing non-Superadmin staff migrate to Admin. Coordinate the API, migration and Admin CMS releases in the same maintenance window. Bring up the updated API with staff traffic paused before applying `20261204010000_two_admin_roles`, then publish the matching Admin CMS. Use **Accounts** to assign Superadmin access to the approved payment operators. Reassign any open payment work held by users who became Admin.
+
+Verify staff and learner access using designated accounts. Check both account searches, direct payment and evidence requests from an Admin, and a Superadmin's ability to handle an assigned payment. Restoring old role assignments requires the captured mapping or a database restore. [Admin CMS](ADMIN_CMS.md#account-activity-and-directory) · [Recovery](BACKUP_RECOVERY.md)
+
+## Android Google sign-in rollout
+
+Enable the Firebase Google provider and register the intended APK’s package and signing certificate. Deploy the API release that accepts `google.com` Firebase ID tokens, then distribute the APK built with the project's Web OAuth client ID. Apply the support FAQ data migration through the usual migration workflow. It updates the original published English and Myanmar answers and preserves staff revisions. Verify existing email sign-in and verify a designated Google test account against the hosted API, including first sign-in, a returning sign-in, cancellation, session restoration and sign-out. Check that a returning Google sign-in resolves to the same Reed account. [Firebase setup](FIREBASE_SETUP.md#android-google-sign-in)
+
 ## Scheduled competition rollout
 
 Apply `20261204020000_scheduled_competitions` after reviewing the database backup. Deploy the matching Render API and confirm `/health/ready` before publishing Render Admin and the Firebase `hosting:admin` target. Verify the precise Myanmar schedule and Free and Premium admission on the intended APK. Use a staging load rehearsal with representative network latency and Firebase authentication before relying on a 200-seat production opening. Record rate limits, error rates, p95 latency, database connections and Android timer and answer-save behavior. [Competition rules](COMPETITIONS.md) · [First production rollout](PHASE_PROGRESS.md#scheduled-competition-production-rollout)
@@ -39,7 +49,7 @@ For bulk question approval and publication, deploy the API before the Admin CMS.
 
 ## GitHub question import rollout
 
-Rehearse in disposable PostgreSQL or staging confirmed for test writes. Use separate Firebase accounts for the Content Manager, Reviewer, and Android learner. For an empty-catalog pilot, run migrations and bootstrap the first Super Admin through the normal CMS setup. Verify zero subjects, topics and questions before the first preview. Skip sample question seeding in this environment. [Admin account setup](ADMIN_CMS.md#first-super-admin)
+Rehearse in disposable PostgreSQL or staging confirmed for test writes. Use separate Firebase accounts for the importing Admin, reviewing Admin, and Android learner. For an empty-catalog pilot, run migrations and bootstrap the first Super Admin through the normal CMS setup. Verify zero subjects, topics and questions before the first preview. Skip sample question seeding in this environment. [Admin account setup](ADMIN_CMS.md#first-super-admin)
 
 ### Back up, migrate and deploy
 
@@ -106,7 +116,7 @@ The repository contains the deployment configuration. Follow the steps below in 
 2. In Render, set `SUPABASE_STORAGE_URL` to the HTTPS project origin and `SUPABASE_STORAGE_KEY` to a server-only Supabase secret key or legacy service-role key. Do not put this key in Vite variables or Android. Set `PAYMENT_EVIDENCE_MAX_BYTES` and `PAYMENT_EVIDENCE_RETENTION_DAYS` as needed. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 3. Create a second Cloudflare Pages project with root directory `payment-web`, build command `npm run build`, output directory `dist`, and the same public Vite variables as the CMS. A repo with both sites uses two Pages projects. Register or reuse a Web app from the same Firebase project as Android and allow the applicable testing origins. Set `VITE_API_URL` to the API HTTPS origin. [Cloudflare Pages React deployment](https://developers.cloudflare.com/pages/framework-guides/deploy-a-react-site/)
 4. Add exact CMS and portal Pages origins to `CORS_ORIGINS` on Render, separated by commas. Locally, use `http://localhost:5173,http://localhost:5174` and run `npm run dev` in each app. Point both at the same local API.
-5. In the CMS with a Super Admin account, create the payment and support role assignments, configure an authorized test recipient, and create a test package with integer MMK pricing. Run the [Phase 7 scenarios](TESTING.md) with a simulated transfer ledger and synthetic screenshots. Confirm with a direct anonymous request that the hosted bucket cannot serve evidence publicly.
+5. In the CMS with a Superadmin account, configure any additional Superadmin or Admin staff accounts, an authorized test recipient, and a test package with integer MMK pricing. Run the [Phase 7 scenarios](TESTING.md) with a simulated transfer ledger and synthetic screenshots. Confirm with a direct anonymous request that the hosted bucket cannot serve evidence publicly.
 6. Choose an operator and schedule for retention cleanup. Run the payment audit tab's cleanup action regularly, repeating until eligible work is exhausted. A targeted deletion requires the evidence UUID and a confirmation. Establish the applicable retention rules before creating real financial records.
 
 The tested deployment configuration uses Firebase Authentication for continuity with existing accounts. Supabase Free currently includes 1 GB of object storage. Watch storage, egress and database usage. Render Free can sleep after 15 idle minutes and usually takes about a minute to wake. Cloudflare Pages applies free-plan limits to builds and assets. Check provider limits before public testing. [Supabase pricing](https://supabase.com/pricing), [Render Free](https://render.com/docs/free), [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/)

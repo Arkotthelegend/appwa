@@ -29,6 +29,7 @@ import retrofit2.http.Streaming
 import javax.inject.Inject
 import javax.inject.Singleton
 import java.net.SocketTimeoutException
+import java.net.URLEncoder
 
 data class Subject(val id: String, val name: String)
 data class Choice(val id: String, val text: String)
@@ -54,9 +55,12 @@ data class LearnerReport(
 )
 data class ReportPage(val items: List<LearnerReport>, val next: String?)
 data class Credentials(val email: String, val password: String, val returnSecureToken: Boolean = true)
+data class GoogleCredentials(val postBody: String, val requestUri: String = "http://localhost",
+    val returnSecureToken: Boolean = true)
 data class RankingPhotoVisibility(val shared: Boolean)
 data class FirebaseLogin(
     val idToken: String, val refreshToken: String, val expiresIn: Long, val localId: String, val email: String?,
+    val needConfirmation: Boolean = false,
 )
 data class FirebaseRefresh(
     @SerializedName("id_token") val idToken: String,
@@ -243,6 +247,9 @@ interface AuthApi {
     @POST("v1/accounts:signUp")
     suspend fun register(@Query("key") key: String, @Body credentials: Credentials): FirebaseLogin
 
+    @POST("v1/accounts:signInWithIdp")
+    suspend fun loginWithGoogle(@Query("key") key: String, @Body credentials: GoogleCredentials): FirebaseLogin
+
     @FormUrlEncoded
     @POST("https://securetoken.googleapis.com/v1/token")
     suspend fun refresh(@Query("key") key: String, @Field("grant_type") grantType: String,
@@ -268,22 +275,50 @@ class SessionStore @Inject constructor(
 
     suspend fun register(email: String, password: String): Account = authenticate(email, password, register = true)
 
-    private suspend fun authenticate(email: String, password: String, register: Boolean): Account = lock.withLock {
+    suspend fun loginWithGoogle(idToken: String): Account = lock.withLock {
+        requireConfiguration()
+        val encodedToken = URLEncoder.encode(idToken, Charsets.UTF_8.name())
+        val login = try {
+            auth.loginWithGoogle(BuildConfig.FIREBASE_API_KEY, GoogleCredentials("id_token=$encodedToken&providerId=google.com"))
+        } catch (error: HttpException) {
+            val message = when (firebaseErrorCode(error)) {
+                "EMAIL_EXISTS", "ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL", "FEDERATED_USER_ID_ALREADY_LINKED" ->
+                    R.string.google_sign_in_account_exists
+                "USER_DISABLED" -> R.string.sign_in_account_disabled
+                "TOO_MANY_ATTEMPTS_TRY_LATER" -> R.string.rate_limited
+                else -> if (error.code() == 429) R.string.rate_limited else R.string.google_sign_in_error
+            }
+            throw SignInRejected(message, error)
+        }
+        if (login.needConfirmation) throw SignInRejected(R.string.google_sign_in_account_exists, IllegalStateException())
+        if (login.idToken.isNullOrBlank() || login.refreshToken.isNullOrBlank() || login.localId.isNullOrBlank()) {
+            throw SignInRejected(R.string.google_sign_in_error, IllegalStateException())
+        }
+        completeSignIn(login, register = false)
+    }
+
+    private fun requireConfiguration() {
         if (BuildConfig.FIREBASE_API_KEY.isEmpty() || BuildConfig.FIREBASE_PROJECT_ID.isEmpty() ||
             BuildConfig.API_URL == "https://unconfigured.invalid/") {
             throw MissingConfiguration()
         }
+    }
+
+    private fun firebaseErrorCode(error: HttpException): String? = runCatching {
+        error.response()?.errorBody()?.use { body ->
+            JsonParser.parseReader(body.charStream()).asJsonObject.getAsJsonObject("error")
+                .get("message").asString.substringBefore(" :").takeIf { it.matches(Regex("[A-Z_]{1,64}")) }
+        }
+    }.getOrNull()
+
+    private suspend fun authenticate(email: String, password: String, register: Boolean): Account = lock.withLock {
+        requireConfiguration()
         val credentials = Credentials(email.trim(), password)
         val login = try {
             if (register) auth.register(BuildConfig.FIREBASE_API_KEY, credentials)
             else auth.login(BuildConfig.FIREBASE_API_KEY, credentials)
         } catch (error: HttpException) {
-            val code = runCatching {
-                error.response()?.errorBody()?.use { body ->
-                    JsonParser.parseReader(body.charStream()).asJsonObject.getAsJsonObject("error")
-                        .get("message").asString.substringBefore(" :").takeIf { it.matches(Regex("[A-Z_]{1,64}")) }
-                }
-            }.getOrNull()
+            val code = firebaseErrorCode(error)
             if (BuildConfig.DEBUG) Log.i("PracticeSignIn", "Firebase HTTP ${error.code()}, code=${code ?: "unavailable"}")
             val message = when (code) {
                 "INVALID_EMAIL" -> if (register) R.string.registration_invalid_email else R.string.check_credentials
@@ -300,6 +335,10 @@ class SessionStore @Inject constructor(
             }
             throw SignInRejected(message, error)
         }
+        completeSignIn(login, register)
+    }
+
+    private suspend fun completeSignIn(login: FirebaseLogin, register: Boolean): Account {
         val account = try {
             confirmAccount(login.idToken)
         } catch (error: HttpException) {
@@ -314,7 +353,7 @@ class SessionStore @Inject constructor(
         val displayName = account.displayName ?: login.email?.substringBefore('@')?.take(100)
         val verifiedAccount = account.copy(displayName = displayName)
         activate(login.idToken, login.expiresIn, SavedCredentials(login.refreshToken, login.localId, verifiedAccount))
-        verifiedAccount
+        return verifiedAccount
     }
 
     suspend fun restore(): Account? = lock.withLock {

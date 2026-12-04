@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError, message, paymentEvidence, query, type Subject } from './api';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
-import { displayDate } from './RevisionHistory';
 import type { QueueLocation } from './adminLocation';
 
 import { PremiumPackages, type Product } from './PremiumPackages';
@@ -32,7 +31,8 @@ const grantStatusLabels: Record<string, string> = {
 const grantScopeLabels: Record<string, string> = {
   ALL: 'Premium မေးခွန်းအားလုံး', SUBJECT: 'ဘာသာရပ်', PACK: 'မေးခွန်းအစု',
 };
-const mmk = (value: number) => new Intl.NumberFormat('my-MM').format(value) + ' ကျပ်';
+const mmk = (value: number, lang: 'my' | 'en') =>
+  new Intl.NumberFormat(lang === 'my' ? 'my-MM' : 'en-US').format(value) + (lang === 'my' ? ' ကျပ်' : ' MMK');
 const timestamp = (text: string, seconds = ':00') => new Date(text + (text.length === 16 ? seconds : '') + '+06:30').toISOString();
 const value = (data: FormData, key: string) => String(data.get(key) ?? '').trim();
 const perm = (action: string) => ({ approve: 'payment.approve', reject: 'payment.reject', 'request-info': 'payment.review', hold: 'payment.review' })[action];
@@ -50,8 +50,8 @@ const paymentSourceCopy = {
     back: 'Back to payments', details: 'Submission details', history: 'Review history', expected: 'Expected amount',
     recipient: 'KPay recipient', transfer: 'Submitted reference', missingRef: 'Reference unavailable',
     claim: 'Take ownership', approveAction: 'Approve', reject: 'Reject', requestInfo: 'Request more information',
-    own: 'This is your own submission. Ask another Payment Reviewer to claim and review it.',
-    other: 'This payment is assigned to another reviewer.', noClaim: 'A Payment Reviewer can claim this submission.',
+    own: 'This is your own submission. Ask another Superadmin to claim and review it.',
+    other: 'This payment is assigned to another reviewer.', noClaim: 'A Superadmin can claim this submission.',
     staffing: 'Assign a reviewer', source: 'Submission method', all: 'All methods', reference: 'KPay reference from Android', screenshot: 'Portal screenshot',
     verify: 'Copy the reference, amount, and time from the receiving account’s official KPay history.',
     required: 'Enter the matching reference from the receiving account.', approve: 'Verify transfer and grant Premium',
@@ -62,8 +62,8 @@ const paymentSourceCopy = {
     back: 'ငွေလွှဲမှတ်တမ်းသို့ ပြန်သွားရန်', details: 'တင်သွင်းမှု အသေးစိတ်', history: 'စစ်ဆေးမှု မှတ်တမ်း', expected: 'သတ်မှတ်ငွေပမာဏ',
     recipient: 'ငွေလက်ခံသူ', transfer: 'ငွေလွှဲ အမှတ်စဉ်', missingRef: 'ငွေလွှဲအမှတ် မရှိပါ',
     claim: 'တာဝန်ယူရန်', approveAction: 'အတည်ပြုရန်', reject: 'ပယ်ချရန်', requestInfo: 'အချက်အလက် တောင်းရန်',
-    own: 'ဤငွေပေးချေမှုကို သင်တင်သွင်းထားပါသည်။ အခြား ငွေပေးချေမှု စစ်ဆေးသူတစ်ဦးကို တာဝန်ယူ စစ်ဆေးခိုင်းပါ။',
-    other: 'ဤငွေပေးချေမှုကို အခြားစစ်ဆေးသူတစ်ဦးအား တာဝန်ပေးထားပါသည်။', noClaim: 'ငွေပေးချေမှု စစ်ဆေးသူက ဤမှတ်တမ်းကို တာဝန်ယူနိုင်ပါသည်။',
+    own: 'ဤငွေပေးချေမှုကို သင်တင်သွင်းထားပါသည်။ အခြား အထက်အဆင့် စီမံသူတစ်ဦးကို တာဝန်ယူ စစ်ဆေးခိုင်းပါ။',
+    other: 'ဤငွေပေးချေမှုကို အခြားစစ်ဆေးသူတစ်ဦးအား တာဝန်ပေးထားပါသည်။', noClaim: 'အထက်အဆင့် စီမံသူက ဤမှတ်တမ်းကို တာဝန်ယူနိုင်ပါသည်။',
     staffing: 'စစ်ဆေးသူ တာဝန်ပေးရန်', source: 'တင်သွင်းသည့်နည်းလမ်း', all: 'နည်းလမ်းအားလုံး', reference: 'Android မှ KPay ငွေလွှဲအမှတ်', screenshot: 'ဝက်ဘ်ဆိုက်မှ ဖန်သားပြင်ပုံ',
     verify: 'ငွေလက်ခံအကောင့်၏ တရားဝင် KPay မှတ်တမ်းမှ ငွေလွှဲအမှတ်၊ ပမာဏနှင့် အချိန်ကို ထည့်ပါ။',
     required: 'ငွေလက်ခံအကောင့်မှ ကိုက်ညီသည့် ငွေလွှဲအမှတ်ကို ထည့်ပါ။', approve: 'ငွေလွှဲမှု အတည်ပြုပြီး ပရီမီယံ အသုံးပြုခွင့်ပေးရန်',
@@ -72,15 +72,16 @@ const paymentSourceCopy = {
 };
 
 function Paging({ offset, next, set }: { offset: number; next?: number | null; set: (offset: number) => void }) {
+  const { localize } = useI18n();
   return <div className="actions">
-    {offset > 0 && <Button variant="outline" onClick={() => set(Math.max(0, offset - 20))}>ယခင်စာမျက်နှာ</Button>}
-    {next != null && <Button variant="outline" onClick={() => set(next)}>နောက်စာမျက်နှာ</Button>}
+    {offset > 0 && <Button variant="outline" onClick={() => set(Math.max(0, offset - 20))}>{localize("ယခင်စာမျက်နှာ")}</Button>}
+    {next != null && <Button variant="outline" onClick={() => set(next)}>{localize("နောက်စာမျက်နှာ")}</Button>}
   </div>;
 }
 
 function Review({ row, can, actor, changed, close }: { row: Payment; can: (code: string) => boolean; actor: string;
   changed: () => void; close: () => void }) {
-  const { lang } = useI18n();
+  const { lang, localize, formatDate: displayDate } = useI18n();
   const copy = paymentSourceCopy[lang];
   const isReference = row.source === 'ANDROID_REFERENCE';
   const [action, setAction] = useState('');
@@ -127,9 +128,9 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
     if (action === 'approve') {
       const reference = value(fields, 'reference');
       if (!reference && (isReference || !fields.has('noReference'))) {
-        setError(isReference ? copy.required : 'ငွေလွှဲအမှတ်စဉ် သို့မဟုတ် ထပ်တူငွေလွှဲ ရှိမရှိ စစ်ဆေးချက် လိုအပ်သည်။'); return;
+        setError(isReference ? paymentSourceCopy.my.required : 'ငွေလွှဲအမှတ်စဉ် သို့မဟုတ် ထပ်တူငွေလွှဲ ရှိမရှိ စစ်ဆေးချက် လိုအပ်သည်။'); return;
       }
-      if (!window.confirm('ငွေလက်ခံရရှိကြောင်း အတည်ပြုပြီး အသုံးပြုခွင့် ပေးမည်လား။')) return;
+      if (!window.confirm(localize("ငွေလက်ခံရရှိကြောင်း အတည်ပြုပြီး အသုံးပြုခွင့် ပေးမည်လား။"))) return;
       void act(action, {
         verifiedAmountMmk: Number(fields.get('amount')), receivedAt: timestamp(value(fields, 'receivedAt')),
         verifiedReference: reference || undefined, referenceUnavailableReviewed: !reference ? true : undefined,
@@ -145,10 +146,10 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
       <p className="muted">{isReference ? copy.reference : copy.screenshot}{row.submittedAt && <> · {displayDate(row.submittedAt)}</>}</p>
     </div>
     <dl className="payment-facts">
-      <div><dt>{copy.expected}</dt><dd>{mmk(row.amountExpectedMmk)}</dd></div>
+      <div><dt>{copy.expected}</dt><dd>{mmk(row.amountExpectedMmk, lang)}</dd></div>
       <div><dt>{copy.transfer}</dt><dd>{row.claimedReference ? <code>{row.claimedReference}</code> : copy.missingRef}</dd></div>
       <div><dt>{copy.recipient}</dt><dd>{row.recipient.displayName} · {row.recipient.maskedIdentifier}</dd></div>
-      {!isReference && row.amountClaimedMmk != null && <div><dt>{lang === 'en' ? 'Claimed amount' : 'တင်ပြထားသည့် ငွေလွှဲပမာဏ'}</dt><dd>{mmk(row.amountClaimedMmk)}</dd></div>}
+      {!isReference && row.amountClaimedMmk != null && <div><dt>{lang === 'en' ? 'Claimed amount' : 'တင်ပြထားသည့် ငွေလွှဲပမာဏ'}</dt><dd>{mmk(row.amountClaimedMmk, lang)}</dd></div>}
       {!isReference && row.paymentDate && <div><dt>{lang === 'en' ? 'Reported transfer time' : 'ငွေလွှဲ အချိန်'}</dt><dd>{displayDate(row.paymentDate)}</dd></div>}
       {row.verifiedReference && <div><dt>{lang === 'en' ? 'Verified reference' : 'အတည်ပြုထားသည့် ငွေလွှဲအမှတ်စဉ်'}</dt><dd>{row.verifiedReference}</dd></div>}
       {Boolean(row.activeEntitlements?.length) && <div><dt>{lang === 'en' ? 'Active access' : 'လက်ရှိ အသုံးပြုခွင့်'}</dt><dd>{row.activeEntitlements?.map((item) => item.name + (item.expiresAt ? ' · ' + displayDate(item.expiresAt) : '')).join(', ')}</dd></div>}
@@ -164,29 +165,29 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
         try { setPreview(URL.createObjectURL(await paymentEvidence(row.id, item.id))); }
         catch (error) { setError(message(error)); }
         finally { setBusy(false); }
-      }}>ဖန်သားပြင်ပုံ · {displayDate(item.createdAt)}</Button>)}</div>}
-    {preview && <div><img className="payment-preview" src={preview} alt="ငွေလွှဲ ဖန်သားပြင်ပုံ" /><Button variant="ghost" onClick={() => setPreview('')}>ပုံပိတ်ရန်</Button></div>}
+      }}>{localize("ဖန်သားပြင်ပုံ")}{' · '}{displayDate(item.createdAt)}</Button>)}</div>}
+    {preview && <div><img className="payment-preview" src={preview} alt={localize("ငွေလွှဲ ဖန်သားပြင်ပုံ")} /><Button variant="ghost" onClick={() => setPreview('')}>{localize("ပုံပိတ်ရန်")}</Button></div>}
     {reviewing && <div className="actions">{[['approve', copy.approveAction], ['request-info', copy.requestInfo], ['hold', copy.hold], ['reject', copy.reject]]
       .filter(([key]) => Boolean(key && perm(key) && can(perm(key)!) && !(isReference && key === 'request-info') &&
         (key !== 'hold' || (isReference && !onHold)))).map(([key, label]) =>
         <Button key={key} variant={(action || 'approve') === key ? 'default' : 'outline'} disabled={busy} onClick={() => setAction(key!)}>{label}</Button>)}</div>}
     {reviewing && action && <form className="inline-box stack" key={action} onSubmit={submit}>
       {action === 'approve' ? <>
-        <p className="notice">{isReference ? copy.verify : 'တရားဝင် လက်ခံသူ အကောင့်၏ ငွေဝင်မှတ်တမ်းကို ဖွင့်ပြီး စစ်ဆေးပါ။ ဖန်သားပြင်ပုံ တစ်ခုတည်းဖြင့် အတည်မပြုပါနှင့်။'}</p>
-        <label>အတည်ပြု ငွေပမာဏ<input type="number" name="amount" required min="1" max="100000000" /></label>
-        <label>လက်ခံချိန် (မြန်မာစံတော်ချိန်)<input type="datetime-local" name="receivedAt" step="1" required /></label>
-        <label>လက်ခံမှတ်တမ်း ငွေလွှဲအမှတ်စဉ်<input name="reference" maxLength={80} required={isReference} /></label>
-        {!isReference && <label className="check"><input type="checkbox" name="noReference" /> အမှတ်စဉ် မရရှိပါ။ ပမာဏ၊ ရက်စွဲနှင့် အချိန်တူ အခြားမှတ်တမ်းများကို ထပ်မံတိုက်စစ်ပြီးပါပြီ။</label>}
-        {Object.entries(checklist).map(([key, text]) => <label className="check" key={key}><input type="checkbox" name={key} required />{text}</label>)}
+        <p className="notice">{isReference ? copy.verify : localize("တရားဝင် လက်ခံသူ အကောင့်၏ ငွေဝင်မှတ်တမ်းကို ဖွင့်ပြီး စစ်ဆေးပါ။ ဖန်သားပြင်ပုံ တစ်ခုတည်းဖြင့် အတည်မပြုပါနှင့်။")}</p>
+        <label>{localize("အတည်ပြု ငွေပမာဏ")}<input type="number" name="amount" required min="1" max="100000000" /></label>
+        <label>{localize("လက်ခံချိန် (မြန်မာစံတော်ချိန်)")}<input type="datetime-local" name="receivedAt" step="1" required /></label>
+        <label>{localize("လက်ခံမှတ်တမ်း ငွေလွှဲအမှတ်စဉ်")}<input name="reference" maxLength={80} required={isReference} /></label>
+        {!isReference && <label className="check"><input type="checkbox" name="noReference" />{localize("အမှတ်စဉ် မရရှိပါ။ ပမာဏ၊ ရက်စွဲနှင့် အချိန်တူ အခြားမှတ်တမ်းများကို ထပ်မံတိုက်စစ်ပြီးပါပြီ။")}</label>}
+        {Object.entries(checklist).map(([key, text]) => <label className="check" key={key}><input type="checkbox" name={key} required />{localize(text)}</label>)}
       </> : action === 'hold' ? <>
         <p className="notice">{copy.holdNotice}</p>
         <label>{copy.holdFeedback}<textarea name="feedback" maxLength={500} /></label>
-      </> : <label>အသုံးပြုသူ မြင်ရမည့် အကြောင်းပြချက်<textarea name="feedback" maxLength={500} required /></label>}
-      <label>စစ်ဆေးသူ မှတ်ချက်<textarea name="notes" maxLength={1500} required={action === 'approve'} /></label>
+      </> : <label>{localize("အသုံးပြုသူ မြင်ရမည့် အကြောင်းပြချက်")}<textarea name="feedback" maxLength={500} required /></label>}
+      <label>{localize("စစ်ဆေးသူ မှတ်ချက်")}<textarea name="notes" maxLength={1500} required={action === 'approve'} /></label>
       <Button type="submit" disabled={busy}>{action === 'approve'
-        ? (isReference ? copy.approve : 'ငွေလက်ခံမှု အတည်ပြုပြီး အသုံးပြုခွင့်ပေးရန်') : 'စစ်ဆေးမှုရလဒ် သိမ်းရန်'}</Button>
+        ? (isReference ? copy.approve : localize("ငွေလက်ခံမှု အတည်ပြုပြီး အသုံးပြုခွင့်ပေးရန်")) : localize("စစ်ဆေးမှုရလဒ် သိမ်းရန်")}</Button>
     </form>}
-    {error && <p role="alert" className="error">{error}</p>}
+    {error && <p role="alert" className="error">{localize(error)}</p>}
     <details className="payment-disclosure">
       <summary>{copy.details}</summary>
       <dl className="payment-facts">
@@ -206,7 +207,7 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
         {history.items.length === 0 && <p className="muted">{lang === 'en' ? 'No review activity yet.' : 'စစ်ဆေးမှု မရှိသေးပါ။'}</p>}
       {history.items.map((item) => <article key={item.id} className="inline-box">
         <p>{item.decision} · {labels[item.newStatus] ?? item.newStatus} · {displayDate(item.createdAt)}</p><p>{item.actorId}</p>
-        {item.verifiedAmountMmk && <p>{mmk(item.verifiedAmountMmk)} · {String(item.metadata?.receivedAt ?? '')}</p>}
+        {item.verifiedAmountMmk && <p>{mmk(item.verifiedAmountMmk, lang)} · {item.metadata?.receivedAt ? displayDate(String(item.metadata.receivedAt)) : '—'}</p>}
         {item.notes && <p>{item.notes}</p>}
         {typeof item.metadata?.customerNote === 'string' && <p>{item.metadata.customerNote}</p>}
       </article>)}
@@ -216,7 +217,7 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
 }
 
 function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { can: (code: string) => boolean; actor: string }) {
-  const { lang } = useI18n();
+  const { lang, localize, formatDate: displayDate } = useI18n();
   const copy = paymentSourceCopy[lang];
   const labels = lang === 'en' ? englishStatuses : statuses;
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -273,12 +274,12 @@ function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { ca
       <details className="question-more-filters">
         <summary>{copy.filters}</summary>
         <div className="payment-detail">
-        <label>အစီအစဉ် UUID<input name="productId" value={draftProduct} onChange={event => setDraftProduct(event.target.value)} /></label><label>အသုံးပြုသူ UUID<input name="userId" /></label>
-        <label>စစ်ဆေးသူ UUID<input name="reviewerId" /></label><label>ငွေလွှဲ အမှတ်စဉ်<input name="reference" /></label>
-        <label>လွှဲထားသည့် ငွေပမာဏ<input type="number" min={1} name="amount" /></label>
-        {[['paymentFrom', 'လွှဲသည့် အစချိန်'], ['paymentTo', 'လွှဲသည့် အဆုံးချိန်'],
-          ['submittedFrom', 'တင်သည့် အစချိန်'], ['submittedTo', 'တင်သည့် အဆုံးချိန်']].map(([key, label]) =>
-          <label key={key}>{label} (မြန်မာစံတော်ချိန်)<input type="datetime-local" name={key} /></label>)}
+        <label>{localize("အစီအစဉ် UUID")}<input name="productId" value={draftProduct} onChange={event => setDraftProduct(event.target.value)} /></label><label>{localize("အသုံးပြုသူ UUID")}<input name="userId" /></label>
+        <label>{localize("စစ်ဆေးသူ UUID")}<input name="reviewerId" /></label><label>{localize("ငွေလွှဲ အမှတ်စဉ်")}<input name="reference" /></label>
+        <label>{localize("လွှဲထားသည့် ငွေပမာဏ")}<input type="number" min={1} name="amount" /></label>
+        {[['paymentFrom', localize("လွှဲသည့် အစချိန်")], ['paymentTo', localize("လွှဲသည့် အဆုံးချိန်")],
+          ['submittedFrom', localize("တင်သည့် အစချိန်")], ['submittedTo', localize("တင်သည့် အဆုံးချိန်")]].map(([key, label]) =>
+          <label key={key}>{label} {localize("(မြန်မာစံတော်ချိန်)")}<input type="datetime-local" name={key} /></label>)}
               </div>
       </details>
       <div className="actions"><Button type="submit">{copy.search}</Button>
@@ -293,14 +294,14 @@ function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { ca
       {data?.items.map((row) => <button key={row.id} className="question-row payment-queue-row" onClick={() => updateSearch({ record: row.id })}>
         <span><strong>{row.productSnapshot.name}</strong>
           <span className="muted">{row.source === 'ANDROID_REFERENCE' ? copy.reference : copy.screenshot}{row.claimedReference && <> · <code>{row.claimedReference}</code></>}</span></span>
-        <span><strong>{mmk(row.amountClaimedMmk ?? row.amountExpectedMmk)}</strong>
+        <span><strong>{mmk(row.amountClaimedMmk ?? row.amountExpectedMmk, lang)}</strong>
           <span className="muted">{row.submittedAt && displayDate(row.submittedAt)}</span></span>
         <span className="payment-queue-status">{labels[row.status]}</span>
       </button>)}
       <Paging offset={offset} next={data?.next} set={value => updateSearch({ offset: String(value), record: undefined })} />
     </section>
     </div>
-    {error && <p role="alert" className="error">{error}</p>}
+    {error && <p role="alert" className="error">{localize(error)}</p>}
     {picked && payment?.id === picked && <Review key={picked} row={payment} can={can} actor={actor}
       close={() => { updateSearch({ record: undefined }); setPayment(undefined); }} changed={() => setRevision((key) => key + 1)} />}
     {picked && payment?.id !== picked && <section className="register stack">
@@ -312,6 +313,7 @@ function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { ca
 
 type Recipient = { id: string; displayName: string; maskedIdentifier: string; isActive: boolean };
 function Products({ subjects }: { subjects: Subject[] }) {
+  const { localize } = useI18n();
   const [rows, setRows] = useState<Product[]>();
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [busy, setBusy] = useState(false);
@@ -343,27 +345,25 @@ function Products({ subjects }: { subjects: Subject[] }) {
   }
 
   return <div className="stack">
-    {notice && <p role="status" className="notice">{notice}</p>}{error && <p role="alert" className="error">{error}</p>}
+    {notice && <p role="status" className="notice">{localize(notice)}</p>}{error && <p role="alert" className="error">{localize(error)}</p>}
     <PremiumPackages rows={rows} subjects={subjects} onSave={(product) => {
       setRows((previous) => [...(previous ?? []).filter(({ id }) => id !== product.id), product]
         .sort((left, right) => left.sku.localeCompare(right.sku)));
     }} />
-    <section className="register stack"><h3>KBZPay ငွေလက်ခံသူ</h3>
-      {recipients.map((row) => <p key={row.id}>{row.displayName} · {row.maskedIdentifier} · {row.isActive ? 'ဖွင့်ထားသည်' : 'ပိတ်ထားသည်'}</p>)}
+    <section className="register stack"><h3>{localize("KBZPay ငွေလက်ခံသူ")}</h3>
+      {recipients.map((row) => <p key={row.id}>{row.displayName} · {row.maskedIdentifier} · {row.isActive ? localize("ဖွင့်ထားသည်") : localize("ပိတ်ထားသည်")}</p>)}
       <form onChange={() => { recipientRequest.current = crypto.randomUUID(); }} className="stack" onSubmit={(event) => void saveRecipient(event)}>
-        <label>လက်ခံသူအမည်<input name="name" required maxLength={120} /></label>
-        <label>လက်ခံသူ KBZPay ဖုန်းနံပါတ်<input name="identifier" required pattern="09[0-9]{7,9}" /></label>
-        <label className="check"><input name="active" type="checkbox" defaultChecked /> ငွေလက်ခံရန် ဖွင့်ထားမည်</label>
-        <Button type="submit" disabled={busy}>လက်ခံသူ သိမ်းရန်</Button>
+        <label>{localize("လက်ခံသူအမည်")}<input name="name" required maxLength={120} /></label>
+        <label>{localize("လက်ခံသူ KBZPay ဖုန်းနံပါတ်")}<input name="identifier" required pattern="09[0-9]{7,9}" /></label>
+        <label className="check"><input name="active" type="checkbox" defaultChecked />{localize("ငွေလက်ခံရန် ဖွင့်ထားမည်")}</label>
+        <Button type="submit" disabled={busy}>{localize("လက်ခံသူ သိမ်းရန်")}</Button>
       </form>
     </section>
   </div>;
 }
 
 function AccessDesk({ can }: { can: (code: string) => boolean }) {
-  const { lang } = useI18n();
-  const statusLabels = lang === 'my' ? grantStatusLabels : undefined;
-  const scopeLabels = lang === 'my' ? grantScopeLabels : undefined;
+  const { localize, formatDate: displayDate } = useI18n();
   const [data, setData] = useState<Page<Grant>>();
   const [offset, setOffset] = useState(0);
   const [user, setUser] = useState('');
@@ -389,24 +389,24 @@ function AccessDesk({ can }: { can: (code: string) => boolean }) {
     catch (failure) { setError(message(failure)); }
     finally { setBusy(false); }
   }
-  return <section className="register stack"><h3>Premium အသုံးပြုခွင့်များ</h3>
+  return <section className="register stack"><h3>{localize("Premium အသုံးပြုခွင့်များ")}</h3>
     <form className="actions" onSubmit={(event) => {
       event.preventDefault(); setOffset(0); setUser(value(new FormData(event.currentTarget), 'user')); setRevision((key) => key + 1);
-    }}><label>အသုံးပြုသူ UUID<input name="user" /></label><Button type="submit">ရှာရန်</Button></form>
-    {error && <p role="alert" className="error">{error}</p>}
+    }}><label>{localize("အသုံးပြုသူ UUID")}<input name="user" /></label><Button type="submit">{localize("ရှာရန်")}</Button></form>
+    {error && <p role="alert" className="error">{localize(error)}</p>}
     {data?.items.map((row) => <article className="inline-box stack" key={row.id}>
-      <strong>{row.name} · {statusLabels?.[row.status] ?? row.status}</strong>
-      <p>{scopeLabels?.[row.scope] ?? row.scope} {row.scopeKey} · {row.expiresAt ? displayDate(row.expiresAt) : 'သက်တမ်းအကန့်အသတ်မရှိ'}</p>
+      <strong>{row.name} · {localize(grantStatusLabels[row.status] ?? row.status)}</strong>
+      <p>{localize(grantScopeLabels[row.scope] ?? row.scope)} {row.scopeKey} · {row.expiresAt ? displayDate(row.expiresAt) : localize("သက်တမ်းအကန့်အသတ်မရှိ")}</p>
       <p>{row.userId}</p>
       {row.status !== 'REVOKED' && <div className="actions">
-        {row.expiresAt && can('entitlement.extend') && <Button variant="outline" onClick={() => setAction({ id: row.id, type: 'extend', requestId: crypto.randomUUID() })}>သက်တမ်းတိုးရန်</Button>}
-        {can('entitlement.revoke') && <Button variant="outline" onClick={() => setAction({ id: row.id, type: 'revoke', requestId: crypto.randomUUID() })}>အသုံးပြုခွင့် ရုပ်သိမ်းရန်</Button>}
+        {row.expiresAt && can('entitlement.extend') && <Button variant="outline" onClick={() => setAction({ id: row.id, type: 'extend', requestId: crypto.randomUUID() })}>{localize("သက်တမ်းတိုးရန်")}</Button>}
+        {can('entitlement.revoke') && <Button variant="outline" onClick={() => setAction({ id: row.id, type: 'revoke', requestId: crypto.randomUUID() })}>{localize("အသုံးပြုခွင့် ရုပ်သိမ်းရန်")}</Button>}
       </div>}
       {action?.id === row.id && <form className="stack" onSubmit={(event) => void save(event)}>
-        <label>အကြောင်းပြချက်<textarea name="reason" required maxLength={500} /></label>
-        {action.type === 'extend' && <label>တိုးမည့် ရက်<input type="number" name="days" required min="1" max="3650" /></label>}
-        <label className="check"><input type="checkbox" required name="confirmed" /> ပြောင်းလဲမှုကို အတည်ပြုသည်။</label>
-        <div className="actions"><Button type="submit" disabled={busy}>အတည်ပြုရန်</Button><Button variant="ghost" onClick={() => setAction(undefined)}>မလုပ်တော့ပါ</Button></div>
+        <label>{localize("အကြောင်းပြချက်")}<textarea name="reason" required maxLength={500} /></label>
+        {action.type === 'extend' && <label>{localize("တိုးမည့် ရက်")}<input type="number" name="days" required min="1" max="3650" /></label>}
+        <label className="check"><input type="checkbox" required name="confirmed" />{localize("ပြောင်းလဲမှုကို အတည်ပြုသည်။")}</label>
+        <div className="actions"><Button type="submit" disabled={busy}>{localize("အတည်ပြုရန်")}</Button><Button variant="ghost" onClick={() => setAction(undefined)}>{localize("မလုပ်တော့ပါ")}</Button></div>
       </form>}
     </article>)}
     <Paging offset={offset} next={data?.next} set={setOffset} />
@@ -414,6 +414,7 @@ function AccessDesk({ can }: { can: (code: string) => boolean }) {
 }
 
 function PaymentAuditDesk() {
+  const { localize, formatDate: displayDate } = useI18n();
   const [offset, setOffset] = useState(0);
   const [revision, setRevision] = useState(0);
   const [page, setPage] = useState<Page<Audit>>();
@@ -428,7 +429,7 @@ function PaymentAuditDesk() {
   }, [offset, revision]);
   async function purge(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!window.confirm(evidence ? 'ရွေးထားသော ဖန်သားပြင်ပုံကို ဖျက်မည်လား။' : 'သိမ်းဆည်းကာလ ကုန်သော ပုံများကို ရှင်းမည်လား။')) return;
+    if (!window.confirm(evidence ? localize("ရွေးထားသော ဖန်သားပြင်ပုံကို ဖျက်မည်လား။") : localize("သိမ်းဆည်းကာလ ကုန်သော ပုံများကို ရှင်းမည်လား။"))) return;
     setBusy(true); setError('');
     try {
       await api('/admin/payment-evidence/purge', { method: 'POST', body: { evidenceId: evidence.trim() || undefined, confirmed: true } });
@@ -439,20 +440,19 @@ function PaymentAuditDesk() {
     finally { setBusy(false); }
   }
   return <section className="register stack">
-    <h3>ငွေပေးချေမှု စီမံမှု မှတ်တမ်း</h3>
-    <details className="detail-disclosure"><summary>ဖန်သားပြင်ပုံ ရှင်းရန်</summary>
+    <h3>{localize("ငွေပေးချေမှု စီမံမှု မှတ်တမ်း")}</h3>
+    <details className="detail-disclosure"><summary>{localize("ဖန်သားပြင်ပုံ ရှင်းရန်")}</summary>
     <form className="stack" onSubmit={(event) => void purge(event)}>
-      <label>သီးသန့် ဖျက်ရန် ဖန်သားပြင်ပုံ UUID (သိမ်းဆည်းကာလကုန်သော ပုံများအတွက် ချန်ထားပါ)
-        <input value={evidence} onChange={(event) => setEvidence(event.target.value)} />
+      <label>{localize("သီးသန့် ဖျက်ရန် ဖန်သားပြင်ပုံ UUID (သိမ်းဆည်းကာလကုန်သော ပုံများအတွက် ချန်ထားပါ)")}{' '}<input value={evidence} onChange={(event) => setEvidence(event.target.value)} />
       </label>
-      <Button variant="outline" type="submit" disabled={busy}>ဖန်သားပြင်ပုံ ရှင်းရန်</Button>
+      <Button variant="outline" type="submit" disabled={busy}>{localize("ဖန်သားပြင်ပုံ ရှင်းရန်")}</Button>
     </form>
     </details>
-    {error && <p className="error" role="alert">{error}</p>}
+    {error && <p className="error" role="alert">{localize(error)}</p>}
     {page?.items.map((row) => <article className="inline-box" key={row.id}>
       <p><strong>{row.action}</strong> · {displayDate(row.createdAt)}</p>
       <p>{row.entityId} · {row.actorId}</p>
-      {row.metadata != null && <details><summary>မှတ်တမ်းအသေးစိတ်</summary><pre className="payment-audit-meta">{JSON.stringify(row.metadata, null, 2)}</pre></details>}
+      {row.metadata != null && <details><summary>{localize("မှတ်တမ်းအသေးစိတ်")}</summary><pre className="payment-audit-meta">{JSON.stringify(row.metadata, null, 2)}</pre></details>}
     </article>)}
     <Paging offset={offset} next={page?.next} set={setOffset} />
   </section>;

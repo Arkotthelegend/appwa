@@ -2,7 +2,7 @@
 
 The Phase 8 API verifies Firebase ID tokens with the Admin SDK before checking the account and resolving the PostgreSQL UUID. Staff permissions remain server-side. The API generates an `X-Request-Id` and records sanitized error metadata. Help answers are plain text with audited staff edits and version checks. Android diagnostics are available only on configured builds and require tester opt-in. [Authentication](AUTHENTICATION.md) · [Phase 8 audit](PHASE8_AUDIT.md)
 
-The account directory requires `admin.manage` for names and emails and is served with `Cache-Control: no-store`. The Overview shows aggregate counts to staff with `admin:read`. [Admin account API](API.md#admin-account-activity)
+Both staff roles can use the account directory with `admin.manage`. Names and emails are served with `Cache-Control: no-store`. The API enforces the Superadmin boundary when a staff action would change Superadmin access and blocks self-service role changes. [Admin account API](API.md#admin-account-activity)
 
 ## Support chat
 
@@ -16,7 +16,7 @@ Only the authenticated owner can read or change the full photo. The API rate-lim
 
 The server verifies Firebase ID tokens and checks resource ownership. It issues a timed session with a protected question set and computes deadline, score, correct count, duration, Elo and league on the server. Unique official entry and rating history constraints, row locks, database transactions, and repeat-safe APIs keep the same result under retries. Competition endpoints apply bounded per-account request limits. Shared exam writes have a separate limit. Limits are process-local in the current single-instance configuration.
 
-Ranked questions cannot change banks. Ordinary practice, study reports, bookmarks, offline manifests and uploads reject protected revisions. The admin question register restricts the protected bank to competition managers and reviewers. A reviewer may deliberately assign a draft to an explanation writer. Publication checks normalized exact prompts against previous publication in the other bank. This check cannot detect paraphrases, duplicate diagrams or questions previously shared elsewhere. Learners receive the question options needed for their owned exam and aggregate grades. Ranked answer keys and explanation assets stay protected.
+Ranked questions cannot change banks. Ordinary practice, study reports, bookmarks, offline manifests and uploads reject protected revisions. The admin question register restricts the protected bank to staff with competition or review permissions, and staff may deliberately assign a draft for explanation work. Publication checks normalized exact prompts against previous publication in the other bank. This check cannot detect paraphrases, duplicate diagrams or questions previously shared elsewhere. Learners receive the question options needed for their owned exam and aggregate grades. Ranked answer keys and explanation assets stay protected.
 
 The review desk shows short completions, invalid choices or item requests, entry and submission replays, and repeated pairings. Network retries can legitimately produce replay signals. Review evidence before disqualification. A defective question can be handled uniformly by cancelling the event before pairing. Afterwards the current release has an immutable final ledger and no administrative retroactive rescore.
 
@@ -24,11 +24,11 @@ The system cannot fully prevent screenshots, collaboration, multiple accounts, o
 
 ## Phase 7 payment controls
 
-- Firebase credentials resolve the backend account. Owner routes filter by account and payment ID, and reviewer routes require current RBAC with assignment checks. Support Agent access is limited to tickets and structured status.
+- Firebase credentials resolve the backend account. Owner routes filter by account and payment ID. Staff payment routes require Superadmin permissions and enforce reviewer assignment for decisions. Payment-review and Premium-access support tickets also require Superadmin permissions.
 - Android submissions accept a completed transfer reference and return only its last four characters in the Android history. Reviewers must independently verify the matching reference before approval. Receipt reuse checks cover Android and portal submissions together.
 - Evidence is decoded, checked against its declared MIME, size- and pixel-bounded, and rewritten as metadata-free WebP. The private bucket is isolated from question images. The generated object key is server-side. The backend authorizes reads and streams bytes with `Cache-Control: no-store`.
 - Rate limits apply to payment API requests before multipart parsing. PostgreSQL also bounds draft and evidence reservations per account. The API logs exception classes and codes. Keep receipt details out of ordinary operational logs, analytics, ticket replies, and payment audit notes.
-- The evidence cleanup action defaults to 90 days for terminal submissions. Pending reviews retain their evidence. Abandoned upload reservations become eligible after one hour. A Super Admin may explicitly redact a selected evidence file. Database state changes are recorded, and a failed storage deletion remains retryable. A separate operational decision governs financial metadata and any legal hold.
+- The evidence cleanup action defaults to 90 days for terminal submissions. Pending reviews retain their evidence. Abandoned upload reservations become eligible after one hour. A Superadmin may explicitly redact a selected evidence file. Database state changes are recorded, and a failed storage deletion remains retryable. A separate operational decision governs financial metadata and any legal hold.
 - Approval uses immutable original terms, independent recipient verification, record locking, unique fulfillment and receipt keys, and append-only review and audit records. A verified screenshot still requires matching actual received funds.
 
 See [payment verification](PAYMENT_VERIFICATION.md), [deployment](DEPLOYMENT.md), and [entitlement enforcement](PREMIUM_ENTITLEMENTS.md).

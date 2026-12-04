@@ -60,7 +60,7 @@ export function QuestionRegister({
   onOpen: (id: string) => void;
   onBatch: () => void;
 }) {
-  const { t, statusText, typeText, difficultyText, lang } = useI18n();
+  const { t, statusText, typeText, difficultyText, lang, localize } = useI18n();
   const filters = pickSearch(search, filterKeys);
   const [draftFilters, setDraftFilters] = useState(filters);
   const moreFilters = useRef<HTMLDetailsElement>(null);
@@ -319,14 +319,14 @@ export function QuestionRegister({
       {notice && (
         <div className="notice flex items-center gap-2" ref={noticeTarget} tabIndex={-1} role="status">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
-          <span>{notice}</span>
+          <span>{localize(notice)}</span>
         </div>
       )}
 
       {error && (
         <div className="banner flex items-center gap-2" role="alert">
           <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-          <span>{error}</span>
+          <span>{localize(error)}</span>
           {(loadFailed || needsRefresh) && <Button variant="outline" size="sm" disabled={busy}
             onClick={() => setRetry(value => value + 1)}>{t(needsRefresh ? 'refreshQuestions' : 'retry')}</Button>}
         </div>

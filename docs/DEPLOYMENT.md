@@ -2,7 +2,7 @@
 
 ## Scheduled competition rollout
 
-Apply `20261204020000_scheduled_competitions` on a reviewed database backup, then publish the matching API and CMS. Verify the precise Myanmar schedule and Free and Premium admission on the intended APK. Use a staging load rehearsal with representative network latency and Firebase authentication before relying on a 200-seat production opening. Record rate limits, error rates, p95 latency, database connections and Android timer and answer-save behavior. [Competition rules](COMPETITIONS.md)
+Apply `20261204020000_scheduled_competitions` after reviewing the database backup. Deploy the matching Render API and confirm `/health/ready` before publishing Render Admin and the Firebase `hosting:admin` target. Verify the precise Myanmar schedule and Free and Premium admission on the intended APK. Use a staging load rehearsal with representative network latency and Firebase authentication before relying on a 200-seat production opening. Record rate limits, error rates, p95 latency, database connections and Android timer and answer-save behavior. [Competition rules](COMPETITIONS.md) · [First production rollout](PHASE_PROGRESS.md#scheduled-competition-production-rollout)
 
 ## Environment runbooks
 

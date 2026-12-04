@@ -2,7 +2,7 @@
 
 ## Scheduled competitions and ranked question imports
 
-The timed template adds Myanmar opening and closing times, question search, draft imports and an allowance exemption for Free learners. A local workload exercises the 200-seat limit. The signed APK and hosted performance rehearsal remain open. [Verification](PHASE_PROGRESS.md#scheduled-competitions-and-ranked-question-imports) · [Release procedure](DEPLOYMENT.md#scheduled-competition-rollout)
+The scheduled template is live in the production API and both Admin hosts on release `8d99100`. Staff can set Myanmar opening and closing times, find ranked questions, and upload GitHub JSON drafts. Free and Premium learners can enter, with an allowance exemption for Free learners. The local 200-seat rehearsal passed. Distribution signing, physical-device acceptance and the hosted performance rehearsal remain open. [Production verification](PHASE_PROGRESS.md#scheduled-competition-production-rollout) · [Audit](PHASE8_AUDIT.md#december-4-2026-scheduled-competition-follow-up) · [Release procedure](DEPLOYMENT.md#scheduled-competition-rollout)
 
 ## December 3 source integration
 

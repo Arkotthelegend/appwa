@@ -2,7 +2,7 @@
 
 ## December 4, 2026 scheduled competition follow-up
 
-The Windows candidate adds scheduled Free and Premium competitions and bulk imports of ranked question drafts. Roll out the matching database migration, backend, CMS and APK. Confirm signed-in Android entry and timer behavior and run the staged load rehearsal before accepting a public 200-seat event. [Verification](PHASE_PROGRESS.md#scheduled-competitions-and-ranked-question-imports)
+On December 4, 2026, Supabase migration `20261204020000_scheduled_competitions`, Render API and Render Admin `8d99100`, and the matching Firebase Admin bundle went live. Health, access controls and a signed-in bilingual editor check passed. Android debug 0.1.28 (29) passed the local emulator schedule check. Distribution signing, physical-device Free and Premium admission and timer behavior, and the hosted load rehearsal remain open. [Production verification](PHASE_PROGRESS.md#scheduled-competition-production-rollout) · [Local test results](PHASE_PROGRESS.md#scheduled-competitions-and-ranked-question-imports)
 
 ## December 3, 2026 Android image preview follow-up
 

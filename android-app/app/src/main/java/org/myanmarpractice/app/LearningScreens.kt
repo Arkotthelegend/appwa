@@ -6,6 +6,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import android.graphics.Bitmap
 import android.os.SystemClock
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -143,25 +146,16 @@ internal fun LearningHome(
 ) {
     when (tab) {
         HomeTab.Today -> TodayScreen(state, vm)
-        HomeTab.Study -> {
-            Title(stringResource(R.string.study_tools))
-            HomeLinks(!state.busy, listOf(
-                HomeLink(R.string.review_wrong_answers, PracticeIcon.Review) { vm.collection(review = true) },
-                HomeLink(R.string.bookmarked_questions, PracticeIcon.Bookmark) { vm.collection(review = false) },
-                HomeLink(R.string.practice_progress, PracticeIcon.Progress, vm::progress),
-                HomeLink(R.string.history, PracticeIcon.Calendar) { vm.history() },
-                HomeLink(R.string.offline_library, PracticeIcon.Download, vm::offlineLibrary),
-                HomeLink(R.string.ranked_competitions, PracticeIcon.Trophy, vm::competitionHub),
-            ))
-        }
+        HomeTab.Study -> StudyMenu(!state.busy, { vm.collection(review = it) }, vm::progress,
+            { vm.history() }, vm::offlineLibrary, vm::competitionHub)
         HomeTab.Account -> {
             var confirmSignOut by rememberSaveable { mutableStateOf(false) }
             when (section) {
                 R.string.section_profile -> {
                     LearnerProfile(state, vm)
                     HomeLinks(!state.busy, listOf(
-                        HomeLink(R.string.account_access, PracticeIcon.Person, vm::accountAccess),
-                        HomeLink(R.string.leaderboard, PracticeIcon.Trophy) { vm.competitionBoard(fromAccount = true) },
+                        HomeLink(R.string.account_access, R.drawable.reed_3d_key, vm::accountAccess),
+                        HomeLink(R.string.leaderboard, R.drawable.reed_3d_trophy) { vm.competitionBoard(fromAccount = true) },
                     ))
                 }
                 R.string.section_settings -> AccountSettingsCard(
@@ -174,8 +168,8 @@ internal fun LearningHome(
                     val chatLanguage = if (usesMyanmarLayout()) "my" else "en"
                     SupportChatEntry(enabled = !state.busy) { vm.openSupportChat(chatLanguage, fromAccount = true) }
                     HomeLinks(!state.busy, listOf(
-                        HomeLink(R.string.help, PracticeIcon.Help, vm::support),
-                        HomeLink(R.string.my_reports, PracticeIcon.Notebook) { vm.reports() },
+                        HomeLink(R.string.help, R.drawable.reed_chat_mascot, vm::support),
+                        HomeLink(R.string.my_reports, R.drawable.reed_3d_books) { vm.reports() },
                     ))
                 }
             }
@@ -318,10 +312,15 @@ private fun AccountSettingsCard(
 }
 
 @Composable
-private fun TodayScreen(state: PracticeState, vm: PracticeViewModel) {
-    Column(Modifier.fillMaxWidth().padding(vertical = ReedLayout.gap)) {
-        Title(state.account?.displayName?.let { stringResource(R.string.welcome_name, it) } ?: stringResource(R.string.welcome))
+internal fun TodayGreeting(displayName: String?) {
+    StudyBanner(primary = true, illustration = R.drawable.reed_3d_books) {
+        Title(displayName?.let { stringResource(R.string.welcome_name, it) } ?: stringResource(R.string.welcome))
     }
+}
+
+@Composable
+private fun TodayScreen(state: PracticeState, vm: PracticeViewModel) {
+    TodayGreeting(state.account?.displayName)
     if (state.error != null && !state.canRetry) Action(stringResource(R.string.reload_home), !state.busy, click = vm::home)
     if (state.offline) StudyPanel(tone = StudyTone.Warning) {
         Text(stringResource(R.string.home_offline_message))
@@ -425,7 +424,27 @@ private fun DailyPractice(summary: LearningSummary) {
     }
 }
 
-private data class HomeLink(@get:StringRes val label: Int, val icon: PracticeIcon, val open: () -> Unit)
+@Composable
+internal fun StudyMenu(
+    enabled: Boolean,
+    openCollection: (Boolean) -> Unit,
+    openProgress: () -> Unit,
+    openHistory: () -> Unit,
+    openLibrary: () -> Unit,
+    openCompetitions: () -> Unit,
+) {
+    Title(stringResource(R.string.study_tools))
+    HomeLinks(enabled, listOf(
+        HomeLink(R.string.review_wrong_answers, R.drawable.reed_3d_review) { openCollection(true) },
+        HomeLink(R.string.bookmarked_questions, R.drawable.reed_3d_bookmark) { openCollection(false) },
+        HomeLink(R.string.practice_progress, R.drawable.reed_3d_progress, openProgress),
+        HomeLink(R.string.history, R.drawable.reed_3d_history, openHistory),
+        HomeLink(R.string.offline_library, R.drawable.reed_3d_download, openLibrary),
+        HomeLink(R.string.ranked_competitions, R.drawable.reed_3d_trophy, openCompetitions),
+    ))
+}
+
+private data class HomeLink(@get:StringRes val label: Int, @get:DrawableRes val illustration: Int, val open: () -> Unit)
 
 @Composable
 private fun HomeLinks(enabled: Boolean, links: List<HomeLink>) {
@@ -438,11 +457,12 @@ private fun HomeLinks(enabled: Boolean, links: List<HomeLink>) {
 }
 
 @Composable
-private fun HomeLinkRow(link: HomeLink, enabled: Boolean, iconColor: Color = MaterialTheme.colorScheme.primary) {
+private fun HomeLinkRow(link: HomeLink, enabled: Boolean) {
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(enabled = enabled, role = Role.Button, onClick = link.open)
-        .padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        CompositionLocalProvider(LocalContentColor provides iconColor) { PracticeSymbol(link.icon) }
+        .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Image(painterResource(link.illustration), contentDescription = null, modifier = Modifier.size(38.dp),
+            alpha = if (enabled) 1f else .45f)
         Text(stringResource(link.label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         NavigationChevron()
     }
@@ -450,7 +470,7 @@ private fun HomeLinkRow(link: HomeLink, enabled: Boolean, iconColor: Color = Mat
 
 @Composable
 internal fun SubjectSelection(state: PracticeState, vm: PracticeViewModel) {
-    StudyBanner(primary = state.setup.mode == Mode.PRACTICE, icon = PracticeIcon.Notebook) {
+    StudyBanner(primary = state.setup.mode == Mode.PRACTICE, illustration = state.setup.mode.studyArtwork) {
         Title(stringResource(R.string.choose_subject))
         Text(state.setup.mode.label(), color = StudyBannerTint)
     }
@@ -538,7 +558,7 @@ internal fun SessionSetup(state: PracticeState, vm: PracticeViewModel) {
     val remaining = state.access?.membership?.remaining
     val counts = remaining?.takeIf { it > 0 }?.let { (1..it).toList() } ?: PracticeQuestionCounts
     StudyBanner(primary = setup.mode == Mode.PRACTICE,
-        icon = if (setup.mode == Mode.EXAM) PracticeIcon.Timer else PracticeIcon.Play) {
+        illustration = setup.mode.studyArtwork) {
         Title(if (setup.mode == Mode.EXAM) stringResource(R.string.set_up_exam) else stringResource(R.string.set_up_practice))
         setup.subject?.let { Text(it.name, color = StudyBannerTint) }
     }
@@ -1233,7 +1253,9 @@ private fun StatBar(stat: Breakdown) {
 @Composable
 internal fun CollectionScreen(state: PracticeState, vm: PracticeViewModel) {
     val review = state.screen == Screen.Review
-    Title(if (review) stringResource(R.string.review_wrong_answers) else stringResource(R.string.bookmarked_questions))
+    StudyBanner(illustration = if (review) R.drawable.reed_3d_review else R.drawable.reed_3d_bookmark) {
+        Title(stringResource(if (review) R.string.review_wrong_answers else R.string.bookmarked_questions))
+    }
     OptionDropdown(stringResource(R.string.subject), listOf<Subject?>(null) + state.subjects,
         { it == state.collectionSubject }, { it?.name ?: stringResource(R.string.all) },
         enabled = !state.busy, onSelect = vm::filterSubject)

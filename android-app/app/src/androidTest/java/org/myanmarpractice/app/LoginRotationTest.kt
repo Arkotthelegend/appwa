@@ -21,6 +21,24 @@ import org.junit.Test
 class LoginRotationTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    @Test fun configuredGoogleOptionIsAvailableForSignInAndRegistration() {
+        val fields = compose.onAllNodes(hasSetTextAction())
+        compose.waitUntil(15000) { fields.fetchSemanticsNodes().size == 2 }
+        val google = compose.onNode(hasClickAction() and
+            (hasText("Google ဖြင့် ဆက်လုပ်ရန်") or hasText("Continue with Google")))
+        if (BuildConfig.GOOGLE_WEB_CLIENT_ID.isBlank() || BuildConfig.FIREBASE_API_KEY.isBlank() ||
+            BuildConfig.FIREBASE_PROJECT_ID.isBlank()
+        ) {
+            google.assertDoesNotExist()
+            return
+        }
+        google.performScrollTo().assertIsDisplayed().assertIsEnabled()
+        compose.onNode(hasClickAction() and (hasText("အကောင့်ဖွင့်ရန်") or hasText("Create account")))
+            .performScrollTo().performClick()
+        compose.waitUntil(10000) { fields.fetchSemanticsNodes().size == 3 }
+        google.performScrollTo().assertIsDisplayed().assertIsEnabled()
+    }
+
     @Test fun canContinueTypingAndReachSubmitAfterRotating() {
         val fields = compose.onAllNodes(hasSetTextAction())
         compose.waitUntil(15000) { fields.fetchSemanticsNodes().size == 2 }

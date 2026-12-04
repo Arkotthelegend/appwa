@@ -3,6 +3,7 @@ package org.myanmarpractice.app
 import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -33,7 +34,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -41,12 +41,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
@@ -103,11 +101,15 @@ internal fun StudyTone.colors(colors: ColorScheme): StudyColors {
 internal val StudyBannerInk = ReedPalette.TextPrimary
 internal val StudyBannerTint = ReedPalette.TextSecondary
 
+internal val Mode.studyArtwork: Int
+    @DrawableRes get() = when (this) {
+        Mode.PRACTICE -> R.drawable.reed_3d_books
+        Mode.EXAM -> R.drawable.reed_3d_stopwatch
+    }
+
 @Composable
 internal fun StudyBanner(
-    offline: Boolean = false,
     primary: Boolean = false,
-    icon: PracticeIcon? = null,
     @DrawableRes illustration: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -120,11 +122,6 @@ internal fun StudyBanner(
         primary -> ReedPalette.LightInverseSurface
         else -> Color(0xFF1E2329)
     }
-    val accent = when {
-        offline -> ReedPalette.Warning
-        dark -> ReedPalette.DarkPrimary
-        else -> ReedPalette.Primary
-    }
     val finish = if (glass) Modifier.studyGlass(shape) else Modifier
     Surface(modifier = Modifier.fillMaxWidth(), shape = shape,
         color = base, contentColor = StudyBannerInk) {
@@ -134,12 +131,7 @@ internal fun StudyBanner(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
                 if (ampleSpace && illustration != null) {
-                    Image(painterResource(illustration), contentDescription = null, modifier = Modifier.size(64.dp))
-                } else if (ampleSpace && icon != null) {
-                    Box(Modifier.size(46.dp).background(accent.copy(alpha = .16f), MaterialTheme.shapes.medium),
-                        contentAlignment = Alignment.Center) {
-                        CompositionLocalProvider(LocalContentColor provides accent) { PracticeSymbol(icon) }
-                    }
+                    Image(painterResource(illustration), contentDescription = null, modifier = Modifier.size(76.dp))
                 }
             }
         }
@@ -157,14 +149,19 @@ internal fun StudyPrimaryButton(
     val pressed by interaction.collectIsPressedAsState()
     val fill by animateColorAsState(if (pressed) ReedPalette.PrimaryPressed else ReedPalette.PrimaryLight,
         tween(ReedMotion.press), label = "Action fill")
-    Button(onClick = onClick, enabled = enabled, interactionSource = interaction,
-        modifier = Modifier.fillMaxWidth().heightIn(min = ReedLayout.actionHeight),
-        shape = MaterialTheme.shapes.small,
-        colors = ButtonDefaults.buttonColors(containerColor = fill,
-            contentColor = ReedPalette.OnPrimary)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap)) {
-            if (icon != null) PracticeSymbol(icon, Modifier.size(20.dp))
-            Text(text)
+    val depth = 4.dp
+    val depression by animateDpAsState(if (pressed) depth else 0.dp, tween(ReedMotion.press), label = "Action depth")
+    val shape = MaterialTheme.shapes.small
+    Box(Modifier.fillMaxWidth().background(if (enabled) ReedPalette.LightPrimary else Color.Transparent, shape)) {
+        Button(onClick = onClick, enabled = enabled, interactionSource = interaction,
+            modifier = Modifier.fillMaxWidth().padding(top = depression, bottom = depth - depression)
+                .heightIn(min = ReedLayout.actionHeight),
+            shape = shape,
+            colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = ReedPalette.OnPrimary)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap)) {
+                if (icon != null) PracticeSymbol(icon, Modifier.size(20.dp))
+                Text(text)
+            }
         }
     }
 }
@@ -360,17 +357,8 @@ internal fun StudyLink(
 
 @Composable
 internal fun PackIcon(tone: StudyTone) {
-    val (fill, ink) = tone.colors()
+    val fill = tone.colors().fill
     Box(Modifier.size(42.dp).background(fill, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(20.dp)) {
-            val width = size.width
-            val height = size.height
-            val pen = 1.5.dp.toPx()
-            drawRoundRect(ink, topLeft = Offset(width * .18f, height * .10f),
-                size = Size(width * .64f, height * .73f), cornerRadius = CornerRadius(2.dp.toPx()),
-                style = Stroke(pen))
-            drawLine(ink, Offset(width * .34f, height * .34f), Offset(width * .66f, height * .34f), pen, StrokeCap.Round)
-            drawLine(ink, Offset(width * .34f, height * .54f), Offset(width * .55f, height * .54f), pen, StrokeCap.Round)
-        }
+        Image(painterResource(R.drawable.reed_3d_download), contentDescription = null, modifier = Modifier.size(30.dp))
     }
 }

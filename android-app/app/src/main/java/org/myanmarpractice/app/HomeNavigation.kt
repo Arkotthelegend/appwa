@@ -1,6 +1,11 @@
 package org.myanmarpractice.app
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
@@ -34,10 +39,10 @@ internal enum class PracticeIcon {
     Play, Timer, Check, Close, Skip, Sound, SignOut, Eye, EyeOff,
 }
 
-internal enum class HomeTab(@get:StringRes val label: Int, val icon: PracticeIcon) {
-    Today(R.string.home_tab_today, PracticeIcon.Calendar),
-    Study(R.string.home_tab_study, PracticeIcon.Notebook),
-    Account(R.string.home_tab_account, PracticeIcon.Person),
+internal enum class HomeTab(@get:StringRes val label: Int, @get:DrawableRes val artwork: Int) {
+    Today(R.string.home_tab_today, R.drawable.reed_3d_history),
+    Study(R.string.home_tab_study, R.drawable.reed_3d_books),
+    Account(R.string.home_tab_account, R.drawable.reed_3d_profile),
 }
 
 @Composable
@@ -50,7 +55,7 @@ internal fun HomeNavigation(selected: HomeTab, rail: Boolean = false, select: (H
             HomeTab.entries.forEach { tab ->
                 NavigationRailItem(
                     selected = selected == tab, onClick = { select(tab) },
-                    icon = { PracticeSymbol(tab.icon, emphasized = selected == tab) },
+                    icon = { HomeTabIcon(tab, selected == tab) },
                     label = { Text(stringResource(tab.label), maxLines = 2) },
                     colors = NavigationRailItemDefaults.colors(
                         selectedIconColor = colors.onPrimaryContainer,
@@ -74,7 +79,7 @@ internal fun HomeNavigation(selected: HomeTab, rail: Boolean = false, select: (H
             NavigationBarItem(
                 selected = tab == selected,
                 onClick = { select(tab) },
-                icon = { PracticeSymbol(tab.icon, emphasized = selected == tab) },
+                icon = { HomeTabIcon(tab, selected == tab) },
                 label = { Text(stringResource(tab.label), style = MaterialTheme.typography.bodySmall, maxLines = 2) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = colors.onPrimaryContainer,
@@ -86,6 +91,18 @@ internal fun HomeNavigation(selected: HomeTab, rail: Boolean = false, select: (H
             )
         }
     }
+}
+
+private val inactiveTabFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+
+@Composable
+private fun HomeTabIcon(tab: HomeTab, selected: Boolean) {
+    Image(
+        painter = painterResource(tab.artwork),
+        contentDescription = null,
+        modifier = Modifier.size(28.dp),
+        colorFilter = if (selected) null else inactiveTabFilter,
+    )
 }
 
 private val navigationGlass = Brush.verticalGradient(listOf(ReedDarkLayers.NavigationTop, ReedDarkLayers.NavigationBottom))

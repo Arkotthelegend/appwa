@@ -88,6 +88,36 @@ class LearningScreensTest {
         assertEquals(1, loadRequests)
     }
 
+    @Test fun illustratedStudyMenuOpensEachLabeledDestination() {
+        val opened = mutableListOf<String>()
+        val dark = mutableStateOf(true)
+        val labels = listOf("Review wrong answers", "Bookmarked questions", "Your progress",
+            "History", "Offline library", "Ranked competitions")
+        compose.setContent {
+            PracticeTheme(AppLanguage.English, dark = dark.value) {
+                PracticeBackdrop {
+                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        ScreenColumn(Modifier.weight(1f)) {
+                            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+                                StudyMenu(true, { opened += if (it) "review" else "bookmarks" },
+                                    { opened += "progress" }, { opened += "history" },
+                                    { opened += "library" }, { opened += "competitions" })
+                            }
+                        }
+                        HomeNavigation(HomeTab.Study) {}
+                    }
+                }
+            }
+        }
+        capturePreview("dark-study-tools.png")
+        compose.runOnIdle { dark.value = false }
+        capturePreview("light-study-tools.png")
+        labels.forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed().performClick() }
+        compose.runOnIdle {
+            assertEquals(listOf("review", "bookmarks", "progress", "history", "library", "competitions"), opened)
+        }
+    }
+
     @Test fun todayKeepsThePracticeActionAvailableWhenTheThemeChanges() {
         var starts = 0
         val state = PracticeState(summary = LearningSummary(
@@ -106,7 +136,7 @@ class LearningScreensTest {
                                 ThemeToggle { dark = !dark }
                             }
                             ScreenColumn(Modifier.weight(1f)) {
-                                Title("Today")
+                                TodayGreeting("Su")
                                 TodayPracticeActions(state, { starts++ }, {}, {}, {})
                             }
                             HomeNavigation(HomeTab.Today) {}
@@ -121,6 +151,7 @@ class LearningScreensTest {
         capturePreview("dark-today.png")
         start.performClick()
         toggle.performClick().assertIsOff()
+        capturePreview("light-today.png")
         start.assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(2, starts) }
     }
@@ -189,7 +220,7 @@ class LearningScreensTest {
                         val current = run.value
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            StudyBanner(primary = true, icon = PracticeIcon.Notebook) { Title("Mathematics") }
+                            StudyBanner(primary = true, illustration = R.drawable.reed_3d_books) { Title("Mathematics") }
                             StudyPanel {
                                 Text(current.item.revision.prompt, style = MaterialTheme.typography.titleLarge)
                             }

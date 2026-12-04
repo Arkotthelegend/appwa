@@ -281,7 +281,7 @@ internal fun DownloadStatus(transfer: OfflineTransfer, enabled: Boolean, cancel:
 
 @Composable
 internal fun OfflineSetup(state: PracticeState, vm: PracticeViewModel) {
-    StudyBanner(offline = true, icon = PracticeIcon.Notebook) {
+    StudyBanner(illustration = R.drawable.reed_3d_download) {
         Title(stringResource(R.string.practice_offline))
         val name = state.local.selectedPack?.topicName ?: state.setup.subject?.name
         name?.let { Text(it, color = StudyBannerTint) }
@@ -323,7 +323,7 @@ private fun OfflineQuestionAllowancePanel(state: PracticeState, vm: PracticeView
 @Composable
 internal fun OfflineCollection(state: PracticeState, vm: PracticeViewModel) {
     val review = state.screen == Screen.OfflineReview
-    StudyBanner(offline = true, icon = if (review) PracticeIcon.Review else PracticeIcon.Bookmark) {
+    StudyBanner(illustration = if (review) R.drawable.reed_3d_review else R.drawable.reed_3d_bookmark) {
         Title(stringResource(if (review) R.string.offline_wrong_answers else R.string.offline_bookmarks))
     }
     if (state.local.collection.isEmpty() && !state.busy && state.error == null) {

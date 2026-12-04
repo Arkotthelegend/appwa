@@ -264,7 +264,7 @@ private fun Leaderboard(ui: CompetitionUi, vm: PracticeViewModel) {
         }
     }
     val board = ui.board
-    StudyBanner(primary = true, icon = PracticeIcon.Trophy) {
+    StudyBanner(primary = true, illustration = R.drawable.reed_3d_trophy) {
         Title(stringResource(R.string.leaderboard))
         if (board != null) {
             Text(board.title, color = StudyBannerTint, style = MaterialTheme.typography.bodyMedium)

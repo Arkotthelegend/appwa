@@ -35,6 +35,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -143,52 +146,85 @@ private fun StudyLoadingScreen(onDismiss: () -> Unit) {
 @Composable
 private fun StudyLoadingBot(modifier: Modifier = Modifier) {
     val phase = if (ValueAnimator.areAnimatorsEnabled()) {
-        val loop = rememberInfiniteTransition(label = "Study loading loop")
-        loop.animateFloat(
-            initialValue = 0f,
-            targetValue = (2 * PI).toFloat(),
-            animationSpec = infiniteRepeatable(tween(3_800, easing = LinearEasing)),
-            label = "Loop phase",
+        rememberInfiniteTransition(label = "Launch pad").animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(2_400, easing = LinearEasing)),
+            label = "Mascot flight",
         )
-    } else {
-        null
-    }
-    val accent = MaterialTheme.colorScheme.tertiary
-    val glow = accent.copy(alpha = 0.23f)
+    } else null
+    val scheme = MaterialTheme.colorScheme
+    val gold = ReedPalette.PrimaryLight
+    val padEdge = if (scheme.isReedDark) ReedPalette.Primary else ReedPalette.LightPrimary
+    val aura = remember(padEdge) { Brush.radialGradient(listOf(padEdge.copy(alpha = .16f), Color.Transparent)) }
+
     Box(modifier, contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.fillMaxSize(0.94f)
-                .background(Brush.radialGradient(listOf(glow, Color.Transparent))),
-        )
-        if (phase != null) {
-            Canvas(Modifier.fillMaxSize()) {
-                for (index in 0..2) {
-                    val angle = phase.value + (2 * PI / 3 * index).toFloat()
-                    val depth = (1f + sin(angle)) / 2f
-                    drawCircle(
-                        color = accent.copy(alpha = 0.28f + 0.32f * depth),
-                        radius = (1.5f + depth).dp.toPx(),
-                        center = Offset(
-                            center.x + size.width * 0.43f * cos(angle),
-                            center.y + size.height * 0.29f * sin(angle),
-                        ),
-                    )
+        Canvas(Modifier.fillMaxSize()) {
+            val unit = size.minDimension
+            val cycle = phase?.value ?: 0f
+            val lift = flightLift(cycle)
+            val padY = unit * .86f
+            val padWidth = unit * .61f
+            drawCircle(aura, radius = unit * .49f)
+            val padLeft = center.x - padWidth / 2
+            val padSize = Size(padWidth, unit * .115f)
+            drawOval(ReedPalette.SurfaceContainer, Offset(padLeft, padY - unit * .04f), padSize)
+            drawOval(ReedPalette.SurfaceElevated, Offset(padLeft, padY - unit * .0575f), padSize)
+            drawOval(padEdge, Offset(padLeft, padY - unit * .0575f), padSize, style = Stroke(unit * .007f))
+            val shadowWidth = unit * (.34f - .1f * lift)
+            drawOval(Color.Black.copy(alpha = .48f - .18f * lift),
+                Offset(center.x - shadowWidth / 2, padY - unit * .02f), Size(shadowWidth, unit * .04f))
+
+            if (phase != null) {
+                // A single expanding ring marks each launch and fades before the next one.
+                val ripple = (cycle * 1.6f).coerceAtMost(1f)
+                val radius = unit * (.21f + .24f * ripple)
+                drawOval(padEdge.copy(alpha = .65f * (1f - ripple)),
+                    Offset(center.x - radius, padY - radius * .22f),
+                    Size(2 * radius, radius * .44f), style = Stroke(unit * .006f))
+
+                val nozzle = Offset(center.x - unit * .02f * sin(2 * PI * cycle).toFloat(),
+                    unit * (.75f - .12f * lift))
+                val plume = Path().apply {
+                    moveTo(nozzle.x - unit * .043f, nozzle.y)
+                    quadraticTo(nozzle.x - unit * .036f, nozzle.y + unit * .06f,
+                        nozzle.x, nozzle.y + unit * (.11f + .07f * lift))
+                    quadraticTo(nozzle.x + unit * .036f, nozzle.y + unit * .06f,
+                        nozzle.x + unit * .043f, nozzle.y)
+                    close()
+                }
+                drawPath(plume, Brush.verticalGradient(listOf(gold, ReedPalette.Warning.copy(alpha = .08f)),
+                    startY = nozzle.y, endY = nozzle.y + unit * (.11f + .07f * lift)))
+
+                for (i in 0 until 4) {
+                    val travel = (cycle + i * .25f) % 1f
+                    val side = if (i % 2 == 0) -1f else 1f
+                    val x = center.x + side * unit * (.24f + .13f * travel)
+                    val y = unit * (.78f - .48f * travel)
+                    val length = unit * .018f * sin(PI * travel).toFloat()
+                    val ink = padEdge.copy(alpha = .68f * sin(PI * travel).toFloat())
+                    drawLine(ink, Offset(x, y - length), Offset(x, y + length), unit * .006f)
+                    drawLine(ink, Offset(x - length * .7f, y), Offset(x + length * .7f, y), unit * .006f)
                 }
             }
         }
         Image(
             painterResource(R.drawable.reed_loading_bot),
             contentDescription = null,
-            modifier = Modifier.fillMaxSize().graphicsLayer {
-                val angle = phase?.value ?: 0f
-                translationY = -5.dp.toPx() * (1f - cos(angle))
-                rotationY = 7f * sin(angle)
-                rotationZ = 2f * sin(angle)
+            modifier = Modifier.fillMaxSize(.70f).graphicsLayer {
+                val cycle = phase?.value ?: 0f
+                val lift = flightLift(cycle)
+                val sway = sin(2 * PI * cycle).toFloat()
+                translationY = -size.height * (.05f + .12f / .70f * lift)
+                rotationZ = sway * 3.5f
+                rotationY = sway * 8f
                 cameraDistance = 28.dp.toPx()
             },
         )
     }
 }
+
+// Smooth velocity at liftoff, apex and landing, including the loop boundary.
+private fun flightLift(cycle: Float): Float = (1f - cos(2 * PI * cycle).toFloat()) * .5f
 
 @Composable
 private fun StudyLoadingMessage() {

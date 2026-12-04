@@ -1,5 +1,9 @@
 package org.myanmarpractice.app
 
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
@@ -66,6 +70,20 @@ class StudyLoadingTest {
         screen.assertIsDisplayed()
         compose.onNodeWithText("Every small step builds your understanding.").assertIsDisplayed()
         compose.onNodeWithText("Show me a hint").assertDoesNotExist()
+        if (InstrumentationRegistry.getArguments().getString("reedPreview") == "true") {
+            val cache = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
+            repeat(30) { frame ->
+                val bitmap = screen.captureToImage().asAndroidBitmap()
+                try {
+                    File(cache, "study-launch-$frame.png").outputStream().use {
+                        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+                    }
+                } finally {
+                    bitmap.recycle()
+                }
+                compose.mainClock.advanceTimeBy(80)
+            }
+        }
         compose.mainClock.advanceTimeBy(8_000)
         screen.assertIsDisplayed()
         compose.runOnUiThread { loading.value = false }

@@ -2,7 +2,7 @@
 
 ## Admin roles, directory and Android Google sign-in
 
-The integration branch based on `a72b76c` passed database upgrade, API, browser, Android build and Infinix X678B debug Google sign-in checks against the local integrated API. Production staff conversion, hosted-API verification and distribution-package Google sign-in remain open. [December 5 verification](PHASE_PROGRESS.md#december-5-2026-admin-and-google-sign-in-integration)
+Release `92964a9` is live on Supabase (`20261204000000_google_sign_in_faq`, `20261204010000_two_admin_roles`), Render API, Render Admin and Firebase Admin Hosting (`index-BwfGiOrO.js`). Hosted-API debug APK `0.1.30 (31)` is installed on Infinix X678B; live hosted-API Google sign-in verification and signed distribution APK checks remain open. [Production rollout](PHASE_PROGRESS.md#december-5-2026-admin-and-google-sign-in-production-rollout) · [Integration verification](PHASE_PROGRESS.md#december-5-2026-admin-and-google-sign-in-integration)
 
 ## Scheduled competitions and ranked question imports
 

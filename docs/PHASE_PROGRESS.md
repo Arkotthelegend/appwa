@@ -1,5 +1,13 @@
 # Phase progress
 
+## December 5, 2026 admin and Google sign-in production rollout
+
+On December 5, 2026, release `92964a998a3f87a804af54f30708c46634af2d1b` went live after the owner reviewed the two existing `SUPER_ADMIN` staff accounts in the Admin directory. Supabase SQL Editor applied `20261204000000_google_sign_in_faq` and `20261204010000_two_admin_roles` in one transaction with their Prisma ledger checksums (`a0c491e9de32f3b7319eadfbdb02c26dcedde23aa07f4c90f071e94827e22aa6` and `c7208751fb9c11e35e78865f179283640ba02209fa9e0554efb1e9393757503d`).
+
+- **Render API.** `/health/live`, `/health/ready` and `/health` returned HTTP 200. Unauthenticated `/v1/me` and `/v1/admin/users?q=test` returned HTTP 401. CORS preflight for `/v1/admin/users` returned HTTP 204 for both `https://reed-774b9.web.app` and `https://reed-admin.onrender.com`.
+- **Admin CMS.** Render Admin and Firebase Admin Hosting (`https://reed-774b9.web.app`) both serve the updated `index-BwfGiOrO.js` bundle over HTTPS with HTTP 200 and `X-Content-Type-Options: nosniff` (plus `Cache-Control: no-cache` on Firebase Hosting).
+- **Android.** Hosted-API debug APK `0.1.30 (31)` (`org.myanmarpractice.app.debug`, SHA-256 `e052a0817b2cefc6f2b5c707203c19877f9294b29dc7300f5c7f4860a1812505`, `API_URL = https://reed-v0z7.onrender.com/`) built and launched cleanly on the Infinix X678B with **Continue with Google** visible. Live hosted Google sign-in verification on the phone and the signed distribution APK remain open.
+
 ## December 5, 2026 admin and Google sign-in integration
 
 Windows integration testing used production source `a72b76c` and the selected two-role, directory, Android authentication and dashboard localization changes. The build retains the deployed GitHub importer, scheduled competition and question difficulty contracts.

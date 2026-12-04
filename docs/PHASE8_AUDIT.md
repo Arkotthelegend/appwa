@@ -1,8 +1,8 @@
 # Phase 8 beta readiness audit
 
-## December 5, 2026 integration checks
+## December 5, 2026 integration and production rollout
 
-The two-role conversion passed an upgrade rehearsal from the deployed schema. Debug APK `0.1.29 (30)` passed live Google sign-in on a physical Infinix X678B against the local integrated API and disposable PostgreSQL 17. Android, Admin, GitHub import, payment access and scheduled competition results are recorded in the [verification record](PHASE_PROGRESS.md#december-5-2026-admin-and-google-sign-in-integration). Capture the staffing decisions before the production migration, and verify Google authentication against the deployed hosted API and with the intended distribution package and signing certificate.
+On December 5, 2026, release `92964a9` went live on Supabase (`20261204000000_google_sign_in_faq`, `20261204010000_two_admin_roles`), Render API, Render Admin and Firebase Admin Hosting after confirming the two existing `SUPER_ADMIN` staff accounts. Earlier local verification passed the schema upgrade rehearsal, 210 backend tests, 4 empty-DB GitHub import tests, 17 Edge browser tests, Android unit/lint checks, and live Google sign-in on Infinix X678B debug `0.1.29 (30)` against the local integrated API. Hosted Google sign-in verification on `0.1.30 (31)` and the signed distribution package check remain open. [Production rollout](PHASE_PROGRESS.md#december-5-2026-admin-and-google-sign-in-production-rollout) · [Integration verification](PHASE_PROGRESS.md#december-5-2026-admin-and-google-sign-in-integration)
 
 ## December 4, 2026 scheduled competition follow-up
 

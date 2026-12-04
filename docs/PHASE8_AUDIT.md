@@ -2,7 +2,7 @@
 
 ## December 5, 2026 integration checks
 
-The two-role conversion passed an upgrade rehearsal from the deployed schema. Android, Admin, GitHub import, payment access and scheduled competition results are recorded in the [verification record](PHASE_PROGRESS.md#december-5-2026-admin-and-google-sign-in-integration). Capture the staffing decisions before the production migration and verify Google authentication with the configured APK on a physical device.
+The two-role conversion passed an upgrade rehearsal from the deployed schema. Debug APK `0.1.29 (30)` passed live Google sign-in on a physical Infinix X678B against the local integrated API and disposable PostgreSQL 17. Android, Admin, GitHub import, payment access and scheduled competition results are recorded in the [verification record](PHASE_PROGRESS.md#december-5-2026-admin-and-google-sign-in-integration). Capture the staffing decisions before the production migration, and verify Google authentication against the deployed hosted API and with the intended distribution package and signing certificate.
 
 ## December 4, 2026 scheduled competition follow-up
 

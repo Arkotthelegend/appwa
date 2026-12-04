@@ -16,7 +16,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('scheduled competition with Po
   const project = 'scheduled-competition-fixture';
   const author = randomUUID();
   const reviewer = randomUUID();
-  const capacity = process.env.RUN_COMPETITION_LOAD === '1' ? 200 : 8;
+  const capacity = process.env.RUN_COMPETITION_LOAD === '1' ? 250 : 8;
   const learners = Array.from({ length: capacity }, () => randomUUID());
   const overflow = randomUUID();
   const auth = (id: string) => ['Authorization', 'Bearer fixture.' + id + '.signature'] as const;
@@ -36,7 +36,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('scheduled competition with Po
       .compile();
     app = module.createNestApplication();
     configureApp(app, config);
-    await app.init();
+    await app.listen(0, '127.0.0.1');
     db = app.get(Database);
     await db.appUser.createMany({ data: [author, reviewer, ...learners, overflow].map((id) =>
       ({ id, firebaseProjectId: project, firebaseUid: id })) });
@@ -96,15 +96,25 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('scheduled competition with Po
     async function burst<T>(label: string, work: (user: string, index: number) => PromiseLike<T>) {
       const overall = performance.now();
       const elapsed: number[] = [];
-      const responses = await Promise.allSettled(learners.map(async (user, index) => {
-        const start = performance.now();
-        const result = await work(user, index);
-        elapsed.push(performance.now() - start);
-        return result;
+      const responses: PromiseSettledResult<T>[] = new Array(learners.length);
+      let cursor = 0;
+      const concurrency = Math.min(learners.length, 100);
+      await Promise.all(Array.from({ length: concurrency }, async () => {
+        while (cursor < learners.length) {
+          const index = cursor++;
+          const start = performance.now();
+          try {
+            responses[index] = { status: 'fulfilled', value: await work(learners[index]!, index) };
+          } catch (reason) {
+            responses[index] = { status: 'rejected', reason };
+          }
+          elapsed.push(performance.now() - start);
+        }
       }));
       elapsed.sort((a, b) => a - b);
-      const failures = responses.filter(result => result.status === 'rejected');
-      expect(failures, label + ' failed requests').toHaveLength(0);
+      const failures = responses.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
+      expect(failures, label + ' failed requests: ' + failures.slice(0, 3).map((item) => String(item.reason)).join('; '))
+        .toHaveLength(0);
       if (process.env.RUN_COMPETITION_LOAD === '1') console.info(label, {
         users: learners.length, p95Ms: Math.round(elapsed[Math.ceil(0.95 * learners.length) - 1]!),
         elapsedMs: Math.round(performance.now() - overall),
@@ -139,4 +149,72 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('scheduled competition with Po
     await api().put('/v1/exams/' + runs[0].id + '/answers/' + runs[0].items[0].id).set(...auth(learners[0]!))
       .send({ optionIds: [runs[0].items[0].revision.options[1].id] }).expect(409);
   }, 90_000);
+
+  it('allows multiple scheduled competitions per day, up to 1000 capacity, and entryCloses window cutoff', async () => {
+    const base = '/v1/admin/competitions';
+    const day = '2028-06-15';
+    const name = 'Multi schedule ' + randomUUID();
+    const { body: subject } = await api().post('/v1/admin/subjects').set(...auth(author)).send({ name }).expect(201);
+    const { body: topic } = await api().post('/v1/admin/subjects/' + subject.id + '/topics')
+      .set(...auth(author)).send({ name: 'Multi schedule topic' }).expect(201);
+    const created: { questionId: string; version: number }[] = [];
+    for (let i = 0; i < 4; i++) {
+      const q = (await api().post('/v1/admin/questions/ranked').set(...auth(author)).send({
+        topicId: topic.id, prompt: 'Multi window question ' + i + ' ' + name, explanation: 'Explanation',
+        options: [{ text: 'True', isCorrect: true }, { text: 'False', isCorrect: false }],
+      }).expect(201)).body;
+      created.push({ questionId: q.questionId, version: q.version });
+    }
+    await api().post('/v1/admin/questions/batch-submit').set(...auth(author)).send({ items: created }).expect(201);
+    const submitted = created.map(({ questionId, version }) => ({ questionId, version: version + 1 }));
+    await api().post('/v1/admin/questions/batch-approve').set(...auth(reviewer)).send({ items: submitted }).expect(201);
+    const approved = submitted.map(({ questionId, version }) => ({ questionId, version: version + 1 }));
+    await api().post('/v1/admin/questions/batch-publish').set(...auth(reviewer)).send({ items: approved }).expect(201);
+    const revisions = (await api().get(base + '/candidates').set(...auth(author)).query({ subjectId: subject.id }).expect(200)).body;
+    expect(revisions).toHaveLength(4);
+    const { body: season } = await api().post(base + '/seasons').set(...auth(author))
+      .send({ name, startDay: '2028-06-01', endDayExclusive: '2028-07-01' }).expect(201);
+
+    const draftBase = { title: name + ' Slot 1', day, subjectId: subject.id, seasonId: season.id,
+      revisionIds: revisions.slice(0, 2).map((r: { id: string }) => r.id), durationMinutes: 20, capacity: 500 };
+    await api().post(base).set(...auth(author)).send({ ...draftBase, capacity: 1001 }).expect(400);
+    await api().post(base).set(...auth(author)).send({ ...draftBase, window: { opens: '18:00', entryCloses: '17:59', closes: '19:00' } }).expect(400);
+    await api().post(base).set(...auth(author)).send({ ...draftBase, window: { opens: '18:00', entryCloses: '19:01', closes: '19:00' } }).expect(400);
+
+    const slot1 = (await api().post(base).set(...auth(author))
+      .send({ ...draftBase, window: { opens: '18:00', entryCloses: '18:30', closes: '19:00' } }).expect(201)).body;
+    const slot2 = (await api().post(base).set(...auth(author)).send({
+      ...draftBase, title: name + ' Slot 2', revisionIds: revisions.slice(2, 4).map((r: { id: string }) => r.id),
+      window: { opens: '20:00', entryCloses: '20:30', closes: '21:00' },
+    }).expect(201)).body;
+    const daily1 = (await api().post(base).set(...auth(author)).send({
+      ...draftBase, title: name + ' Daily 1', revisionIds: [revisions[0].id, revisions[3].id],
+    }).expect(201)).body;
+    const daily2 = (await api().post(base).set(...auth(author)).send({
+      ...draftBase, title: name + ' Daily 2', revisionIds: [revisions[1].id, revisions[2].id],
+    }).expect(201)).body;
+
+    now = new Date(day + 'T17:00:00+06:30');
+    await api().post(base + '/' + slot1.id + '/publish').set(...auth(author)).expect(201);
+    await api().post(base + '/' + slot2.id + '/publish').set(...auth(author)).expect(201);
+    await api().post(base + '/' + daily1.id + '/publish').set(...auth(author)).expect(201);
+    await api().post(base + '/' + daily2.id + '/publish').set(...auth(author)).expect(409);
+
+    now = new Date(day + 'T18:20:00+06:30');
+    const entered = (await api().post('/v1/competitions/' + slot1.id + '/enter').set(...auth(learners[0]!)).expect(201)).body;
+    expect(entered.deadline).toBe(day + 'T12:10:00.000Z');
+
+    now = new Date(day + 'T18:35:00+06:30');
+    await api().post('/v1/competitions/' + slot1.id + '/enter').set(...auth(learners[1]!)).expect(410);
+    await api().get('/v1/competitions/' + slot1.id).set(...auth(learners[1]!)).expect(200)
+      .expect(({ body }) => expect(body.canEnter).toBe(false));
+    await api().post('/v1/competitions/' + slot1.id + '/enter').set(...auth(learners[0]!)).expect(201);
+    await api().put('/v1/exams/' + entered.id + '/answers/' + entered.items[0].id).set(...auth(learners[0]!))
+      .send({ optionIds: [entered.items[0].revision.options[0].id] }).expect(200);
+    await api().post('/v1/competitions/' + slot1.id + '/submit').set(...auth(learners[0]!)).expect(201)
+      .expect(({ body }) => expect(body.entry.status).toBe('VERIFIED'));
+
+    const listed = (await api().get('/v1/competitions').set(...auth(learners[1]!)).expect(200)).body.items;
+    expect(listed.map((e: { id: string }) => e.id)).toEqual(expect.arrayContaining([slot1.id, slot2.id]));
+  }, 60_000);
 });

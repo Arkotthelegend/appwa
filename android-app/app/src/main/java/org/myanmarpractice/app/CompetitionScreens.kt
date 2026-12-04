@@ -144,6 +144,24 @@ private fun CompetitionHub(state: PracticeState, vm: PracticeViewModel, section:
                 Action(stringResource(R.string.view_schedule), enabled) { vm.competitionDetails(event.id) }
             }
         }
+        val extraEvents = ui.events.filter { it.id != ui.active?.id && it.id != ui.upcoming?.id }
+        if (extraEvents.isNotEmpty()) {
+            StudyPanel {
+                Section(stringResource(R.string.scheduled_competitions_more))
+                extraEvents.forEachIndexed { index, event ->
+                    if (index > 0) HorizontalDivider()
+                    Text(event.title, style = MaterialTheme.typography.titleMedium)
+                    CompetitionStatus(event.status)
+                    Text(stringResource(R.string.competition_starts, displayDate(event.startsAt)))
+                    Text(stringResource(R.string.registration_closes, displayDate(event.registrationClosesAt)))
+                    Action(
+                        stringResource(if (event.canEnter) R.string.join_competition else R.string.view_schedule),
+                        enabled,
+                        primary = event.canEnter,
+                    ) { vm.competitionDetails(event.id) }
+                }
+            }
+        }
     } else {
         StudyPanel {
             Section(stringResource(R.string.my_ranks))

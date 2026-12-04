@@ -28,12 +28,15 @@ export const eventInput = z.strictObject({
   seasonId: id, subjectId: id, title: contentText(120), day,
   revisionIds: z.array(id).min(1).max(50).refine((ids) => new Set(ids).size === ids.length, 'Choose each revision once'),
   durationMinutes: z.number().int().min(1).max(120).default(20),
-  capacity: z.number().int().min(2).max(200).default(100),
+  capacity: z.number().int().min(2).max(1000).default(100),
   minimumCompletedPractice: z.number().int().min(0).max(100).default(0),
   scoring: scoringRules.default({ correct: 1, incorrect: 0, unanswered: 0 }),
-  window: z.strictObject({ opens: localTime, closes: localTime }).optional(),
+  window: z.strictObject({ opens: localTime, closes: localTime, entryCloses: localTime.optional() }).optional(),
 }).refine(({ window, durationMinutes }) => !window || timeMinutes(window.closes) - timeMinutes(window.opens) >= durationMinutes,
-  { path: ['window'], message: 'Set a same-day opening and closing time with room for a full sitting' });
+  { path: ['window'], message: 'Set a same-day opening and closing time with room for a full sitting' })
+  .refine(({ window }) => !window?.entryCloses ||
+    (timeMinutes(window.entryCloses) > timeMinutes(window.opens) && timeMinutes(window.entryCloses) <= timeMinutes(window.closes)),
+  { path: ['window'], message: 'Set a last entry time after opening and on or before closing' });
 export const reasonInput = z.strictObject({ reason: contentText(500) });
 const numberQuery = (min: number, max: number, fallback: number) =>
   z.string().regex(/^\d{1,6}$/).transform(Number).pipe(z.number().int().min(min).max(max)).default(fallback);

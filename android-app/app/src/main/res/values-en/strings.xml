@@ -457,9 +457,10 @@
     <string name="join_competition">Join competition</string>
     <string name="competition_details">Competition details</string>
     <string name="upcoming_competition">Upcoming competition</string>
+    <string name="scheduled_competitions_more">More scheduled competitions</string>
     <string name="view_schedule">View schedule</string>
     <string name="competition_schedule">Schedule</string>
-    <string name="scheduled_competition_access">Open to Free and Premium learners. This event uses none of your daily question allowance. A late start gives you only the time remaining before the event closes.</string>
+    <string name="scheduled_competition_access">Open to Free and Premium learners. This event uses none of your daily question allowance. Enter before the entry window closes; a late start gives you only the time remaining before the event closes.</string>
     <string name="my_ranks">My ranks</string>
     <string name="latest_rating_change">Latest Elo change: %1$s</string>
     <string name="leaderboard">Leaderboard</string>

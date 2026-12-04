@@ -41,8 +41,8 @@ function downloadReport(report: Details) {
   setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
-export function GitHubQuestionImport({ catalog, canCatalog, onBack, onChange, onDrafts, onQuestion }: {
-  catalog: Subject[]; canCatalog: boolean; onBack: () => void; onChange: () => void;
+export function GitHubQuestionImport({ catalog, canCatalog, rankedOnly = false, onBack, onChange, onDrafts, onQuestion }: {
+  catalog: Subject[]; canCatalog: boolean; rankedOnly?: boolean; onBack: () => void; onChange: () => void;
   onDrafts: (topic: string) => void; onQuestion: (id: string) => void;
 }) {
   const { lang } = useI18n();
@@ -144,7 +144,7 @@ export function GitHubQuestionImport({ catalog, canCatalog, onBack, onChange, on
     void run(l.previewing, async () => {
       clearResult();
       const next = await api<Preview>(route + '/preview', { method: 'POST',
-        body: { discoveryId: source.discoveryId, mapping, files: selected, destination } });
+        body: { discoveryId: source.discoveryId, mapping, files: selected, destination, ...(rankedOnly && { rankedOnly: true }) } });
       setPreview(next);
       requestAnimationFrame(() => document.getElementById('github-import-preview')?.focus());
     });
@@ -164,7 +164,8 @@ export function GitHubQuestionImport({ catalog, canCatalog, onBack, onChange, on
 
   const catalogCreation = preview && (!preview.destination.subject.id || !preview.destination.topic.id);
   return <section className="register stack github-import" aria-labelledby="github-import-title">
-    <div className="section-head"><h2 id="github-import-title">{l.title}</h2><Button variant="outline" onClick={onBack} disabled={!!busy}>{l.back}</Button></div>
+    <div className="section-head"><h2 id="github-import-title">{rankedOnly ? l.rankedTitle : l.title}</h2><Button variant="outline" onClick={onBack} disabled={!!busy}>{l.back}</Button></div>
+    {rankedOnly && <p className="notice" role="status">{l.rankedBanner}</p>}
     <form className="actions github-import-source" onSubmit={discover}>
       <label>{l.repository}<input type="url" value={url} required maxLength={180} placeholder="https://github.com/owner/repository"
         onChange={(event) => { setUrl(event.target.value); setSource(undefined); clearResult(); }} disabled={!!busy} /></label>

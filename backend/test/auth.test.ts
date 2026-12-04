@@ -92,6 +92,26 @@ describe('Firebase ID token verification', () => {
       await expect(auth.verify(token())).rejects.toBeInstanceOf(UnauthorizedException);
     }
   });
+
+  it('caches verified account lookups briefly per uid and auth_time and refreshes after expiry', async () => {
+    let timeMs = now * 1000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => timeMs);
+    const request = vi.fn().mockResolvedValue(Response.json({ users: [{ localId: uid, displayName: 'Cached Learner' }] }));
+    vi.stubGlobal('fetch', request);
+    const auth = verifier();
+    try {
+      await expect(auth.verify(token(), true)).resolves.toEqual({ uid, displayName: 'Cached Learner' });
+      await expect(auth.verify(token(), true)).resolves.toEqual({ uid, displayName: 'Cached Learner' });
+      expect(request).toHaveBeenCalledTimes(1);
+
+      timeMs += 31_000;
+      request.mockResolvedValueOnce(Response.json({ users: [{ localId: uid, displayName: 'Refreshed Learner' }] }));
+      await expect(auth.verify(token(), true)).resolves.toEqual({ uid, displayName: 'Refreshed Learner' });
+      expect(request).toHaveBeenCalledTimes(2);
+    } finally {
+      clock.mockRestore();
+    }
+  });
 });
 
 describe('backend permissions', () => {

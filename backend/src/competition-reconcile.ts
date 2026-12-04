@@ -15,6 +15,7 @@ const prior = (startsAt: Date, days: number) => new Date(startsAt.getTime() - da
 @Injectable()
 export class CompetitionReconcile {
   private pending: Promise<void> | undefined;
+  private skipUntil = 0;
 
   constructor(
     @Inject(Database) private readonly db: Database,
@@ -23,6 +24,7 @@ export class CompetitionReconcile {
   ) {}
 
   next() {
+    if (this.clock.now === LearningClock.prototype.now && Date.now() < this.skipUntil) return Promise.resolve();
     this.pending ??= this.findNext().finally(() => { this.pending = undefined; });
     return this.pending;
   }
@@ -31,12 +33,18 @@ export class CompetitionReconcile {
     const now = await this.clock.now(this.db);
     const next = await this.db.competitionEvent.findFirst({
       where: { status: { in: liveStates }, endsAt: { lte: now } },
-      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }], select: { id: true },
+      orderBy: [{ endsAt: 'asc' }, { id: 'asc' }], select: { id: true },
     });
-    if (next) await this.run(next.id);
+    if (!next) {
+      this.skipUntil = Date.now() + 5_000;
+      return;
+    }
+    this.skipUntil = 0;
+    await this.run(next.id);
   }
 
   async request(actor: string, eventId: string) {
+    this.skipUntil = 0;
     await this.db.$transaction(async (tx) => {
       requireCode(await codesFor(tx, actor), permissions.competition);
       await lockEvent(tx, eventId);
@@ -71,7 +79,7 @@ export class CompetitionReconcile {
       if (current.pairedAt) return true;
       if (await tx.competitionEntry.count({ where: { eventId, status: 'IN_PROGRESS' } })) return false;
       if (await tx.competitionEvent.count({ where: {
-        seasonId: event.seasonId, startsAt: { lt: current.startsAt }, status: { in: liveStates },
+        seasonId: event.seasonId, endsAt: { lt: current.endsAt }, status: { in: liveStates },
       } })) return false;
       const entries = await tx.competitionEntry.findMany({ where: { eventId, ...eligible }, select: standings });
       const existing = await tx.userRating.findMany({

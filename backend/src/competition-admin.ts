@@ -75,6 +75,7 @@ export class CompetitionAdmin {
     const { day, durationMinutes, revisionIds, window, ...rules } = input;
     const startsAt = window ? new Date(day + 'T' + window.opens + ':00+06:30') : midnight(day);
     const endsAt = window ? new Date(day + 'T' + window.closes + ':00+06:30') : new Date(startsAt.getTime() + dayMs);
+    const entryEndsAt = window?.entryCloses ? new Date(day + 'T' + window.entryCloses + ':00+06:30') : null;
     return this.db.serializable(async (tx) => {
       requireCode(await codesFor(tx, actor), p.competition);
       if (id) {
@@ -87,7 +88,7 @@ export class CompetitionAdmin {
         throw new ConflictException('The event window must be within its rating season');
       }
       await this.checkQuestions(tx, rules.subjectId, revisionIds);
-      const fields = { ...rules, startsAt, endsAt, durationSeconds: durationMinutes * 60,
+      const fields = { ...rules, startsAt, endsAt, entryEndsAt, durationSeconds: durationMinutes * 60,
         format: window ? 'SCHEDULED_WINDOW' as const : 'DAILY' as const,
         checksum: createHash('sha256').update(revisionIds.join('\n')).digest('hex') };
       const questions = revisionIds.map((revisionId, index) => ({ revisionId, position: index }));
@@ -115,13 +116,15 @@ export class CompetitionAdmin {
         throw new ConflictException(event.format === 'DAILY'
           ? 'Publish a draft while a full sitting is still available' : 'Publish the draft before the opening time');
       }
-      const dayStart = midnight(yangonDay(event.startsAt));
-      const occupied = await tx.competitionEvent.findFirst({
-        where: { startsAt: { gte: dayStart, lt: new Date(dayStart.getTime() + dayMs) }, OR: [
-          { status: { notIn: ['DRAFT', 'CANCELLED'] } }, { status: 'CANCELLED', entries: { some: {} } },
-        ] },
-      });
-      if (occupied) throw new ConflictException('An official event already exists on this Myanmar date');
+      if (event.format === 'DAILY') {
+        const dayStart = midnight(yangonDay(event.startsAt));
+        const occupied = await tx.competitionEvent.findFirst({
+          where: { format: 'DAILY', startsAt: { gte: dayStart, lt: new Date(dayStart.getTime() + dayMs) }, OR: [
+            { status: { notIn: ['DRAFT', 'CANCELLED'] } }, { status: 'CANCELLED', entries: { some: {} } },
+          ] },
+        });
+        if (occupied) throw new ConflictException('An official daily event already exists on this Myanmar date');
+      }
       const revisions = event.questions.map((question) => question.revisionId);
       await this.checkQuestions(tx, event.subjectId, revisions);
       const monday = weekStart(yangonDay(event.startsAt));

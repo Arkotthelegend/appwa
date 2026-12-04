@@ -3,7 +3,7 @@
 On a configured Android build, choose **Continue with Google** and select your Google account. Returning learners should use the original sign-in method to reopen their existing progress. [Google sign-in setup](FIREBASE_SETUP.md#android-google-sign-in)
 
 
-Under **Study → Ranked competitions**, open a scheduled event to see the Myanmar opening and closing times. Free and Premium learners can join scheduled events without spending daily questions. Starting late can shorten the timer to the time remaining in the event.
+Under **Study → Ranked competitions**, open a scheduled event to see the Myanmar opening time, optional last entry time, and closing time across any same-day competitions returned in the schedule. Free and Premium learners can join scheduled events without spending daily questions. Starting late can shorten the timer to the time remaining until closing.
 
 | Tab | What you can open |
 | --- | --- |
@@ -64,7 +64,7 @@ An offline result shows **Saved on this phone · Waiting to sync** until Reed co
 
 ## Ranked competitions
 
-Open **Study → Ranked competitions** and use **Events** for active and upcoming competitions or **Rankings** for the leaderboard, league, and competition history. Review the Myanmar times, eligibility and scoring rules before entering. Ranked exams use the timed screen, palette, review marks and submission confirmation.
+Open **Study → Ranked competitions** and use **Events** for featured active/upcoming competitions plus the full scheduled list (`GET /v1/competitions`), or **Rankings** for the leaderboard, league, and competition history. Review the Myanmar times, optional entry cutoff, eligibility and scoring rules before entering. Ranked exams use the timed screen, palette, review marks and submission confirmation; navigating between questions tracks visited state locally without sending empty `PUT /v1/exams/:id/answers/:itemId` requests, and competition/exam requests use a 20-second read timeout with bounded jitter retries on transient HTTP 429/502/503/504 responses.
 
 Results show verified points, answer counts, time, rank and Elo status. The ranked profile shows league progress, achievements and history. Open **Account → Profile → Leaderboard** or **Study → Ranked competitions → Rankings → Leaderboard** for Top 10, 50 and 100, nearby rank, archived weeks and rating seasons. An open board refreshes hourly in the foreground. Ranked participation requires connectivity. [Refresh and retry behavior](LEADERBOARDS.md)
 

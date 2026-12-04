@@ -19,12 +19,13 @@ type Destination = { subject: CatalogPart; topic: CatalogPart };
 type Discovery = { repository: string; commit: string; treeSha: string };
 type Snapshot = Omit<Discovery, 'treeSha'> & {
   mapping: SourceMapping; files: SourceFileReport[]; destination: Destination;
-  candidates: Candidate[]; sourceIssues: ImportIssue[]; eligible: Position[];
+  candidates: Candidate[]; sourceIssues: ImportIssue[]; eligible: Position[]; rankedOnly?: boolean;
 };
 type Result = {
   mapping: SourceMapping; files: SourceFileReport[]; destination: Destination;
   counts: ReturnType<typeof importCounts>; issues: ImportIssue[];
   createdItems: (Position & { questionId: string })[];
+  rankedOnly?: boolean;
 };
 
 const sessionLifetimeMs = 60 * 60_000;
@@ -52,6 +53,7 @@ export class GitHubQuestionImports {
   }
 
   async preview(input: PreviewImport, actorId: string) {
+    if (input.rankedOnly) requireCode(await codesFor(this.db, actorId), p.competition);
     const record = await this.loadSession(this.db, input.discoveryId, actorId, 'discovery');
     const { repository, commit, treeSha } = record.snapshot as unknown as Discovery;
     const { mapping } = input;
@@ -92,7 +94,7 @@ export class GitHubQuestionImports {
       candidates.push(...converted.candidates);
       sourceIssues.push(...converted.issues);
     }
-    const existing = await this.existingQuestions(this.db, mapping, destination);
+    const existing = await this.existingQuestions(this.db, mapping, destination, input.rankedOnly);
     const { eligible, issues } = classifyItems(candidates, existing, sourceIssues);
     const counts = importCounts(files, issues, eligible.length);
     const blocked = counts.fileErrors ? 'Remove failed files from the selection or fix them in GitHub and discover again.'
@@ -100,12 +102,12 @@ export class GitHubQuestionImports {
       : !eligible.length && (!counts.alreadyPresent || !destination.topic.id) ? 'There are no eligible drafts in this selection.' : null;
     const snapshot: Snapshot = {
       repository, commit, mapping, files, destination, candidates, sourceIssues,
-      eligible: eligible.map(({ path, number }) => ({ path, number })),
+      eligible: eligible.map(({ path, number }) => ({ path, number })), rankedOnly: input.rankedOnly,
     };
     const session = blocked ? null : await this.session(actorId, 'preview', snapshot);
     const samples = sourceFiles.flatMap(({ path }) => eligible.filter((item) => item.path === path).slice(0, 2));
     return { repository, commit, mapping, destination, files, counts, issues, samples, blocked,
-      previewId: session?.id ?? null, expiresAt: session?.expiresAt ?? null };
+      rankedOnly: input.rankedOnly, previewId: session?.id ?? null, expiresAt: session?.expiresAt ?? null };
   }
 
   async confirm(previewId: string, approveCatalog: boolean, actorId: string) {
@@ -119,6 +121,8 @@ export class GitHubQuestionImports {
       }
       const codes = await codesFor(tx, actorId);
       requireCode(codes, p.create);
+      const rankedOnly = Boolean(snapshot?.rankedOnly);
+      if (rankedOnly) requireCode(codes, p.competition);
       const previous = await tx.questionImport.findUnique({ where: { previewId } });
       if (previous?.actorId === actorId) return this.receipt(previous, true);
       if (!session || !snapshot || session.expiresAt <= new Date()) throw this.expiredSession();
@@ -138,7 +142,7 @@ export class GitHubQuestionImports {
         if (!approveCatalog) throw new BadRequestException('Approve creation of the displayed subject or topic first');
       }
       await this.checkGrade(tx, current.topic.id, mapping.grade);
-      const existing = await this.existingQuestions(tx, mapping, current);
+      const existing = await this.existingQuestions(tx, mapping, current, rankedOnly);
       const candidates = snapshot.candidates.map(({ input, ...position }) => ({ ...position, input: read(questionInput, input) }));
       const { eligible, issues } = classifyItems(candidates, existing, snapshot.sourceIssues);
       const previewed = new Set(snapshot.eligible.map(positionKey));
@@ -151,12 +155,12 @@ export class GitHubQuestionImports {
       const topicId = current.topic.id ?? await this.createCatalog(tx, actorId, 'topic', current.topic.name, subjectId);
       const createdItems: Result['createdItems'] = [];
       for (const { path, number, input } of eligible) {
-        const questionId = await this.questions.createDraftIn(tx, { ...input, topicId }, actorId);
+        const questionId = await this.questions.createDraftIn(tx, { ...input, topicId }, actorId, rankedOnly);
         createdItems.push({ path, number, questionId });
       }
       const counts = importCounts(files, issues, 0, createdItems.length);
       const result: Result = {
-        files, mapping, counts, issues, createdItems,
+        files, mapping, counts, issues, createdItems, ...(rankedOnly && { rankedOnly: true }),
         destination: { subject: { id: subjectId, name: current.subject.name }, topic: { id: topicId, name: current.topic.name } },
       };
       const batch = await tx.questionImport.create({ data: {
@@ -164,7 +168,8 @@ export class GitHubQuestionImports {
         grade: mapping.grade, sourceSubject: sourceLabel(mapping.subject), chapter: sourceLabel(mapping.chapter),
         subsection: mapping.subsection, subjectId, topicId, result: json(result), questionIds: createdItems.map(({ questionId }) => questionId),
       } });
-      await audit(tx, actorId, 'question.import.github', 'question-import', batch.id, { repository, commit, topicId, ...counts });
+      await audit(tx, actorId, 'question.import.github', 'question-import', batch.id,
+        { repository, commit, topicId, rankedOnly, ...counts });
       return this.receipt(batch, false);
     // At Read Committed, the reads after acquiring the advisory lock see the last committed import.
     }, { isolationLevel: 'ReadCommitted', maxWait: 5_000, timeout: 30_000 });
@@ -193,10 +198,11 @@ export class GitHubQuestionImports {
     return { ...result, id, repository, commit, createdAt, counts, repeated, questionIds: batch.questionIds };
   }
 
-  private selectionKey({ repository, commit, mapping, files }: Snapshot, topicId: string) {
+  private selectionKey({ repository, commit, mapping, files, rankedOnly }: Snapshot, topicId: string) {
     return createHash('sha256').update(JSON.stringify([
       repository, commit, mapping.grade, sourceLabel(mapping.subject), sourceLabel(mapping.chapter),
       mapping.subsection && sourceLabel(mapping.subsection), files.map(({ path, kind }) => [path, kind]), topicId,
+      ...(rankedOnly ? [true] : []),
     ])).digest('hex');
   }
 
@@ -278,7 +284,8 @@ export class GitHubQuestionImports {
     }
   }
 
-  private async existingQuestions(tx: Prisma.TransactionClient, mapping: SourceMapping, destination: Destination): Promise<ExistingQuestion[]> {
+  private async existingQuestions(tx: Prisma.TransactionClient, mapping: SourceMapping, destination: Destination,
+    rankedOnly = false): Promise<ExistingQuestion[]> {
     if (!destination.subject.id) return [];
     const family = await tx.questionImport.findMany({
       where: { subjectId: destination.subject.id, grade: mapping.grade,
@@ -291,7 +298,7 @@ export class GitHubQuestionImports {
     const importedIds = new Set(family.flatMap(({ questionIds }) => questionIds));
     const topicId = { in: [...scope] };
     const questions = await tx.question.findMany({
-      where: { rankedOnly: false, OR: [{ headRevision: { topicId } }, { publishedRevision: { topicId } }, { id: { in: [...importedIds] } }] },
+      where: { rankedOnly, OR: [{ headRevision: { topicId } }, { publishedRevision: { topicId } }, { id: { in: [...importedIds] } }] },
       select: { id: true, headRevision: { select: comparableRevision }, publishedRevision: { select: comparableRevision },
         revisions: { where: { number: 1, questionId: { in: [...importedIds] } }, select: comparableRevision } },
     });

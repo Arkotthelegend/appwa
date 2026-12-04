@@ -9,7 +9,7 @@ import { Membership } from './membership';
 export const liveStates: CompetitionStatus[] = ['SCHEDULED', 'ACTIVE', 'FINALIZING'];
 export const visibleEvent = {
   id: true, seasonId: true, title: true, subject: { select: { id: true, name: true } },
-  startsAt: true, endsAt: true, durationSeconds: true, status: true, capacity: true,
+  startsAt: true, endsAt: true, entryEndsAt: true, durationSeconds: true, status: true, capacity: true,
   format: true,
   minimumCompletedPractice: true, scoring: true, finalizedAt: true, _count: { select: { questions: true, entries: true } },
 } satisfies Prisma.CompetitionEventSelect;
@@ -20,10 +20,11 @@ export function eventView(event: VisibleEvent, now: Date) {
   let status = event.status;
   if (liveStates.includes(status) && event.endsAt <= now) status = 'FINALIZING';
   else if (status === 'SCHEDULED' && event.startsAt <= now) status = 'ACTIVE';
-  const registrationClosesAt = event.format === 'SCHEDULED_WINDOW' ? event.endsAt
+  const registrationClosesAt = event.format === 'SCHEDULED_WINDOW' ? (event.entryEndsAt ?? event.endsAt)
     : new Date(event.endsAt.getTime() - event.durationSeconds * 1000);
   return { ...fields, status, questionCount: _count.questions, participants: _count.entries, registrationClosesAt, serverNow: now,
-    canEnter: status === 'ACTIVE' && now <= registrationClosesAt && _count.entries < event.capacity };
+    canEnter: status === 'ACTIVE' && (event.format === 'SCHEDULED_WINDOW' ? now < registrationClosesAt : now <= registrationClosesAt) &&
+      _count.entries < event.capacity };
 }
 
 export async function lockEvent(tx: Prisma.TransactionClient, id: string) {
@@ -39,6 +40,8 @@ export const dailyOrder = Prisma.sql`score DESC, "correctCount" DESC, "durationM
 
 @Injectable()
 export class Competitions {
+  private readonly entryQueues = new Map<string, Promise<unknown>>();
+
   constructor(
     @Inject(Database) private readonly db: Database,
     @Inject(LearningClock) private readonly clock: LearningClock,
@@ -60,7 +63,7 @@ export class Competitions {
       where: upcoming ? { status: 'SCHEDULED', startsAt: { gt: now } } : {
         status: { in: ['SCHEDULED', 'ACTIVE'] }, startsAt: { lte: now }, endsAt: { gt: now },
       },
-      orderBy: { startsAt: 'asc' }, select: visibleEvent,
+      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }], select: visibleEvent,
     });
     return { event: event ? eventView(event, now) : null, serverNow: now };
   }
@@ -101,6 +104,9 @@ export class Competitions {
         throw new GoneException('Competition has closed');
       }
       if (event.startsAt > now) throw new ConflictException('Competition has not opened');
+      if (scheduled && event.entryEndsAt && now >= event.entryEndsAt) {
+        throw new GoneException('Entry window for this competition has closed');
+      }
       const deadline = new Date(Math.min(event.endsAt.getTime(), now.getTime() + event.durationSeconds * 1000));
       if (!scheduled && deadline.getTime() - now.getTime() < event.durationSeconds * 1000) {
         throw new GoneException('Registration closed to allow the full exam duration');
@@ -128,9 +134,20 @@ export class Competitions {
       return session.id;
     };
     const examId = scheduled
-      ? await this.db.$transaction(admit, { isolationLevel: 'ReadCommitted', maxWait: 15_000, timeout: 15_000 })
+      ? await this.serializeEntry(id, () =>
+          this.db.$transaction(admit, { isolationLevel: 'ReadCommitted', maxWait: 15_000, timeout: 15_000 }))
       : await this.db.serializable(admit, true);
     return this.sessions.state(user.id, examId, 'EXAM');
+  }
+
+  private serializeEntry<T>(eventId: string, work: () => Promise<T>): Promise<T> {
+    const previous = this.entryQueues.get(eventId) ?? Promise.resolve();
+    const run = previous.then(work, work);
+    const tail = run.catch(() => undefined);
+    this.entryQueues.set(eventId, tail);
+    return run.finally(() => {
+      if (this.entryQueues.get(eventId) === tail) this.entryQueues.delete(eventId);
+    });
   }
 
   async submit(owner: string, id: string) {

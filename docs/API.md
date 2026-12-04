@@ -153,12 +153,12 @@ The register accepts `q`, `status`, `type`, `difficulty`, `subjectId`, `topicId`
 
 ### GitHub question imports
 
-Routes under `/v1/admin/question-imports/github` require `question.create`. Confirmation also checks `catalog:write` and explicit approval if the selected subject or topic must be created. Discovery and preview IDs are private to the creating account and expire after one hour. A completed confirmation can be retried with its original preview ID after expiration.
+Routes under `/v1/admin/question-imports/github` require `question.create`. Previews with `rankedOnly: true` also require `competition.manage`. Confirmation also checks `catalog:write` and explicit approval if the selected subject or topic must be created. Discovery and preview IDs are private to the creating account and expire after one hour. A completed confirmation can be retried with its original preview ID after expiration.
 
 | Method and suffix | Request and response |
 | --- | --- |
 | POST `/discover` | Send `{ repository }` with a public `https://github.com/owner/repo` root URL. Returns `discoveryId`, repository, default branch, commit SHA and files with pinned URLs, proposed source mappings, kinds and inferred-grade flags. |
-| POST `/preview` | Send `{ discoveryId, mapping, files, destination }`. Mapping has `grade` as `"10"`, `"11"` or `"12"`, `subject`, `chapter` and nullable `subsection`. Files have `path` and `kind`. Destination has `subject` and `topic`, each an object containing either `id` or `name` for creation. Returns the pinned commit, file counts and errors, item issues, draft samples, destination, counts, and either `previewId` and `expiresAt` or a `blocked` reason. |
+| POST `/preview` | Send `{ discoveryId, mapping, files, destination, rankedOnly? }`. `rankedOnly` defaults to `false`; setting `true` targets the protected ranked competition bank (separate idempotency key). Mapping has `grade` as `"10"`, `"11"` or `"12"`, `subject`, `chapter` and nullable `subsection`. Files have `path` and `kind`. Destination has `subject` and `topic`, each an object containing either `id` or `name` for creation. Returns the pinned commit, file counts and errors, item issues, draft samples, destination, `rankedOnly`, counts, and either `previewId` and `expiresAt` or a `blocked` reason. |
 | POST `/confirm` | Send `{ previewId, approveCatalog }`. Returns the committed receipt with the batch ID, timestamp, source and destination, reconciled counts, and created question IDs with source positions. A repeat returns the original receipt ID, `repeated: true` and a zero created count for the request. |
 | GET the base path | Returns the signed-in importer's 20 most recent receipt summaries. |
 | GET `/:batchId` | Returns the original receipt for the signed-in importer, including file blob SHAs, pinned URLs and per-item results. |
@@ -225,7 +225,7 @@ Reasons are `WRONG_ANSWER`, `UNCLEAR_QUESTION`, `WRONG_EXPLANATION`, `TYPO`, `DU
 
 ## Ranked competitions
 
-The admin event input accepts an optional `window: { opens, closes }` in same-day Myanmar `HH:mm` format. Omitting it selects the daily template. Event details include `format`, `serverNow`, and the caller’s `viewerEntry`. The candidate list accepts a prompt search via `q`. `POST /v1/admin/competitions/import-questions` accepts `{ questions }` and returns `{ created, skipped }` after importing protected drafts. [Competition rules](COMPETITIONS.md)
+The admin event input accepts `capacity` from `2–1000` and an optional `window: { opens, entryCloses?, closes }` in same-day Myanmar `HH:mm` format (`opens < entryCloses <= closes`). Omitting `window` selects the `DAILY` template (at most one active/scheduled/finalized daily event per Myanmar date; multiple `SCHEDULED_WINDOW` events may share a Myanmar date). Event details include `format`, `entryEndsAt`, `registrationClosesAt`, `serverNow`, and the caller’s `viewerEntry`. Both `/competitions/active` and `/competitions/upcoming` return ordered matching events (`startsAt` ascending), and `/competitions` lists events with pagination. The candidate list accepts a prompt search via `q`. `POST /v1/admin/competitions/import-questions` accepts `{ questions }` and returns `{ created, skipped }` after importing protected drafts, while `/v1/admin/question-imports/github/preview` with `rankedOnly: true` imports GitHub repository files into the protected ranked bank. [Competition rules](COMPETITIONS.md)
 
 Routes below use the existing `/v1` prefix. They require authentication. Admin routes require `competition.manage`, and ranked question creation also requires `question.create`.
 

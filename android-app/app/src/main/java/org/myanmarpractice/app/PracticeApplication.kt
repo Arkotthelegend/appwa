@@ -49,7 +49,7 @@ object Dependencies {
         .addInterceptor { chain ->
             val request = chain.request()
             val activeExam = request.url.encodedPath.startsWith("/v1/exams/")
-            if (activeExam) chain.withConnectTimeout(10, TimeUnit.SECONDS).withReadTimeout(15, TimeUnit.SECONDS).proceed(request)
+            if (activeExam) chain.withConnectTimeout(10, TimeUnit.SECONDS).withReadTimeout(20, TimeUnit.SECONDS).proceed(request)
             else chain.proceed(request)
         }
         .build()

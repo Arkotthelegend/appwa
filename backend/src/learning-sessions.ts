@@ -112,7 +112,8 @@ export class LearningSessions {
       if (session.completedAt) return this.view(tx, session, now);
       const item = session.items.find((item) => item.id === itemId);
       if (!item) throw new NotFoundException('Exam question not found');
-      if (!await tx.questionRevision.count({ where: { id: item.revisionId, AND: await readableRevision(tx, userId) } })) {
+      if (!session.competitionEventId &&
+          !await tx.questionRevision.count({ where: { id: item.revisionId, AND: await readableRevision(tx, userId) } })) {
         throw new ForbiddenException({ code: 'PREMIUM_LOCKED', message: 'This question requires active account access' });
       }
       if (input.optionIds !== undefined) {
@@ -229,8 +230,8 @@ export class LearningSessions {
 
   private async view(tx: Prisma.TransactionClient, session: Session, serverNow: Date) {
     const { id, mode, subject, subjectId, createdAt, deadline, durationSeconds, completedAt, score } = session;
-    const readable = await readableRevision(tx, session.userId);
-    const allowed = readable.OR && new Set((await tx.questionRevision.findMany({
+    const readable = session.competitionEventId ? undefined : await readableRevision(tx, session.userId);
+    const allowed = readable?.OR && new Set((await tx.questionRevision.findMany({
       where: { id: { in: session.items.map((item) => item.revisionId) }, AND: readable }, select: { id: true },
     })).map((row) => row.id));
     const bookmarks = session.competitionEventId ? [] : await tx.questionBookmark.findMany({

@@ -25,7 +25,7 @@ export class CompetitionRateLimit {
     }
     const key = action + ':' + userId;
     const count = this.counts.get(key) ?? 0;
-    if (count >= (action === 'write' ? 24 : 180) || (count === 0 && this.counts.size >= 8192)) {
+    if (count >= (action === 'write' ? 24 : 180) || (count === 0 && this.counts.size >= 16384)) {
       throw new HttpException('Too many requests. Retry shortly.', 429);
     }
     this.counts.set(key, count + 1);

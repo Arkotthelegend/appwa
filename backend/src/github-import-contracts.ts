@@ -26,6 +26,7 @@ export const previewImport = z.strictObject({
   files: z.array(z.strictObject({ path: sourcePath, kind: sourceKind })).min(1).max(12)
     .refine((files) => new Set(files.map(({ path }) => path)).size === files.length, 'Select each source file only once'),
   destination: z.strictObject({ subject: destinationPart, topic: destinationPart }),
+  rankedOnly: z.boolean().default(false),
 });
 export const confirmImport = z.strictObject({ previewId: id, approveCatalog: z.boolean() });
 export type PreviewImport = z.infer<typeof previewImport>;

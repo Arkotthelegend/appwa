@@ -103,6 +103,7 @@ export class CompetitionRankings {
       const event = await this.db.competitionEvent.findFirst({
         where: query.eventId ? { id: query.eventId, status: { not: 'DRAFT' } } :
           { startsAt: { gte: day, lt: new Date(day.getTime() + dayMs) }, status: { notIn: ['DRAFT', 'CANCELLED'] } },
+        orderBy: [{ format: 'asc' }, { startsAt: 'desc' }, { id: 'desc' }],
         select: visibleEvent,
       });
       if (query.eventId && !event) throw new NotFoundException('Competition not found');

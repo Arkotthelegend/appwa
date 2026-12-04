@@ -535,9 +535,16 @@ class PracticeViewModel @Inject constructor(
     }
 
     private suspend fun visitExamItem(run: LearningRun) {
-        if (run.session.mode == Mode.EXAM && run.session.result == null && !run.item.visited && !examTimeUp()) {
-            saveExam(run, ExamAnswerInput())
+        if (run.session.mode != Mode.EXAM || run.session.result != null || run.item.visited || examTimeUp()) return
+        if (run.session.competitionEventId != null) {
+            val items = run.session.items.toMutableList().also { it[run.index] = run.item.copy(visited = true) }
+            mutable.update { state ->
+                if (state.run?.session?.id != run.session.id) state
+                else state.copy(run = state.run.copy(session = state.run.session.copy(items = items)))
+            }
+            return
         }
+        saveExam(run, ExamAnswerInput())
     }
 
     private suspend fun saveExam(run: LearningRun, input: ExamAnswerInput) {
@@ -647,6 +654,7 @@ class PracticeViewModel @Inject constructor(
         mutable.update { it.copy(screen = Screen.CompetitionHub, run = null) }
         if (!offlineSettings.connected()) return@perform
         coroutineScope {
+            val events = async { competitions.list() }
             val active = async { competitions.featured(false) }
             val upcoming = async { competitions.featured(true) }
             val profile = async { competitions.profile() }
@@ -654,8 +662,9 @@ class PracticeViewModel @Inject constructor(
             val weekly = async { competitions.rank(BoardKind.WEEKLY) }
             val today = active.await()
             val entry = today?.let { competitions.entry(it.id) }
-            val changes = CompetitionUi(active = today, upcoming = upcoming.await(), entry = entry, profile = profile.await(),
-                daily = daily.await(), weekly = weekly.await())
+            val schedule = events.await().filter { it.status in listOf("ACTIVE", "SCHEDULED") }
+            val changes = CompetitionUi(active = today, upcoming = upcoming.await(), events = schedule,
+                entry = entry, profile = profile.await(), daily = daily.await(), weekly = weekly.await())
             mutable.update { it.copy(competitive = changes, offline = false) }
         }
     }

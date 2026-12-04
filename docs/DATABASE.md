@@ -1,6 +1,6 @@
 # Learning data and migration
 
-Migration `20261204020000_scheduled_competitions` keeps existing events as daily, indexes the Myanmar event date, and permits shorter competitive sittings. Apply it before deploying the matching API. [Release procedure](DEPLOYMENT.md#scheduled-competition-rollout)
+Migration `20261205000000_scheduled_competition_scale` extends `20261204020000_scheduled_competitions` with nullable `"entryEndsAt" TIMESTAMP(3)` on `CompetitionEvent`, raises the `"CompetitionEvent_window_check"` capacity ceiling to `1000` with `entryEndsAt` bounds (`startsAt < entryEndsAt <= endsAt`), and scopes `"CompetitionEvent_one_daily"` to `WHERE status NOT IN ('DRAFT', 'CANCELLED') AND format = 'DAILY'` so multiple `SCHEDULED_WINDOW` events can share a Myanmar date. Apply both migrations before deploying the matching API. [Release procedure](DEPLOYMENT.md#scheduled-competition-rollout)
 
 Apply migrations from `backend/` with `DATABASE_URL` and `DIRECT_URL` pointing to the private `quiz` schema.
 

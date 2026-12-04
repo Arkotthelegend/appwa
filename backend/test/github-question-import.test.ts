@@ -357,4 +357,24 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
     const cleaned = (await confirm(knownIssue.previewId, true).expect(201)).body;
     expect(cleaned.counts).toMatchObject({ source: 24, created: 23, invalid: 1 });
   }, 30_000);
+
+  it('imports drafts into the protected ranked bank when rankedOnly is enabled', async () => {
+    const discoveryId = (await discover().expect(201)).body.discoveryId;
+    const rankedFields = {
+      mapping: { ...mapping, chapter: '3', subsection: '3.1' },
+      destination: { subject: { name: subjectName + ' Ranked' }, topic: { name: 'Ranked 3.1' } },
+      files: selection(paths('_3.1')),
+      rankedOnly: true,
+    };
+    const learnerDiscovery = (await api.post(route + '/discover').set(...headers('learner')).send({ repository }).expect(403));
+    expect(learnerDiscovery.status).toBe(403);
+    const rankedPreview = (await preview(discoveryId, rankedFields).expect(201)).body;
+    expect(rankedPreview.rankedOnly).toBe(true);
+    expect(rankedPreview.counts.eligible).toBe(55);
+    const receipt = (await confirm(rankedPreview.previewId, true).expect(201)).body;
+    expect(receipt.rankedOnly).toBe(true);
+    expect(receipt.counts.created).toBe(55);
+    const createdIds = receipt.createdItems.map(({ questionId }: { questionId: string }) => questionId);
+    expect(await db.question.count({ where: { id: { in: createdIds }, rankedOnly: true } })).toBe(55);
+  }, 30_000);
 });

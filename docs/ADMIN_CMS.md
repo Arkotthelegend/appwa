@@ -66,7 +66,7 @@ Select individual rows or use **Select** to fill the selection from loaded eligi
 3. Select the destination subject and topic or review the suggested names. For the first pilot, choose Grade 11, Chemistry, Chapter 3, subsection 3.1. The default Reed destination is **Grade 11 Chemistry → Chapter 3.1**. Use a grade-specific topic. Both staff roles can select an existing destination or confirm creation of a new subject or topic.
 4. Choose **Preview questions** and check the commit, file counts, sample questions, answers, and item details. A failed download or malformed file has its own error and blocks confirmation of that selection. Fix the file in GitHub or deselect it and preview again. Use **Download source report** to retain pinned paths and item numbers for deferred content.
 5. If the preview calls for new catalog entries, check the creation approval. Choose **Import drafts**. Check the receipt for created question links and counts. **Recent imports** shows the 20 most recent receipts for your account.
-6. Use **Open draft queue**. Add explanations to drafts that need them and submit at most 20 ready drafts at a time. A separate reviewer approves the revisions and chooses **Publish**. Published questions appear through the existing Android subject and chapter selector.
+6. Use **Open draft queue**. Add explanations to drafts that need them and submit at most 20 ready drafts at a time. A separate reviewer approves the revisions and chooses **Publish**. Standard imports publish to the existing Android subject and chapter selector; opening **Import from GitHub** from the competition desk (`?desk=questions&import=github&ranked=true`) sets `rankedOnly: true` so imported drafts go straight into the protected ranked bank instead.
 
 For the Chapter 3.1 pilot, expect 25 multiple-choice questions and 30 true/false questions eligible for drafts, plus 19 deferred fill-in-the-blank items on an empty catalog. Start with subsections 3.1 through 3.5 for this chapter. A whole-chapter preview checks for duplicates across previously mapped subsections. Formula, definition, grammar rewrite, notes and other unsupported formats remain in the report. Review conflicting answers in the existing Reed question and use a new revision to correct published content. [Rollout and recovery](DEPLOYMENT.md#github-question-import-rollout)
 
@@ -80,7 +80,7 @@ The learner can report the displayed question from Android using a reason and op
 
 ## Competition management
 
-The `ADMIN` and `SUPER_ADMIN` roles can manage seasons and events and create protected drafts. A separate reviewer handles question approval and publication. The Competition desk shows the ordered set and participant signals. Expand the Elo or audit section for calculations, the event checksum, and past actions. [Competition administration](COMPETITIONS.md#administration)
+The `ADMIN` and `SUPER_ADMIN` roles can manage seasons and events and create protected drafts. A separate reviewer handles question approval and publication. The Competition desk supports multiple same-day **Scheduled competition** drafts, an optional Myanmar **Last entry at** cutoff time (`entryCloses`), participant capacity up to 1,000, prompt search across existing ranked questions, direct JSON upload, and a shortcut to **Import from GitHub repository** in ranked mode (`?ranked=true`). Expand the Elo or audit section for calculations, the event checksum, and past actions. [Competition administration](COMPETITIONS.md#administration)
 
 ## Support Desk
 

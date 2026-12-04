@@ -51,12 +51,14 @@ export class FirebaseIdTokens {
 
 @Injectable()
 export class FirebaseAuth {
+  private readonly lookupCache = new Map<string, { identity: { uid: string; displayName?: string; email?: string }; expiresAt: number }>();
+
   constructor(
     @Inject(ENV) private readonly environment: Environment,
     @Inject(FirebaseIdTokens) private readonly tokens: FirebaseIdTokens,
   ) {}
 
-  async verify(token: string): Promise<{ uid: string; displayName?: string; email?: string }> {
+  async verify(token: string, allowCache = false): Promise<{ uid: string; displayName?: string; email?: string }> {
     const project = this.environment.FIREBASE_PROJECT_ID;
     const claims = tokenClaims.safeParse(await this.tokens.verify(token));
     const now = Math.floor(Date.now() / 1000);
@@ -65,6 +67,13 @@ export class FirebaseAuth {
     if (!claims.success || claims.data.iss !== 'https://securetoken.google.com/' + project || claims.data.aud !== project ||
         claims.data.exp <= now || claims.data.iat > latestAllowedIssuance || claims.data.auth_time > latestAllowedIssuance) {
       throw new UnauthorizedException('Sign in again');
+    }
+    const cacheKey = project + ':' + claims.data.sub + ':' + claims.data.auth_time;
+    const nowMs = Date.now();
+    if (allowCache) {
+      const cached = this.lookupCache.get(cacheKey);
+      if (cached && cached.expiresAt > nowMs) return cached.identity;
+      if (cached) this.lookupCache.delete(cacheKey);
     }
 
     // Keep checking account state for disables and session revocation using the deployed configuration.
@@ -96,7 +105,13 @@ export class FirebaseAuth {
     }
     const displayName = user.displayName?.normalize().replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 48);
     const email = user.email?.trim();
-    return { uid: user.localId, ...(displayName && !displayName.includes('@') && { displayName }), ...(email && { email }) };
+    const identity = { uid: user.localId, ...(displayName && !displayName.includes('@') && { displayName }), ...(email && { email }) };
+    if (this.lookupCache.size >= 5000) {
+      const oldest = this.lookupCache.keys().next().value;
+      if (oldest) this.lookupCache.delete(oldest);
+    }
+    this.lookupCache.set(cacheKey, { identity, expiresAt: Math.min(nowMs + 30_000, claims.data.exp * 1000) });
+    return identity;
   }
 }
 
@@ -110,7 +125,8 @@ export class AuthGuard implements CanActivate {
     const header = request.headers.authorization;
     const match = header && header.length <= 8192 && /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i.exec(header);
     if (!match || !match[1]) throw new UnauthorizedException('Sign in to continue');
-    const { uid, displayName, email } = await this.auth.verify(match[1]);
+    const allowCache = /^\/v1\/(?:exams|competitions)\//.test(request.path);
+    const { uid, displayName, email } = await this.auth.verify(match[1], allowCache);
     const firebaseAccount = { firebaseProjectId: this.environment.FIREBASE_PROJECT_ID, firebaseUid: uid };
     // Prisma represents a PostgreSQL DATE as midnight UTC on the named calendar day.
     const lastActiveDay = new Date(yangonDay(new Date()) + 'T00:00:00Z');

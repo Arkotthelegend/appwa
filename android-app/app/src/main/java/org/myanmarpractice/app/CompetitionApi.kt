@@ -55,6 +55,7 @@ data class CompetitionRecord(val event: CompetitionReference, val status: String
 data class CompetitionPage<T>(val items: List<T>, val next: Int?)
 data class CompetitionUi(
     val active: CompetitionEvent? = null, val upcoming: CompetitionEvent? = null, val event: CompetitionEvent? = null,
+    val events: List<CompetitionEvent> = emptyList(),
     val entry: CompetitionEntry? = null, val profile: CompetitiveProfile? = null, val daily: Int? = null, val weekly: Int? = null,
     val boardRequest: BoardRequest = BoardRequest(), val board: CompetitionBoard? = null, val reconnecting: Boolean = false,
     val resultEventId: String? = null, val result: CompetitionResult? = null,
@@ -64,6 +65,8 @@ data class CompetitionUi(
 )
 
 interface CompetitionApi {
+    @GET("v1/competitions") suspend fun list(@Header("Authorization") token: String,
+        @Query("offset") offset: Int = 0): CompetitionPage<CompetitionEvent>
     @GET("v1/competitions/{featured}") suspend fun featured(@Header("Authorization") token: String,
         @Path("featured") featured: String): FeaturedCompetition
     @GET("v1/competitions/{id}") suspend fun event(@Header("Authorization") token: String, @Path("id") id: String): CompetitionEvent
@@ -84,11 +87,26 @@ interface CompetitionApi {
         @Query("offset") offset: Int): CompetitionPage<CompetitionRecord>
 }
 
+internal suspend fun <T> retryTransient(request: suspend () -> T): T {
+    val waits = longArrayOf(400L, 1_000L)
+    for (attempt in waits.indices) {
+        try {
+            return request()
+        } catch (error: retrofit2.HttpException) {
+            if (error.code() !in setOf(429, 502, 503, 504)) throw error
+            error.response()?.errorBody()?.close()
+            kotlinx.coroutines.delay(waits[attempt] + kotlin.random.Random.nextLong(0L, 500L))
+        }
+    }
+    return request()
+}
+
 class CompetitionRepository @Inject constructor(private val api: CompetitionApi, private val sessions: SessionStore) {
-    suspend fun featured(upcoming: Boolean) = sessions.authorized { api.featured(it, if (upcoming) "upcoming" else "active").event }
-    suspend fun event(id: String) = sessions.authorized { api.event(it, id) }
+    suspend fun list(offset: Int = 0) = retryTransient { sessions.authorized { api.list(it, offset).items } }
+    suspend fun featured(upcoming: Boolean) = retryTransient { sessions.authorized { api.featured(it, if (upcoming) "upcoming" else "active").event } }
+    suspend fun event(id: String) = retryTransient { sessions.authorized { api.event(it, id) } }
     suspend fun entry(id: String) = sessions.authorized { api.entry(it, id).entry }
-    suspend fun enter(id: String) = sessions.authorized { api.enter(it, id) }
+    suspend fun enter(id: String) = retryTransient { sessions.authorized { api.enter(it, id) } }
     suspend fun result(id: String) = sessions.authorized { api.result(it, id) }
     suspend fun board(request: BoardRequest) = sessions.authorized {
         api.board(it, request.kind.route, request.limit, request.offset, request.near, request.eventId, request.day, request.seasonId)

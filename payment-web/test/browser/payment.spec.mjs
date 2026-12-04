@@ -829,7 +829,8 @@ test('ranked draft keeps earlier picks when staff add questions from another pag
       return { status: 201, json: { id } };
     }
     if (path === '/v1/admin/competitions/' + id) return { json: {
-      ...saved, id, status: 'DRAFT', startsAt: '2028-05-10T11:30:00Z', endsAt: '2028-05-10T12:30:00Z',
+      ...saved, id, status: 'DRAFT', startsAt: '2028-05-10T11:30:00Z',
+      entryEndsAt: '2028-05-10T12:00:00Z', endsAt: '2028-05-10T12:30:00Z',
       format: 'SCHEDULED_WINDOW', durationSeconds: 1200,
       questions: saved.revisionIds.map((revisionId) => ({ revision: { id: revisionId, prompt: 'Problem ' + revisionId } })),
     } };
@@ -866,7 +867,13 @@ test('ranked draft keeps earlier picks when staff add questions from another pag
   await page.getByLabel('Myanmar date').fill('2028-05-10');
   await page.getByRole('combobox', { name: 'Season', exact: true }).selectOption(season.id);
   await page.getByLabel('Opens at (Myanmar time)').fill('18:00');
+  await page.getByLabel('Last entry at (Myanmar time, optional)').fill('18:30');
   await page.getByLabel('Closes at (Myanmar time)').fill('19:00');
+  await page.getByLabel('Maximum participants').fill('500');
+  await expect(page.getByRole('link', { name: 'Import from GitHub repository' })).toHaveAttribute(
+    'href',
+    '?desk=questions&import=github&ranked=true',
+  );
   const fixture = [{ topicId: productId, prompt: 'Imported from a GitHub file' }];
   await page.getByLabel('Upload a JSON question file from GitHub').setInputFiles({
     name: 'ranked.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fixture)),
@@ -875,7 +882,12 @@ test('ranked draft keeps earlier picks when staff add questions from another pag
   expect(imported).toEqual({ questions: fixture });
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByRole('heading', { name: 'Timed fixture · Draft' })).toBeVisible();
-  expect(saved).toMatchObject({ day: '2028-05-10', window: { opens: '18:00', closes: '19:00' } });
+  expect(saved).toMatchObject({
+    day: '2028-05-10',
+    capacity: 500,
+    window: { opens: '18:00', entryCloses: '18:30', closes: '19:00' },
+  });
   expect(saved.revisionIds).toHaveLength(21);
+  await expect(page.getByLabel('Last entry at (Myanmar time, optional)')).toHaveValue('18:30');
   await expect(page.getByLabel('Closes at (Myanmar time)')).toHaveValue('19:00');
 });

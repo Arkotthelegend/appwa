@@ -19,10 +19,11 @@ type Scoring = { correct: number; incorrect: number; unanswered: number };
 type Draft = {
   seasonId: string; subjectId: string; title: string; day: string; durationMinutes: number; capacity: number;
   minimumCompletedPractice: number; scoring: Scoring;
-  window?: { opens: string; closes: string };
+  window?: { opens: string; entryCloses?: string; closes: string };
 };
 type Event = Omit<Draft, 'day' | 'durationMinutes' | 'window'> & {
-  id: string; status: string; startsAt: string; endsAt: string; durationSeconds: number; checksum: string; pairedAt: string | null;
+  id: string; status: string; startsAt: string; endsAt: string; entryEndsAt?: string | null;
+  durationSeconds: number; checksum: string; pairedAt: string | null;
   questions: { position: number; revision: Candidate }[];
   format?: 'DAILY' | 'SCHEDULED_WINDOW';
   _count?: { entries: number; questions: number; matches: number };
@@ -108,7 +109,9 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
       durationMinutes: details.durationSeconds / 60, capacity: details.capacity, minimumCompletedPractice: details.minimumCompletedPractice,
       scoring: details.scoring,
       window: details.format === 'SCHEDULED_WINDOW' ? {
-        opens: localTime.format(new Date(details.startsAt)), closes: localTime.format(new Date(details.endsAt)),
+        opens: localTime.format(new Date(details.startsAt)),
+        entryCloses: details.entryEndsAt ? localTime.format(new Date(details.entryEndsAt)) : undefined,
+        closes: localTime.format(new Date(details.endsAt)),
       } : undefined,
     });
     setSelected(details.questions.map(({ revision }) => revision));
@@ -144,8 +147,12 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
   function save(submit: FormEvent) {
     submit.preventDefault();
     void perform(async () => {
+      const window = draft.window ? {
+        opens: draft.window.opens, closes: draft.window.closes,
+        ...(draft.window.entryCloses ? { entryCloses: draft.window.entryCloses } : {}),
+      } : undefined;
       const saved = await api<{ id: string }>(event ? path + '/' + event.id : path, { method: event ? 'PATCH' : 'POST',
-        body: { ...draft, revisionIds: selected.map((question) => question.id) } });
+        body: { ...draft, window, revisionIds: selected.map((question) => question.id) } });
       load(await api<Event>(path + '/' + saved.id));
     });
   }
@@ -251,6 +258,8 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
           {draft.window && <>
             <label>{localize('ဖွင့်ချိန် (မြန်မာစံတော်ချိန်)')}<input type="time" required value={draft.window.opens}
               onChange={(e) => setDraft({ ...draft, window: { ...draft.window!, opens: e.target.value } })} /></label>
+            <label>{localize('ဝင်ရောက်နိုင်သည့် နောက်ဆုံးချိန် (မြန်မာစံတော်ချိန်)')}<input type="time" value={draft.window.entryCloses ?? ''}
+              onChange={(e) => setDraft({ ...draft, window: { ...draft.window!, entryCloses: e.target.value || undefined } })} /></label>
             <label>{localize('ပိတ်ချိန် (မြန်မာစံတော်ချိန်)')}<input type="time" required value={draft.window.closes}
               onChange={(e) => setDraft({ ...draft, window: { ...draft.window!, closes: e.target.value } })} /></label>
             <p>{localize('Free နှင့် Premium နှစ်မျိုးလုံး ပါဝင်နိုင်ပြီး နေ့စဉ်မေးခွန်းခွဲတမ်း မသုံးပါ။')}</p>
@@ -267,7 +276,7 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
           </select></label>
           <label>{localize("အချိန် (မိနစ်)")}<input type="number" min={1} max={120} required value={draft.durationMinutes}
             onChange={(e) => setDraft({ ...draft, durationMinutes: Number(e.target.value) })} /></label>
-          <label>{localize("ပါဝင်နိုင်သူ အများဆုံးအရေအတွက်")}<input type="number" min={2} max={200} required value={draft.capacity}
+          <label>{localize("ပါဝင်နိုင်သူ အများဆုံးအရေအတွက်")}<input type="number" min={2} max={1000} required value={draft.capacity}
             onChange={(e) => setDraft({ ...draft, capacity: Number(e.target.value) })} /></label>
           <label>{localize("ပြီးထားရမည့် အွန်လိုင်း လေ့ကျင့်မှု အနည်းဆုံးအကြိမ်ရေ")}<input type="number" min={0} max={100} required value={draft.minimumCompletedPractice}
             onChange={(e) => setDraft({ ...draft, minimumCompletedPractice: Number(e.target.value) })} /></label>
@@ -281,6 +290,9 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
           <div className="actions">
             <a href="?desk=questions&record=new&ranked=true" target="_blank" rel="noopener">
               {localize('ပြိုင်ပွဲ မေးခွန်းအသစ် ရေးရန်')}
+            </a>
+            <a href="?desk=questions&import=github&ranked=true" target="_blank" rel="noopener">
+              {localize('GitHub repository မှ အစုလိုက် တင်သွင်းရန်')}
             </a>
             <label>{localize('GitHub မှ JSON မေးခွန်းဖိုင် ထည့်ရန်')}<input type="file" accept=".json,application/json" disabled={busy}
               onChange={(event) => {

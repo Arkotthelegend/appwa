@@ -466,8 +466,9 @@ function Workspace({ email }: { email: string | null }) {
             {githubImportOpen && <GitHubQuestionImport
               catalog={catalog}
               canCatalog={can('catalog:write')}
+              rankedOnly={search.get('ranked') === 'true' && can('competition.manage')}
               onBack={() => {
-                updateSearch({ import: undefined });
+                updateSearch({ import: undefined, ranked: undefined });
                 requestAnimationFrame(() => document.getElementById('register-github-import')?.focus());
               }}
               onChange={() => {

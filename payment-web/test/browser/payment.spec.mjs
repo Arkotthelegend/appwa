@@ -792,13 +792,30 @@ test('review opens on the answer preview and returned feedback is visible in the
 
 
 test('ranked draft keeps earlier picks when staff add questions from another page', async ({ page }) => {
+  const season = { id: reviewerId, name: 'Season fixture' };
+  let saved;
+  let imported;
   await firebase(page);
-  await api(page, url => {
+  await api(page, (url, request) => {
     const path = url.pathname;
     if (path === '/v1/me') return { json: { id: reviewerId, permissions: ['admin:read', 'competition.manage'] } };
     if (path === '/v1/admin/catalog') return { json: [{ id: productId, name: 'Math', topics: [] }] };
     if (path === '/v1/admin/dashboard') return { json: { published: 0, drafts: 0, awaitingReview: 0, recent: [],
       assigned: { explanations: 0, reports: 0 }, openReports: null } };
+    if (path.endsWith('/seasons')) return { json: [season] };
+    if (path.endsWith('/import-questions')) {
+      imported = request.postDataJSON();
+      return { status: 201, json: { created: 1, skipped: 0 } };
+    }
+    if (path === '/v1/admin/competitions' && request.method() === 'POST') {
+      saved = request.postDataJSON();
+      return { status: 201, json: { id } };
+    }
+    if (path === '/v1/admin/competitions/' + id) return { json: {
+      ...saved, id, status: 'DRAFT', startsAt: '2028-05-10T11:30:00Z', endsAt: '2028-05-10T12:30:00Z',
+      format: 'SCHEDULED_WINDOW', durationSeconds: 1200,
+      questions: saved.revisionIds.map((revisionId) => ({ revision: { id: revisionId, prompt: 'Problem ' + revisionId } })),
+    } };
     if (path.endsWith('/candidates')) {
       const offset = Number(url.searchParams.get('offset'));
       return { json: Array.from({ length: 50 }, (_, i) => ({ id: String(offset + i), prompt: 'Problem ' + (offset + i), type: 'TRUE_FALSE' })) };
@@ -816,4 +833,32 @@ test('ranked draft keeps earlier picks when staff add questions from another pag
   await expect(sequence).toHaveCount(21);
   await expect(sequence.first()).toContainText('Problem 0');
   await expect(sequence.nth(1)).toContainText('Problem 50');
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('heading', { name: 'Competition management' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Question order preview · 21 selected' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Subject', exact: true })).toHaveValue(productId);
+  await expect(sequence.first()).toContainText('Problem 0');
+  await page.getByRole('button', { name: 'မြန်မာ', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'my');
+  await expect(page.getByRole('heading', { name: 'ပြိုင်ပွဲ စီမံခန့်ခွဲမှု' })).toBeVisible();
+  await expect(sequence).toHaveCount(21);
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Competition template' }).selectOption('window');
+  await page.getByLabel('Title', { exact: true }).fill('Timed fixture');
+  await page.getByLabel('Myanmar date').fill('2028-05-10');
+  await page.getByRole('combobox', { name: 'Season', exact: true }).selectOption(season.id);
+  await page.getByLabel('Opens at (Myanmar time)').fill('18:00');
+  await page.getByLabel('Closes at (Myanmar time)').fill('19:00');
+  const fixture = [{ topicId: productId, prompt: 'Imported from a GitHub file' }];
+  await page.getByLabel('Upload a JSON question file from GitHub').setInputFiles({
+    name: 'ranked.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fixture)),
+  });
+  await expect(page.getByText('Created 1 drafts and skipped 0 duplicates.')).toBeVisible();
+  expect(imported).toEqual({ questions: fixture });
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByRole('heading', { name: 'Timed fixture · Draft' })).toBeVisible();
+  expect(saved).toMatchObject({ day: '2028-05-10', window: { opens: '18:00', closes: '19:00' } });
+  expect(saved.revisionIds).toHaveLength(21);
+  await expect(page.getByLabel('Closes at (Myanmar time)')).toHaveValue('19:00');
 });

@@ -52,9 +52,11 @@ export class CompetitionAdmin {
     });
   }
 
-  candidates(subjectId: string, offset: number) {
+  candidates(subjectId: string, offset: number, q?: string) {
+    const term = q?.replace(/[\\%_]/g, '\\$&');
     return this.db.questionRevision.findMany({
-      where: approved(subjectId), orderBy: { id: 'asc' }, skip: offset, take: 50,
+      where: { ...approved(subjectId), ...(term && { prompt: { contains: term, mode: 'insensitive' } }) },
+      orderBy: { id: 'asc' }, skip: offset, take: 50,
       select: { id: true, questionId: true, prompt: true, type: true },
     });
   }
@@ -70,9 +72,9 @@ export class CompetitionAdmin {
   }
 
   async save(actor: string, input: EventInput, id?: string) {
-    const { day, durationMinutes, revisionIds, ...rules } = input;
-    const startsAt = midnight(day);
-    const endsAt = new Date(startsAt.getTime() + dayMs);
+    const { day, durationMinutes, revisionIds, window, ...rules } = input;
+    const startsAt = window ? new Date(day + 'T' + window.opens + ':00+06:30') : midnight(day);
+    const endsAt = window ? new Date(day + 'T' + window.closes + ':00+06:30') : new Date(startsAt.getTime() + dayMs);
     return this.db.serializable(async (tx) => {
       requireCode(await codesFor(tx, actor), p.competition);
       if (id) {
@@ -82,10 +84,11 @@ export class CompetitionAdmin {
       }
       const season = await tx.competitionSeason.findUnique({ where: { id: rules.seasonId } });
       if (!season || startsAt < season.startsAt || endsAt > season.endsAt) {
-        throw new ConflictException('Daily window must be within its rating season');
+        throw new ConflictException('The event window must be within its rating season');
       }
       await this.checkQuestions(tx, rules.subjectId, revisionIds);
       const fields = { ...rules, startsAt, endsAt, durationSeconds: durationMinutes * 60,
+        format: window ? 'SCHEDULED_WINDOW' as const : 'DAILY' as const,
         checksum: createHash('sha256').update(revisionIds.join('\n')).digest('hex') };
       const questions = revisionIds.map((revisionId, index) => ({ revisionId, position: index }));
       if (id) await tx.competitionQuestion.deleteMany({ where: { eventId: id } });
@@ -107,11 +110,14 @@ export class CompetitionAdmin {
       await lockEvent(tx, id);
       const event = await tx.competitionEvent.findUniqueOrThrow({ where: { id }, include: { questions: true } });
       const now = await this.clock.now(tx);
-      if (event.status !== 'DRAFT' || event.endsAt.getTime() - now.getTime() < event.durationSeconds * 1000) {
-        throw new ConflictException('Publish a draft while a full sitting is still available');
+      if (event.status !== 'DRAFT' || (event.format === 'DAILY'
+        ? event.endsAt.getTime() - now.getTime() < event.durationSeconds * 1000 : event.startsAt <= now)) {
+        throw new ConflictException(event.format === 'DAILY'
+          ? 'Publish a draft while a full sitting is still available' : 'Publish the draft before the opening time');
       }
+      const dayStart = midnight(yangonDay(event.startsAt));
       const occupied = await tx.competitionEvent.findFirst({
-        where: { startsAt: event.startsAt, OR: [
+        where: { startsAt: { gte: dayStart, lt: new Date(dayStart.getTime() + dayMs) }, OR: [
           { status: { notIn: ['DRAFT', 'CANCELLED'] } }, { status: 'CANCELLED', entries: { some: {} } },
         ] },
       });

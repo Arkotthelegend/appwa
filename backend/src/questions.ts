@@ -175,6 +175,25 @@ export class Questions {
     });
   }
 
+  importRanked(inputs: QuestionInput[], actorId: string) {
+    return this.db.serializable(async (tx) => {
+      const codes = await codesFor(tx, actorId);
+      requireCode(codes, p.create);
+      requireCode(codes, p.competition);
+      let created = 0;
+      for (const input of inputs) {
+        const exists = await tx.question.findFirst({ where: { rankedOnly: true, topicId: input.topicId,
+          headRevision: { prompt: { equals: input.prompt, mode: 'insensitive' } } }, select: { id: true } });
+        if (exists) continue;
+        await this.validateAttachments(tx, input, actorId);
+        await this.assertTopic(tx, input.topicId);
+        await this.createDraftIn(tx, input, actorId, true);
+        created++;
+      }
+      return { created, skipped: inputs.length - created };
+    }, true);
+  }
+
   // The caller checks permissions, topic and attachment ownership within the transaction.
   async createDraftIn(tx: Prisma.TransactionClient, input: QuestionInput, actorId: string, rankedOnly = false) {
     const question = await tx.question.create({ data: { topicId: input.topicId, creatorId: actorId, rankedOnly } });

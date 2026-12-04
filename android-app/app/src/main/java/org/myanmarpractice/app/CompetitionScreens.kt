@@ -178,18 +178,21 @@ private fun RankTotal(label: String, rank: Int?) {
 private fun CompetitionDetails(state: PracticeState, vm: PracticeViewModel) {
     val event = state.competitive.event ?: return
     val entry = state.competitive.entry
+    val scheduled = event.format == "SCHEDULED_WINDOW"
+    LaunchedEffect(event.id, event.serverNow, state.offline) {
+        if (!scheduled || state.offline || event.status != "SCHEDULED") return@LaunchedEffect
+        val serverNow = event.serverNow ?: return@LaunchedEffect
+        val remaining = java.time.Duration.between(java.time.Instant.parse(serverNow), java.time.Instant.parse(event.startsAt))
+            .toMillis().coerceAtLeast(0)
+        delay(remaining + kotlin.random.Random.nextLong(250, 2_001))
+        vm.competitionDetails(event.id, refresh = true)
+    }
     StudyBanner {
         Title(event.title)
         Text(event.subject.name, color = StudyBannerTint)
         CompetitionStatus(event.status)
     }
-    StudyPanel {
-        Section(stringResource(R.string.competition_schedule))
-        Text(stringResource(R.string.competition_starts, displayDate(event.startsAt)))
-        Text(stringResource(R.string.competition_ends, displayDate(event.endsAt)))
-        HorizontalDivider()
-        Text(stringResource(R.string.registration_closes, displayDate(event.registrationClosesAt)))
-    }
+    CompetitionSchedule(event)
     StudyPanel {
         Text(stringResource(R.string.question_count_duration, event.questionCount, event.durationSeconds / 60))
         Text(stringResource(R.string.competition_participants, event.participants, event.capacity))
@@ -205,7 +208,22 @@ private fun CompetitionDetails(state: PracticeState, vm: PracticeViewModel) {
             !state.busy && !state.offline && (event.canEnter || resume), primary = true) { vm.enterCompetition(event.id) }
     }
     StudyLink(stringResource(R.string.rules), !state.busy, tone = StudyTone.Neutral, onClick = vm::competitionRules)
+    if (scheduled) StudyLink(stringResource(R.string.reload), !state.busy && !state.offline) {
+        vm.competitionDetails(event.id, refresh = true)
+    }
     StudyLink(stringResource(R.string.event_leaderboard), !state.busy) { vm.competitionBoard(BoardRequest(eventId = event.id)) }
+}
+
+@Composable
+internal fun CompetitionSchedule(event: CompetitionEvent) {
+    StudyPanel {
+        Section(stringResource(R.string.competition_schedule))
+        Text(stringResource(R.string.competition_starts, displayDate(event.startsAt)))
+        Text(stringResource(R.string.competition_ends, displayDate(event.endsAt)))
+        HorizontalDivider()
+        Text(stringResource(R.string.registration_closes, displayDate(event.registrationClosesAt)))
+        if (event.format == "SCHEDULED_WINDOW") Text(stringResource(R.string.scheduled_competition_access))
+    }
 }
 
 @Composable

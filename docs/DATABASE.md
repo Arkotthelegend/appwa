@@ -1,5 +1,7 @@
 # Learning data and migration
 
+Migration `20261204020000_scheduled_competitions` keeps existing events as daily, indexes the Myanmar event date, and permits shorter competitive sittings. Apply it before deploying the matching API. [Release procedure](DEPLOYMENT.md#scheduled-competition-rollout)
+
 Apply migrations from `backend/` with `DATABASE_URL` and `DIRECT_URL` pointing to the private `quiz` schema.
 
 ## Premium package covers

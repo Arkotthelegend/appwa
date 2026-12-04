@@ -1,11 +1,14 @@
+import { useI18n } from './i18n';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, message, type Subject } from './api';
 import { Button } from './components/ui/button';
 
 const path = '/admin/competitions';
 const localDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Yangon', year: 'numeric', month: '2-digit', day: '2-digit' });
-const dateTime = new Intl.DateTimeFormat('my-MM', { timeZone: 'Asia/Yangon', dateStyle: 'medium', timeStyle: 'short' });
 const today = () => localDay.format(new Date());
+const localTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Yangon',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const defaultWindow = { opens: '18:00', closes: '20:00' };
 const labels: Record<string, string> = {
   DRAFT: 'မူကြမ်း', SCHEDULED: 'စတင်ချိန် သတ်မှတ်ပြီး', ACTIVE: 'ဖွင့်ထား', FINALIZING: 'အတည်ပြုဆဲ', FINALIZED: 'ပြီးဆုံး',
   CANCELLED: 'ပယ်ဖျက်ပြီး', IN_PROGRESS: 'ဖြေဆိုဆဲ', VERIFIED: 'အတည်ပြုပြီး', INVALIDATED: 'ရလဒ် ပယ်ဖျက်ပြီး',
@@ -16,10 +19,12 @@ type Scoring = { correct: number; incorrect: number; unanswered: number };
 type Draft = {
   seasonId: string; subjectId: string; title: string; day: string; durationMinutes: number; capacity: number;
   minimumCompletedPractice: number; scoring: Scoring;
+  window?: { opens: string; closes: string };
 };
-type Event = Omit<Draft, 'day' | 'durationMinutes'> & {
+type Event = Omit<Draft, 'day' | 'durationMinutes' | 'window'> & {
   id: string; status: string; startsAt: string; endsAt: string; durationSeconds: number; checksum: string; pairedAt: string | null;
   questions: { position: number; revision: Candidate }[];
+  format?: 'DAILY' | 'SCHEDULED_WINDOW';
   _count?: { entries: number; questions: number; matches: number };
 };
 type Entry = {
@@ -33,12 +38,17 @@ const empty = (): Draft => ({ seasonId: '', subjectId: '', title: '', day: today
   minimumCompletedPractice: 0, scoring: { correct: 1, incorrect: 0, unanswered: 0 } });
 
 export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
+  const { lang, localize } = useI18n();
+  const dateTime = new Intl.DateTimeFormat(lang === 'my' ? 'my-MM' : 'en-US', {
+    timeZone: 'Asia/Yangon', dateStyle: 'medium', timeStyle: 'short',
+  });
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
   const [eventOffset, setEventOffset] = useState(0);
   const [event, setEvent] = useState<Event>();
   const [draft, setDraft] = useState<Draft>(empty);
   const [candidateOffset, setCandidateOffset] = useState(0);
+  const [questionSearch, setQuestionSearch] = useState('');
   const [candidates, setCandidates] = useState<Candidate[]>();
   const [selected, setSelected] = useState<Candidate[]>([]);
   const [entryOffset, setEntryOffset] = useState(0);
@@ -50,6 +60,7 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [importResult, setImportResult] = useState<{ created: number; skipped: number }>();
 
   useEffect(() => {
     const request = new AbortController();
@@ -66,12 +77,14 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
     if (!draft.subjectId || (event && event.status !== 'DRAFT')) { setCandidates([]); return; }
     const request = new AbortController();
     setCandidates(undefined);
-    api<Candidate[]>(path + '/candidates?' + new URLSearchParams({ subjectId: draft.subjectId, offset: String(candidateOffset) }),
+    const query = new URLSearchParams({ subjectId: draft.subjectId, offset: String(candidateOffset) });
+    if (questionSearch.trim()) query.set('q', questionSearch.trim());
+    api<Candidate[]>(path + '/candidates?' + query,
       { signal: request.signal }).then((rows) => {
       if (!request.signal.aborted) setCandidates(rows);
     }).catch((failure) => { if (!request.signal.aborted) setError(message(failure)); });
     return () => request.abort();
-  }, [draft.subjectId, candidateOffset, event?.status, revision, event]);
+  }, [draft.subjectId, candidateOffset, questionSearch, event?.status, revision, event]);
 
   useEffect(() => {
     setEntries([]); setLogs([]); setMatches([]);
@@ -94,6 +107,9 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
       seasonId: details.seasonId, subjectId: details.subjectId, title: details.title, day: localDay.format(new Date(details.startsAt)),
       durationMinutes: details.durationSeconds / 60, capacity: details.capacity, minimumCompletedPractice: details.minimumCompletedPractice,
       scoring: details.scoring,
+      window: details.format === 'SCHEDULED_WINDOW' ? {
+        opens: localTime.format(new Date(details.startsAt)), closes: localTime.format(new Date(details.endsAt)),
+      } : undefined,
     });
     setSelected(details.questions.map(({ revision }) => revision));
     setReason('');
@@ -134,9 +150,30 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
     });
   }
 
+  async function importQuestions(file: File) {
+    if (file.size > 90 * 1024) {
+      setError('JSON ဖိုင်သည် 90 KiB ထက် မကြီးရပါ။');
+      return;
+    }
+    setImportResult(undefined); setNotice(''); setError(''); setBusy(true);
+    try {
+      let questions: unknown;
+      try { questions = JSON.parse(await file.text()); }
+      catch { setError('မှန်ကန်သော JSON ဖိုင်ကို ရွေးပါ။'); return; }
+      if (!Array.isArray(questions) || questions.length < 1 || questions.length > 20) {
+        setError('JSON ဖိုင်တွင် မေးခွန်း ၁ ခုမှ ၂၀ အထိ ပါရပါမည်။'); return;
+      }
+      const result = await api<{ created: number; skipped: number }>(path + '/import-questions', {
+        method: 'POST', body: { questions },
+      });
+      setImportResult(result);
+    } catch (failure) { setError(message(failure)); }
+    finally { setBusy(false); }
+  }
+
   function action(operation: 'publish' | 'cancel' | 'reconcile') {
     if (!event) return;
-    if (operation === 'cancel' && !window.confirm('ပါဝင်သူအားလုံး၏ ရလဒ်ကို ပယ်ဖျက်မည်လား။')) return;
+    if (operation === 'cancel' && !window.confirm(localize("ပါဝင်သူအားလုံး၏ ရလဒ်ကို ပယ်ဖျက်မည်လား။"))) return;
     const scope = path + '/' + event.id;
     void perform(async () => {
       await api(scope + '/' + operation, { method: 'POST', ...(operation === 'cancel' && { body: { reason: reason.trim() } }) });
@@ -145,7 +182,7 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
   }
 
   function invalidate(entry: Entry) {
-    if (!window.confirm(entry.displayName + ' ၏ ရလဒ်ကို ပယ်ဖျက်မည်လား။')) return;
+    if (!window.confirm(localize('{name} ၏ ရလဒ်ကို ပယ်ဖျက်မည်လား။', { name: entry.displayName }))) return;
     void perform(async () => {
       await api('/admin/competition-entries/' + entry.id + '/invalidate', { method: 'POST', body: { reason: reason.trim() } });
       setReason('');
@@ -164,30 +201,30 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
   const editable = !event || event.status === 'DRAFT';
   const canVoid = !!event && !event.pairedAt && !['DRAFT', 'FINALIZED', 'CANCELLED'].includes(event.status);
   return <section className="editor stack" aria-labelledby="competition-admin">
-    <h2 id="competition-admin">ပြိုင်ပွဲ စီမံခန့်ခွဲမှု</h2>
-    {error && <p className="error" role="alert">{error}</p>}
-    {notice && <p className="notice" role="status">{notice}</p>}
+    <h2 id="competition-admin">{localize("ပြိုင်ပွဲ စီမံခန့်ခွဲမှု")}</h2>
+    {error && <p className="error" role="alert">{localize(error)}</p>}
+    {notice && <p className="notice" role="status">{localize(notice)}</p>}
     <details className="inline-box">
-      <summary>Elo ရာသီအသစ်</summary>
+      <summary>{localize("Elo ရာသီအသစ်")}</summary>
       <form className="stack" onSubmit={createSeason}>
         <fieldset className="stack" disabled={busy}>
-          <label>ရာသီအမည်<input name="name" maxLength={100} required /></label>
+          <label>{localize("ရာသီအမည်")}<input name="name" maxLength={100} required /></label>
           <div className="field-grid">
-            <label>စတင်မည့်ရက်<input name="startDay" type="date" required /></label>
-            <label>ပြီးဆုံးရက် (ထိုရက် မပါဝင်ပါ)<input name="endDay" type="date" required /></label>
-            <label>ကနဦး Elo<input name="initialRating" type="number" min={100} max={3000} defaultValue={1000} required /></label>
+            <label>{localize("စတင်မည့်ရက်")}<input name="startDay" type="date" required /></label>
+            <label>{localize("ပြီးဆုံးရက် (ထိုရက် မပါဝင်ပါ)")}<input name="endDay" type="date" required /></label>
+            <label>{localize("ကနဦး Elo")}<input name="initialRating" type="number" min={100} max={3000} defaultValue={1000} required /></label>
             <label>K-factor<input name="kFactor" type="number" min={1} max={64} defaultValue={24} required /></label>
           </div>
-          <label>Silver မှ Master အထိ Elo သတ်မှတ်ချက်<input name="leagues" defaultValue="900, 1100, 1300, 1500, 1700" required /></label>
-          <Button type="submit">ရာသီ သိမ်းရန်</Button>
+          <label>{localize("Silver မှ Master အထိ Elo သတ်မှတ်ချက်")}<input name="leagues" defaultValue="900, 1100, 1300, 1500, 1700" required /></label>
+          <Button type="submit">{localize("ရာသီ သိမ်းရန်")}</Button>
         </fieldset>
       </form>
     </details>
     <div className="actions">
       <Button disabled={busy} onClick={() => {
         setEvent(undefined); setDraft(empty()); setSelected([]); setReason(''); setCandidateOffset(0); setEntryOffset(0);
-      }}>ပြိုင်ပွဲ မူကြမ်းအသစ်</Button>
-      <Button variant="outline" disabled={busy} onClick={() => setRevision((value) => value + 1)}>စာရင်း ပြန်ဖွင့်ရန်</Button>
+      }}>{localize("ပြိုင်ပွဲ မူကြမ်းအသစ်")}</Button>
+      <Button variant="outline" disabled={busy} onClick={() => setRevision((value) => value + 1)}>{localize("စာရင်း ပြန်ဖွင့်ရန်")}</Button>
     </div>
     <ul className="question-list">
       {events.map((row) => <li key={row.id}>
@@ -195,46 +232,75 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
           disabled={busy} onClick={() => void perform(async () => {
           load(await api<Event>(path + '/' + row.id)); setEntryOffset(0); setCandidateOffset(0);
         }, false)}><strong>{row.title}</strong>
-          <span className="muted">{dateTime.format(new Date(row.startsAt))} · {labels[row.status]} · {row._count?.entries ?? 0} ယောက်</span>
+          <span className="muted">{dateTime.format(new Date(row.startsAt))} · {localize(labels[row.status] ?? row.status)} · {localize('{count} ယောက်', { count: row._count?.entries ?? 0 })}</span>
         </button>
       </li>)}
     </ul>
     <Paging offset={eventOffset} size={20} more={events.length === 20} change={setEventOffset} />
     <form className="stack inline-box" onSubmit={save}>
-      <h3>{event ? event.title + ' · ' + labels[event.status] : 'ပြိုင်ပွဲ မူကြမ်း'}</h3>
+      <h3>{event ? event.title + ' · ' + localize(labels[event.status] ?? event.status) : localize("ပြိုင်ပွဲ မူကြမ်း")}</h3>
       <fieldset className="stack" disabled={busy || !editable}>
         <div className="field-grid">
-          <label>ခေါင်းစဉ်<input value={draft.title} required maxLength={120} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
-          <label>မြန်မာရက်စွဲ<input type="date" value={draft.day} required onChange={(e) => setDraft({ ...draft, day: e.target.value })} /></label>
-          <label>ရာသီ<select value={draft.seasonId} required onChange={(e) => setDraft({ ...draft, seasonId: e.target.value })}>
-            <option value="">ရွေးပါ</option>
+          <label>{localize("ခေါင်းစဉ်")}<input value={draft.title} required maxLength={120} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
+          <label>{localize("မြန်မာရက်စွဲ")}<input type="date" value={draft.day} required onChange={(e) => setDraft({ ...draft, day: e.target.value })} /></label>
+          <label>{localize('ပြိုင်ပွဲ ပုံစံ')}<select value={draft.window ? 'window' : 'daily'} onChange={(e) =>
+            setDraft({ ...draft, window: e.target.value === 'window' ? defaultWindow : undefined })}>
+            <option value="daily">{localize('နေ့စဉ် ပြိုင်ပွဲ')}</option>
+            <option value="window">{localize('သတ်မှတ်ချိန် ပြိုင်ပွဲ')}</option>
+          </select></label>
+          {draft.window && <>
+            <label>{localize('ဖွင့်ချိန် (မြန်မာစံတော်ချိန်)')}<input type="time" required value={draft.window.opens}
+              onChange={(e) => setDraft({ ...draft, window: { ...draft.window!, opens: e.target.value } })} /></label>
+            <label>{localize('ပိတ်ချိန် (မြန်မာစံတော်ချိန်)')}<input type="time" required value={draft.window.closes}
+              onChange={(e) => setDraft({ ...draft, window: { ...draft.window!, closes: e.target.value } })} /></label>
+            <p>{localize('Free နှင့် Premium နှစ်မျိုးလုံး ပါဝင်နိုင်ပြီး နေ့စဉ်မေးခွန်းခွဲတမ်း မသုံးပါ။')}</p>
+          </>}
+          <label>{localize("ရာသီ")}<select value={draft.seasonId} required onChange={(e) => setDraft({ ...draft, seasonId: e.target.value })}>
+            <option value="">{localize("ရွေးပါ")}</option>
             {seasons.map((season) => <option key={season.id} value={season.id}>{season.name}</option>)}
           </select></label>
-          <label>ဘာသာရပ်<select value={draft.subjectId} required onChange={(e) => {
+          <label>{localize("ဘာသာရပ်")}<select value={draft.subjectId} required onChange={(e) => {
             setDraft({ ...draft, subjectId: e.target.value }); setSelected([]); setCandidateOffset(0);
           }}>
-            <option value="">ရွေးပါ</option>
+            <option value="">{localize("ရွေးပါ")}</option>
             {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
           </select></label>
-          <label>အချိန် (မိနစ်)<input type="number" min={1} max={120} required value={draft.durationMinutes}
+          <label>{localize("အချိန် (မိနစ်)")}<input type="number" min={1} max={120} required value={draft.durationMinutes}
             onChange={(e) => setDraft({ ...draft, durationMinutes: Number(e.target.value) })} /></label>
-          <label>ပါဝင်နိုင်သူ အများဆုံးအရေအတွက်<input type="number" min={2} max={200} required value={draft.capacity}
+          <label>{localize("ပါဝင်နိုင်သူ အများဆုံးအရေအတွက်")}<input type="number" min={2} max={200} required value={draft.capacity}
             onChange={(e) => setDraft({ ...draft, capacity: Number(e.target.value) })} /></label>
-          <label>ပြီးထားရမည့် အွန်လိုင်း လေ့ကျင့်မှု အနည်းဆုံးအကြိမ်ရေ<input type="number" min={0} max={100} required value={draft.minimumCompletedPractice}
+          <label>{localize("ပြီးထားရမည့် အွန်လိုင်း လေ့ကျင့်မှု အနည်းဆုံးအကြိမ်ရေ")}<input type="number" min={0} max={100} required value={draft.minimumCompletedPractice}
             onChange={(e) => setDraft({ ...draft, minimumCompletedPractice: Number(e.target.value) })} /></label>
           {(['correct', 'incorrect', 'unanswered'] as const).map((key, index) =>
-            <label key={key}>{['အဖြေမှန် အမှတ်', 'အဖြေမှား အမှတ်', 'မဖြေခဲ့သည့် မေးခွန်းအတွက် အမှတ်'][index]}
+            <label key={key}>{[localize("အဖြေမှန် အမှတ်"), localize("အဖြေမှား အမှတ်"), localize("မဖြေခဲ့သည့် မေးခွန်းအတွက် အမှတ်")][index]}
               <input type="number" min={key === 'correct' ? 1 : -10} max={key === 'correct' ? 10 : 0} required
                 value={draft.scoring[key]} onChange={(e) => setDraft({ ...draft, scoring: { ...draft.scoring, [key]: Number(e.target.value) } })} />
             </label>)}
         </div>
         {editable && draft.subjectId && <>
-          <h4>အတည်ပြုပြီးသည့် အဆင့်သတ်မှတ်ပြိုင်ပွဲ မေးခွန်းများ</h4>
-          {!candidates && !error && <p role="status">ဖွင့်နေသည်…</p>}
-          {candidates?.length === 0 && <p>ရွေးနိုင်သော မေးခွန်း မရှိသေးပါ။</p>}
           <div className="actions">
-            <Button variant="outline" disabled={!additions.length} onClick={() => setSelected([...selected, ...additions])}>ဤစာမျက်နှာမှ မေးခွန်း {additions.length} ခု ထပ်ရွေးရန်</Button>
-            <Button variant="outline" disabled={!selected.length} onClick={() => setSelected([])}>ရွေးထားသည်များ ဖယ်ရန်</Button>
+            <a href="?desk=questions&record=new&ranked=true" target="_blank" rel="noopener">
+              {localize('ပြိုင်ပွဲ မေးခွန်းအသစ် ရေးရန်')}
+            </a>
+            <label>{localize('GitHub မှ JSON မေးခွန်းဖိုင် ထည့်ရန်')}<input type="file" accept=".json,application/json" disabled={busy}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = '';
+                if (file) void importQuestions(file);
+              }} /></label>
+          </div>
+          {importResult && <p role="status">{localize('မူကြမ်း {created} ခု ထည့်ပြီး၊ ထပ်နေသည့် {skipped} ခု ကျော်ထားသည်။', importResult)}</p>}
+          <p className="muted">{localize('JSON မေးခွန်းများကို အတည်ပြုပြီး ထုတ်ဝေမှ ဤစာရင်းတွင် ရွေးနိုင်ပါမည်။')}</p>
+          <h4>{localize("အတည်ပြုပြီးသည့် အဆင့်သတ်မှတ်ပြိုင်ပွဲ မေးခွန်းများ")}</h4>
+          <label>{localize('ပြိုင်ပွဲ မေးခွန်းများ ရှာရန်')}<input type="search" maxLength={120} value={questionSearch}
+            onChange={(e) => { setCandidateOffset(0); setQuestionSearch(e.target.value); }} /></label>
+          {!candidates && !error && <p role="status">{localize("ဖွင့်နေသည်…")}</p>}
+          {candidates?.length === 0 && <p>{localize("ရွေးနိုင်သော မေးခွန်း မရှိသေးပါ။")}</p>}
+          <div className="actions">
+            <Button variant="outline" disabled={!additions.length} onClick={() => setSelected([...selected, ...additions])}>
+              {localize('ဤစာမျက်နှာမှ မေးခွန်း {count} ခု ထပ်ရွေးရန်', { count: additions.length })}
+            </Button>
+            <Button variant="outline" disabled={!selected.length} onClick={() => setSelected([])}>{localize("ရွေးထားသည်များ ဖယ်ရန်")}</Button>
           </div>
           {candidates?.map((candidate) => {
             const checked = selected.some((item) => item.id === candidate.id);
@@ -246,14 +312,14 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
           })}
           <Paging offset={candidateOffset} size={50} more={candidates?.length === 50} change={setCandidateOffset} />
         </>}
-        {editable && <Button type="submit" disabled={selected.length === 0}>မူကြမ်း သိမ်းရန်</Button>}
+        {editable && <Button type="submit" disabled={selected.length === 0}>{localize("မူကြမ်း သိမ်းရန်")}</Button>}
       </fieldset>
-      <h4>မေးခွန်းအစဉ် အစမ်းကြည့်ရန် · {selected.length} ခု</h4>
+      <h4>{localize('မေးခွန်းအစဉ် အစမ်းကြည့်ရန် · {count} ခု', { count: selected.length })}</h4>
       <ol className="answer-preview">
         {selected.map((item, index) => <li key={item.id}>{item.prompt}
           {editable && <div className="actions">
-            <Button variant="ghost" disabled={busy || index === 0} onClick={() => move(index, -1)}>အပေါ်သို့ ရွှေ့ရန်</Button>
-            <Button variant="ghost" disabled={busy || index === selected.length - 1} onClick={() => move(index, 1)}>အောက်သို့ ရွှေ့ရန်</Button>
+            <Button variant="ghost" disabled={busy || index === 0} onClick={() => move(index, -1)}>{localize("အပေါ်သို့ ရွှေ့ရန်")}</Button>
+            <Button variant="ghost" disabled={busy || index === selected.length - 1} onClick={() => move(index, 1)}>{localize("အောက်သို့ ရွှေ့ရန်")}</Button>
           </div>}
         </li>)}
       </ol>
@@ -261,29 +327,30 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
     {event && <>
       <div className="actions">
         {event.status === 'DRAFT' && <Button disabled={busy} onClick={() => {
-          if (window.confirm('သိမ်းထားသော မူကြမ်းကို ထုတ်ဝေမည်လား။')) action('publish');
-        }}>ထုတ်ဝေရန်</Button>}
-        {!['DRAFT', 'CANCELLED'].includes(event.status) && <Button variant="outline" disabled={busy} onClick={() => action('reconcile')}>ရလဒ် အတည်ပြုရန်</Button>}
+          if (window.confirm(localize("သိမ်းထားသော မူကြမ်းကို ထုတ်ဝေမည်လား။"))) action('publish');
+        }}>{localize("ထုတ်ဝေရန်")}</Button>}
+        {!['DRAFT', 'CANCELLED'].includes(event.status) && <Button variant="outline" disabled={busy} onClick={() => action('reconcile')}>{localize("ရလဒ် အတည်ပြုရန်")}</Button>}
       </div>
       {canVoid && <>
-        <label>ရလဒ် သို့မဟုတ် ပြိုင်ပွဲ ပယ်ဖျက်ရသည့် အကြောင်းပြချက်
-          <textarea value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
+        <label>{localize("ရလဒ် သို့မဟုတ် ပြိုင်ပွဲ ပယ်ဖျက်ရသည့် အကြောင်းပြချက်")}{' '}<textarea value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
         </label>
-        <Button variant="outline" disabled={busy || !reason.trim()} onClick={() => action('cancel')}>ပြိုင်ပွဲ ပယ်ဖျက်ရန်</Button>
+        <Button variant="outline" disabled={busy || !reason.trim()} onClick={() => action('cancel')}>{localize("ပြိုင်ပွဲ ပယ်ဖျက်ရန်")}</Button>
       </>}
       <section className="stack inline-box">
-        <h3>ပါဝင်မှုနှင့် စစ်ဆေးရန် အချက်များ</h3>
-        {entries.length === 0 && <p>ဤစာမျက်နှာတွင် ပါဝင်သူ မရှိပါ။</p>}
+        <h3>{localize("ပါဝင်မှုနှင့် စစ်ဆေးရန် အချက်များ")}</h3>
+        {entries.length === 0 && <p>{localize("ဤစာမျက်နှာတွင် ပါဝင်သူ မရှိပါ။")}</p>}
         {entries.map((row) => <div key={row.id}>
-          <p>{row.displayName} · {labels[row.status]} · {row.score ?? '—'} မှတ် · မှန် {row.correctCount ?? '—'} · {row.durationMs === null ? '—' : Math.floor(row.durationMs / 1000) + ' စက္ကန့်'}</p>
+          <p>{row.displayName} · {localize(labels[row.status] ?? row.status)} · {localize('{score} မှတ် · မှန် {correct}', {
+            score: row.score ?? '—', correct: row.correctCount ?? '—',
+          })} · {row.durationMs === null ? '—' : localize('{count} စက္ကန့်', { count: Math.floor(row.durationMs / 1000) })}</p>
           {row.signals.map((signal) => <p className="muted" key={signal.kind}>{signal.kind} · {dateTime.format(new Date(signal.observedAt))}</p>)}
-          {canVoid && row.status === 'VERIFIED' && <Button variant="ghost" disabled={busy || !reason.trim()} onClick={() => invalidate(row)}>ရလဒ် ပယ်ဖျက်ရန်</Button>}
+          {canVoid && row.status === 'VERIFIED' && <Button variant="ghost" disabled={busy || !reason.trim()} onClick={() => invalidate(row)}>{localize("ရလဒ် ပယ်ဖျက်ရန်")}</Button>}
         </div>)}
         <details className="detail-disclosure">
-        <summary>Elo တွက်ချက်မှု</summary>
-        {matches.length === 0 && <p>တွဲဖက်ထားသော ပွဲ မရှိပါ။</p>}
+        <summary>{localize("Elo တွက်ချက်မှု")}</summary>
+        {matches.length === 0 && <p>{localize("တွဲဖက်ထားသော ပွဲ မရှိပါ။")}</p>}
         {matches.map((match) => <div key={match.id}>
-          <p>#{match.position + 1} · {match.result === 0 ? 'သရေ' : (match.result > 0 ? 'A' : 'B') + ' အနိုင်'} · {match.processedAt ? dateTime.format(new Date(match.processedAt)) : 'စောင့်ဆိုင်းဆဲ'}</p>
+          <p>#{match.position + 1} · {match.result === 0 ? localize("သရေ") : localize('{side} အနိုင်', { side: match.result > 0 ? 'A' : 'B' })} · {match.processedAt ? dateTime.format(new Date(match.processedAt)) : localize("စောင့်ဆိုင်းဆဲ")}</p>
           <p className="muted">A {match.playerAId} · B {match.playerBId}</p>
           {match.changes.map((change) => <p className="muted" key={change.userId}>
             {change.userId} · {change.ratingBefore} → {change.ratingAfter} ({change.delta > 0 ? '+' : ''}{change.delta}) · v{change.calculationVersion}
@@ -291,8 +358,8 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
         </div>)}
         </details>
         <details className="detail-disclosure">
-        <summary>စီမံမှု မှတ်တမ်း</summary>
-        <p className="muted">Checksum <code>{event.checksum}</code></p>
+        <summary>{localize("စီမံမှု မှတ်တမ်း")}</summary>
+        <p className="muted">{localize('စစ်ဆေးကုဒ်')} <code>{event.checksum}</code></p>
         {logs.map((log) => <p key={log.id}>{log.action} · {dateTime.format(new Date(log.createdAt))} · {log.actorId}{log.data.reason ? ' · ' + log.data.reason : ''}</p>)}
         </details>
         <Paging offset={entryOffset} size={25} more={[entries, logs, matches].some((rows) => rows.length === 25)} change={setEntryOffset} />
@@ -302,9 +369,10 @@ export function CompetitionDesk({ subjects }: { subjects: Subject[] }) {
 }
 
 function Paging({ offset, size, more, change }: { offset: number; size: number; more: boolean; change: (offset: number) => void }) {
+  const { localize } = useI18n();
   if (!offset && !more) return null;
   return <div className="actions">
-    <Button variant="outline" disabled={offset === 0} onClick={() => change(Math.max(0, offset - size))}>ယခင်စာမျက်နှာ</Button>
-    <Button variant="outline" disabled={!more || offset + size > 5000} onClick={() => change(offset + size)}>နောက်စာမျက်နှာ</Button>
+    <Button variant="outline" disabled={offset === 0} onClick={() => change(Math.max(0, offset - size))}>{localize("ယခင်စာမျက်နှာ")}</Button>
+    <Button variant="outline" disabled={!more || offset + size > 5000} onClick={() => change(offset + size)}>{localize("နောက်စာမျက်နှာ")}</Button>
   </div>;
 }

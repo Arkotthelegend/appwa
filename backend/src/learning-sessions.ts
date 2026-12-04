@@ -188,7 +188,7 @@ export class LearningSessions {
       const alreadyCompleted = session.completedAt !== null;
       if (!session.completedAt && session.deadline! <= now) await this.finalizeExam(tx, session, session.deadline!);
       return work(tx, session, now, alreadyCompleted);
-    }, { isolationLevel: 'ReadCommitted', timeout: 15_000 });
+    }, { isolationLevel: 'ReadCommitted', maxWait: 15_000, timeout: 15_000 });
   }
 
   private async finalizeExam(tx: Prisma.TransactionClient, session: Session, completedAt: Date) {

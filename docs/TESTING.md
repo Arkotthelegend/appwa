@@ -1,5 +1,9 @@
 # Platform testing
 
+## Scheduled competition load rehearsal
+
+On a disposable PostgreSQL database, set `RUN_DB_TESTS=1` and `RUN_COMPETITION_LOAD=1` and run `npm test -- --no-file-parallelism test/scheduled-competition.test.ts` from `backend/`. The rehearsal sends separate simultaneous 200-request bursts for entry to a 20-question event, saving one answer, and submitting with result retrieval. It uses fixture identities and a controlled server clock. Run the same learner workflow on the intended APK against staged services to measure the real mobile network and Firebase contribution. The Android `CompetitionScheduleTest` verifies the schedule and access notice in both languages.
+
 For Phase 8, run the full backend suite against disposable PostgreSQL after applying the populated Phase 1 fixture and all migrations. Include both health routes, the CORS allowlist, request ID uniqueness, an invalid Firebase token, learner denial of FAQ writes, concurrent payment fulfillment and private evidence controls. Run both Firebase-mode Vite builds and `node scripts/verify-hosting.mjs admin` and `node scripts/verify-hosting.mjs payment` from the root. Run `:app:assembleBeta` alongside the existing Android checks. Follow the [private beta checklist](BETA_TESTING.md) for tests that require the deployed services or a signed APK.
 
 ## Phase 3 testing

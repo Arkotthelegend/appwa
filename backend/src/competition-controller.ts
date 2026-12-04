@@ -9,6 +9,8 @@ import { eventInput, listQuery, meQuery, rankingQuery, reasonInput, seasonInput 
 import { Competitions } from './competitions';
 import { BodyContract, id, read } from './contracts';
 import { permissions } from './permissions';
+import { Questions } from './questions';
+import { questionInput } from './workflow-contracts';
 
 @Injectable()
 export class CompetitionRateLimit {
@@ -31,7 +33,8 @@ export class CompetitionRateLimit {
 }
 
 const seasonQuery = z.strictObject({ seasonId: id.optional() });
-const candidateQuery = listQuery.omit({ seasonId: true }).extend({ subjectId: id });
+const candidateQuery = listQuery.omit({ seasonId: true }).extend({ subjectId: id, q: z.string().trim().max(120).optional() });
+const rankedImport = z.strictObject({ questions: z.array(questionInput).min(1).max(20) });
 export const rankingPhotosHeader = 'X-Reed-Ranking-Photos';
 
 @ApiTags('competitions')
@@ -72,7 +75,7 @@ export class CompetitionController {
     this.rate.check(user.id);
     const eventId = read(id, event);
     await this.reconcile.next();
-    return this.competitions.detail(eventId);
+    return this.competitions.detail(eventId, user.id);
   }
 
   @Post('competitions/:id/enter')
@@ -185,6 +188,7 @@ export class CompetitionAdminController {
     @Inject(CompetitionAdmin) private readonly admin: CompetitionAdmin,
     @Inject(CompetitionReconcile) private readonly reconcile: CompetitionReconcile,
     @Inject(CompetitionRateLimit) private readonly rate: CompetitionRateLimit,
+    @Inject(Questions) private readonly questions: Questions,
   ) {}
 
   @Get('competitions')
@@ -211,14 +215,22 @@ export class CompetitionAdminController {
   @ApiQuery({ name: 'offset', required: false, type: Number })
   candidates(@CurrentUser() user: Identity, @Query() query: unknown) {
     this.rate.check(user.id);
-    const { subjectId, offset } = read(candidateQuery, query);
-    return this.admin.candidates(subjectId, offset);
+    const { subjectId, offset, q } = read(candidateQuery, query);
+    return this.admin.candidates(subjectId, offset, q);
   }
 
   @Get('competitions/:id')
   detail(@CurrentUser() user: Identity, @Param('id') event: string) {
     this.rate.check(user.id);
     return this.admin.detail(read(id, event));
+  }
+
+  @Post('competitions/import-questions')
+  @Requires(permissions.create)
+  @BodyContract(rankedImport)
+  importQuestions(@CurrentUser() user: Identity, @Body() body: unknown) {
+    this.rate.check(user.id, 'write');
+    return this.questions.importRanked(read(rankedImport, body).questions, user.id);
   }
 
   @Post('competitions')

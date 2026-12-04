@@ -22,6 +22,8 @@ export const scoringRules = z.strictObject({
   correct: z.number().int().min(1).max(10), incorrect: z.number().int().min(-10).max(0),
   unanswered: z.number().int().min(-10).max(0),
 });
+const localTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+const timeMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 export const eventInput = z.strictObject({
   seasonId: id, subjectId: id, title: contentText(120), day,
   revisionIds: z.array(id).min(1).max(50).refine((ids) => new Set(ids).size === ids.length, 'Choose each revision once'),
@@ -29,7 +31,9 @@ export const eventInput = z.strictObject({
   capacity: z.number().int().min(2).max(200).default(100),
   minimumCompletedPractice: z.number().int().min(0).max(100).default(0),
   scoring: scoringRules.default({ correct: 1, incorrect: 0, unanswered: 0 }),
-});
+  window: z.strictObject({ opens: localTime, closes: localTime }).optional(),
+}).refine(({ window, durationMinutes }) => !window || timeMinutes(window.closes) - timeMinutes(window.opens) >= durationMinutes,
+  { path: ['window'], message: 'Set a same-day opening and closing time with room for a full sitting' });
 export const reasonInput = z.strictObject({ reason: contentText(500) });
 const numberQuery = (min: number, max: number, fallback: number) =>
   z.string().regex(/^\d{1,6}$/).transform(Number).pipe(z.number().int().min(min).max(max)).default(fallback);

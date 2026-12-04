@@ -645,10 +645,10 @@ class PracticeViewModel @Inject constructor(
         }
     }
 
-    fun competitionDetails(eventId: String) = perform {
-        mutable.update { it.copy(screen = Screen.CompetitionDetails, competitive = it.competitive.copy(event = null)) }
+    fun competitionDetails(eventId: String, refresh: Boolean = false) = perform {
+        if (!refresh) mutable.update { it.copy(screen = Screen.CompetitionDetails, competitive = it.competitive.copy(event = null)) }
         val event = competitions.event(eventId)
-        val entry = competitions.entry(eventId)
+        val entry = if (event.serverNow != null) event.viewerEntry else competitions.entry(eventId)
         mutable.update { it.copy(competitive = it.competitive.copy(event = event, entry = entry), offline = false) }
     }
 

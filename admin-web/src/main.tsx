@@ -497,6 +497,7 @@ function Workspace({ email }: { email: string | null }) {
               {editor !== undefined && catalogData.data && <QuestionEditor
                 key={editor ? editor.questionId + ':' + editor.version : 'new'}
                 revision={editor}
+                initialRanked={record === 'new' && search.get('ranked') === 'true' && can('competition.manage')}
                 catalog={catalog}
                 can={can}
                 userId={account.id}

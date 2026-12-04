@@ -148,8 +148,8 @@ export const supportGuides = {
     title: { en: 'Ranked competitions', my: 'အဆင့်သတ်မှတ် ပြိုင်ပွဲများ' },
     feature: /\b(?:ranked|competition|competitions)\b|ပြိုင်ပွဲ/u,
     answer: {
-      en: 'Open Study → Ranked competitions while connected to the internet. Choose a listed event to see its schedule and entry requirements.',
-      my: 'အင်တာနက် ချိတ်ပြီး လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများကို ဖွင့်ပါ။ စာရင်းထဲက ပြိုင်ပွဲတစ်ခုကို ရွေးပြီး အချိန်နဲ့ ပါဝင်နိုင်မယ့် သတ်မှတ်ချက်တွေကို ကြည့်ပါ။',
+      en: 'Open Study → Ranked competitions while online. Choose an event to see the Myanmar opening and closing times and entry rules. Scheduled competitions are open to Free and Premium learners without using the daily question allowance. A late start gives you only the remaining time.',
+      my: 'အင်တာနက် ချိတ်ပြီး လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများကို ဖွင့်ပါ။ ပြိုင်ပွဲတစ်ခုကို ရွေးပြီး မြန်မာစံတော်ချိန်ဖြင့် ဖွင့်ချိန်၊ ပိတ်ချိန်နှင့် ပါဝင်ရန် သတ်မှတ်ချက်များကို ကြည့်ပါ။ သတ်မှတ်ချိန်ပြိုင်ပွဲများကို Free နှင့် Premium နှစ်မျိုးလုံး နေ့စဉ်မေးခွန်းခွဲတမ်း မသုံးဘဲ ပါဝင်နိုင်ပါသည်။ နောက်ကျမှ စပါက ကျန်သည့်အချိန်အတွင်း ဖြေဆိုရပါမည်။',
     },
     related: ['leaderboard', 'exam'],
   },

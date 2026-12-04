@@ -400,6 +400,11 @@ model CompetitionSeason {
   achievements CompetitionAchievement[]
 }
 
+enum CompetitionFormat {
+  DAILY
+  SCHEDULED_WINDOW
+}
+
 model CompetitionEvent {
   id String @id @default(uuid()) @db.Uuid
   seasonId String @db.Uuid
@@ -407,6 +412,7 @@ model CompetitionEvent {
   title String
   startsAt DateTime
   endsAt DateTime
+  format CompetitionFormat @default(DAILY)
   durationSeconds Int
   capacity Int
   scoring Json

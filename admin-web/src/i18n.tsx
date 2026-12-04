@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Difficulty, QuestionType, Status } from './api';
+import { localizeAdminCopy, type CopyParameters } from './adminCopy';
 
 export type Language = 'my' | 'en';
 
@@ -773,6 +774,7 @@ interface I18nContextValue {
   reportStatus: Record<string, string>;
   priorityText: Record<string, string>;
   formatDate: (iso: string) => string;
+  localize: (copy: string, params?: CopyParameters) => string;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -839,6 +841,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     reportStatus: localizedReportStatus[lang],
     priorityText: localizedPriorityText[lang],
     formatDate,
+    localize: (copy, params) => localizeAdminCopy(lang, copy, params),
   };
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

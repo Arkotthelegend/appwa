@@ -225,6 +225,8 @@ Reasons are `WRONG_ANSWER`, `UNCLEAR_QUESTION`, `WRONG_EXPLANATION`, `TYPO`, `DU
 
 ## Ranked competitions
 
+The admin event input accepts an optional `window: { opens, closes }` in same-day Myanmar `HH:mm` format. Omitting it selects the daily template. Event details include `format`, `serverNow`, and the caller’s `viewerEntry`. The candidate list accepts a prompt search via `q`. `POST /v1/admin/competitions/import-questions` accepts `{ questions }` and returns `{ created, skipped }` after importing protected drafts. [Competition rules](COMPETITIONS.md)
+
 Routes below use the existing `/v1` prefix. They require authentication. Admin routes require `competition.manage`, and ranked question creation also requires `question.create`.
 
 | Method and path | Purpose |

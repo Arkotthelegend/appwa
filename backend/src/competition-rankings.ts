@@ -102,7 +102,7 @@ export class CompetitionRankings {
       const day = midnight(query.day ?? yangonDay(now));
       const event = await this.db.competitionEvent.findFirst({
         where: query.eventId ? { id: query.eventId, status: { not: 'DRAFT' } } :
-          { startsAt: day, status: { notIn: ['DRAFT', 'CANCELLED'] } },
+          { startsAt: { gte: day, lt: new Date(day.getTime() + dayMs) }, status: { notIn: ['DRAFT', 'CANCELLED'] } },
         select: visibleEvent,
       });
       if (query.eventId && !event) throw new NotFoundException('Competition not found');

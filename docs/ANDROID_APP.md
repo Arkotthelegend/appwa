@@ -1,5 +1,7 @@
 # Android learning app
 
+Under **Study → Ranked competitions**, open a scheduled event to see the Myanmar opening and closing times. Free and Premium learners can join scheduled events without spending daily questions. Starting late can shorten the timer to the time remaining in the event.
+
 | Tab | What you can open |
 | --- | --- |
 | **Today** (ယနေ့) | Start or resume practice, open offline practice when disconnected, start or resume a timed exam while connected, and open recent practice or the full history. |

@@ -10,6 +10,7 @@ export const liveStates: CompetitionStatus[] = ['SCHEDULED', 'ACTIVE', 'FINALIZI
 export const visibleEvent = {
   id: true, seasonId: true, title: true, subject: { select: { id: true, name: true } },
   startsAt: true, endsAt: true, durationSeconds: true, status: true, capacity: true,
+  format: true,
   minimumCompletedPractice: true, scoring: true, finalizedAt: true, _count: { select: { questions: true, entries: true } },
 } satisfies Prisma.CompetitionEventSelect;
 type VisibleEvent = Prisma.CompetitionEventGetPayload<{ select: typeof visibleEvent }>;
@@ -19,8 +20,9 @@ export function eventView(event: VisibleEvent, now: Date) {
   let status = event.status;
   if (liveStates.includes(status) && event.endsAt <= now) status = 'FINALIZING';
   else if (status === 'SCHEDULED' && event.startsAt <= now) status = 'ACTIVE';
-  const registrationClosesAt = new Date(event.endsAt.getTime() - event.durationSeconds * 1000);
-  return { ...fields, status, questionCount: _count.questions, participants: _count.entries, registrationClosesAt,
+  const registrationClosesAt = event.format === 'SCHEDULED_WINDOW' ? event.endsAt
+    : new Date(event.endsAt.getTime() - event.durationSeconds * 1000);
+  return { ...fields, status, questionCount: _count.questions, participants: _count.entries, registrationClosesAt, serverNow: now,
     canEnter: status === 'ACTIVE' && now <= registrationClosesAt && _count.entries < event.capacity };
 }
 
@@ -63,16 +65,27 @@ export class Competitions {
     return { event: event ? eventView(event, now) : null, serverNow: now };
   }
 
-  async detail(id: string) {
+  async detail(id: string, viewerId?: string) {
     const event = await this.db.competitionEvent.findFirst({ where: { id, status: { not: 'DRAFT' } }, select: visibleEvent });
     if (!event) throw new NotFoundException('Competition not found');
-    return eventView(event, await this.clock.now(this.db));
+    const view = eventView(event, await this.clock.now(this.db));
+    if (!viewerId) return view;
+    const viewerEntry = await this.db.competitionEntry.findUnique({ where: { eventId_userId: { eventId: id, userId: viewerId } },
+      select: { status: true, score: true, correctCount: true, answeredCount: true, durationMs: true } });
+    return { ...view, viewerEntry };
   }
 
   async enter(user: Identity, id: string) {
     await this.sessions.expire(user.id);
-    const examId = await this.db.serializable(async (tx) => {
-      await lockEvent(tx, id);
+    const reference = await this.db.competitionEvent.findUnique({ where: { id }, select: { format: true, status: true } });
+    if (!reference || reference.status === 'DRAFT') throw new NotFoundException('Competition not found');
+    const scheduled = reference.format === 'SCHEDULED_WINDOW';
+    const admit = async (tx: Prisma.TransactionClient) => {
+      if (scheduled) {
+        // Serialize capacity checks without blocking the shared event lock used by answer saves.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'competition-entry:' + id}, 0))`;
+        await tx.$queryRaw`SELECT id FROM "CompetitionEvent" WHERE id = ${id}::uuid FOR SHARE`;
+      } else await lockEvent(tx, id);
       const event = await tx.competitionEvent.findUniqueOrThrow({
         where: { id }, include: { questions: { orderBy: { position: 'asc' }, select: { revisionId: true, position: true } } },
       });
@@ -89,7 +102,7 @@ export class Competitions {
       }
       if (event.startsAt > now) throw new ConflictException('Competition has not opened');
       const deadline = new Date(Math.min(event.endsAt.getTime(), now.getTime() + event.durationSeconds * 1000));
-      if (deadline.getTime() - now.getTime() < event.durationSeconds * 1000) {
+      if (!scheduled && deadline.getTime() - now.getTime() < event.durationSeconds * 1000) {
         throw new GoneException('Registration closed to allow the full exam duration');
       }
       if (await tx.competitionEntry.count({ where: { eventId: id } }) >= event.capacity) {
@@ -103,7 +116,7 @@ export class Competitions {
         where: { userId: user.id, mode: 'EXAM', completedAt: null }, select: { id: true },
       })) throw new ConflictException('Finish the other active exam first');
       if (!event.questions.length) throw new ConflictException('Competition question set unavailable');
-      await this.membership.charge(tx, user.id, event.questions.length, now);
+      if (event.format === 'DAILY') await this.membership.charge(tx, user.id, event.questions.length, now);
       const session = await tx.practiceSession.create({ data: {
         userId: user.id, subjectId: event.subjectId, competitionEventId: id, mode: 'EXAM',
         createdAt: now, durationSeconds: event.durationSeconds, deadline, items: { create: event.questions },
@@ -111,9 +124,12 @@ export class Competitions {
       await tx.competitionEntry.create({ data: {
         eventId: id, userId: user.id, examSessionId: session.id, displayName: user.displayName ?? 'Learner ' + user.id.slice(0, 8),
       } });
-      if (event.status === 'SCHEDULED') await tx.competitionEvent.update({ where: { id }, data: { status: 'ACTIVE' } });
+      if (!scheduled && event.status === 'SCHEDULED') await tx.competitionEvent.update({ where: { id }, data: { status: 'ACTIVE' } });
       return session.id;
-    }, true);
+    };
+    const examId = scheduled
+      ? await this.db.$transaction(admit, { isolationLevel: 'ReadCommitted', maxWait: 15_000, timeout: 15_000 })
+      : await this.db.serializable(admit, true);
     return this.sessions.state(user.id, examId, 'EXAM');
   }
 
@@ -125,7 +141,9 @@ export class Competitions {
   }
 
   async myEntry(owner: string, id: string) {
-    await this.detail(id);
+    if (!await this.db.competitionEvent.findFirst({ where: { id, status: { not: 'DRAFT' } }, select: { id: true } })) {
+      throw new NotFoundException('Competition not found');
+    }
     const entry = await this.db.competitionEntry.findUnique({ where: { eventId_userId: { eventId: id, userId: owner } } });
     return { entry };
   }

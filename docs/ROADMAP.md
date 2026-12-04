@@ -1,5 +1,9 @@
 # Reed development roadmap
 
+## Scheduled competitions and ranked question imports
+
+The timed template adds Myanmar opening and closing times, question search, draft imports and an allowance exemption for Free learners. A local workload exercises the 200-seat limit. The signed APK and hosted performance rehearsal remain open. [Verification](PHASE_PROGRESS.md#scheduled-competitions-and-ranked-question-imports) · [Release procedure](DEPLOYMENT.md#scheduled-competition-rollout)
+
 ## December 3 source integration
 
 The source release brings the current Android learner flows, project-wide documentation and private beta CI onto the production branch. The existing API and Admin workflows keep their deployed contracts, including GitHub imports and difficulty filters for older clients. The signed beta and hosted acceptance remain separate milestones. [Verification](PHASE_PROGRESS.md#december-3-2026-source-integration) · [Release audit](PHASE8_AUDIT.md#december-3-2026-source-integration-gates)

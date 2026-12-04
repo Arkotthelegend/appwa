@@ -455,6 +455,7 @@
     <string name="upcoming_competition">Upcoming competition</string>
     <string name="view_schedule">View schedule</string>
     <string name="competition_schedule">Schedule</string>
+    <string name="scheduled_competition_access">Open to Free and Premium learners. This event uses none of your daily question allowance. A late start gives you only the time remaining before the event closes.</string>
     <string name="my_ranks">My ranks</string>
     <string name="latest_rating_change">Latest Elo change: %1$s</string>
     <string name="leaderboard">Leaderboard</string>

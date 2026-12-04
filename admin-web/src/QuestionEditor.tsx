@@ -60,6 +60,7 @@ function fields(revision: Revision | null, catalog: Subject[]): FormData {
 
 export function QuestionEditor({
   revision,
+  initialRanked = false,
   catalog,
   can,
   userId,
@@ -69,6 +70,7 @@ export function QuestionEditor({
   onDirtyChange,
 }: {
   revision: Revision | null;
+  initialRanked?: boolean;
   catalog: Subject[];
   can: (permission: string) => boolean;
   userId: string;
@@ -92,7 +94,7 @@ export function QuestionEditor({
   const [history, setHistory] = useState(false);
   const [reviewNote, setReviewNote] = useState('');
   const [assigned, setAssigned] = useState(false);
-  const [rankedOnly, setRankedOnly] = useState(false);
+  const [rankedOnly, setRankedOnly] = useState(initialRanked);
   const [premium, setPremium] = useState(revision?.question.isPremium ?? false);
   const [packCode, setPackCode] = useState(revision?.question.premiumPackCode ?? '');
   const title = useRef<HTMLHeadingElement>(null);

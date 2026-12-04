@@ -1,5 +1,9 @@
 # Phase 8 beta readiness audit
 
+## December 4, 2026 scheduled competition follow-up
+
+The Windows candidate adds scheduled Free and Premium competitions and bulk imports of ranked question drafts. Roll out the matching database migration, backend, CMS and APK. Confirm signed-in Android entry and timer behavior and run the staged load rehearsal before accepting a public 200-seat event. [Verification](PHASE_PROGRESS.md#scheduled-competitions-and-ranked-question-imports)
+
 ## December 3, 2026 Android image preview follow-up
 
 Private Android 0.1.27 (28) passed the signed-in profile photo and Premium cover checks on the Infinix X678B. The profile photo opens at 816 pixels high from a 222-pixel avatar, and both Close and Android Back dismiss it. The active owned plan remained readable and its send control was disabled. [Production verification](PHASE_PROGRESS.md#android-image-previews-and-purchase-lock-production-rollout)

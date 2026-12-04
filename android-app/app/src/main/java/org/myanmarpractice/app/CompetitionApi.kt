@@ -14,6 +14,7 @@ data class CompetitionEvent(
     val startsAt: String, val endsAt: String, val registrationClosesAt: String,
     val status: String, val questionCount: Int, val durationSeconds: Int, val participants: Int,
     val capacity: Int, val minimumCompletedPractice: Int, val canEnter: Boolean, val scoring: CompetitionScoring,
+    val format: String? = null, val serverNow: String? = null, val viewerEntry: CompetitionEntry? = null,
 )
 data class CompetitionScoring(val correct: Int, val incorrect: Int, val unanswered: Int)
 data class FeaturedCompetition(val event: CompetitionEvent?)

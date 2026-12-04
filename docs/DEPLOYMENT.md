@@ -1,5 +1,9 @@
 # Deployment
 
+## Scheduled competition rollout
+
+Apply `20261204020000_scheduled_competitions` on a reviewed database backup, then publish the matching API and CMS. Verify the precise Myanmar schedule and Free and Premium admission on the intended APK. Use a staging load rehearsal with representative network latency and Firebase authentication before relying on a 200-seat production opening. Record rate limits, error rates, p95 latency, database connections and Android timer and answer-save behavior. [Competition rules](COMPETITIONS.md)
+
 ## Environment runbooks
 
 Use the service-specific guides for [Firebase projects and Hosting](FIREBASE_SETUP.md), [Render](RENDER_SETUP.md), [Supabase](SUPABASE_SETUP.md), and [backup and recovery](BACKUP_RECOVERY.md). Use the [Android build guide](ANDROID_BUILD.md) and [private beta checklist](BETA_TESTING.md) for signing, artifacts, and device acceptance.

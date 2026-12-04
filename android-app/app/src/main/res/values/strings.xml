@@ -453,6 +453,7 @@
     <string name="upcoming_competition">လာမည့် ပြိုင်ပွဲ</string>
     <string name="view_schedule">အစီအစဉ် ကြည့်ရန်</string>
     <string name="competition_schedule">အချိန်ဇယား</string>
+    <string name="scheduled_competition_access">Free နှင့် Premium နှစ်မျိုးလုံး ပါဝင်နိုင်ပြီး နေ့စဉ်မေးခွန်းခွဲတမ်း မသုံးပါ။ နောက်ကျမှ စတင်ပါက ပြိုင်ပွဲပိတ်ချိန်အထိ ကျန်သည့်အချိန်အတွင်း ဖြေဆိုရပါမည်။</string>
     <string name="my_ranks">သင့်အဆင့်များ</string>
     <string name="latest_rating_change">နောက်ဆုံး Elo ပြောင်းလဲမှု %1$s</string>
     <string name="leaderboard">အဆင့်စာရင်း</string>

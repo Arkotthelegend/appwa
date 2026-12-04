@@ -1,5 +1,15 @@
 # Phase progress
 
+## Scheduled competitions and ranked question imports
+
+Production preflight on December 4, 2026 used a separate release branch based on `origin/main` at `e2d5627` and preserved the existing production GitHub importer. The currently deployed Render API was `8524b27` and returned HTTP 200 on all three health endpoints. The release branch passed the API and Firebase CMS builds, the scheduled editor browser test, and an API 37 emulator schedule test on debug APK 0.1.28 (29), SHA-256 `1bce91ba41fa66c35e77b025c032f78c9439023fccb40964eeb9d0012cb925ec`. The operator requested holding production backup and deployment during testing.
+
+The production-based candidate also passed all 209 backend tests after the Phase 1 fixture upgrade on disposable PostgreSQL 17. Its 200-user local rehearsal with simulated authentication measured p95 of 5.55 seconds for entry, 2.09 seconds for answer save and 4.14 seconds for submission with result retrieval.
+
+On December 4, 2026, the Windows working tree based on `8b447bc` applied the migrations to disposable PostgreSQL 17 upgraded from the Phase 1 fixture. With eight database connections and simulated authentication, separate bursts of 200 entrants to a 20-question event, answer saves and submissions all succeeded. The final rehearsal measured p95 of 6.85 seconds for entry, 2.58 seconds for one answer save and 4.51 seconds for submission with result retrieval. An earlier run hit transaction acquisition timeouts during submission. The final run used a 15-second pool acquisition window for exam transactions. The fixture verified late-entry cutoff, a Free learner with a spent allowance, the 200-seat cap and stable retry identity.
+
+All 176 backend tests passed with database files run sequentially. The Admin CMS production build and 15 Playwright cases passed in Edge, including saving the scheduled window and submitting a GitHub-format JSON file. Android debug 0.1.0 (1), SHA-256 `c8cffc3513d696e50af0c00841c88400677e4c007f0e66aa06e66a672d90de87`, passed 15 unit tests and the bilingual schedule test on the API 37 emulator. Three debug cold launches during local work took 3.42, 4.19 and 4.33 seconds. These launches measured startup and the schedule test used fixture data. Measure end-to-end entry and answer saves on the signed APK with the staged API and actual Firebase accounts before a production event. [Staged load procedure](TESTING.md#scheduled-competition-load-rehearsal)
+
 ## December 3, 2026 source integration
 
 Windows verification used source commit `c1e890d`, based on production commit `437b14b`. The backend, Admin and payment portal retain the deployed application code. The Android app keeps the server's existing question and pack contracts, including the difficulty fields used by earlier clients.

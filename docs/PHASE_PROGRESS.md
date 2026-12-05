@@ -1,12 +1,21 @@
 # Phase progress
 
+## December 5, 2026 daily ranked maker and Superadmin production rollout
+
+Release `4bcfa601e39bd66a4935025c51fbed7e1c4985a2` fast-forwarded `main` from `d8f0990`. The release includes the daily ranked maker and the Superadmin approval and publication controls. The release checkout passed 215 backend tests and 19 Edge browser tests. [Maker verification](#december-5-2026-daily-ranked-competition-maker) · [Question workflow verification](#december-5-2026-superadmin-question-approval-and-publication)
+
+- **Supabase.** A fresh restricted export of the production `quiz` schema passed a full archive decode and an encrypted round-trip checksum check. The backup SHA-256 was `4d73755ad59d30cf444834ea051126c040fa05f2728188e45e49321ef992a16a`. Prisma applied only `20261205010000_daily_competition_maker`, SHA-256 `f82240fe14ded70618dee643f4c03299cf85684816e55649e95eaf0b20b54290`. Prisma then reported the schema up to date. The ledger contained 26 finished migrations, the daily window constraint validated, and the one-daily-event index remained valid.
+- **Render API.** Auto-deploy was disabled, so the API and Admin were manually pinned to the same release. After the API reached Live, `/health/live`, `/health/ready`, and `/health` each returned HTTP 200. Signed-out requests to `/v1/me`, the competition lists and candidate picker, and both approve-and-publish endpoints returned HTTP 401. The competition list, GitHub preview, and single and batch approve-and-publish routes returned HTTP 204 to CORS preflights from each Admin origin with matching allow-origin headers. [Render API deploy](https://dashboard.render.com/web/srv-dbtbertckfvc73ec75u0/deploys/dep-dc9pfmu8bjmc73fu05gg)
+- **Admin hosts.** Render Admin reached Live and `firebase.cmd deploy --only hosting:admin --project reed-774b9` completed. Both returned HTTPS 200 and `X-Content-Type-Options: nosniff` for the home page and tested assets. The local Firebase-mode build and both hosts served byte-identical `index-BSZwnyKT.js`, `CompetitionDesk-DXL0-sIf.js`, `QuestionEditor-CjjjYWa2.js`, and `QuestionRegister-Dlz4sIcG.js`. [Render Admin deploy](https://dashboard.render.com/static/srv-dbtc6jgae00c73aam3jg/deploys/dep-dc9pgc6k1f9s73fmtvj0) · [Firebase Admin Hosting](https://reed-774b9.web.app/)
+- **Signed-in smoke check and CI.** A Superadmin session on Render opened the daily maker, checked its Myanmar schedule, catalog and import controls, and opened the ranked GitHub importer. The production review queue was empty. Approval and publication writes were exercised in the local integration and browser tests. GitHub Actions passed Backend, Admin, and Payment Portal. Its Android job stopped at SDK installation before Gradle. [Platform CI](https://github.com/AungPhyoeNaing/reed/actions/runs/47480585379)
+
 ## December 5, 2026 Superadmin question approval and publication
 
 The Windows working tree based on `d8f0990` adds **Approve and publish** to the Superadmin question editor and review queue. The action records both transitions in one transaction. Regular Admins continue to need a different reviewer for revisions they contributed to.
 
 The API build and type check passed. All 215 backend tests passed after the Phase 1 fixture upgrade through 26 migrations on disposable PostgreSQL 17.12. The integration test verifies single and batch actions, role checks, approval and publication audit records, and rollback when publication is blocked by a question in the other bank.
 
-The Admin type check, Firebase-mode build (`index-BSZwnyKT.js`) and Hosting artifact check passed. All 19 Edge browser tests passed with fixture accounts. They verify that Superadmins can use both controls on their own submissions and regular Admins see their existing controls. The API and Admin builds are pending production rollout. [Question workflow](ADMIN_CMS.md#questions-and-approvals)
+The Admin type check, Firebase-mode build (`index-BSZwnyKT.js`) and Hosting artifact check passed. All 19 Edge browser tests passed with fixture accounts. They verify that Superadmins can use both controls on their own submissions and regular Admins see their existing controls. [Question workflow](ADMIN_CMS.md#questions-and-approvals) · [Production rollout](#december-5-2026-daily-ranked-maker-and-superadmin-production-rollout)
 
 ## December 5, 2026 daily ranked competition maker
 
@@ -15,7 +24,7 @@ The Windows working tree based on `d8f0990` adds **Create daily ranked competiti
 - **API and database.** The Phase 1 fixture upgraded through all 26 migrations on disposable PostgreSQL 17.12. The API build and type check passed, as did all 214 tests in 12 files. Competition checks covered the custom opening time, next-midnight close, early-entry rejection, one daily event per date, topic filtering and both JSON record formats. GitHub checks covered single and batch selection, an invalid source position and a confirmation retry.
 - **Admin.** The Admin type check, Firebase-mode build (`index-h_DwiuGT.js`) and Hosting artifact check passed. All 18 browser tests passed in Edge with fixture authentication and API responses. The maker test used a 390-pixel viewport and verified chapter creation, the JSON upload, GitHub individual and bulk controls, schedule retention and draft saving.
 
-The maker migration, API and Admin builds are pending production rollout. [Admin workflow](ADMIN_CMS.md#daily-ranked-competition-maker) · [Release procedure](DEPLOYMENT.md#daily-ranked-competition-maker-rollout)
+[Admin workflow](ADMIN_CMS.md#daily-ranked-competition-maker) · [Release procedure](DEPLOYMENT.md#daily-ranked-competition-maker-rollout) · [Production rollout](#december-5-2026-daily-ranked-maker-and-superadmin-production-rollout)
 
 ## December 5, 2026 scheduled competition scaling production rollout
 

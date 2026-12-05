@@ -1,12 +1,16 @@
 # Phase 8 beta readiness audit
 
+## December 5, 2026 daily ranked maker and Superadmin production release
+
+Release `4bcfa60` is live on Render API, Render Admin, and Firebase Admin Hosting. Supabase migration `20261205010000_daily_competition_maker` was applied after a fresh verified encrypted backup. Its ledger checksum is `f82240fe14ded70618dee643f4c03299cf85684816e55649e95eaf0b20b54290`. Health, signed-out authorization, the eight Admin CORS preflights and bundle parity passed. A signed-in Superadmin opened the deployed maker and ranked GitHub importer. The review queue was empty during the smoke check. The local 215 backend tests and 19 Edge tests covered the approval and publication writes, ordinary Admin authorization and rollback. The GitHub Android job failed during SDK setup. [Production evidence](PHASE_PROGRESS.md#december-5-2026-daily-ranked-maker-and-superadmin-production-rollout) · [Android job](https://github.com/AungPhyoeNaing/reed/actions/runs/47480585379/job/145550300584)
+
 ## December 5, 2026 Superadmin question workflow
 
 Local API and browser verification checked Superadmin approval and publication for submitted questions, including ranked questions. The API rechecks the role on write, records self-approval in the audit log and rolls back a combined action when publication fails. A regular Admin's self-approval request and use of the combined action were rejected. [Verification results](PHASE_PROGRESS.md#december-5-2026-superadmin-question-approval-and-publication)
 
 ## December 5, 2026 daily ranked competition maker
 
-Local verification based on `d8f0990` passed the Phase 1 upgrade to migration `20261205010000_daily_competition_maker`, all 214 backend tests, and 18 Edge browser tests. The tests covered the one-per-day publication guard, independent ranked-question review, selected GitHub imports, and a JSON upload mapped to a chapter. Staging and production deployment of the maker remain open. [Verification results](PHASE_PROGRESS.md#december-5-2026-daily-ranked-competition-maker)
+Local verification based on `d8f0990` passed the Phase 1 upgrade to migration `20261205010000_daily_competition_maker`, all 214 backend tests, and 18 Edge browser tests. The tests covered the one-per-day publication guard, independent ranked-question review, selected GitHub imports, and a JSON upload mapped to a chapter. [Verification results](PHASE_PROGRESS.md#december-5-2026-daily-ranked-competition-maker) · [Production rollout](#december-5-2026-daily-ranked-maker-and-superadmin-production-release)
 
 ## December 5, 2026 scheduled competition scaling and ranked GitHub import audit
 

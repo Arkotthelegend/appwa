@@ -25,7 +25,8 @@ flowchart LR
   Draft --> Review["In review"]
   Review --> Changes["Changes requested"]
   Changes -->|"Save new revision"| Draft
-  Review -->|"Independent approval"| Approved
+  Review -->|"Approve"| Approved
+  Review -->|"Superadmin approves and publishes"| Published
   Approved --> Published
   Published -->|"Open new draft"| Draft
   Published --> Archived
@@ -33,7 +34,7 @@ flowchart LR
 
 A question holds a stable ID, its original creator, a working revision pointer, and an optional published revision pointer. Each draft save adds a snapshot containing the topic, question type, options, explanation, tags, references, diagrams and authorship. Moving a question to a new topic changes its catalog placement after publication. Previous publications keep their original topic and keys.
 
-Publication switches the pointer and archives the previous publication in one transaction. Every operation affecting a draft checks its version. A serializable transaction retries database serialization conflicts, then detects stale client versions and returns HTTP 409. Review decisions and administrative audit events are append-only. The database enforces snapshot content immutability, matching pointer ownership and publication state.
+Publication switches the pointer and archives the previous publication in one transaction. A Superadmin can commit approval and publication in the same transaction. A regular Admin's contributions require an independent reviewer. Every operation affecting a draft checks its version. A serializable transaction retries database serialization conflicts, then detects stale client versions and returns HTTP 409. Review decisions and administrative audit events are append-only. The database enforces snapshot content immutability, matching pointer ownership and publication state.
 
 ## Learning sessions
 
@@ -53,7 +54,7 @@ Android reads downloaded Normal Practice from Room and stores checked diagrams i
 
 ## Explanation assignments and reports
 
-Assignments pin an initial revision and track a working revision. An assigned explanation writer can save only explanation text or its diagram and must submit that version for independent review. Review notes remain visible on the task across revisions.
+Assignments pin an initial revision and track a working revision. An assigned explanation writer can save only explanation text or its diagram and must submit that version for review. Review notes remain visible on the task across revisions.
 
 A learner report references a revision in that learner's practice history. Reports are deduplicated by learner, revision and reason and limited per learner in PostgreSQL. Reports and review decisions keep timestamped history. The learner can read their own resolution from the Android report screen.
 

@@ -1,5 +1,13 @@
 # Phase 8 beta readiness audit
 
+## December 5, 2026 Superadmin question workflow
+
+Local API and browser verification checked Superadmin approval and publication for submitted questions, including ranked questions. The API rechecks the role on write, records self-approval in the audit log and rolls back a combined action when publication fails. A regular Admin's self-approval request and use of the combined action were rejected. [Verification results](PHASE_PROGRESS.md#december-5-2026-superadmin-question-approval-and-publication)
+
+## December 5, 2026 daily ranked competition maker
+
+Local verification based on `d8f0990` passed the Phase 1 upgrade to migration `20261205010000_daily_competition_maker`, all 214 backend tests, and 18 Edge browser tests. The tests covered the one-per-day publication guard, independent ranked-question review, selected GitHub imports, and a JSON upload mapped to a chapter. Staging and production deployment of the maker remain open. [Verification results](PHASE_PROGRESS.md#december-5-2026-daily-ranked-competition-maker)
+
 ## December 5, 2026 scheduled competition scaling and ranked GitHub import audit
 
 Release `a49d615` passed the Phase 1-to-latest 25-migration upgrade rehearsal on local PostgreSQL 17.12, `backend` build/lint, all 213 Vitest tests across 12 suites, the local 250-learner burst benchmark (`Enter p95 3122 ms`, `Save answer p95 846 ms`, `Submit+result p95 1908 ms`, 0 failures at 100 concurrent sockets), `admin-web` lint/Firebase build/hosting verification, 17 Edge browser tests (`44.8s`), and Android `0.1.32 (33)` unit tests, lint, and debug/instrumentation APK builds. [Local verification](PHASE_PROGRESS.md#december-5-2026-scheduled-competition-scaling-and-ranked-github-repository-import)

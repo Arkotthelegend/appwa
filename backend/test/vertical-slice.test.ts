@@ -89,7 +89,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     const users = await Promise.all(Array.from({ length: 3 }, () => api.get('/v1/me').set(...authHeaders('fresh')).expect(200)));
     const id = users[0]!.body.id;
     expect(id).toMatch(/^[a-f0-9-]{36}$/);
-    expect(users.map(({ body }) => body)).toEqual(Array(3).fill({ id, displayName: null, permissions: [] }));
+    expect(users.map(({ body }) => body)).toEqual(Array(3).fill({ id, displayName: null, permissions: [], superadmin: false }));
     expect(await db.appUser.count({ where: { firebaseProjectId: project, firebaseUid: 'fresh' } })).toBe(1);
   });
 
@@ -347,6 +347,66 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
         action: { in: ['question.approve', 'question.publish'] } }, orderBy: { action: 'asc' } });
       expect(audits.map(({ action }) => action)).toEqual(['question.approve', 'question.publish']);
     }
+  }, 30_000);
+
+  it('lets Superadmins approve and publish their own submitted questions with atomic, audited decisions', async () => {
+    const api = request(app!.getHttpServer());
+    const root = authHeaders('root');
+    const editor = authHeaders('editor');
+    const questions = '/v1/admin/questions';
+    await api.get('/v1/me').set(...root).expect(200).expect(({ body }) => expect(body.superadmin).toBe(true));
+    await api.get('/v1/me').set(...editor).expect(200).expect(({ body }) => expect(body.superadmin).toBe(false));
+    const { body: subject } = await api.post('/v1/admin/subjects').set(...root)
+      .send({ name: 'Superadmin question workflow ' + randomUUID() }).expect(201);
+    const { body: topic } = await api.post('/v1/admin/subjects/' + subject.id + '/topics').set(...root)
+      .send({ name: 'Review and publish' }).expect(201);
+    const commonPrompt = 'Bank conflict ' + randomUUID();
+    async function submitted(actor: typeof root, prompt: string, ranked = true) {
+      const { body: draft } = await api.post(questions + (ranked ? '/ranked' : '')).set(...actor).send({
+        topicId: topic.id, prompt, explanation: 'The first choice is correct.',
+        options: [{ text: 'First', isCorrect: true }, { text: 'Second', isCorrect: false }],
+      }).expect(201);
+      const path = questions + '/' + draft.questionId;
+      const { body: revision } = await api.post(path + '/submit-review').set(...actor).send({ version: draft.version }).expect(201);
+      return { path, version: revision.version as number, questionId: draft.questionId as string };
+    }
+
+    const own = await submitted(root, 'Superadmin ranked question ' + randomUUID());
+    const regular = await submitted(editor, 'Admin ranked question ' + randomUUID());
+    await api.post(regular.path + '/approve').set(...editor).send({ version: regular.version }).expect(403);
+    await api.post(regular.path + '/approve-publish').set(...editor).send({ version: regular.version }).expect(403);
+    await api.post(questions + '/batch-approve-publish').set(...editor)
+      .send({ items: [{ questionId: own.questionId, version: own.version }] }).expect(403);
+    await api.get(questions).set(...root).query({ status: 'IN_REVIEW', topicId: topic.id }).expect(200)
+      .expect(({ body }) => expect(body.items).toEqual(expect.arrayContaining([
+        expect.objectContaining({ questionId: own.questionId, reviewAction: 'approve' }),
+      ])));
+    await api.post(own.path + '/approve-publish').set(...root).send({ version: own.version, note: 'Reviewed by Superadmin' })
+      .expect(201).expect(({ body }) => {
+        expect(body).toMatchObject({ status: 'PUBLISHED', version: own.version + 2,
+          reviewerId: accounts.root, publisherId: accounts.root,
+          question: { rankedOnly: true, publishedRevisionId: body.id } });
+      });
+    const audit = await db.adminAuditLog.findMany({ where: { entityId: own.questionId,
+      action: { in: ['question.approve', 'question.publish'] } }, orderBy: { action: 'asc' } });
+    expect(audit).toEqual([
+      expect.objectContaining({ actorId: accounts.root, action: 'question.approve', data: expect.objectContaining({ selfApproval: true }) }),
+      expect.objectContaining({ actorId: accounts.root, action: 'question.publish' }),
+    ]);
+
+    const ordinary = await submitted(root, commonPrompt, false);
+    const { body: approved } = await api.post(ordinary.path + '/approve').set(...root).send({ version: ordinary.version }).expect(201);
+    await api.post(ordinary.path + '/publish').set(...root).send({ version: approved.version }).expect(201);
+    const conflicting = await submitted(root, commonPrompt);
+    const batch = questions + '/batch-approve-publish';
+    const regularItem = { questionId: regular.questionId, version: regular.version };
+    await api.post(batch).set(...root).send({ items: [regularItem,
+      { questionId: conflicting.questionId, version: conflicting.version }] }).expect(409);
+    for (const item of [regular, conflicting]) {
+      await api.get(item.path).set(...root).expect(200).expect(({ body }) =>
+        expect(body).toMatchObject({ status: 'IN_REVIEW', version: item.version, approvedAt: null, reviewerId: null }));
+    }
+    await api.post(batch).set(...root).send({ items: [regularItem] }).expect(201, { published: 1 });
   }, 30_000);
 
   it('assigns one role and guards changes to Superadmin access', async () => {

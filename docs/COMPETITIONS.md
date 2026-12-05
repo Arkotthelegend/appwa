@@ -1,8 +1,8 @@
 # Ranked competitions
 
-An official daily event runs from 00:00 through the next midnight in Asia/Yangon. A verified Firebase account may enter one official sitting per event. The default sitting is 20 minutes. The admin can select the first 20 approved questions as a starting point or choose and order 1–50 explicitly. Capacity defaults to 100 with a configurable limit of 1,000 (`2–1000`). An event may require a minimum number of completed online practice sessions with at least one saved answer.
+An official daily event opens at the time set by staff and closes at the following midnight in Asia/Yangon. The API defaults to 00:00 when no opening time is supplied. A verified Firebase account may enter one official sitting per event. The default sitting is 20 minutes. The admin can select the first 20 approved questions on a page as a starting point or choose and order 1–50 explicitly. Capacity defaults to 100 with a configurable limit of 1,000 (`2–1000`). An event may require a minimum number of completed online practice sessions with at least one saved answer.
 
-Publish a draft to freeze the ordered revision IDs and their SHA-256 checksum. All entrants receive the same revisions, order, time allowance and scoring rule. Independent CMS approval and publication are required. Future CMS revisions apply to future events. The same set of revision IDs cannot be used for two official events in the same Myanmar week, even if the order changes.
+Publish an event draft to freeze the ordered revision IDs and their SHA-256 checksum. All entrants receive the same revisions, order, time allowance and scoring rule. Select approved and published questions from the ranked bank. Future CMS revisions apply to future events. The same set of revision IDs cannot be used for two official events in the same Myanmar week, even if the order changes.
 
 For the **Daily competition** template, registration closes one sitting before midnight so each learner receives the full allowance, and Reed keeps at most one non-draft/non-cancelled **Daily** event per Myanmar calendar date. For the **Scheduled competition** template, set the date, opening time (`opens`), optional last entry time (`entryCloses`), and closing time (`closes`) in Myanmar time (`opens < entryCloses <= closes`). Multiple non-daily **Scheduled competition** events can run on the same Myanmar date (for example, morning and evening windows). Publish before the opening time. New entry stays open from the opening time until `entryCloses` (or `closes` when `entryCloses` is omitted), while existing entrants can continue answering and submit until `closes`. A late entrant gets the shorter of the configured exam duration and the time left until `closes`. Free and Premium learners can join these scheduled events without spending their daily question allowance. An optional practice prerequisite and the event capacity still apply.
 
@@ -12,19 +12,23 @@ Ordinary practice and Pressure Exam still update learning statistics. Competitiv
 
 ## Administration
 
+Use **Create daily ranked competition** on the Admin Dashboard or Competition desk for a daily draft with a configurable opening time, chapter or article filter, and ranked import. [Daily maker guide](ADMIN_CMS.md#daily-ranked-competition-maker)
+
 1. Create a season with nonoverlapping Myanmar dates. The end date is exclusive. Set starting Elo, K, and five ascending league thresholds.
-2. In Questions, create a question with the Ranked checkbox enabled. Submit it to a different reviewer, approve it, and publish it. Use a dedicated protected question bank with material that has not circulated publicly.
+2. In Questions, create and submit a question with the Ranked checkbox enabled. As a Superadmin, choose **Approve and publish** to complete your own submission. As an Admin, have a different reviewer approve your submission before publication. Use a dedicated protected question bank with material that has not circulated publicly.
 3. Open Competitions and create a draft. Select the season, Myanmar date, template, subject, duration, capacity (`2–1000`), eligibility and scoring. For a scheduled event, enter opening and closing times on the same Myanmar date and, optionally, an earlier entry cutoff time. Search existing ranked questions by prompt, select the approved revisions, preview the exact order and publish.
 4. Review participant scores and signals during the event. Invalidate a fraudulent verified result with a recorded reason before pairing. If a defective question affects the whole field, cancel the event before pairing. Cancellation voids all results and closes any remaining sessions. A cancelled day can be replaced only if the cancelled event had zero entries.
 5. Use Reconcile once the event closes to process any expired sittings, lock the verified field, and apply Elo. Retry safely if a batch or connection stops. Pairing is the cutoff for invalidation and cancellation. Final scores and Elo history are immutable through the API.
 
 Open a saved event and expand **Elo calculations** (**Elo တွက်ချက်မှု**) for rating changes. Expand the audit history (**စီမံမှု မှတ်တမ်း**) for the event checksum and administrative actions.
 
-Staff with `competition.manage` can manage events. Creating protected drafts also requires question creation permission. Question review and publication follow the independent approval workflow. Sensitive admin writes record the actor and action in the append-only admin audit log.
+Staff with `competition.manage` can manage events. Creating protected drafts also requires question creation permission. The append-only admin audit log records the actor and action for approval and publication, including Superadmin self-approval. [Question review](ADMIN_CMS.md#questions-and-approvals)
 
-### Import questions from GitHub
+### Import questions from GitHub or JSON
 
 You can bulk-import questions into the protected ranked bank either directly from a public GitHub repository URL or by uploading a private repository JSON file:
+
+In the daily maker, a GitHub preview lets you select individual questions or select up to 250 eligible items for a batch. To import a local JSON file, pick a destination chapter or article first. The maker accepts a single object or an array of 1–20 objects up to 90 KiB. Use Reed question fields such as `prompt`, `explanation`, and `options`, or repository-style `q`, `a`, `c`, and `e` fields for multiple choice and true/false. The selected chapter supplies the topic ID.
 
 1. **Direct GitHub repository import**: From the competition draft editor, choose **Import from GitHub repository** (`?desk=questions&import=github&ranked=true`). Discover files from the repository URL, choose the chapter/subsection and destination subject/topic, preview, and confirm with `rankedOnly: true`. Imported drafts enter the protected ranked question bank directly without appearing in normal learner practice.
 2. **Private JSON upload**: Keep private competition questions in a private repository. On GitHub, open the JSON file at the intended commit and choose **Download raw file**. Alternatively, with GitHub CLI signed in, download the file with the repository contents API. [GitHub repository contents](https://docs.github.com/en/rest/repos/contents)

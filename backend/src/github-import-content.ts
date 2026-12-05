@@ -36,7 +36,7 @@ export function convertItems(path: string, url: string, kind: SourceKind, items:
   return { candidates, issues };
 }
 
-function convertItem(record: unknown, kind: SourceKind, url: string): { input: QuestionInput } | { error: string } {
+export function convertItem(record: unknown, kind: SourceKind, url?: string): { input: QuestionInput } | { error: string } {
   if (!record || typeof record !== 'object' || Array.isArray(record)) return { error: 'Expected a question record' };
   const { q, a, c, e, type } = record as Record<string, unknown>;
   if (type !== undefined && type !== (kind === 'mcq' ? 'mcq' : 'tf')) {
@@ -59,7 +59,7 @@ function convertItem(record: unknown, kind: SourceKind, url: string): { input: Q
   const result = questionInput.safeParse({
     topicId: previewTopic, type: kind === 'mcq' ? 'SINGLE_CHOICE' : 'TRUE_FALSE',
     prompt: q, explanation: typeof e === 'string' ? e.trim() : e === null ? '' : e,
-    options, references: [url], changeSummary: 'Imported from GitHub',
+    options, references: url ? [url] : [], changeSummary: url ? 'Imported from GitHub' : 'Imported from JSON',
   });
   if (result.success) return { input: result.data };
   return { error: result.error.issues.map(({ path, message }) => path.join('.') + ' — ' + message).join('; ') };

@@ -52,10 +52,11 @@ export class CompetitionAdmin {
     });
   }
 
-  candidates(subjectId: string, offset: number, q?: string) {
+  candidates(subjectId: string, offset: number, q?: string, topicId?: string) {
     const term = q?.replace(/[\\%_]/g, '\\$&');
     return this.db.questionRevision.findMany({
-      where: { ...approved(subjectId), ...(term && { prompt: { contains: term, mode: 'insensitive' } }) },
+      where: { ...approved(subjectId), ...(topicId && { topicId }),
+        ...(term && { prompt: { contains: term, mode: 'insensitive' } }) },
       orderBy: { id: 'asc' }, skip: offset, take: 50,
       select: { id: true, questionId: true, prompt: true, type: true },
     });
@@ -64,7 +65,7 @@ export class CompetitionAdmin {
   async detail(id: string) {
     const event = await this.db.competitionEvent.findUnique({
       where: { id }, include: { questions: {
-        orderBy: { position: 'asc' }, include: { revision: { select: { id: true, prompt: true, type: true } } },
+        orderBy: { position: 'asc' }, include: { revision: { select: { id: true, prompt: true, type: true, topicId: true } } },
       } },
     });
     if (!event) throw new NotFoundException('Competition not found');
@@ -72,9 +73,9 @@ export class CompetitionAdmin {
   }
 
   async save(actor: string, input: EventInput, id?: string) {
-    const { day, durationMinutes, revisionIds, window, ...rules } = input;
-    const startsAt = window ? new Date(day + 'T' + window.opens + ':00+06:30') : midnight(day);
-    const endsAt = window ? new Date(day + 'T' + window.closes + ':00+06:30') : new Date(startsAt.getTime() + dayMs);
+    const { day, durationMinutes, revisionIds, window, dailyStart, ...rules } = input;
+    const startsAt = new Date(day + 'T' + (window?.opens ?? dailyStart ?? '00:00') + ':00+06:30');
+    const endsAt = window ? new Date(day + 'T' + window.closes + ':00+06:30') : new Date(midnight(day).getTime() + dayMs);
     const entryEndsAt = window?.entryCloses ? new Date(day + 'T' + window.entryCloses + ':00+06:30') : null;
     return this.db.serializable(async (tx) => {
       requireCode(await codesFor(tx, actor), p.competition);

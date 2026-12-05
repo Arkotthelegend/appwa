@@ -15,9 +15,9 @@ This command works only when the database has no Superadmin. Public sign-up crea
 | Role | Capabilities |
 | --- | --- |
 | Admin | Manage the catalog, questions, explanations, reports, competitions, non-payment support, FAQs, accounts, ordinary Admin access and the CMS audit log. |
-| Superadmin | All Admin capabilities plus payments, products and recipients, Premium grants, payment evidence and audit, payment support tickets and Superadmin access changes. |
+| Superadmin | All Admin capabilities plus question self-approval, payments, products and recipients, Premium grants, payment evidence and audit, payment support tickets and Superadmin access changes. |
 
-Existing Superadmins retain that role. Other existing staff roles consolidate into Admin. Question approval and payment review still require an independent reviewer where the workflow calls for one. [Migration and rollout](DEPLOYMENT.md#two-admin-roles-and-account-directory)
+Existing Superadmins retain that role. Other existing staff roles consolidate into Admin. [Migration and rollout](DEPLOYMENT.md#two-admin-roles-and-account-directory)
 
 ## Overview and queue links
 
@@ -44,7 +44,7 @@ Both staff roles can use **View accounts** or **Accounts** in the sidebar. **All
 1. Pick a subject and topic, question type and difficulty. Add the Myanmar Unicode stem and answer choices. True/false choices are **မှန်** and **မှား**. Multiple-answer questions require at least two correct options.
 2. Add an explanation, optional tags, HTTPS references and diagrams. Markdown and KaTeX math can be previewed in the browser. Use `$x^2$` for inline math and `$$…$$` for display math. Provide a short alt description for each PNG, JPEG or WebP diagram.
 3. Check for duplicate stems, preview, and save. A draft can omit the explanation. Submit requires one. The register supports search, filters and batch submission of up to 20 current drafts with version checks.
-4. A reviewer can request changes with a note or approve. The revision author, editor and explanation author cannot approve that revision. Publish only after approval. To correct a live question, open a new draft. The current publication stays available until the replacement goes live. Use the revision history to compare the snapshots.
+4. A reviewer can request changes with a note or approve. A regular Admin needs another reviewer for a revision they authored, edited, or explained. A Superadmin can approve their own submitted revision and choose **Approve and publish** (**အတည်ပြုပြီး ထုတ်ဝေရန်**) to complete both actions together. To correct a live question, open a new draft. The current publication stays available until the replacement goes live. Use the revision history to compare the snapshots.
 5. Archive to remove the question from new practice. Existing attempts and reports keep their exact revision.
 
 On narrow screens, use the **Question queues** dropdown to switch queues. Open **More filters** for subject, topic, type, difficulty, and tags. The queue can load while subject and topic choices are still being fetched.
@@ -55,9 +55,10 @@ On narrow screens, use the **Question queues** dropdown to switch queues. Open *
 | --- | --- | --- |
 | **Draft** | **Submit for Review** (**စစ်ဆေးရန် ပို့ရန်**) | Sends ready drafts to review |
 | **In Review** | **Allow selected** (**ရွေးထားသည်များ အတည်ပြုရန်**) | Approves the selected revisions for publication |
+| **In Review** | **Approve and publish selected** (**ရွေးထားသည်များ အတည်ပြုပြီး ထုတ်ဝေရန်**) | A Superadmin approves and publishes the selected revisions together |
 | **Approved** | **Publish selected** (**ရွေးထားသည်များ ထုတ်ဝေရန်**) | Publishes the approved revisions to their respective question banks |
 
-Select individual rows or use **Select** to fill the selection from loaded eligible rows. Each batch can contain up to 20 questions. Check the count and confirm before approving or publishing. Allow and Publish require the respective permissions. Reviewers cannot allow revisions they authored, edited, or explained. One stale or blocked revision rolls back the whole batch. After a version conflict, use **Refresh questions**, review the updated rows, and select again. Each successful transition adds its own audit entry.
+Select individual rows or use **Select** to fill the selection from loaded eligible rows. Each batch can contain up to 20 questions. Check the count and confirm before approving or publishing. These actions require the respective approval and publication permissions. One stale or blocked revision rolls back the whole batch. After a version conflict, use **Refresh questions**, review the updated rows, and select again. Each successful transition adds its own audit entry, including a self-approval marker when applicable.
 
 ## Import from GitHub
 
@@ -66,7 +67,7 @@ Select individual rows or use **Select** to fill the selection from loaded eligi
 3. Select the destination subject and topic or review the suggested names. For the first pilot, choose Grade 11, Chemistry, Chapter 3, subsection 3.1. The default Reed destination is **Grade 11 Chemistry → Chapter 3.1**. Use a grade-specific topic. Both staff roles can select an existing destination or confirm creation of a new subject or topic.
 4. Choose **Preview questions** and check the commit, file counts, sample questions, answers, and item details. A failed download or malformed file has its own error and blocks confirmation of that selection. Fix the file in GitHub or deselect it and preview again. Use **Download source report** to retain pinned paths and item numbers for deferred content.
 5. If the preview calls for new catalog entries, check the creation approval. Choose **Import drafts**. Check the receipt for created question links and counts. **Recent imports** shows the 20 most recent receipts for your account.
-6. Use **Open draft queue**. Add explanations to drafts that need them and submit at most 20 ready drafts at a time. A separate reviewer approves the revisions and chooses **Publish**. Standard imports publish to the existing Android subject and chapter selector; opening **Import from GitHub** from the competition desk (`?desk=questions&import=github&ranked=true`) sets `rankedOnly: true` so imported drafts go straight into the protected ranked bank instead.
+6. Use **Open draft queue**. Add explanations to drafts that need them and submit at most 20 ready drafts at a time. A Superadmin can choose **Approve and publish** for their own submissions. A regular Admin sends their drafts to another reviewer. Standard imports publish to the Android subject and chapter selector. Opening **Import from GitHub** from the competition desk (`?desk=questions&import=github&ranked=true`) targets the protected ranked bank.
 
 For the Chapter 3.1 pilot, expect 25 multiple-choice questions and 30 true/false questions eligible for drafts, plus 19 deferred fill-in-the-blank items on an empty catalog. Start with subsections 3.1 through 3.5 for this chapter. A whole-chapter preview checks for duplicates across previously mapped subsections. Formula, definition, grammar rewrite, notes and other unsupported formats remain in the report. Review conflicting answers in the existing Reed question and use a new revision to correct published content. [Rollout and recovery](DEPLOYMENT.md#github-question-import-rollout)
 
@@ -80,7 +81,14 @@ The learner can report the displayed question from Android using a reason and op
 
 ## Competition management
 
-The `ADMIN` and `SUPER_ADMIN` roles can manage seasons and events and create protected drafts. A separate reviewer handles question approval and publication. The Competition desk supports multiple same-day **Scheduled competition** drafts, an optional Myanmar **Last entry at** cutoff time (`entryCloses`), participant capacity up to 1,000, prompt search across existing ranked questions, direct JSON upload, and a shortcut to **Import from GitHub repository** in ranked mode (`?ranked=true`). Expand the Elo or audit section for calculations, the event checksum, and past actions. [Competition administration](COMPETITIONS.md#administration)
+The `ADMIN` and `SUPER_ADMIN` roles can manage seasons and events and create protected drafts. The Competition desk supports multiple same-day **Scheduled competition** drafts, an optional Myanmar **Last entry at** cutoff time (`entryCloses`), participant capacity up to 1,000, prompt search across existing ranked questions, direct JSON upload, and a shortcut to **Import from GitHub repository** in ranked mode (`?ranked=true`). Expand the Elo or audit section for calculations, the event checksum, and past actions. [Competition administration](COMPETITIONS.md#administration)
+
+### Daily ranked competition maker
+
+1. From **Dashboard** or **Competitions**, click **Create daily ranked competition**. Enter a title, Myanmar date and opening time, duration per competitor, and maximum participants. The maker picks the Elo season covering the date. Create a season if needed. Expand **Scoring and entry rules** to change the defaults.
+2. Choose a **Subject** and optionally a **Chapter or article** to filter ranked questions. Use **Add subject** or **Add chapter or article** to create a catalog entry if you have catalog write permission. Chapters and articles use the same topic catalog.
+3. Use **Import from GitHub repository** to find files in a public repository, select a source chapter, and preview questions. Check one question, check several, or use **Select up to 250**. **Import drafts** saves the selected items to the displayed subject and chapter. **Back to competition** returns to the schedule you entered. For a local file, select a chapter or article and use **Upload JSON file**. [JSON formats and limits](COMPETITIONS.md#import-questions-from-github-or-json)
+4. Submit the question drafts. If you are a Superadmin, choose **Approve and publish** for your own submitted questions. If you are an Admin, ask a separate reviewer to approve them and publish the approved questions. Return to the maker, use **Refresh ranked questions**, select and arrange the published questions, then choose **Save draft**. Use **Publish** when the saved event is ready.
 
 ## Support Desk
 

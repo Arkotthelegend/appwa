@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpException, Inject, Injectable, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Headers, HttpException, Inject, Injectable, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { AuthGuard, CurrentUser, type Identity, PermissionGuard, Requires } from './auth';
@@ -8,6 +8,7 @@ import { CompetitionReconcile } from './competition-reconcile';
 import { eventInput, listQuery, meQuery, rankingQuery, reasonInput, seasonInput } from './competition-rules';
 import { Competitions } from './competitions';
 import { BodyContract, id, read } from './contracts';
+import { convertItem } from './github-import-content';
 import { permissions } from './permissions';
 import { Questions } from './questions';
 import { questionInput } from './workflow-contracts';
@@ -33,8 +34,11 @@ export class CompetitionRateLimit {
 }
 
 const seasonQuery = z.strictObject({ seasonId: id.optional() });
-const candidateQuery = listQuery.omit({ seasonId: true }).extend({ subjectId: id, q: z.string().trim().max(120).optional() });
-const rankedImport = z.strictObject({ questions: z.array(questionInput).min(1).max(20) });
+const candidateQuery = listQuery.omit({ seasonId: true }).extend({ subjectId: id, topicId: id.optional(), q: z.string().trim().max(120).optional() });
+const rankedImport = z.union([
+  z.strictObject({ questions: z.array(questionInput).min(1).max(20) }),
+  z.strictObject({ topicId: id, questions: z.array(z.record(z.string(), z.unknown())).min(1).max(20) }),
+]);
 export const rankingPhotosHeader = 'X-Reed-Ranking-Photos';
 
 @ApiTags('competitions')
@@ -212,11 +216,12 @@ export class CompetitionAdminController {
 
   @Get('competitions/candidates')
   @ApiQuery({ name: 'subjectId', type: String })
+  @ApiQuery({ name: 'topicId', required: false, type: String })
   @ApiQuery({ name: 'offset', required: false, type: Number })
   candidates(@CurrentUser() user: Identity, @Query() query: unknown) {
     this.rate.check(user.id);
-    const { subjectId, offset, q } = read(candidateQuery, query);
-    return this.admin.candidates(subjectId, offset, q);
+    const { subjectId, offset, q, topicId } = read(candidateQuery, query);
+    return this.admin.candidates(subjectId, offset, q, topicId);
   }
 
   @Get('competitions/:id')
@@ -230,7 +235,16 @@ export class CompetitionAdminController {
   @BodyContract(rankedImport)
   importQuestions(@CurrentUser() user: Identity, @Body() body: unknown) {
     this.rate.check(user.id, 'write');
-    return this.questions.importRanked(read(rankedImport, body).questions, user.id);
+    const input = read(rankedImport, body);
+    if (!('topicId' in input)) return this.questions.importRanked(input.questions, user.id);
+    const questions = input.questions.map((item, index) => {
+      if (!('q' in item)) return read(questionInput, { ...item, topicId: input.topicId });
+      const trueFalse = item.type === 'tf' || [true, false, 'true', 'false'].includes(item.c as boolean | string);
+      const converted = convertItem(item, trueFalse ? 'true_false' : 'mcq');
+      if ('error' in converted) throw new BadRequestException('Question ' + (index + 1) + ': ' + converted.error);
+      return { ...converted.input, topicId: input.topicId };
+    });
+    return this.questions.importRanked(questions, user.id);
   }
 
   @Post('competitions')

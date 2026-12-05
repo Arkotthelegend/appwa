@@ -2,6 +2,8 @@ const english = {
   title: 'Import from GitHub', rankedTitle: 'Import ranked questions from GitHub',
   rankedBanner: 'Drafts imported here go to the protected Ranked Competition bank. Review and publish them before selecting them in Competitions.',
   back: 'Back to Questions', repository: 'Public GitHub repository URL',
+  backToCompetition: 'Back to competition', chooseQuestions: 'Choose questions to import',
+  selectQuestions: 'Select up to 250', clearQuestions: 'Clear selection', selectedQuestions: 'selected',
   discover: 'Find source files', discovering: 'Finding source files…', source: 'Source chapter', grade: 'Grade',
   subject: 'Subject', chapter: 'Chapter', subsection: 'Subsection', whole: 'Whole chapter',
   choose: 'Choose…', manual: 'Confirm an irregular file mapping', manualHelp: 'Choose a grade, subject and chapter before adding files.',
@@ -22,6 +24,7 @@ const english = {
   history: 'Recent imports', viewReceipt: 'View receipt', createdItems: 'Created questions', question: 'Question',
   downloadReport: 'Download source report',
   submitting: 'Add any missing explanations and submit up to 20 drafts at a time from the draft queue.',
+  superadminSubmitting: 'Add any missing explanations, submit the drafts, then choose Approve and publish in Questions.',
   mcq: 'Multiple choice', true_false: 'True/false', fill_blank: 'Fill-in-the-blank', grammar: 'Grammar rewrite',
   formula: 'Formula', definition: 'Definition', notes: 'Notes', other: 'Other / deferred',
 };
@@ -30,6 +33,8 @@ const myanmar: typeof english = {
   title: 'GitHub မှ တင်သွင်းရန်', rankedTitle: 'GitHub မှ ပြိုင်ပွဲမေးခွန်းများ တင်သွင်းရန်',
   rankedBanner: 'ဤနေရာမှ တင်သွင်းသော မူကြမ်းများသည် သီးသန့် Ranked Competition မေးခွန်းဘဏ်သို့ ဝင်ပါမည်။ ပြိုင်ပွဲတွင် ရွေးချယ်ရန် စစ်ဆေးအတည်ပြုပြီး ထုတ်ဝေပေးပါ။',
   back: 'မေးခွန်းများသို့ ပြန်ရန်', repository: 'အများသုံး GitHub repository URL',
+  backToCompetition: 'ပြိုင်ပွဲသို့ ပြန်ရန်', chooseQuestions: 'တင်သွင်းမည့် မေးခွန်းများ ရွေးပါ',
+  selectQuestions: '၂၅၀ အထိ ရွေးရန်', clearQuestions: 'ရွေးထားသည်များ ဖယ်ရန်', selectedQuestions: 'ခု ရွေးထားသည်',
   discover: 'ဖိုင်များ ရှာရန်', discovering: 'ဖိုင်များ ရှာနေပါသည်…', source: 'မေးခွန်းရင်းမြစ် အခန်း', grade: 'အတန်း',
   subject: 'ဘာသာရပ်', chapter: 'အခန်း', subsection: 'အခန်းခွဲ', whole: 'တစ်ခန်းလုံး',
   choose: 'ရွေးပါ…', manual: 'ပုံမှန်မဟုတ်သော ဖိုင်အတွက် အခန်း သတ်မှတ်ရန်', manualHelp: 'ဖိုင်မထည့်မီ အတန်း၊ ဘာသာရပ်နှင့် အခန်း ရွေးပါ။',
@@ -50,6 +55,7 @@ const myanmar: typeof english = {
   history: 'မကြာသေးမီ တင်သွင်းမှုများ', viewReceipt: 'မှတ်တမ်း ကြည့်ရန်', createdItems: 'ဖန်တီးပြီး မေးခွန်းများ', question: 'မေးခွန်း',
   downloadReport: 'ရင်းမြစ် အစီရင်ခံစာ ဒေါင်းလုဒ်လုပ်ရန်',
   submitting: 'လိုအပ်သော ရှင်းလင်းချက်များ ဖြည့်ပြီး မူကြမ်းစာရင်းမှ တစ်ကြိမ်လျှင် အများဆုံး ၂၀ ခု စစ်ဆေးရန် တင်ပါ။',
+  superadminSubmitting: 'လိုအပ်သော ရှင်းလင်းချက်များ ဖြည့်ပြီး မူကြမ်းများ ပို့ပါ။ ထို့နောက် မေးခွန်းများတွင် အတည်ပြုပြီး ထုတ်ဝေရန် ရွေးပါ။',
   mcq: 'အမှန်ရွေး', true_false: 'မှန်/မှား', fill_blank: 'ကွက်လပ်ဖြည့်', grammar: 'သဒ္ဒါ ပြန်ရေး',
   formula: 'ဖော်မြူလာ', definition: 'အဓိပ္ပာယ်ဖွင့်ဆိုချက်', notes: 'မှတ်စု', other: 'အခြား / နောက်မှ',
 };

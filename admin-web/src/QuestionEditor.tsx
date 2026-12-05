@@ -64,6 +64,7 @@ export function QuestionEditor({
   catalog,
   can,
   userId,
+  superadmin,
   onSaved,
   onClose,
   onReports,
@@ -74,6 +75,7 @@ export function QuestionEditor({
   catalog: Subject[];
   can: (permission: string) => boolean;
   userId: string;
+  superadmin: boolean;
   onSaved: (value: Revision, notice?: string) => void;
   onClose: () => void;
   onReports: (questionId: string) => void;
@@ -125,7 +127,8 @@ export function QuestionEditor({
   const canApprove =
     revision &&
     can('question.review') &&
-    ![revision.authorId, revision.editorId, revision.explanationAuthorId].includes(userId);
+    (superadmin || ![revision.authorId, revision.editorId, revision.explanationAuthorId].includes(userId));
+  const canApprovePublish = superadmin && canApprove && can('question.publish');
   const path = revision ? '/admin/questions/' + revision.questionId : '/admin/questions';
   const canSaveAndSubmit = editable && (revision ? dirty : can('question.edit_any') || can('question.edit_own')) &&
     Boolean(form.explanation.trim());
@@ -246,9 +249,10 @@ export function QuestionEditor({
     }
   }
 
-  function transition(action: 'submit-review' | 'request-changes' | 'approve' | 'publish' | 'archive' | 'revise') {
+  function transition(action: 'submit-review' | 'request-changes' | 'approve' | 'approve-publish' | 'publish' | 'archive' | 'revise') {
     if (!revision || busy || dirty) return;
     if (action === 'archive' && !window.confirm(t('archiveConfirm'))) return;
+    if (action === 'approve-publish' && !window.confirm(t('approvePublishConfirm'))) return;
     const body = { version: revision.version, note: reviewNote.trim() || undefined };
     void perform(() =>
       api<Revision>(path + '/' + (action === 'revise' ? 'transitions' : action), {
@@ -699,10 +703,18 @@ export function QuestionEditor({
               type="button"
               disabled={busy}
               onClick={() => transition('approve')}
-              className="gap-1.5 bg-emerald-600 hover:bg-emerald-700"
+              variant={canApprovePublish ? 'outline' : 'default'}
+              className={canApprovePublish ? 'gap-1.5' : 'gap-1.5 bg-emerald-600 hover:bg-emerald-700'}
             >
               <Check className="w-4 h-4" />
               <span>{t('approveBtn')}</span>
+            </Button>
+          )}
+
+          {revision?.status === 'IN_REVIEW' && canApprovePublish && (
+            <Button type="button" disabled={busy} onClick={() => transition('approve-publish')} className="gap-1.5">
+              <Globe className="w-4 h-4" aria-hidden="true" />
+              <span>{t('approvePublishBtn')}</span>
             </Button>
           )}
 

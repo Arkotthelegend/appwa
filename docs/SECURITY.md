@@ -18,6 +18,8 @@ The server verifies Firebase ID tokens and checks resource ownership. It issues 
 
 Ranked questions cannot change banks. Ordinary practice, study reports, bookmarks, offline manifests and uploads reject protected revisions. The admin question register restricts the protected bank to staff with competition or review permissions, and staff may deliberately assign a draft for explanation work. Publication checks normalized exact prompts against previous publication in the other bank. This check cannot detect paraphrases, duplicate diagrams or questions previously shared elsewhere. Learners receive the question options needed for their owned exam and aggregate grades. Ranked answer keys and explanation assets stay protected.
 
+Question self-approval is limited to the current Superadmin role, checked in the database when a question changes. Combining approval and publication still applies the publication checks and creates separate audit records. The approval record identifies self-approval.
+
 The review desk shows short completions, invalid choices or item requests, entry and submission replays, and repeated pairings. Network retries can legitimately produce replay signals. Review evidence before disqualification. A defective question can be handled uniformly by cancelling the event before pairing. Afterwards the current release has an immutable final ledger and no administrative retroactive rescore.
 
 The system cannot fully prevent screenshots, collaboration, multiple accounts, or question sharing. The one-entry rule is per verified account. Keep the `quiz` schema private. For a broader rollout, add abuse monitoring, moderation procedures, and a separately audited correction policy.
@@ -39,7 +41,7 @@ The API records the available name and email from Firebase after authenticating 
 
 ## GitHub question import
 
-The server constructs requests to GitHub's API and raw content host from a validated repository URL and the pinned commit tree. Redirects are disabled. Requests have time and byte limits, and Reed verifies the downloaded file against its Git blob SHA. Optional API credentials stay on the server and are used for GitHub metadata requests. Confirmation uses the signed-in account's expiring preview and rechecks current permissions before writing. Import receipts are scoped to the importer, and imported content follows the existing draft, independent approval and publication checks. [Import API](API.md#github-question-imports)
+The server constructs requests to GitHub's API and raw content host from a validated repository URL and the pinned commit tree. Redirects are disabled. Requests have time and byte limits, and Reed verifies the downloaded file against its Git blob SHA. Optional API credentials stay on the server and are used for GitHub metadata requests. Confirmation uses the signed-in account's expiring preview and rechecks current permissions before writing. Import receipts are scoped to the importer. Imported questions start as drafts and follow the same role-based approval and publication checks as manually authored questions. [Import API](API.md#github-question-imports)
 
 ## Reed AI help
 

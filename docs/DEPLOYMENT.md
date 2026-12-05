@@ -14,6 +14,10 @@ Enable the Firebase Google provider and register the intended APK’s package an
 
 Apply `20261204020000_scheduled_competitions` and `20261205000000_scheduled_competition_scale` after reviewing the database backup. Deploy the matching Render API and confirm `/health/ready` before publishing Render Admin and the Firebase `hosting:admin` target. Verify multiple same-day scheduled slots, the optional entry cutoff, capacity up to 1,000, Free and Premium admission, and ranked GitHub repository import (`rankedOnly: true`). The local 250-user burst rehearsal passed after adding in-process per-event entry serialization paired with advisory locks, scoped token caching, and Android jitter retries; run a staging load rehearsal against representative Supabase pooling latency before large production openings. Record rate limits, error rates, p95 latency, database connections and Android timer and answer-save behavior. [Competition rules](COMPETITIONS.md) · [First production rollout](PHASE_PROGRESS.md#scheduled-competition-production-rollout)
 
+## Daily ranked competition maker rollout
+
+Apply `20261205010000_daily_competition_maker` after reviewing the database backup. Deploy the matching API and verify readiness before publishing the Admin build. In staging, create a daily draft with a non-midnight opening time and verify its next-midnight close and one-per-day limit. Check chapter filtering, one-question and batch GitHub imports, and local JSON import with designated staff accounts. Verify that a Superadmin can approve and publish their own submissions, a regular Admin needs a separate reviewer for their own submissions, and the published questions appear in the ranked picker. [Admin workflow](ADMIN_CMS.md#daily-ranked-competition-maker)
+
 ## Environment runbooks
 
 Use the service-specific guides for [Firebase projects and Hosting](FIREBASE_SETUP.md), [Render](RENDER_SETUP.md), [Supabase](SUPABASE_SETUP.md), and [backup and recovery](BACKUP_RECOVERY.md). Use the [Android build guide](ANDROID_BUILD.md) and [private beta checklist](BETA_TESTING.md) for signing, artifacts, and device acceptance.

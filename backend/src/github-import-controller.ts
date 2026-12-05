@@ -32,8 +32,8 @@ export class GitHubImportController {
   @Requires(p.create)
   @BodyContract(confirmImport)
   confirm(@CurrentUser() user: Identity, @Body() body: unknown) {
-    const { previewId, approveCatalog } = read(confirmImport, body);
-    return this.imports.confirm(previewId, approveCatalog, user.id);
+    const { previewId, approveCatalog, selectedQuestions } = read(confirmImport, body);
+    return this.imports.confirm(previewId, approveCatalog, user.id, selectedQuestions);
   }
 
   @Get()

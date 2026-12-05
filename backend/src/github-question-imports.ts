@@ -20,12 +20,14 @@ type Discovery = { repository: string; commit: string; treeSha: string };
 type Snapshot = Omit<Discovery, 'treeSha'> & {
   mapping: SourceMapping; files: SourceFileReport[]; destination: Destination;
   candidates: Candidate[]; sourceIssues: ImportIssue[]; eligible: Position[]; rankedOnly?: boolean;
+  selectQuestions?: boolean;
 };
 type Result = {
   mapping: SourceMapping; files: SourceFileReport[]; destination: Destination;
   counts: ReturnType<typeof importCounts>; issues: ImportIssue[];
   createdItems: (Position & { questionId: string })[];
   rankedOnly?: boolean;
+  selectedQuestions?: Position[];
 };
 
 const sessionLifetimeMs = 60 * 60_000;
@@ -33,7 +35,7 @@ const maxItems = 500;
 const maxDrafts = 250;
 const json = (data: object) => JSON.parse(JSON.stringify(data)) as Prisma.InputJsonObject;
 const sourceLabel = (value: string) => value.normalize().replace(/\s+/gu, ' ').trim().toLowerCase();
-const positionKey = ({ path, number }: Position) => path + '\0' + number;
+const positionKey = ({ path, number }: Position) => JSON.stringify([path, number]);
 const comparableRevision = {
   topicId: true, prompt: true, type: true, options: { where: { isCorrect: true }, select: { text: true, isCorrect: true } },
 } satisfies Prisma.QuestionRevisionSelect;
@@ -98,21 +100,24 @@ export class GitHubQuestionImports {
     const { eligible, issues } = classifyItems(candidates, existing, sourceIssues);
     const counts = importCounts(files, issues, eligible.length);
     const blocked = counts.fileErrors ? 'Remove failed files from the selection or fix them in GitHub and discover again.'
-      : eligible.length > maxDrafts ? 'Select fewer files. A batch supports up to 250 eligible drafts.'
+      : eligible.length > maxDrafts && !input.selectQuestions ? 'Select fewer files. A batch supports up to 250 eligible drafts.'
       : !eligible.length && (!counts.alreadyPresent || !destination.topic.id) ? 'There are no eligible drafts in this selection.' : null;
     const snapshot: Snapshot = {
       repository, commit, mapping, files, destination, candidates, sourceIssues,
       eligible: eligible.map(({ path, number }) => ({ path, number })), rankedOnly: input.rankedOnly,
+      ...(input.selectQuestions && { selectQuestions: true }),
     };
     const session = blocked ? null : await this.session(actorId, 'preview', snapshot);
     const samples = sourceFiles.flatMap(({ path }) => eligible.filter((item) => item.path === path).slice(0, 2));
     return { repository, commit, mapping, destination, files, counts, issues, samples, blocked,
+      ...(input.selectQuestions && { questions: eligible.map(({ path, number, input }) => ({ path, number, prompt: input.prompt })) }),
       rankedOnly: input.rankedOnly, previewId: session?.id ?? null, expiresAt: session?.expiresAt ?? null };
   }
 
-  async confirm(previewId: string, approveCatalog: boolean, actorId: string) {
+  async confirm(previewId: string, approveCatalog: boolean, actorId: string, selectedQuestions?: Position[]) {
     const session = await this.findSession(this.db, previewId, actorId, 'preview');
     const snapshot = session?.snapshot as unknown as Snapshot | undefined;
+    const selectedKeys = selectedQuestions?.map(positionKey).sort();
     return this.db.$transaction(async (tx) => {
       if (snapshot) {
         // Serialize imports that can overlap in the same catalog, including whole chapters and subsections.
@@ -124,13 +129,27 @@ export class GitHubQuestionImports {
       const rankedOnly = Boolean(snapshot?.rankedOnly);
       if (rankedOnly) requireCode(codes, p.competition);
       const previous = await tx.questionImport.findUnique({ where: { previewId } });
-      if (previous?.actorId === actorId) return this.receipt(previous, true);
+      if (previous?.actorId === actorId) {
+        const previousResult = previous.result as unknown as Result;
+        if (previousResult.rankedOnly) requireCode(codes, p.competition);
+        if (JSON.stringify(previousResult.selectedQuestions?.map(positionKey).sort()) !== JSON.stringify(selectedKeys)) {
+          throw new ConflictException('This preview was already imported with a different question selection.');
+        }
+        return this.receipt(previous, true);
+      }
       if (!session || !snapshot || session.expiresAt <= new Date()) throw this.expiredSession();
+      const previewed = new Set(snapshot.eligible.map(positionKey));
+      if (selectedKeys && (!snapshot.selectQuestions || selectedKeys.some((key) => !previewed.has(key)))) {
+        throw new BadRequestException('Choose questions from the eligible items in this preview.');
+      }
+      if ((selectedKeys?.length ?? snapshot.eligible.length) > maxDrafts) {
+        throw new BadRequestException('A batch supports up to 250 eligible drafts.');
+      }
       const { repository, commit, mapping, files, destination } = snapshot;
       const current = await this.resolveDestination(tx, destination);
       await this.lockCatalog(tx, current);
       if (current.topic.id) {
-        const repeat = await tx.questionImport.findUnique({ where: { selectionKey: this.selectionKey(snapshot, current.topic.id) } });
+        const repeat = await tx.questionImport.findUnique({ where: { selectionKey: this.selectionKey(snapshot, current.topic.id, selectedKeys) } });
         if (repeat) return this.receipt(repeat, true);
       }
       if ((!destination.subject.id && current.subject.id) || (!destination.topic.id && current.topic.id)) {
@@ -143,9 +162,10 @@ export class GitHubQuestionImports {
       }
       await this.checkGrade(tx, current.topic.id, mapping.grade);
       const existing = await this.existingQuestions(tx, mapping, current, rankedOnly);
-      const candidates = snapshot.candidates.map(({ input, ...position }) => ({ ...position, input: read(questionInput, input) }));
-      const { eligible, issues } = classifyItems(candidates, existing, snapshot.sourceIssues);
-      const previewed = new Set(snapshot.eligible.map(positionKey));
+      const selected = selectedKeys && new Set(selectedKeys);
+      const candidates = snapshot.candidates.filter((item) => !selected || selected.has(positionKey(item)))
+        .map(({ input, ...position }) => ({ ...position, input: read(questionInput, input) }));
+      const { eligible, issues } = classifyItems(candidates, existing, selected ? [] : snapshot.sourceIssues);
       if (eligible.some((item) => !previewed.has(positionKey(item)))) {
         throw new ConflictException('More items are now eligible. Preview the selection again before importing.');
       }
@@ -159,12 +179,14 @@ export class GitHubQuestionImports {
         createdItems.push({ path, number, questionId });
       }
       const counts = importCounts(files, issues, 0, createdItems.length);
+      if (selectedKeys) counts.source = selectedKeys.length;
       const result: Result = {
         files, mapping, counts, issues, createdItems, ...(rankedOnly && { rankedOnly: true }),
+        ...(selectedQuestions && { selectedQuestions }),
         destination: { subject: { id: subjectId, name: current.subject.name }, topic: { id: topicId, name: current.topic.name } },
       };
       const batch = await tx.questionImport.create({ data: {
-        selectionKey: this.selectionKey(snapshot, topicId), previewId, actorId, repository, commit,
+        selectionKey: this.selectionKey(snapshot, topicId, selectedKeys), previewId, actorId, repository, commit,
         grade: mapping.grade, sourceSubject: sourceLabel(mapping.subject), chapter: sourceLabel(mapping.chapter),
         subsection: mapping.subsection, subjectId, topicId, result: json(result), questionIds: createdItems.map(({ questionId }) => questionId),
       } });
@@ -198,11 +220,12 @@ export class GitHubQuestionImports {
     return { ...result, id, repository, commit, createdAt, counts, repeated, questionIds: batch.questionIds };
   }
 
-  private selectionKey({ repository, commit, mapping, files, rankedOnly }: Snapshot, topicId: string) {
+  private selectionKey({ repository, commit, mapping, files, rankedOnly }: Snapshot, topicId: string, selectedQuestions?: string[]) {
     return createHash('sha256').update(JSON.stringify([
       repository, commit, mapping.grade, sourceLabel(mapping.subject), sourceLabel(mapping.chapter),
       mapping.subsection && sourceLabel(mapping.subsection), files.map(({ path, kind }) => [path, kind]), topicId,
       ...(rankedOnly ? [true] : []),
+      ...(selectedQuestions ? [selectedQuestions] : []),
     ])).digest('hex');
   }
 

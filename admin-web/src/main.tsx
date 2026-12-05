@@ -133,6 +133,7 @@ function Login() {
 }
 
 type Section = 'dashboard' | 'questions' | 'catalog' | 'explanations' | 'reports' | 'people' | 'audit' | 'competitions' | 'payments' | 'support';
+type Account = { id: string; permissions: string[]; superadmin?: boolean };
 
 const sectionIcons: Record<Section, typeof LayoutDashboard> = {
   dashboard: LayoutDashboard,
@@ -156,7 +157,7 @@ const navigation: { title?: keyof Translations; sections: Section[] }[] = [
 
 function Workspace({ email }: { email: string | null }) {
   const { t, lang, statusText, localize } = useI18n();
-  const [account, setAccount] = useState<{ id: string; permissions: string[] }>();
+  const [account, setAccount] = useState<Account>();
   const [accountRetry, setAccountRetry] = useState(0);
   const [location, setLocation] = useState(window.location.search);
   const acceptedLocation = useRef(location);
@@ -218,9 +219,9 @@ function Workspace({ email }: { email: string | null }) {
       if (checking) return;
       checking = true;
       try {
-        const current = await api<{ id: string; permissions: string[] }>('/me', { signal: request.signal });
+        const current = await api<Account>('/me', { signal: request.signal });
         if (!request.signal.aborted) {
-          setAccount(previous => previous?.id === current.id &&
+          setAccount(previous => previous?.id === current.id && previous.superadmin === current.superadmin &&
             previous.permissions.join() === current.permissions.join() ? previous : current);
           setAccountError('');
         }
@@ -456,6 +457,7 @@ function Workspace({ email }: { email: string | null }) {
                 onExplanations={canOpenExplanations ? () => showPage('explanations', { mine: 'true' }) : undefined}
                 onReports={canReadReports ? () => showPage('reports', { mine: 'true', status: 'OPEN' }) : undefined}
                 onAccounts={can('admin.manage') ? () => showPage('people') : undefined}
+                onDailyCompetition={can('competition.manage') ? () => showPage('competitions', { maker: 'daily' }) : undefined}
               />
             )}
 
@@ -466,6 +468,7 @@ function Workspace({ email }: { email: string | null }) {
             {githubImportOpen && <GitHubQuestionImport
               catalog={catalog}
               canCatalog={can('catalog:write')}
+              superadmin={account.superadmin === true}
               rankedOnly={search.get('ranked') === 'true' && can('competition.manage')}
               onBack={() => {
                 updateSearch({ import: undefined, ranked: undefined });
@@ -484,6 +487,7 @@ function Workspace({ email }: { email: string | null }) {
                 catalog={catalog}
                 can={can}
                 userId={account.id}
+                superadmin={account.superadmin === true}
                 locked={editor !== undefined || opening}
                 selectedId={editor?.questionId}
                 revisionKey={revisionKey}
@@ -503,6 +507,7 @@ function Workspace({ email }: { email: string | null }) {
                 catalog={catalog}
                 can={can}
                 userId={account.id}
+                superadmin={account.superadmin === true}
                 onSaved={saved}
                 onDirtyChange={onDirtyChange}
                 onReports={(id) => { setEditor(undefined); showPage('reports', { questionId: id }); }}
@@ -522,7 +527,11 @@ function Workspace({ email }: { email: string | null }) {
             {activePage === 'explanations' && <ExplanationDesk {...queueLocation} can={can} userId={account.id} onEdit={open} />}
             {activePage === 'people' && <People {...queueLocation} userId={account.id} superadmin={can('payment.read')} />}
             {activePage === 'audit' && <AuditLog />}
-            {activePage === 'competitions' && <CompetitionDesk subjects={catalog} />}
+            {activePage === 'competitions' && <CompetitionDesk subjects={catalog} quick={search.get('maker') === 'daily'}
+              onQuick={(quick) => updateSearch({ maker: quick ? 'daily' : undefined })}
+              superadmin={account.superadmin === true}
+              canCatalog={can('catalog:write')} canImport={can('question.create')}
+              reloadCatalog={() => catalogData.load(true)} />}
             {activePage === 'payments' && <PaymentDesk {...queueLocation} can={can} actor={account.id} subjects={catalog} />}
             {activePage === 'support' && <SupportDesk {...queueLocation} userId={account.id} />}
           </Suspense>

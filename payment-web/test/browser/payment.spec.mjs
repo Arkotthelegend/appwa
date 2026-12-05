@@ -682,6 +682,7 @@ test('reviewers can bulk allow and publish with a refresh after a stale revision
   await expect(page.getByRole('checkbox', { name: /Reviewer’s own question/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Select 2', exact: true }).click();
   await expect(page.getByText('2 of 20 selected')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Approve and publish selected' })).toHaveCount(0);
   page.once('dialog', dialog => dialog.dismiss());
   await page.getByRole('button', { name: 'Allow selected' }).click();
   expect(requests).toHaveLength(0);
@@ -705,6 +706,64 @@ test('reviewers can bulk allow and publish with a refresh after a stale revision
   expect(requests[2]).toEqual({ action: 'batch-publish', items: [{ questionId: id, version: 2 }, { questionId: evidenceId, version: 3 }] });
   await expect(page).toHaveURL(/status=APPROVED/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('a Superadmin can approve and publish a submitted question from its editor or the review queue', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('admin_portal_language', 'en'));
+  const rows = [id, evidenceId].map((questionId, index) => ({
+    id: questionId, questionId, topicId: productId, number: 1, version: 2, status: 'IN_REVIEW',
+    type: 'SINGLE_CHOICE', difficulty: 'MEDIUM', prompt: 'Superadmin question ' + (index + 1), explanation: 'The first answer is correct.',
+    tags: [], references: [], updatedAt: createdAt, reviewAction: 'approve', creatorId: reviewerId,
+    authorId: reviewerId, editorId: reviewerId, explanationAuthorId: reviewerId,
+    question: { creatorId: reviewerId, topicId: productId, rankedOnly: true, publishedRevisionId: null, assignments: [] },
+    options: [{ text: 'First', isCorrect: true }, { text: 'Second', isCorrect: false }],
+  }));
+  const calls = [];
+  const base = '/v1/admin/questions';
+  function publish(row) {
+    row.status = 'PUBLISHED';
+    row.version += 2;
+    row.reviewAction = null;
+    row.question.publishedRevisionId = row.id;
+  }
+  await firebase(page);
+  await api(page, (url, request) => {
+    const path = url.pathname;
+    if (path === '/v1/me') return { json: { id: reviewerId, superadmin: true,
+      permissions: ['admin:read', 'question.read', 'question.review', 'question.publish'] } };
+    if (path === '/v1/admin/catalog') return { json: [{ id: evidenceId, name: 'Chemistry', topics: [{ id: productId, name: 'Atoms' }] }] };
+    if (path === '/v1/admin/dashboard') return { json: { published: rows.filter(row => row.status === 'PUBLISHED').length,
+      awaitingReview: rows.filter(row => row.status === 'IN_REVIEW').length, drafts: 0, approved: 0, recent: [],
+      assigned: { explanations: 0, reports: 0 }, openReports: null } };
+    if (path === base) return { json: { items: rows.filter(row => row.status === url.searchParams.get('status')), next: null } };
+    if (path === base + '/' + id) return { json: rows[0] };
+    if (path === base + '/' + id + '/approve-publish') {
+      calls.push(request.postDataJSON());
+      publish(rows[0]);
+      return { status: 201, json: rows[0] };
+    }
+    if (path === base + '/batch-approve-publish') {
+      calls.push(request.postDataJSON());
+      publish(rows[1]);
+      return { status: 201, json: { published: 1 } };
+    }
+    return { json: [] };
+  });
+
+  await login(page, 5173, 'Sign In');
+  await page.getByRole('button', { name: /Awaiting review/ }).click();
+  await page.getByRole('button', { name: /Superadmin question 1/ }).click();
+  const editor = page.locator('section[aria-labelledby="editor-title"]');
+  await expect(editor.getByText('Another reviewer must approve this question.')).toHaveCount(0);
+  page.once('dialog', dialog => dialog.accept());
+  await editor.getByRole('button', { name: 'Approve and publish', exact: true }).click();
+  await expect(editor.getByText('Published', { exact: true })).toBeVisible();
+  await editor.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('checkbox', { name: /Superadmin question 2/ }).check();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Approve and publish selected' }).click();
+  await expect(page.getByRole('status').getByText('1 published')).toBeVisible();
+  expect(calls).toEqual([{ version: 2 }, { items: [{ questionId: evidenceId, version: 2 }] }]);
 });
 
 test('save and submit sends canonical true/false labels and retains a draft if submission fails', async ({ page }) => {
@@ -807,6 +866,112 @@ test('review opens on the answer preview and returned feedback is visible in the
   await expect(editor.getByText(note, { exact: true })).toBeVisible();
 });
 
+
+test('daily ranked maker keeps the schedule while staff create a chapter and import questions', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('admin_portal_language', 'en'));
+  const season = { id: reviewerId, name: 'Season fixture', startsAt: '2028-05-01T00:00:00Z', endsAt: '2028-06-01T00:00:00Z' };
+  const subject = { id: productId, name: 'Chemistry', topics: [] };
+  const chapter = { id: evidenceId, name: 'Atomic structure' };
+  const file = 'quizzes/G11/G11_chem_Chapter_3_MCQ.json';
+  const repository = 'https://github.com/arkotthelegend/reference';
+  const mapping = { grade: '11', subject: 'Chemistry', chapter: '3', subsection: null };
+  const destination = { subject, topic: chapter };
+  const counts = { source: 2, eligible: 2, created: 0, alreadyPresent: 0, invalid: 0, conflict: 0, deferred: 0,
+    missingExplanation: 0, fileErrors: 0 };
+  const report = { repository, commit: 'a'.repeat(40), mapping, destination, counts, files: [], issues: [] };
+  const question = { id: reviewerId, type: 'TRUE_FALSE', prompt: 'An approved ranked question' };
+  let saved;
+  let importedFile;
+  let importedGitHub;
+  await firebase(page);
+  await api(page, (url, request) => {
+    const path = url.pathname;
+    if (path === '/v1/me') return { json: { id: reviewerId, permissions: ['admin:read', 'competition.manage',
+      'catalog:write', 'question.create', 'question.read'] } };
+    if (path === '/v1/admin/catalog') return { json: [subject] };
+    if (path === '/v1/admin/dashboard') return { json: { published: 0, drafts: 0, awaitingReview: 0, recent: [],
+      assigned: { explanations: 0, reports: 0 }, openReports: null } };
+    if (path === '/v1/admin/subjects/' + subject.id + '/topics' && request.method() === 'POST') {
+      expect(request.postDataJSON()).toEqual({ name: chapter.name });
+      subject.topics.push(chapter);
+      return { status: 201, json: chapter };
+    }
+    if (path.endsWith('/seasons')) return { json: [season] };
+    if (path.endsWith('/candidates')) return { json: url.searchParams.get('topicId') === chapter.id ? [question] : [] };
+    if (path.endsWith('/import-questions')) {
+      importedFile = request.postDataJSON();
+      return { status: 201, json: { created: 1, skipped: 0 } };
+    }
+    if (path.endsWith('/github/discover')) return { json: { repository, branch: 'main', commit: report.commit,
+      discoveryId: id, files: [{ path: file, url: repository + '/blob/main/' + file, kind: 'mcq', mapping, inferredGrade: false }] } };
+    if (path.endsWith('/github/preview')) {
+      expect(request.postDataJSON()).toMatchObject({ rankedOnly: true, selectQuestions: true,
+        destination: { subject: { id: subject.id }, topic: { id: chapter.id } } });
+      return { json: { ...report, previewId: id, samples: [],
+        questions: [{ path: file, number: 1, prompt: 'GitHub question one' }, { path: file, number: 2, prompt: 'GitHub question two' }] } };
+    }
+    if (path.endsWith('/github/confirm')) {
+      importedGitHub = request.postDataJSON();
+      return { json: { ...report, counts: { ...counts, created: 1 }, createdItems: [],
+        createdAt, id, repeated: false } };
+    }
+    if (path === '/v1/admin/competitions' && request.method() === 'POST') {
+      saved = request.postDataJSON();
+      return { status: 201, json: { id } };
+    }
+    if (path === '/v1/admin/competitions/' + id) return { json: {
+      ...saved, id, status: 'DRAFT', format: 'DAILY', startsAt: '2028-05-10T12:15:00Z', endsAt: '2028-05-10T17:30:00Z',
+      durationSeconds: 900, questions: [{ revision: { ...question, topicId: chapter.id } }],
+    } };
+    return { json: [] };
+  });
+
+  await login(page, 5173, 'Sign In');
+  await page.getByRole('button', { name: 'Create daily ranked competition' }).click();
+  await expect(page).toHaveURL(/desk=competitions&maker=daily/);
+  await page.getByLabel('Title', { exact: true }).fill('Daily chemistry');
+  await page.getByLabel('Myanmar date').fill('2028-05-10');
+  await page.getByLabel('Opens at (Myanmar time)').fill('18:45');
+  await page.getByLabel('Duration (minutes)').fill('15');
+  await page.getByLabel('Maximum participants').fill('250');
+  await page.getByRole('combobox', { name: 'Subject', exact: true }).selectOption(subject.id);
+  await page.getByRole('button', { name: 'Add chapter or article' }).click();
+  await page.getByLabel('Chapter or article name').fill(chapter.name);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Chapter or article', exact: true })).toHaveValue(chapter.id);
+
+  const json = { q: 'From a local file', c: true, e: 'Explanation' };
+  await page.getByLabel('Upload JSON file').setInputFiles({
+    name: 'ranked.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(json)),
+  });
+  await expect(page.getByText('Created 1 drafts and skipped 0 duplicates.')).toBeVisible();
+  expect(importedFile).toEqual({ topicId: chapter.id, questions: [json] });
+
+  await page.getByRole('button', { name: 'Import from GitHub repository' }).click();
+  await page.getByRole('button', { name: 'Find source files' }).click();
+  await page.getByRole('combobox', { name: 'Subject', exact: true }).selectOption('Chemistry');
+  await page.getByRole('combobox', { name: 'Chapter', exact: true }).selectOption('3');
+  await page.getByRole('button', { name: 'Preview questions' }).click();
+  await page.getByRole('button', { name: 'Select up to 250' }).click();
+  await expect(page.getByRole('checkbox', { name: /GitHub question one/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /GitHub question two/ })).toBeChecked();
+  await page.getByRole('button', { name: 'Clear selection' }).click();
+  await page.getByRole('checkbox', { name: /GitHub question two/ }).check();
+  await page.getByRole('button', { name: 'Import drafts' }).click();
+  await expect(page.getByRole('heading', { name: 'Import receipt' })).toBeVisible();
+  expect(importedGitHub.selectedQuestions).toEqual([{ path: file, number: 2 }]);
+  await page.getByRole('button', { name: 'Back to competition', exact: true }).click();
+  await expect(page.getByLabel('Opens at (Myanmar time)')).toHaveValue('18:45');
+  await expect(page.getByRole('button', { name: 'Save draft' })).toBeDisabled();
+  await page.getByRole('checkbox', { name: question.prompt }).check();
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByRole('heading', { name: 'Daily chemistry · Draft' })).toBeVisible();
+  expect(saved).toMatchObject({ day: '2028-05-10', dailyStart: '18:45', durationMinutes: 15, capacity: 250, seasonId: season.id,
+    subjectId: subject.id, revisionIds: [question.id] });
+  expect(saved).not.toHaveProperty('window');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
 
 test('ranked draft keeps earlier picks when staff add questions from another page', async ({ page }) => {
   const season = { id: reviewerId, name: 'Season fixture' };

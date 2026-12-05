@@ -30,6 +30,7 @@ const batchLimit = 20;
 const batchActions = {
   submit: { label: 'batchSubmitBtn', complete: 'batchSubmittedNotice', confirm: null, icon: Send },
   approve: { label: 'batchAllowBtn', complete: 'batchAllowedNotice', confirm: 'batchAllowConfirm', icon: Check },
+  'approve-publish': { label: 'batchApprovePublishBtn', complete: 'batchPublishedNotice', confirm: 'batchApprovePublishConfirm', icon: Upload },
   publish: { label: 'batchPublishBtn', complete: 'batchPublishedNotice', confirm: 'batchPublishConfirm', icon: Upload },
 } as const;
 
@@ -37,6 +38,7 @@ export function QuestionRegister({
   catalog,
   can,
   userId,
+  superadmin,
   locked,
   selectedId,
   revisionKey,
@@ -51,6 +53,7 @@ export function QuestionRegister({
   catalog: Subject[];
   can: (permission: string) => boolean;
   userId: string;
+  superadmin: boolean;
   locked: boolean;
   selectedId?: string;
   revisionKey: number;
@@ -156,18 +159,19 @@ export function QuestionRegister({
     }
   }
 
-  async function runBatch() {
+  async function runBatch(operation: keyof typeof batchActions) {
     const items = list.items
       .filter((item) => selected.includes(item.questionId) && eligibleIds.has(item.questionId))
       .map(({ questionId, version }) => ({ questionId, version }));
     if (!items.length || busy || locked || needsRefresh) return;
     const count = number.format(items.length);
+    const batch = batchActions[operation];
     if (batch.confirm && !window.confirm(t(batch.confirm, { count }))) return;
     setBatching(true);
     setError('');
     setNotice('');
     try {
-      await api('/admin/questions/batch-' + action, { method: 'POST', body: { items } });
+      await api('/admin/questions/batch-' + operation, { method: 'POST', body: { items } });
       setNotice(t(batch.complete, { count }));
       onBatch();
     } catch (failure) {
@@ -183,6 +187,7 @@ export function QuestionRegister({
   const action = filters.status === 'IN_REVIEW' ? 'approve' : filters.status === 'APPROVED' ? 'publish' : 'submit';
   const batch = batchActions[action];
   const BatchIcon = batch.icon;
+  const canApprovePublish = action === 'approve' && superadmin && can('question.review') && can('question.publish');
   const number = new Intl.NumberFormat(lang === 'my' ? 'my-MM' : 'en-US');
   const eligibleIds = new Set(list.items.filter((item) => action === 'submit'
     ? item.status === 'DRAFT' && !item.submissionBlocker &&
@@ -343,13 +348,19 @@ export function QuestionRegister({
           {selected.length > 0 && !selectionFull && <Button variant="ghost" size="sm" disabled={locked || busy}
             onClick={() => setSelected([])}>{t('clearSelection')}</Button>}
           {selected.length > 0 && <Button
+            variant={canApprovePublish ? 'outline' : 'default'}
             size="sm"
             disabled={busy || locked || needsRefresh}
-            onClick={() => void runBatch()}
+            onClick={() => void runBatch(action)}
             className="gap-1.5"
           >
             <BatchIcon className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t(batching ? 'batchWorking' : batch.label)}</span>
+          </Button>}
+          {selected.length > 0 && canApprovePublish && <Button size="sm" disabled={busy || locked || needsRefresh}
+            onClick={() => void runBatch('approve-publish')} className="gap-1.5">
+            <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t('batchApprovePublishBtn')}</span>
           </Button>}
         </div>
       )}

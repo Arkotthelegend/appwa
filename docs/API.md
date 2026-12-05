@@ -1,6 +1,6 @@
 # Practice and CMS API
 
-The API is versioned under `/v1`. The health probes and active product discovery are public. `GET /health/live` checks the process, while `GET /health/ready` and its `GET /health` alias check PostgreSQL. Account and administrative endpoints require `Authorization: Bearer <Firebase ID token>`. The API verifies the token with Firebase Admin SDK and checks account status through Google's account lookup. `GET /v1/me` returns the app account UUID, display name and permissions. PostgreSQL maps the Firebase account to its app UUID and stores admin role assignments.
+The API is versioned under `/v1`. The health probes and active product discovery are public. `GET /health/live` checks the process, while `GET /health/ready` and its `GET /health` alias check PostgreSQL. Account and administrative endpoints require `Authorization: Bearer <Firebase ID token>`. The API verifies the token with Firebase Admin SDK and checks account status through Google's account lookup. `GET /v1/me` returns the app account UUID, display name, permissions, and a `superadmin` boolean derived from the current role. PostgreSQL maps the Firebase account to its app UUID and stores admin role assignments.
 
 Set `ENABLE_SWAGGER=true` for the OpenAPI JSON at `/docs/openapi.json`. Request schemas come from the same Zod definitions as runtime validation. Errors use `{ statusCode, code, message, details? }`. Validation details contain `path` and `message` entries. Responses include `X-Request-Id` for support correlation.
 
@@ -65,7 +65,7 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /v1/me` | User UUID and assigned permissions |
+| `GET /v1/me` | User UUID, assigned permissions, and `superadmin` role indicator |
 | `GET /v1/admin/dashboard` | Subject and question counts, revision totals by status, and account activity |
 | `GET /v1/admin/catalog` | Subjects and their topics |
 | `POST /v1/admin/subjects` | Create a subject with `{ name }` |
@@ -79,7 +79,8 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `PATCH /v1/admin/questions/:questionId` | Save changed draft fields with its current `version` |
 | `POST /v1/admin/questions/:questionId/transitions` | Apply legacy `{ action, version }` or open a new draft with `revise` |
 | `POST /v1/admin/questions/:questionId/submit-review` | Submit a current draft |
-| `POST /v1/admin/questions/:questionId/approve` | Independently approve a submitted revision |
+| `POST /v1/admin/questions/:questionId/approve` | Approve a submitted revision. Only a Superadmin may approve a revision they authored, edited, or explained. |
+| `POST /v1/admin/questions/:questionId/approve-publish` | Superadmin action to approve and publish a submitted revision atomically with `{ version, note? }` |
 | `POST /v1/admin/questions/:questionId/request-changes` | Return a submitted revision with a required note |
 | `POST /v1/admin/questions/:questionId/publish` | Publish an approved revision |
 | `POST /v1/admin/questions/:questionId/archive` | Remove the publication from new practice |
@@ -88,6 +89,7 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `POST /v1/admin/questions/duplicate-check` | Find up to ten other questions with the same normalized stem |
 | `POST /v1/admin/questions/batch-submit` | Submit up to 20 versioned drafts atomically |
 | `POST /v1/admin/questions/batch-approve` | Approve up to 20 submitted revisions atomically with `question.review` |
+| `POST /v1/admin/questions/batch-approve-publish` | Superadmin action to approve and publish up to 20 submitted revisions atomically |
 | `POST /v1/admin/questions/batch-publish` | Publish up to 20 approved revisions atomically with `question.publish` |
 | `GET/POST /v1/admin/explanation-assignments` | List assigned work or assign the current draft. GET with `mine=true` lists only the caller's active assignments. |
 | `PATCH /v1/admin/explanation-assignments/:id` | Save, submit or cancel an assignment with its version |
@@ -135,7 +137,7 @@ To practise missed questions from a completed practice session, post `{ subjectI
 
 ## Admin account activity
 
-The question list includes `reviewAction` for the caller. Its value is `approve`, `publish`, or `null`. Use it to show row selection in the matching queue. The API rechecks eligibility on write, including version, independent review, and publication rules for protected and public question banks.
+The question list includes `reviewAction` for the caller. Its value is `approve`, `publish`, or `null`. Use it to show row selection in the matching queue. A Superadmin's own submitted revisions can return `approve`. The API rechecks the current role, permissions, version, and publication rules for protected and public question banks on writes.
 
 Batch routes accept `{ "items": [{ "questionId": "<UUID>", "version": 7 }] }` with 1–20 distinct question IDs. HTTP 201 returns `{ "submitted": n }`, `{ "approved": n }`, or `{ "published": n }` for the matching route. A failure rolls back every change and audit write in that batch. Refresh the queue after a stale version or state conflict.
 
@@ -147,7 +149,7 @@ The directory requires `admin.manage` and returns `{ items, next }` with up to 5
 
 A draft takes `topicId`, `prompt` and `options`. Optional fields include `explanation`, `type`, `difficulty`, `tags`, `references`, `imageId`, `explanationImageId` and `changeSummary`. Options contain `text` and `isCorrect`. The API trims and NFC-normalizes user content. `SINGLE_CHOICE` requires exactly one correct choice, `MULTIPLE_CHOICE` at least two, and `TRUE_FALSE` exactly the choices `မှန်` and `မှား` with one correct. Other types accept two to eight distinct options.
 
-Submit a draft with an explanation, approve it as a different reviewer, and publish the approved revision. The legacy `publish` action also requires approval. A change request sends the draft back for a new snapshot. Opening a new draft from a publication keeps the prior version live until its replacement is published. Use the latest `version` for mutations. A stale edit returns HTTP 409.
+Submit a draft with an explanation. A regular Admin's contributions require another reviewer. A Superadmin can approve their own submitted revision and can use `approve-publish` to record approval and publication together. The combined action checks both `question.review` and `question.publish` and advances the revision by two versions. It records both audit events and marks the approval event with `selfApproval: true` when the actor contributed to the revision. A change request sends the draft back for a new snapshot. Opening a new draft from a publication keeps the prior version live until its replacement is published. Use the latest `version` for mutations. A stale edit returns HTTP 409.
 
 The register accepts `q`, `status`, `type`, `difficulty`, `subjectId`, `topicId`, `tag` and `after`. The report inbox accepts `status`, `reason`, `priority`, `subjectId`, `questionId`, `from`, `to` and `after`. Date filters take ISO 8601 timestamps. A collection page returns `{ items, next }`.
 
@@ -158,12 +160,12 @@ Routes under `/v1/admin/question-imports/github` require `question.create`. Prev
 | Method and suffix | Request and response |
 | --- | --- |
 | POST `/discover` | Send `{ repository }` with a public `https://github.com/owner/repo` root URL. Returns `discoveryId`, repository, default branch, commit SHA and files with pinned URLs, proposed source mappings, kinds and inferred-grade flags. |
-| POST `/preview` | Send `{ discoveryId, mapping, files, destination, rankedOnly? }`. `rankedOnly` defaults to `false`; setting `true` targets the protected ranked competition bank (separate idempotency key). Mapping has `grade` as `"10"`, `"11"` or `"12"`, `subject`, `chapter` and nullable `subsection`. Files have `path` and `kind`. Destination has `subject` and `topic`, each an object containing either `id` or `name` for creation. Returns the pinned commit, file counts and errors, item issues, draft samples, destination, `rankedOnly`, counts, and either `previewId` and `expiresAt` or a `blocked` reason. |
-| POST `/confirm` | Send `{ previewId, approveCatalog }`. Returns the committed receipt with the batch ID, timestamp, source and destination, reconciled counts, and created question IDs with source positions. A repeat returns the original receipt ID, `repeated: true` and a zero created count for the request. |
+| POST `/preview` | Send `{ discoveryId, mapping, files, destination, rankedOnly?, selectQuestions? }`. `rankedOnly` defaults to `false`. Set `rankedOnly: true` to target the protected ranked bank and `selectQuestions: true` to receive eligible `questions` with `path`, one-based `number`, and `prompt`. Mapping has `grade` as `"10"`, `"11"` or `"12"`, `subject`, `chapter` and nullable `subsection`. Files have `path` and `kind`. Destination has `subject` and `topic`, each an object containing either `id` or `name` for creation. Returns the pinned commit, file counts and errors, item issues, draft samples, destination, `rankedOnly`, counts, and either `previewId` and `expiresAt` or a `blocked` reason. |
+| POST `/confirm` | Send `{ previewId, approveCatalog, selectedQuestions? }`. To import a subset, send 1–250 unique `{ path, number }` pairs from a selectable preview. Omitting the selection confirms all eligible items up to the batch limit. Returns the committed receipt, source and destination, reconciled counts, and created question IDs with source positions. Retry with the same selection to receive the original receipt with `repeated: true` and a zero created count. |
 | GET the base path | Returns the signed-in importer's 20 most recent receipt summaries. |
 | GET `/:batchId` | Returns the original receipt for the signed-in importer, including file blob SHAs, pinned URLs and per-item results. |
 
-Discovery lists JSON blobs under `quizzes/` and `notes/`. File kinds are `mcq`, `true_false`, `fill_blank`, `grammar`, `formula`, `definition`, `notes` and `other`. Preview supports up to 12 files of 512 KiB each, 500 source items and 250 eligible drafts. Successful preview stores its verified data without writing to the catalog or question bank. Reed uses the existing validator and default `MEDIUM` difficulty. A failed file has a null count and blocks confirmation. Missing explanations are counted separately within eligible or created items. Confirmation revalidates against current permissions, catalog and questions before committing. A stale destination or newly eligible items require a fresh preview. Learner endpoints continue to read published revisions.
+Discovery lists JSON blobs under `quizzes/` and `notes/`. File kinds are `mcq`, `true_false`, `fill_blank`, `grammar`, `formula`, `definition`, `notes` and `other`. Preview supports up to 12 files of 512 KiB each and 500 source items. Use a selectable ranked preview to choose a batch of up to 250 from a larger eligible set. Successful preview stores its verified data without writing to the catalog or question bank. Reed uses the existing validator and default `MEDIUM` difficulty. A failed file has a null count and blocks confirmation. Missing explanations are counted separately within eligible or created items. Confirmation revalidates against current permissions, catalog and questions before committing. A stale destination or newly eligible items require a fresh preview. Learner endpoints continue to read published revisions.
 
 ## Practice and timed exams
 
@@ -225,7 +227,9 @@ Reasons are `WRONG_ANSWER`, `UNCLEAR_QUESTION`, `WRONG_EXPLANATION`, `TYPO`, `DU
 
 ## Ranked competitions
 
-The admin event input accepts `capacity` from `2–1000` and an optional `window: { opens, entryCloses?, closes }` in same-day Myanmar `HH:mm` format (`opens < entryCloses <= closes`). Omitting `window` selects the `DAILY` template (at most one active/scheduled/finalized daily event per Myanmar date; multiple `SCHEDULED_WINDOW` events may share a Myanmar date). Event details include `format`, `entryEndsAt`, `registrationClosesAt`, `serverNow`, and the caller’s `viewerEntry`. Both `/competitions/active` and `/competitions/upcoming` return ordered matching events (`startsAt` ascending), and `/competitions` lists events with pagination. The candidate list accepts a prompt search via `q`. `POST /v1/admin/competitions/import-questions` accepts `{ questions }` and returns `{ created, skipped }` after importing protected drafts, while `/v1/admin/question-imports/github/preview` with `rankedOnly: true` imports GitHub repository files into the protected ranked bank. [Competition rules](COMPETITIONS.md)
+The admin event input accepts `capacity` from `2–1000` and an optional `window: { opens, entryCloses?, closes }` in same-day Myanmar `HH:mm` format (`opens < entryCloses <= closes`). Omitting `window` selects the `DAILY` template. An optional `dailyStart` sets the Myanmar opening time in `HH:mm` and must leave room for a full sitting before next midnight. Daily events still have a one-per-date publication limit. Multiple `SCHEDULED_WINDOW` events may share a Myanmar date. Event details include `format`, `entryEndsAt`, `registrationClosesAt`, `serverNow`, and the caller’s `viewerEntry`. Both `/competitions/active` and `/competitions/upcoming` return ordered matching events (`startsAt` ascending), and `/competitions` lists events with pagination.
+
+The admin candidate list accepts a prompt search via `q` and a chapter or article filter via `topicId` within its required `subjectId`. `POST /v1/admin/competitions/import-questions` imports 1–20 protected drafts and returns `{ created, skipped }`. Send `{ questions }` with a `topicId` on each Reed question or `{ topicId, questions }` to apply one destination to a batch of Reed records or GitHub-style multiple-choice and true/false records. [Competition rules](COMPETITIONS.md)
 
 Routes below use the existing `/v1` prefix. They require authentication. Admin routes require `competition.manage`, and ranked question creation also requires `question.create`.
 

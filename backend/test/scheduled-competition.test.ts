@@ -157,10 +157,17 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('scheduled competition with Po
     const { body: subject } = await api().post('/v1/admin/subjects').set(...auth(author)).send({ name }).expect(201);
     const { body: topic } = await api().post('/v1/admin/subjects/' + subject.id + '/topics')
       .set(...auth(author)).send({ name: 'Multi schedule topic' }).expect(201);
+    const { body: article } = await api().post('/v1/admin/subjects/' + subject.id + '/topics')
+      .set(...auth(author)).send({ name: 'Ranked article' }).expect(201);
+    await api().post(base + '/import-questions').set(...auth(author)).send({ topicId: article.id, questions: [
+      { q: 'A question from local JSON', c: true, e: 'A valid explanation' },
+      { prompt: 'A question in Reed format', explanation: 'A valid explanation',
+        options: [{ text: 'First', isCorrect: true }, { text: 'Second', isCorrect: false }] },
+    ] }).expect(201).expect(({ body }) => expect(body).toEqual({ created: 2, skipped: 0 }));
     const created: { questionId: string; version: number }[] = [];
     for (let i = 0; i < 4; i++) {
       const q = (await api().post('/v1/admin/questions/ranked').set(...auth(author)).send({
-        topicId: topic.id, prompt: 'Multi window question ' + i + ' ' + name, explanation: 'Explanation',
+        topicId: i === 3 ? article.id : topic.id, prompt: 'Multi window question ' + i + ' ' + name, explanation: 'Explanation',
         options: [{ text: 'True', isCorrect: true }, { text: 'False', isCorrect: false }],
       }).expect(201)).body;
       created.push({ questionId: q.questionId, version: q.version });
@@ -172,12 +179,18 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('scheduled competition with Po
     await api().post('/v1/admin/questions/batch-publish').set(...auth(reviewer)).send({ items: approved }).expect(201);
     const revisions = (await api().get(base + '/candidates').set(...auth(author)).query({ subjectId: subject.id }).expect(200)).body;
     expect(revisions).toHaveLength(4);
+    await api().get(base + '/candidates').set(...auth(author)).query({ subjectId: subject.id, topicId: article.id })
+      .expect(200).expect(({ body }) => {
+        expect(body).toHaveLength(1);
+        expect(body[0].prompt).toContain('Multi window question 3');
+      });
     const { body: season } = await api().post(base + '/seasons').set(...auth(author))
       .send({ name, startDay: '2028-06-01', endDayExclusive: '2028-07-01' }).expect(201);
 
     const draftBase = { title: name + ' Slot 1', day, subjectId: subject.id, seasonId: season.id,
       revisionIds: revisions.slice(0, 2).map((r: { id: string }) => r.id), durationMinutes: 20, capacity: 500 };
     await api().post(base).set(...auth(author)).send({ ...draftBase, capacity: 1001 }).expect(400);
+    await api().post(base).set(...auth(author)).send({ ...draftBase, dailyStart: '23:41' }).expect(400);
     await api().post(base).set(...auth(author)).send({ ...draftBase, window: { opens: '18:00', entryCloses: '17:59', closes: '19:00' } }).expect(400);
     await api().post(base).set(...auth(author)).send({ ...draftBase, window: { opens: '18:00', entryCloses: '19:01', closes: '19:00' } }).expect(400);
 
@@ -188,8 +201,9 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('scheduled competition with Po
       window: { opens: '20:00', entryCloses: '20:30', closes: '21:00' },
     }).expect(201)).body;
     const daily1 = (await api().post(base).set(...auth(author)).send({
-      ...draftBase, title: name + ' Daily 1', revisionIds: [revisions[0].id, revisions[3].id],
+      ...draftBase, title: name + ' Daily 1', dailyStart: '18:30', revisionIds: [revisions[0].id, revisions[3].id],
     }).expect(201)).body;
+    expect(daily1).toMatchObject({ format: 'DAILY', startsAt: day + 'T12:00:00.000Z', endsAt: day + 'T17:30:00.000Z' });
     const daily2 = (await api().post(base).set(...auth(author)).send({
       ...draftBase, title: name + ' Daily 2', revisionIds: [revisions[1].id, revisions[2].id],
     }).expect(201)).body;
@@ -199,6 +213,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('scheduled competition with Po
     await api().post(base + '/' + slot2.id + '/publish').set(...auth(author)).expect(201);
     await api().post(base + '/' + daily1.id + '/publish').set(...auth(author)).expect(201);
     await api().post(base + '/' + daily2.id + '/publish').set(...auth(author)).expect(409);
+    await api().post('/v1/competitions/' + daily1.id + '/enter').set(...auth(learners[1]!)).expect(409);
 
     now = new Date(day + 'T18:20:00+06:30');
     const entered = (await api().post('/v1/competitions/' + slot1.id + '/enter').set(...auth(learners[0]!)).expect(201)).body;

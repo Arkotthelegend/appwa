@@ -169,14 +169,25 @@ export class Access {
   codes(userId: string): Promise<string[]> {
     return codesFor(this.db, userId);
   }
+
+  staff(userId: string) {
+    return staffAccessFor(this.db, userId);
+  }
 }
 
 export async function codesFor(db: Prisma.TransactionClient, userId: string): Promise<string[]> {
-    const assignments = await db.userRole.findMany({
-      where: { userId },
-      select: { role: { select: { permissions: { select: { permissionCode: true } } } } },
-    });
-    return [...new Set(assignments.flatMap(({ role }) => role.permissions.map(({ permissionCode }) => permissionCode)))];
+  return (await staffAccessFor(db, userId)).permissions;
+}
+
+export async function staffAccessFor(db: Prisma.TransactionClient, userId: string) {
+  const assignments = await db.userRole.findMany({
+    where: { userId },
+    select: { roleCode: true, role: { select: { permissions: { select: { permissionCode: true } } } } },
+  });
+  return {
+    permissions: [...new Set(assignments.flatMap(({ role }) => role.permissions.map(({ permissionCode }) => permissionCode)))],
+    superadmin: assignments.some(({ roleCode }) => roleCode === 'SUPER_ADMIN'),
+  };
 }
 
 export function requireCode(codes: string[], code: PermissionCode) {

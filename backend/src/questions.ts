@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { ExplanationStatus, Prisma } from '@prisma/client';
 import { audit } from './audit';
-import { codesFor, requireCode } from './auth';
+import { codesFor, requireCode, staffAccessFor } from './auth';
 import { read } from './contracts';
 import { Database } from './database';
 import { permissions as p, rankedBankAccess } from './permissions';
@@ -81,7 +81,7 @@ export class Questions {
 
   async list(query: QuestionQuery, actorId: string) {
     const { after, q, status, type, difficulty, topicId, subjectId, tag, readiness } = query;
-    const codes = await codesFor(this.db, actorId);
+    const { permissions: codes, superadmin } = await staffAccessFor(this.db, actorId);
     const showRanked = rankedBankAccess(codes);
     const activeAssignment = { status: { in: activeAssignmentStates } };
     const rows = await this.db.question.findMany({
@@ -111,7 +111,7 @@ export class Questions {
       const submissionBlocker = fields.status === 'DRAFT' ? assignments.length ? 'assigned' : !explanation ? 'needs_explanation' : null : null;
       const currentAssignment = !assignments.length || assignments[0]?.workingRevisionId === fields.id;
       const reviewAction = currentAssignment && fields.status === 'IN_REVIEW' && codes.includes(p.review) &&
-        independentReviewer({ authorId, editorId, explanationAuthorId }, actorId) ? 'approve'
+        (superadmin || independentReviewer({ authorId, editorId, explanationAuthorId }, actorId)) ? 'approve'
         : currentAssignment && fields.status === 'APPROVED' && codes.includes(p.publish) && approvedAt && reviewerId ? 'publish'
           : null;
       return [{ ...fields, questionId: id, topicId, creatorId, submissionBlocker, reviewAction }];
@@ -232,7 +232,8 @@ export class Questions {
     });
   }
 
-  batchTransition(items: { questionId: string; version: number }[], action: 'submit' | 'approve' | 'publish', actorId: string) {
+  batchTransition(items: { questionId: string; version: number }[],
+    action: 'submit' | 'approve' | 'approve-publish' | 'publish', actorId: string) {
     return this.db.serializable(async (tx) => {
       for (const item of [...items].sort((a, b) => a.questionId.localeCompare(b.questionId))) {
         const latest = await this.head(tx, item.questionId, item.version);
@@ -268,8 +269,19 @@ export class Questions {
 
   async transitionIn(tx: Prisma.TransactionClient, latest: Revision, action: QuestionAction, actorId: string,
     note?: string, assignmentId?: string): Promise<Revision> {
+    const staff = await staffAccessFor(tx, actorId);
+    if (action !== 'approve-publish') return this.applyTransition(tx, latest, action, actorId, staff, note, assignmentId);
+    if (!staff.superadmin) throw new ForbiddenException('Superadmin required');
+    requireCode(staff.permissions, p.publish);
+    const approved = await this.applyTransition(tx, latest, 'approve', actorId, staff, note);
+    return this.applyTransition(tx, approved, 'publish', actorId, staff);
+  }
+
+  private async applyTransition(tx: Prisma.TransactionClient, latest: Revision,
+    action: Exclude<QuestionAction, 'approve-publish'>, actorId: string,
+    { permissions: codes, superadmin }: Awaited<ReturnType<typeof staffAccessFor>>,
+    note?: string, assignmentId?: string): Promise<Revision> {
     const { questionId } = latest;
-    const codes = await codesFor(tx, actorId);
     if (latest.question.rankedOnly && !assignmentId) this.requireBank(codes);
     const assignment = await tx.explanationAssignment.findFirst({
       where: { questionId, status: { in: activeAssignmentStates } },
@@ -303,7 +315,8 @@ export class Questions {
     const expected = { submit: 'DRAFT', return: 'IN_REVIEW', approve: 'IN_REVIEW', publish: 'APPROVED' } as const;
     if (latest.status !== expected[action]) throw new ConflictException('This action is unavailable for the current revision');
     if (action === 'submit' && !latest.explanation) throw new BadRequestException('Add an explanation before submitting for review');
-    if (action === 'approve' && !independentReviewer(latest, actorId)) {
+    const selfApproval = action === 'approve' && !independentReviewer(latest, actorId);
+    if (selfApproval && !superadmin) {
       throw new ForbiddenException('A different reviewer must approve this revision');
     }
     if (assignment && assignment.workingRevisionId !== latest.id) throw new ConflictException('The assignment is stale');
@@ -343,7 +356,9 @@ export class Questions {
         await audit(tx, actorId, 'explanation.' + action, 'assignment', assignment.id, { revisionId: latest.id });
       }
     }
-    await audit(tx, actorId, 'question.' + action, 'question', questionId, { revisionId: latest.id });
+    await audit(tx, actorId, 'question.' + action, 'question', questionId, {
+      revisionId: latest.id, ...(selfApproval && { selfApproval: true }),
+    });
     return this.head(tx, questionId);
   }
 

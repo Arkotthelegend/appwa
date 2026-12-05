@@ -358,6 +358,33 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
     expect(cleaned.counts).toMatchObject({ source: 24, created: 23, invalid: 1 });
   }, 30_000);
 
+  it('imports one or several ranked questions from a pinned preview selection', async () => {
+    const { body: discovery } = await discover().expect(201);
+    const destination = { subject: { id: subjectId }, topic: { name: 'Ranked selection ' + randomUUID() } };
+    const options = { rankedOnly: true, selectQuestions: true, files: selection(paths('_3.1').slice(0, 2)), destination };
+    const { body: first } = await preview(discovery.discoveryId, options).expect(201);
+    expect(first.questions.length).toBeGreaterThan(3);
+    const [one] = first.questions.map(({ path, number }: { path: string; number: number }) => ({ path, number }));
+    const finish = (previewId: string, selectedQuestions: object[]) =>
+      api.post(route + '/confirm').set(...headers('manager')).send({ previewId, approveCatalog: true, selectedQuestions });
+    await finish(first.previewId, [{ ...one, number: 500 }]).expect(400);
+    const { body: single } = await finish(first.previewId, [one]).expect(201);
+    expect(single.counts).toMatchObject({ source: 1, created: 1 });
+    expect(single.createdItems).toEqual([expect.objectContaining(one)]);
+    expect(single.selectedQuestions).toEqual([one]);
+    await finish(first.previewId, [one]).expect(201).expect(({ body }) => expect(body.repeated).toBe(true));
+
+    const { body: second } = await preview(discovery.discoveryId, {
+      ...options, destination: { subject: { id: subjectId }, topic: { id: single.destination.topic.id } },
+    }).expect(201);
+    const more = second.questions.slice(0, 2).map(({ path, number }: { path: string; number: number }) => ({ path, number }));
+    await finish(second.previewId, more).expect(201).expect(({ body }) => {
+      expect(body.counts).toMatchObject({ source: 2, created: 2 });
+      expect(body.createdItems).toEqual(more.map((item: object) => expect.objectContaining(item)));
+    });
+    expect(await db.question.count({ where: { topicId: single.destination.topic.id, rankedOnly: true } })).toBe(3);
+  });
+
   it('imports drafts into the protected ranked bank when rankedOnly is enabled', async () => {
     const discoveryId = (await discover().expect(201)).body.discoveryId;
     const rankedFields = {

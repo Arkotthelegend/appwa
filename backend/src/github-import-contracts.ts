@@ -27,6 +27,14 @@ export const previewImport = z.strictObject({
     .refine((files) => new Set(files.map(({ path }) => path)).size === files.length, 'Select each source file only once'),
   destination: z.strictObject({ subject: destinationPart, topic: destinationPart }),
   rankedOnly: z.boolean().default(false),
+  selectQuestions: z.literal(true).optional(),
+}).refine(({ rankedOnly, selectQuestions }) => !selectQuestions || rankedOnly,
+  'Question selection is available for ranked imports');
+const position = z.strictObject({ path: sourcePath, number: z.number().int().min(1).max(500) });
+export const confirmImport = z.strictObject({
+  previewId: id, approveCatalog: z.boolean(),
+  selectedQuestions: z.array(position).min(1).max(250)
+    .refine((items) => new Set(items.map(({ path, number }) => path + '\0' + number)).size === items.length,
+      'Choose each question once').optional(),
 });
-export const confirmImport = z.strictObject({ previewId: id, approveCatalog: z.boolean() });
 export type PreviewImport = z.infer<typeof previewImport>;

@@ -31,9 +31,13 @@ export const eventInput = z.strictObject({
   capacity: z.number().int().min(2).max(1000).default(100),
   minimumCompletedPractice: z.number().int().min(0).max(100).default(0),
   scoring: scoringRules.default({ correct: 1, incorrect: 0, unanswered: 0 }),
+  dailyStart: localTime.optional(),
   window: z.strictObject({ opens: localTime, closes: localTime, entryCloses: localTime.optional() }).optional(),
 }).refine(({ window, durationMinutes }) => !window || timeMinutes(window.closes) - timeMinutes(window.opens) >= durationMinutes,
   { path: ['window'], message: 'Set a same-day opening and closing time with room for a full sitting' })
+  .refine(({ window, dailyStart, durationMinutes }) => !dailyStart ||
+    (!window && timeMinutes(dailyStart) + durationMinutes <= 24 * 60),
+  { path: ['dailyStart'], message: 'Set a daily opening time with room for a full sitting before midnight' })
   .refine(({ window }) => !window?.entryCloses ||
     (timeMinutes(window.entryCloses) > timeMinutes(window.opens) && timeMinutes(window.entryCloses) <= timeMinutes(window.closes)),
   { path: ['window'], message: 'Set a last entry time after opening and on or before closing' });

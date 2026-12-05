@@ -51,7 +51,7 @@ export class IdentityController {
 
   @Get('me')
   async me(@CurrentUser() user: Identity) {
-    return { id: user.id, displayName: user.displayName ?? null, permissions: await this.access.codes(user.id) };
+    return { id: user.id, displayName: user.displayName ?? null, ...await this.access.staff(user.id) };
   }
 }
 
@@ -181,6 +181,13 @@ export class AdminController {
     return { approved: await this.questions.batchTransition(read(batchInput, body).items, 'approve', user.id) };
   }
 
+  @Post('questions/batch-approve-publish')
+  @Requires(p.review, p.publish)
+  @BodyContract(batchInput)
+  async batchApprovePublish(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return { published: await this.questions.batchTransition(read(batchInput, body).items, 'approve-publish', user.id) };
+  }
+
   @Post('questions/batch-publish')
   @Requires(p.publish)
   @BodyContract(batchInput)
@@ -245,6 +252,13 @@ export class AdminController {
   @BodyContract(decisionInput)
   approve(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
     return this.decision(user.id, questionId, 'approve', read(decisionInput, body));
+  }
+
+  @Post('questions/:questionId/approve-publish')
+  @Requires(p.review, p.publish)
+  @BodyContract(decisionInput)
+  approvePublish(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
+    return this.decision(user.id, questionId, 'approve-publish', read(decisionInput, body));
   }
 
   @Post('questions/:questionId/request-changes')

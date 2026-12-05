@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronRight, Clock, FileText, ListTodo, Upload } from 'lucide-react';
+import { AlertTriangle, CalendarPlus, ChevronRight, Clock, FileText, ListTodo, Upload } from 'lucide-react';
 import type { Dashboard } from './api';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
@@ -12,6 +12,7 @@ export function AdminOverview({
   onExplanations,
   onReports,
   onAccounts,
+  onDailyCompetition,
 }: {
   dashboard: Dashboard;
   opening: boolean;
@@ -21,8 +22,9 @@ export function AdminOverview({
   onExplanations?: () => void;
   onReports?: () => void;
   onAccounts?: () => void;
+  onDailyCompetition?: () => void;
 }) {
-  const { t, lang, statusText, formatDate } = useI18n();
+  const { t, lang, statusText, formatDate, localize } = useI18n();
   const number = new Intl.NumberFormat(lang === 'my' ? 'my-MM' : 'en-US');
   const queues = [
     { key: 'review', label: t('metricReviewAction'), icon: Clock, count: dashboard.awaitingReview, open: onReview },
@@ -36,6 +38,10 @@ export function AdminOverview({
 
   return (
     <div className="overview">
+      {onDailyCompetition && <div className="actions">
+        <Button onClick={onDailyCompetition}><CalendarPlus size={18} aria-hidden="true" />
+          {localize('နေ့စဉ် အဆင့်သတ်မှတ်ပြိုင်ပွဲ ဖန်တီးရန်')}</Button>
+      </div>}
       {queues.length > 0 && (
         <section className="overview-panel overview-work" aria-labelledby="task-heading">
           <h2 id="task-heading"><ListTodo size={18} aria-hidden="true" />{t('myTasks')}</h2>

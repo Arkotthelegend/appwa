@@ -57,7 +57,7 @@ export const patchInput = z.strictObject({
 });
 export const putInput = patchInput.required({ topicId: true, prompt: true, explanation: true, options: true });
 export const transitionInput = z.strictObject({
-  action: z.enum(['submit', 'return', 'publish', 'revise', 'approve', 'archive']), version, note: note.optional(),
+  action: z.enum(['submit', 'return', 'publish', 'revise', 'approve', 'approve-publish', 'archive']), version, note: note.optional(),
 });
 export const decisionInput = z.strictObject({ version, note: note.optional() });
 export const batchInput = z.strictObject({

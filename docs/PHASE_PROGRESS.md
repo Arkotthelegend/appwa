@@ -1,5 +1,22 @@
 # Phase progress
 
+## December 5, 2026 Superadmin question approval and publication
+
+The Windows working tree based on `d8f0990` adds **Approve and publish** to the Superadmin question editor and review queue. The action records both transitions in one transaction. Regular Admins continue to need a different reviewer for revisions they contributed to.
+
+The API build and type check passed. All 215 backend tests passed after the Phase 1 fixture upgrade through 26 migrations on disposable PostgreSQL 17.12. The integration test verifies single and batch actions, role checks, approval and publication audit records, and rollback when publication is blocked by a question in the other bank.
+
+The Admin type check, Firebase-mode build (`index-BSZwnyKT.js`) and Hosting artifact check passed. All 19 Edge browser tests passed with fixture accounts. They verify that Superadmins can use both controls on their own submissions and regular Admins see their existing controls. The API and Admin builds are pending production rollout. [Question workflow](ADMIN_CMS.md#questions-and-approvals)
+
+## December 5, 2026 daily ranked competition maker
+
+The Windows working tree based on `d8f0990` adds **Create daily ranked competition** to the Admin Dashboard and Competition desk. The maker sets a Myanmar opening time, duration, capacity and season. It filters the approved ranked bank by subject and chapter or article and imports selected GitHub questions or local JSON as protected drafts.
+
+- **API and database.** The Phase 1 fixture upgraded through all 26 migrations on disposable PostgreSQL 17.12. The API build and type check passed, as did all 214 tests in 12 files. Competition checks covered the custom opening time, next-midnight close, early-entry rejection, one daily event per date, topic filtering and both JSON record formats. GitHub checks covered single and batch selection, an invalid source position and a confirmation retry.
+- **Admin.** The Admin type check, Firebase-mode build (`index-h_DwiuGT.js`) and Hosting artifact check passed. All 18 browser tests passed in Edge with fixture authentication and API responses. The maker test used a 390-pixel viewport and verified chapter creation, the JSON upload, GitHub individual and bulk controls, schedule retention and draft saving.
+
+The maker migration, API and Admin builds are pending production rollout. [Admin workflow](ADMIN_CMS.md#daily-ranked-competition-maker) · [Release procedure](DEPLOYMENT.md#daily-ranked-competition-maker-rollout)
+
 ## December 5, 2026 scheduled competition scaling production rollout
 
 Release `a49d61569aef2b80239f10c311502cca289d2e11` fast-forwarded `main` from `25000e3`. The owner had already applied Supabase migration `20261205000000_scheduled_competition_scale` and recorded it in `quiz._prisma_migrations`. The checked-in SQL matched SHA-256 `6f1f2ef31d18510579846f181e37c3a1e1a9423dc382ec2bb298dfffe4d56ab7`.

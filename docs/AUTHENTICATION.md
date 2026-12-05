@@ -8,7 +8,7 @@ NestJS uses the Firebase Admin SDK to verify the ID token signature, token type,
 
 After a successful Firebase account lookup, the API saves the account's available name, email and latest authenticated calendar day for the CMS. Requests on the same Myanmar calendar day share one activity marker per account. `admin:read` grants access to aggregate counts. `admin.manage` grants access to the account directory with names and emails. The account data comes from the Firebase lookup for the authenticated UID. [Admin account API](API.md#admin-account-activity)
 
-Each staff account has one role. Admin and Superadmin share non-payment permissions. Superadmin also has the payment permissions and can manage whether another account holds Superadmin access. The database enforces one assignment per account, and role changes use the same internal account UUID as before. [Staff roles](ADMIN_CMS.md#first-super-admin)
+Each staff account has one role. Both roles have the standard permissions for working with questions. The API checks the current `SUPER_ADMIN` role for question self-approval and the combined approval and publication action. Superadmin also has the payment permissions and can manage whether another account holds Superadmin access. The database enforces one assignment per account, and role changes use the same internal account UUID as before. [Staff roles](ADMIN_CMS.md#first-super-admin)
 
 The provider allowlist includes `password` and `google.com`. Firebase controls whether a Google identity resolves to an existing Firebase UID. Reed resolves the account by project and UID. If Firebase reports a provider conflict, Android asks the learner to use the original sign-in method.
 

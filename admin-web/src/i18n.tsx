@@ -116,6 +116,8 @@ export interface Translations {
   selectedCount: string;
   batchSubmitBtn: string;
   batchAllowBtn: string;
+  batchApprovePublishBtn: string;
+  batchApprovePublishConfirm: string;
   batchPublishBtn: string;
   batchWorking: string;
   batchAllowConfirm: string;
@@ -187,6 +189,8 @@ export interface Translations {
   submitReviewBtn: string;
   requestChangesBtn: string;
   approveBtn: string;
+  approvePublishBtn: string;
+  approvePublishConfirm: string;
   publishBtn: string;
   newRevisionBtn: string;
   archiveBtn: string;
@@ -352,6 +356,8 @@ const translations: Record<Language, Translations> = {
     selectEligible: '{count} ခု ရွေးရန်',
     batchSubmitBtn: 'စစ်ဆေးရန် ပို့ရန်',
     batchAllowBtn: 'ရွေးထားသည်များ အတည်ပြုရန်',
+    batchApprovePublishBtn: 'ရွေးထားသည်များ အတည်ပြုပြီး ထုတ်ဝေရန်',
+    batchApprovePublishConfirm: 'ရွေးထားသည့် မေးခွန်း {count} ခုကို ယခု အတည်ပြုပြီး ထုတ်ဝေမည်လား။',
     batchPublishBtn: 'ရွေးထားသည်များ ထုတ်ဝေရန်',
     batchWorking: 'လုပ်ဆောင်နေသည်…',
     batchAllowConfirm: 'ရွေးထားသည့် မေးခွန်း {count} ခုကို ထုတ်ဝေနိုင်ရန် အတည်ပြုမည်လား။',
@@ -423,6 +429,8 @@ const translations: Record<Language, Translations> = {
     submitReviewBtn: 'စစ်ဆေးရန် ပို့ရန်',
     requestChangesBtn: 'ပြင်ဆင်ချက် တောင်းရန်',
     approveBtn: 'အတည်ပြုရန်',
+    approvePublishBtn: 'အတည်ပြုပြီး ထုတ်ဝေရန်',
+    approvePublishConfirm: 'ဤမေးခွန်းကို ယခု အတည်ပြုပြီး ထုတ်ဝေမည်လား။',
     publishBtn: 'ထုတ်ဝေရန်',
     newRevisionBtn: 'မူကြမ်းအသစ် ဖန်တီးရန်',
     archiveBtn: 'မှတ်တမ်းသိမ်းရန်',
@@ -588,6 +596,8 @@ const translations: Record<Language, Translations> = {
     selectEligible: 'Select {count}',
     batchSubmitBtn: 'Submit for Review',
     batchAllowBtn: 'Allow selected',
+    batchApprovePublishBtn: 'Approve and publish selected',
+    batchApprovePublishConfirm: 'Approve and publish the selected questions ({count}) now?',
     batchPublishBtn: 'Publish selected',
     batchWorking: 'Applying…',
     batchAllowConfirm: 'Approve the selected questions ({count}) for publication?',
@@ -658,6 +668,8 @@ const translations: Record<Language, Translations> = {
     submitReviewBtn: 'Submit for Review',
     requestChangesBtn: 'Request Changes',
     approveBtn: 'Approve',
+    approvePublishBtn: 'Approve and publish',
+    approvePublishConfirm: 'Approve and publish this question now?',
     publishBtn: 'Publish',
     newRevisionBtn: 'Create New Revision',
     archiveBtn: 'Archive',

@@ -21,10 +21,13 @@ type Details = Summary & {
   files: { path: string; url: string; kind: Kind; blobSha: string; count: number | null; error?: string }[];
   issues: (Position & { category: 'invalid' | 'deferred' | 'missingExplanation' | 'alreadyPresent' | 'conflict'; reason: string; questionId?: string })[];
 };
-type Preview = Details & { previewId: string | null; blocked: string | null; samples: (Position & { input: FormData })[] };
+type Choice = Position & { prompt: string };
+type Preview = Details & { previewId: string | null; blocked: string | null;
+  samples: (Position & { input: FormData })[]; questions?: Choice[] };
 type History = Summary & { id: string; createdAt: string };
 type Receipt = Details & History & { repeated: boolean; createdItems: (Position & { questionId: string })[] };
 const initialMapping: Mapping = { grade: '11', subject: '', chapter: '', subsection: null };
+const positionKey = ({ path, number }: Position) => path + '\0' + number;
 const unique = (items: string[]) => [...new Set(items)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 const sourceMatch = (source: Source, mapping: Mapping) => source.mapping &&
   source.mapping.grade === mapping.grade && source.mapping.subject === mapping.subject &&
@@ -41,24 +44,28 @@ function downloadReport(report: Details) {
   setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
-export function GitHubQuestionImport({ catalog, canCatalog, rankedOnly = false, onBack, onChange, onDrafts, onQuestion }: {
+export function GitHubQuestionImport({ catalog, canCatalog, superadmin, rankedOnly = false, competition, onBack, onChange, onDrafts, onQuestion }: {
   catalog: Subject[]; canCatalog: boolean; rankedOnly?: boolean; onBack: () => void; onChange: () => void;
+  superadmin: boolean;
   onDrafts: (topic: string) => void; onQuestion: (id: string) => void;
+  competition?: { subjectId: string; topicId: string; onImported: (subjectId: string, topicId: string) => void };
 }) {
   const { lang } = useI18n();
   const l = githubImportLabels[lang];
+  const inCompetition = Boolean(competition);
   const [url, setUrl] = useState('https://github.com/Arkotthelegend/reference');
   const [source, setSource] = useState<Discovery>();
   const [mapping, setMapping] = useState(initialMapping);
   const [manual, setManual] = useState(false);
   const [included, setIncluded] = useState<Record<string, Kind>>({});
   const [excluded, setExcluded] = useState<string[]>([]);
-  const [subjectChoice, setSubjectChoice] = useState('');
-  const [topicChoice, setTopicChoice] = useState('');
+  const [subjectChoice, setSubjectChoice] = useState(competition?.subjectId ?? '');
+  const [topicChoice, setTopicChoice] = useState(competition?.topicId ?? '');
   const [subjectName, setSubjectName] = useState<string>();
   const [topicName, setTopicName] = useState<string>();
   const [approve, setApprove] = useState(false);
   const [preview, setPreview] = useState<Preview>();
+  const [chosen, setChosen] = useState<string[]>([]);
   const [receipt, setReceipt] = useState<Receipt>();
   const [history, setHistory] = useState<History[]>([]);
   const [historyError, setHistoryError] = useState('');
@@ -67,12 +74,13 @@ export function GitHubQuestionImport({ catalog, canCatalog, rankedOnly = false, 
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (inCompetition) return;
     const request = new AbortController();
     api<History[]>(route, { signal: request.signal }).then((rows) => {
       if (!request.signal.aborted) { setHistory(rows); setHistoryError(''); }
     }).catch((failure) => { if (!request.signal.aborted) setHistoryError(message(failure)); });
     return () => request.abort();
-  }, [historyRevision]);
+  }, [historyRevision, inCompetition]);
 
   const proposedSubject = 'Grade ' + mapping.grade + ' ' + mapping.subject.trim();
   const proposedTopic = 'Chapter ' + (mapping.subsection || mapping.chapter.trim());
@@ -91,8 +99,9 @@ export function GitHubQuestionImport({ catalog, canCatalog, rankedOnly = false, 
   const chapterOptions = subjectOptions.filter((option) => option.chapter === mapping.chapter);
   const sections = unique(chapterOptions.flatMap(({ subsection }) => subsection ? [subsection] : []));
   const whole = chapterOptions.some(({ subsection }) => subsection === null);
-  const available = sourceFiles.filter((file) => !manual && sourceMatch(file, mapping));
-  const extra = sourceFiles.filter((file) => !file.mapping ||
+  const visibleFiles = competition ? sourceFiles.filter(({ kind }) => ['mcq', 'true_false', 'other'].includes(kind)) : sourceFiles;
+  const available = visibleFiles.filter((file) => !manual && sourceMatch(file, mapping));
+  const extra = visibleFiles.filter((file) => !file.mapping ||
     (manual && file.inferredGrade && file.mapping.subject === mapping.subject && file.mapping.chapter === mapping.chapter &&
       file.mapping.subsection === mapping.subsection));
   const selected = [...available.filter(({ path }) => !excluded.includes(path)).map(({ path, kind }) => ({ path, kind })),
@@ -101,6 +110,7 @@ export function GitHubQuestionImport({ catalog, canCatalog, rankedOnly = false, 
 
   function clearResult() {
     setPreview(undefined);
+    setChosen([]);
     setReceipt(undefined);
     setApprove(false);
     setError('');
@@ -110,10 +120,12 @@ export function GitHubQuestionImport({ catalog, canCatalog, rankedOnly = false, 
     setMapping(next);
     setIncluded({});
     setExcluded([]);
-    setSubjectChoice('');
-    setTopicChoice('');
-    setSubjectName(undefined);
-    setTopicName(undefined);
+    if (!competition) {
+      setSubjectChoice('');
+      setTopicChoice('');
+      setSubjectName(undefined);
+      setTopicName(undefined);
+    }
     clearResult();
   }
 
@@ -144,7 +156,8 @@ export function GitHubQuestionImport({ catalog, canCatalog, rankedOnly = false, 
     void run(l.previewing, async () => {
       clearResult();
       const next = await api<Preview>(route + '/preview', { method: 'POST',
-        body: { discoveryId: source.discoveryId, mapping, files: selected, destination, ...(rankedOnly && { rankedOnly: true }) } });
+        body: { discoveryId: source.discoveryId, mapping, files: selected, destination,
+          ...(rankedOnly && { rankedOnly: true }), ...(competition && { selectQuestions: true }) } });
       setPreview(next);
       requestAnimationFrame(() => document.getElementById('github-import-preview')?.focus());
     });
@@ -152,19 +165,28 @@ export function GitHubQuestionImport({ catalog, canCatalog, rankedOnly = false, 
 
   function confirm() {
     if (!preview?.previewId) return;
+    const chosenKeys = new Set(chosen);
+    const selectedQuestions = preview.questions?.filter((item) => chosenKeys.has(positionKey(item)))
+      .map(({ path, number }) => ({ path, number }));
     void run(l.confirming, async () => {
-      const result = await api<Receipt>(route + '/confirm', { method: 'POST', body: { previewId: preview.previewId, approveCatalog: approve } });
+      const result = await api<Receipt>(route + '/confirm', { method: 'POST', body: {
+        previewId: preview.previewId, approveCatalog: approve,
+        ...(selectedQuestions && selectedQuestions.length !== preview.questions?.length && { selectedQuestions }),
+      } });
       setReceipt(result);
       setPreview(undefined);
       setHistoryRevision((value) => value + 1);
       onChange();
+      const { subject, topic } = result.destination;
+      if (subject.id && topic.id) competition?.onImported(subject.id, topic.id);
       requestAnimationFrame(() => document.getElementById('github-import-receipt')?.focus());
     });
   }
 
   const catalogCreation = preview && (!preview.destination.subject.id || !preview.destination.topic.id);
   return <section className="register stack github-import" aria-labelledby="github-import-title">
-    <div className="section-head"><h2 id="github-import-title">{rankedOnly ? l.rankedTitle : l.title}</h2><Button variant="outline" onClick={onBack} disabled={!!busy}>{l.back}</Button></div>
+    <div className="section-head"><h2 id="github-import-title" tabIndex={-1}>{rankedOnly ? l.rankedTitle : l.title}</h2>
+      <Button variant="outline" onClick={onBack} disabled={!!busy}>{competition ? l.backToCompetition : l.back}</Button></div>
     {rankedOnly && <p className="notice" role="status">{l.rankedBanner}</p>}
     <form className="actions github-import-source" onSubmit={discover}>
       <label>{l.repository}<input type="url" value={url} required maxLength={180} placeholder="https://github.com/owner/repository"
@@ -242,8 +264,28 @@ export function GitHubQuestionImport({ catalog, canCatalog, rankedOnly = false, 
     {error && <p className="error" role="alert">{error}</p>}
     {preview && <section className="inline-box stack" aria-labelledby="github-import-preview">
       <h3 id="github-import-preview" tabIndex={-1}>{l.previewTitle}</h3>
-      <ImportReport report={preview} labels={l} onQuestion={onQuestion} />
-      {preview.samples.length > 0 && <details className="stack"><summary>{l.samples}</summary>
+      {competition ? <details><summary>{l.reports}</summary><ImportReport report={preview} labels={l} onQuestion={onQuestion} /></details>
+        : <ImportReport report={preview} labels={l} onQuestion={onQuestion} />}
+      {preview.questions && preview.questions.length > 0 && <fieldset className="stack" disabled={!!busy}>
+        <legend>{l.chooseQuestions}</legend>
+        <div className="actions">
+          <Button variant="outline" onClick={() => setChosen(preview.questions!.slice(0, 250).map(positionKey))}>{l.selectQuestions}</Button>
+          <Button variant="ghost" onClick={() => setChosen([])} disabled={!chosen.length}>{l.clearQuestions}</Button>
+          <span className="muted" role="status">{chosen.length} {l.selectedQuestions}</span>
+        </div>
+        <ul className="github-import-files max-h-80 overflow-y-auto">
+          {preview.questions.map((item) => {
+            const key = positionKey(item);
+            const checked = chosen.includes(key);
+            return <li key={key}><label className="github-import-check">
+              <input type="checkbox" checked={checked} disabled={!checked && chosen.length >= 250}
+                onChange={() => setChosen((current) => checked ? current.filter((value) => value !== key) : [...current, key])} />
+              <span>{item.prompt} <small className="muted">#{item.number}</small></span>
+            </label></li>;
+          })}
+        </ul>
+      </fieldset>}
+      {!competition && preview.samples.length > 0 && <details className="stack"><summary>{l.samples}</summary>
         {preview.samples.map(({ path, number, input }) => <article key={path + number} className="github-import-example">
           <a href={preview.files.find((file) => file.path === path)?.url} target="_blank" rel="noreferrer">{path} #{number}</a>
           <RichText text={input.prompt} />
@@ -256,7 +298,8 @@ export function GitHubQuestionImport({ catalog, canCatalog, rankedOnly = false, 
       {preview.blocked && <p role="alert" className="error">{preview.blocked}</p>}
       {catalogCreation && canCatalog && <label className="github-import-check"><input type="checkbox" checked={approve} disabled={!!busy}
         onChange={(event) => setApprove(event.target.checked)} />{l.approve}</label>}
-      <div><Button disabled={!!busy || !preview.previewId || Boolean(catalogCreation && (!canCatalog || !approve))}
+      <div><Button disabled={!!busy || !preview.previewId || Boolean(catalogCreation && (!canCatalog || !approve)) ||
+        Boolean(competition && preview.questions?.length && !chosen.length)}
         onClick={confirm}>{l.confirm}</Button></div>
     </section>}
     {receipt && <section className="inline-box stack" aria-labelledby="github-import-receipt">
@@ -267,7 +310,7 @@ export function GitHubQuestionImport({ catalog, canCatalog, rankedOnly = false, 
         {receipt.createdItems.map(({ path, number, questionId }) => <li key={questionId}><button type="button" className="link-button"
           onClick={() => onQuestion(questionId)}>{path} #{number}</button></li>)}
       </ul></details>}
-      <p>{l.submitting}</p>
+      <p>{superadmin ? l.superadminSubmitting : l.submitting}</p>
       {receipt.destination.topic.id && <div><Button variant="outline" onClick={() => onDrafts(receipt.destination.topic.id!)}>{l.drafts}</Button></div>}
     </section>}
     {(history.length > 0 || historyError) && <section className="stack" aria-labelledby="github-import-history">

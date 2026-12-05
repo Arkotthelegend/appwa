@@ -105,7 +105,7 @@ Set-Location .\backend
 npm.cmd run db:bootstrap -- APP_ACCOUNT_UUID --confirm-first-super-admin
 ```
 
-Reload the CMS. When a Super Admin already exists, use the CMS role management screen to grant access. To test publishing, use a separate reviewer account. For ranked play, create a season and publish a daily event with independently approved ranked questions. [CMS roles](ADMIN_CMS.md) · [Competition setup](COMPETITIONS.md)
+Reload the CMS. When a Super Admin already exists, use the CMS role management screen to grant access. Test publication from the review queue with a Superadmin's own submitted question and test the separate-reviewer requirement with a regular Admin. For ranked play, create a season and publish a daily event with approved and published ranked questions. [CMS roles](ADMIN_CMS.md) · [Competition setup](COMPETITIONS.md)
 
 ## 5. Start the payment portal
 

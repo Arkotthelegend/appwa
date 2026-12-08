@@ -15,11 +15,14 @@ on:
 jobs:
   tick:
     runs-on: ubuntu-latest
-    if: ${{ secrets.REED_API_URL != '' && secrets.DAILY_EXAM_SCHEDULER_SECRET != '' }}
     steps:
       - name: Trigger Daily Exam scheduler tick
         run: |
           set -euo pipefail
+          if [ -z "${REED_API_URL:-}" ] || [ -z "${DAILY_EXAM_SCHEDULER_SECRET:-}" ]; then
+            echo "REED_API_URL or DAILY_EXAM_SCHEDULER_SECRET secret not configured; skipping."
+            exit 0
+          fi
           curl --fail-with-body --retry 4 --retry-delay 10 --max-time 75 \
             -X POST "${REED_API_URL%/}/v1/internal/daily-exam/tick" \
             -H "Authorization: Bearer ${DAILY_EXAM_SCHEDULER_SECRET}" \

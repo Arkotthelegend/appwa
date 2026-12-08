@@ -25,7 +25,7 @@ import { useI18n } from './i18n';
 import { pickSearch, type QueueLocation } from './adminLocation';
 
 const queues = ['DRAFT', 'IN_REVIEW', 'CHANGES_REQUESTED', 'APPROVED', 'PUBLISHED', 'ARCHIVED'] as const;
-const filterKeys = ['q', 'status', 'subjectId', 'topicId', 'type', 'difficulty', 'tag', 'readiness'] as const;
+const filterKeys = ['q', 'status', 'subjectId', 'topicId', 'type', 'difficulty', 'tag', 'readiness', 'schoolGrade', 'combination', 'bank'] as const;
 const batchLimit = 20;
 const batchActions = {
   submit: { label: 'batchSubmitBtn', complete: 'batchSubmittedNotice', confirm: null, icon: Send },
@@ -110,7 +110,7 @@ export function QuestionRegister({
 
   useEffect(() => {
     setDraftFilters(filters);
-    if (moreFilters.current && (filters.subjectId || filters.topicId || filters.type || filters.difficulty || filters.tag)) {
+    if (moreFilters.current && (filters.subjectId || filters.topicId || filters.type || filters.difficulty || filters.tag || filters.schoolGrade || filters.combination || filters.bank)) {
       moreFilters.current.open = true;
     }
   }, [filterPath]);
@@ -140,7 +140,7 @@ export function QuestionRegister({
     setNotice('');
   }
 
-  const advancedCount = ['subjectId', 'topicId', 'type', 'difficulty', 'tag'].filter(key => filters[key]).length;
+  const advancedCount = ['subjectId', 'topicId', 'type', 'difficulty', 'tag', 'schoolGrade', 'combination', 'bank'].filter(key => filters[key]).length;
   const hasFilters = Object.values(filters).some(Boolean);
 
   async function more() {
@@ -299,6 +299,31 @@ export function QuestionRegister({
                 onChange={(event) => edit('tag', event.target.value)}
               />
             </label>
+            <label>
+              <span>{localize('အတန်း')}</span>
+              <select value={draftFilters.schoolGrade ?? ''} onChange={(event) => edit('schoolGrade', event.target.value)}>
+                <option value="">{t('allOption')}</option>
+                <option value="G10">Grade 10</option>
+                <option value="G11">Grade 11</option>
+                <option value="G12">Grade 12</option>
+              </select>
+            </label>
+            <label>
+              <span>{localize('ဘာသာတွဲ')}</span>
+              <select value={draftFilters.combination ?? ''} onChange={(event) => edit('combination', event.target.value)}>
+                <option value="">{t('allOption')}</option>
+                <option value="BIO">BIO</option>
+                <option value="ECO">ECO</option>
+              </select>
+            </label>
+            {can('competition.manage') && <label>
+              <span>{localize('မေးခွန်းဘဏ်')}</span>
+              <select value={draftFilters.bank ?? ''} onChange={(event) => edit('bank', event.target.value)}>
+                <option value="">{t('allOption')}</option>
+                <option value="PUBLIC">{localize('ပုံမှန် လေ့ကျင့်မှု')}</option>
+                <option value="RANKED">{localize('အဆင့်သတ်မှတ် ပြိုင်ပွဲ')}</option>
+              </select>
+            </label>}
           </fieldset>
         </details>
 

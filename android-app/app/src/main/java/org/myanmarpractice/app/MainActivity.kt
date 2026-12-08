@@ -172,7 +172,9 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
-                StudyLoading(state.busy || (state.screen == Screen.OfflineLibrary && state.local.catalogLoading), modal = true)
+                val blockingOverlay = (state.busy && state.screen != Screen.Question) ||
+                    (state.screen == Screen.OfflineLibrary && state.local.catalogLoading)
+                StudyLoading(blockingOverlay, modal = true)
             }
         }
     }
@@ -238,7 +240,10 @@ private fun PracticeApp(
     fun back() {
         if (state.busy) return
         when (state.screen) {
-            Screen.Subjects, Screen.Home, Screen.Login -> viewModel.home()
+            Screen.Subjects, Screen.Home, Screen.Login, Screen.CurriculumSetup -> viewModel.home()
+            Screen.DailyExamDetails -> viewModel.home()
+            Screen.DailyExamResult -> viewModel.home()
+            Screen.DailyExamLeaderboard -> viewModel.home()
             Screen.Topics -> viewModel.subjects(state.setup.mode)
             Screen.Setup -> viewModel.editTopics()
             Screen.OfflineSetup, Screen.OfflineHistory, Screen.OfflineReview, Screen.OfflineBookmarks -> viewModel.offlineLibrary()
@@ -389,6 +394,7 @@ private fun PracticeApp(
                                                 LearningStatus(state, viewModel::retry)
                                                 when (route) {
                                                     Screen.Login, Screen.Home -> Unit
+                                                    Screen.CurriculumSetup -> CurriculumSetupScreen(state, viewModel)
                                                     Screen.Subjects -> SubjectSelection(state, viewModel)
                                                     Screen.Topics -> TopicSelection(state, viewModel::toggleTopic)
                                                     Screen.Setup -> SessionSetup(state, viewModel)
@@ -433,7 +439,8 @@ private fun PracticeApp(
                                                     Screen.OfflineSetup -> OfflineSetup(state, viewModel)
                                                     Screen.OfflineReview, Screen.OfflineBookmarks -> OfflineCollection(state, viewModel)
                                                     Screen.CompetitionHub, Screen.CompetitionDetails, Screen.CompetitionRules, Screen.CompetitionBoard,
-                                                    Screen.CompetitionProfile, Screen.CompetitionRatings, Screen.CompetitionHistory, Screen.CompetitionResult ->
+                                                    Screen.CompetitionProfile, Screen.CompetitionRatings, Screen.CompetitionHistory, Screen.CompetitionResult,
+                                                    Screen.DailyExamDetails, Screen.DailyExamResult, Screen.DailyExamLeaderboard ->
                                                         CompetitionScreen(state, viewModel, section)
                                                 }
                                             }

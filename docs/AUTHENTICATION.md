@@ -25,3 +25,7 @@ The API checks the authenticated learner’s full active entitlement and shared 
 ## Profile photo access
 
 The profile photo route resolves its owner from the verified Firebase identity and mapped internal account UUID for every read, upload, removal and visibility change. The Android system picker grants access to the selected image. Full-size photos are available only to their owners. When the owner enables sharing for the current photo, authenticated leaderboard requests can receive its thumbnail in ranked rows. [API contract](API.md#profile-photos)
+
+## Curriculum profile and Daily Exam access
+
+When `CURRICULUM_REQUIRED=true`, the learner's persisted `(schoolGrade, subjectCombination)` on `AppUser` authorizes subject, topic, question, practice, timed exam, Daily Exam, and offline pack routes. The 30-second Firebase account-lookup cache used during exam bursts also covers `/v1/daily-exam/` endpoints. Internal scheduler ticks (`/v1/internal/daily-exam/tick`) authenticate separately with Bearer `DAILY_EXAM_SCHEDULER_SECRET`.

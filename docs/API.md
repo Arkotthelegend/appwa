@@ -262,3 +262,27 @@ Use the shared exam state and `PUT /v1/exams/:id/answers/:itemId` to resume and 
 ## Android KPay reference review
 
 Authenticated `POST /v1/payments/references` accepts `productId`, the product `version`, UUID `requestId`, and `claimedReference`. The new record is submitted immediately. `GET /v1/payments/references` returns the signed-in learner’s paged reference history and the last four reference characters. Staff can filter the existing payment queue with `source=ANDROID_REFERENCE`. Approval requires an independently verified matching reference. [Payment workflow](PAYMENT_SYSTEM.md)
+
+## Learning profile and Daily Exam
+
+When `CURRICULUM_REQUIRED=true` (the default), `GET /v1/me` includes nullable `schoolGrade` (`G10` | `G11` | `G12`), `subjectCombination` (`BIO` | `ECO`), `curriculumUpdatedAt`, and `curriculumRequired`. Question-based learning endpoints return HTTP 409 `PROFILE_REQUIRED` until configured, HTTP 403 `CURRICULUM_FORBIDDEN` for cross-grade or cross-combination access, and HTTP 409 `ACTIVE_EXAM_EXISTS` when attempting to change curriculum mid-exam.
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /v1/me/curriculum` | Read current curriculum profile and allowed subjects (`COMMON` + `BIOLOGY` or `ECONOMICS`) |
+| `PUT /v1/me/curriculum` | Set or update `{ schoolGrade, subjectCombination }` unless an active exam exists |
+| `GET /v1/admin/catalog/summary` | Admin grade-by-subject slot matrix and incomplete mapping warnings |
+| `GET /v1/daily-exam/today` | Current Myanmar-day Daily Exam schedule, readiness, paper metadata, and own entry |
+| `POST /v1/daily-exam/enter` | Enter within the active entry window (returns or resumes the owned `PracticeSession` without debiting daily practice quota) |
+| `POST /v1/daily-exam/submit` | Grade and verify own Daily Exam entry early or at expiry |
+| `GET /v1/daily-exam/result?day=YYYY-MM-DD` | Detailed result and review for caller's Daily Exam entry |
+| `GET /v1/daily-exam/leaderboard?day=YYYY-MM-DD&grade=G10..G12` | Grade-separated Daily Exam standings (`PROVISIONAL` / `FINAL`) with BIO+ECO combined |
+| `GET /v1/daily-exam/history` | Paginated own Daily Exam attempt history |
+| `GET, PUT /v1/admin/daily-exam/config` | Read and update versioned Daily Exam config with optimistic `version` and audit log |
+| `GET /v1/admin/daily-exam/readiness`, `/preview` | Per-grade/subject ranked MCQ readiness counts and schedule preview |
+| `GET /v1/admin/daily-exam/occurrences`, `/results` | List scheduled/unprepared occurrences and per-grade participant results |
+| `POST /v1/admin/daily-exam/occurrences/:id/retry`, `/cancel` | Retry `UNAVAILABLE` occurrence generation or cancel with reason |
+| `POST /v1/admin/daily-exam/entries/:entryId/invalidate` | Invalidate a verified Daily Exam entry with audit reason |
+| `GET /v1/admin/daily-exam/runs`; `POST /v1/admin/daily-exam/run-now` | Inspect scheduler execution logs or trigger immediate tick |
+| `POST /v1/internal/daily-exam/tick` | External scheduler entrypoint protected by Bearer `DAILY_EXAM_SCHEDULER_SECRET` |
+

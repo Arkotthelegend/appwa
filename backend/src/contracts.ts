@@ -1,3 +1,4 @@
+import { CurriculumSubject, SchoolGrade } from '@prisma/client';
 import { BadRequestException } from '@nestjs/common';
 import { ApiBody, type ApiBodyOptions } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -5,6 +6,32 @@ export { id, questionInput, draftInput, transitionInput, answerInput, type Quest
 import { id, contentText } from './workflow-contracts';
 
 export const nameInput = z.strictObject({ name: contentText(120) });
+export const subjectInput = z.strictObject({
+  name: contentText(120),
+  schoolGrade: z.enum(SchoolGrade).nullable().optional(),
+  curriculumSubject: z.enum(CurriculumSubject).nullable().optional(),
+}).refine(
+  ({ schoolGrade, curriculumSubject }) =>
+    (schoolGrade === undefined && curriculumSubject === undefined) ||
+    (schoolGrade === null && curriculumSubject === null) ||
+    (schoolGrade != null && curriculumSubject != null),
+  'Provide both schoolGrade and curriculumSubject together, or leave both empty',
+);
+export const subjectPatchInput = z.strictObject({
+  name: contentText(120).optional(),
+  schoolGrade: z.enum(SchoolGrade).nullable().optional(),
+  curriculumSubject: z.enum(CurriculumSubject).nullable().optional(),
+}).refine(
+  ({ name, schoolGrade, curriculumSubject }) =>
+    name !== undefined || schoolGrade !== undefined || curriculumSubject !== undefined,
+  'Provide at least one field to update',
+).refine(
+  ({ schoolGrade, curriculumSubject }) =>
+    (schoolGrade === undefined && curriculumSubject === undefined) ||
+    (schoolGrade === null && curriculumSubject === null) ||
+    (schoolGrade != null && curriculumSubject != null),
+  'Provide both schoolGrade and curriculumSubject together, or clear both together',
+);
 const difficulty = z.enum(['EASY', 'MEDIUM', 'HARD']);
 const uniqueList = <T extends z.ZodType>(type: T, max: number) => z.array(type).max(max)
   .refine((values) => new Set(values).size === values.length, 'Remove duplicate values');

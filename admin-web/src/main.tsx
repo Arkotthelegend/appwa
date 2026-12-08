@@ -458,6 +458,7 @@ function Workspace({ email }: { email: string | null }) {
                 onReports={canReadReports ? () => showPage('reports', { mine: 'true', status: 'OPEN' }) : undefined}
                 onAccounts={can('admin.manage') ? () => showPage('people') : undefined}
                 onDailyCompetition={can('competition.manage') ? () => showPage('competitions', { maker: 'daily' }) : undefined}
+                onDailyExamAutomation={can('competition.manage') ? () => showPage('competitions', { mode: 'automation' }) : undefined}
               />
             )}
 
@@ -527,8 +528,11 @@ function Workspace({ email }: { email: string | null }) {
             {activePage === 'explanations' && <ExplanationDesk {...queueLocation} can={can} userId={account.id} onEdit={open} />}
             {activePage === 'people' && <People {...queueLocation} userId={account.id} superadmin={can('payment.read')} />}
             {activePage === 'audit' && <AuditLog />}
-            {activePage === 'competitions' && <CompetitionDesk subjects={catalog} quick={search.get('maker') === 'daily'}
-              onQuick={(quick) => updateSearch({ maker: quick ? 'daily' : undefined })}
+            {activePage === 'competitions' && <CompetitionDesk subjects={catalog}
+              quick={search.get('maker') === 'daily'}
+              automation={search.get('mode') === 'automation'}
+              onQuick={(quick) => updateSearch({ maker: quick ? 'daily' : undefined, mode: undefined })}
+              onAutomation={(open) => updateSearch({ mode: open ? 'automation' : undefined, maker: undefined })}
               superadmin={account.superadmin === true}
               canCatalog={can('catalog:write')} canImport={can('question.create')}
               reloadCatalog={() => catalogData.load(true)} />}

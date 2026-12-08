@@ -12,6 +12,7 @@ const config: Environment = {
   DATABASE_URL: 'postgresql://localhost/test?schema=quiz', DIRECT_URL: 'postgresql://localhost/test?schema=quiz',
   PORT: 3000, CORS_ORIGINS: [], ENABLE_SWAGGER: false,
   PAYMENT_EVIDENCE_MAX_BYTES: 5242880, PAYMENT_EVIDENCE_RETENTION_DAYS: 90,
+  CURRICULUM_REQUIRED: true,
 };
 
 afterEach(() => vi.unstubAllGlobals());

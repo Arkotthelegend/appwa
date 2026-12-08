@@ -13,6 +13,7 @@ import retrofit2.http.Streaming
 data class PackCatalogItem(
     val id: String, val subjectId: String, val subjectName: String, val topicId: String?, val topicName: String?,
     val count: Int, val part: Int, val parts: Int,
+    val schoolGrade: String? = null, val curriculumSubject: String? = null, val applicability: String? = null,
 )
 data class PackAsset(val id: String, val bytes: Long, val checksum: String)
 data class PackImage(val id: String, val alt: String, val bytes: Long, val checksum: String) {

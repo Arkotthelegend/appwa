@@ -50,6 +50,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     vi.stubEnv('FIREBASE_API_KEY', key);
     vi.stubEnv('CORS_ORIGINS', 'https://test-admin.pages.dev');
     vi.stubEnv('ENABLE_SWAGGER', 'true');
+    vi.stubEnv('CURRICULUM_REQUIRED', 'false');
     const config = loadEnvironment();
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(ENV).useValue(config)
@@ -89,7 +90,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     const users = await Promise.all(Array.from({ length: 3 }, () => api.get('/v1/me').set(...authHeaders('fresh')).expect(200)));
     const id = users[0]!.body.id;
     expect(id).toMatch(/^[a-f0-9-]{36}$/);
-    expect(users.map(({ body }) => body)).toEqual(Array(3).fill({ id, displayName: null, permissions: [], superadmin: false }));
+    expect(users.map(({ body }) => body)).toMatchObject(Array(3).fill({ id, displayName: null, permissions: [], superadmin: false }));
     expect(await db.appUser.count({ where: { firebaseProjectId: project, firebaseUid: 'fresh' } })).toBe(1);
   });
 

@@ -1,8 +1,108 @@
 import { useState, type FormEvent } from 'react';
-import { BookOpen, Tag, Plus, Edit3, Save, AlertCircle } from 'lucide-react';
-import { api, message, type Subject } from './api';
+import { BookOpen, Tag, Plus, Save, AlertCircle, AlertTriangle } from 'lucide-react';
+import { api, message, type CurriculumSubject, type SchoolGrade, type Subject } from './api';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
+
+const GRADES: SchoolGrade[] = ['G10', 'G11', 'G12'];
+const CURRICULUM_SUBJECTS: CurriculumSubject[] = [
+  'MYANMAR', 'ENGLISH', 'MATHEMATICS', 'PHYSICS', 'CHEMISTRY', 'BIOLOGY', 'ECONOMICS',
+];
+
+function SubjectForm({
+  label,
+  name = '',
+  schoolGrade = '',
+  curriculumSubject = '',
+  save,
+}: {
+  label: string;
+  name?: string;
+  schoolGrade?: SchoolGrade | '';
+  curriculumSubject?: CurriculumSubject | '';
+  save: (payload: { name: string; schoolGrade: SchoolGrade | null; curriculumSubject: CurriculumSubject | null }) => Promise<void>;
+}) {
+  const { t, localize } = useI18n();
+  const [value, setValue] = useState(name);
+  const [grade, setGrade] = useState<SchoolGrade | ''>(schoolGrade);
+  const [subjectKey, setSubjectKey] = useState<CurriculumSubject | ''>(curriculumSubject);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const partial = (Boolean(grade) && !subjectKey) || (!grade && Boolean(subjectKey));
+  const unchanged = value.trim() === name && grade === schoolGrade && subjectKey === curriculumSubject;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (partial) {
+      setError(localize('အတန်းနှင့် ဘာသာရပ် အမျိုးအစား နှစ်ခုလုံးကို ရွေးပါ။'));
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await save({
+        name: value.trim(),
+        schoolGrade: grade || null,
+        curriculumSubject: subjectKey || null,
+      });
+      if (!name) {
+        setValue('');
+        setGrade('');
+        setSubjectKey('');
+      }
+    } catch (failure) {
+      setError(message(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="flex items-end gap-2.5 flex-wrap" onSubmit={submit}>
+      <label className="flex-1 min-w-[14rem]">
+        <span>{label}</span>
+        <input
+          required
+          maxLength={120}
+          value={value}
+          placeholder={`${label}…`}
+          onChange={(event) => setValue(event.target.value)}
+        />
+      </label>
+      <label className="min-w-[8.5rem]">
+        <span>{localize('အတန်း')}</span>
+        <select value={grade} onChange={(event) => setGrade(event.target.value as SchoolGrade | '')}>
+          <option value="">{localize('မသတ်မှတ်ရသေး')}</option>
+          {GRADES.map((g) => <option key={g} value={g}>{g.replace('G', 'Grade ')}</option>)}
+        </select>
+      </label>
+      <label className="min-w-[10.5rem]">
+        <span>{localize('သင်ရိုး ဘာသာရပ်')}</span>
+        <select value={subjectKey} onChange={(event) => setSubjectKey(event.target.value as CurriculumSubject | '')}>
+          <option value="">{localize('မသတ်မှတ်ရသေး')}</option>
+          {CURRICULUM_SUBJECTS.map((sub) => <option key={sub} value={sub}>{sub}</option>)}
+        </select>
+      </label>
+      <Button
+        variant="outline"
+        size="sm"
+        type="submit"
+        disabled={busy || !value.trim() || partial || unchanged}
+        className="gap-1.5 min-h-[2.6rem]"
+      >
+        <Save className="w-3.5 h-3.5" />
+        <span>{t('saveBtn')}</span>
+      </Button>
+      {error && (
+        <div className="w-full text-xs text-rose-600 flex items-center gap-1.5 mt-1" role="alert">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          <span>{localize(error)}</span>
+        </div>
+      )}
+    </form>
+  );
+}
 
 function NameForm({
   label,
@@ -73,16 +173,46 @@ export function Catalog({
   writable: boolean;
   reload: () => Promise<void>;
 }) {
-  const { t } = useI18n();
+  const { t, localize } = useI18n();
 
-  async function save(path: string, method: string, name: string) {
+  async function saveTopic(path: string, method: string, name: string) {
     await api(path, { method, body: { name } });
     await reload();
   }
 
+  async function saveSubject(
+    path: string,
+    method: string,
+    payload: { name: string; schoolGrade: SchoolGrade | null; curriculumSubject: CurriculumSubject | null },
+  ) {
+    await api(path, { method, body: payload });
+    await reload();
+  }
+
+  const unmappedCount = catalog.filter((s) => !s.schoolGrade || !s.curriculumSubject).length;
+  const mappedSlots = new Set(catalog.filter((s) => s.schoolGrade && s.curriculumSubject).map((s) => `${s.schoolGrade}:${s.curriculumSubject}`));
+  const missingSlots = GRADES.flatMap((g) => CURRICULUM_SUBJECTS.filter((sub) => !mappedSlots.has(`${g}:${sub}`)).map((sub) => `${g.replace('G', 'Grade ')} ${sub}`));
+
   return (
     <section className="stack" aria-labelledby="catalog-title">
       <h2 id="catalog-title" className="sr-only">{t('catalogTitle')}</h2>
+
+      {(unmappedCount > 0 || missingSlots.length > 0) && (
+        <div className="draft-guidance flex items-start gap-2.5" role="status">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="text-xs space-y-1">
+            {unmappedCount > 0 && (
+              <p><strong>{localize('သင်ရိုး မသတ်မှတ်ရသေးသော ဘာသာရပ် {count} ခု ရှိနေပါသည်။', { count: unmappedCount })}</strong></p>
+            )}
+            {missingSlots.length > 0 && (
+              <p className="muted">
+                {localize('မပြည့်စုံသေးသော သင်ရိုးအကွက်များ')}: {missingSlots.slice(0, 7).join(', ')}
+                {missingSlots.length > 7 ? ` (+${missingSlots.length - 7})` : ''}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {writable && (
         <div className="register">
@@ -90,7 +220,10 @@ export function Catalog({
             <Plus className="w-4 h-4 text-blue-600" />
             <span>{t('newSubjectHeading')}</span>
           </h3>
-          <NameForm label={t('subjectNameLabel')} save={(name) => save('/admin/subjects', 'POST', name)} />
+          <SubjectForm
+            label={t('subjectNameLabel')}
+            save={(payload) => saveSubject('/admin/subjects', 'POST', payload)}
+          />
         </div>
       )}
 
@@ -111,6 +244,22 @@ export function Catalog({
               <div className="flex items-center flex-wrap min-w-0 gap-2.5">
                 <BookOpen className="w-4 h-4 text-blue-600" aria-hidden="true" />
                 <span className="text-base">{subject.name}</span>
+                {subject.schoolGrade && subject.curriculumSubject ? (
+                  <>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium">
+                      {subject.schoolGrade.replace('G', 'Grade ')} · {subject.curriculumSubject}
+                    </span>
+                    {subject.applicability && (
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium">
+                        {subject.applicability}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-medium">
+                    {localize('မသတ်မှတ်ရသေး')}
+                  </span>
+                )}
                 <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
                   {subject.topics.length} {t('topicsCountBadge')}
                 </span>
@@ -121,15 +270,17 @@ export function Catalog({
             <div className="p-4 pt-2 border-t border-slate-100 bg-slate-50/50 stack">
               {writable && (
                 <div className="grid gap-3 p-3 bg-card rounded-lg border border-slate-200/70 mb-2">
-                  <NameForm
-                    key={subject.name}
+                  <SubjectForm
+                    key={`${subject.name}:${subject.schoolGrade ?? ''}:${subject.curriculumSubject ?? ''}`}
                     label={t('editSubjectNameLabel')}
                     name={subject.name}
-                    save={(name) => save('/admin/subjects/' + subject.id, 'PATCH', name)}
+                    schoolGrade={subject.schoolGrade ?? ''}
+                    curriculumSubject={subject.curriculumSubject ?? ''}
+                    save={(payload) => saveSubject('/admin/subjects/' + subject.id, 'PATCH', payload)}
                   />
                   <NameForm
                     label={t('newTopicLabel')}
-                    save={(name) => save('/admin/subjects/' + subject.id + '/topics', 'POST', name)}
+                    save={(name) => saveTopic('/admin/subjects/' + subject.id + '/topics', 'POST', name)}
                   />
                 </div>
               )}
@@ -147,7 +298,7 @@ export function Catalog({
                         <NameForm
                           label={t('topicNameLabel')}
                           name={topic.name}
-                          save={(name) => save('/admin/topics/' + topic.id, 'PATCH', name)}
+                          save={(name) => saveTopic('/admin/topics/' + topic.id, 'PATCH', name)}
                         />
                       </div>
                     ) : (

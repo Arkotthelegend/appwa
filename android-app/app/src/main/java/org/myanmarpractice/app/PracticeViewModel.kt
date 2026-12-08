@@ -34,10 +34,11 @@ import java.util.UUID
 import javax.inject.Inject
 
 enum class Screen {
-    Login, Home, Subjects, Topics, Setup, Question, Results, Progress, Bookmarks, Review, History, Reports, AccountAccess, Support, SupportChat, AccessLocked,
+    Login, Home, CurriculumSetup, Subjects, Topics, Setup, Question, Results, Progress, Bookmarks, Review, History, Reports, AccountAccess, Support, SupportChat, AccessLocked,
     OfflineLibrary, OfflineSetup, OfflineHistory, OfflineReview, OfflineBookmarks,
     CompetitionHub, CompetitionDetails, CompetitionRules, CompetitionBoard, CompetitionProfile,
     CompetitionRatings, CompetitionHistory, CompetitionResult,
+    DailyExamDetails, DailyExamResult, DailyExamLeaderboard,
 }
 
 enum class ReportReason(@get:StringRes val label: Int) {
@@ -105,6 +106,8 @@ data class PracticeState(
     val offlineRun: Boolean = false,
     val local: OfflineUi = OfflineUi(),
     val competitive: CompetitionUi = CompetitionUi(),
+    val dailyExam: DailyExamUi = DailyExamUi(),
+    val curriculumSaving: Boolean = false,
 )
 
 @HiltViewModel
@@ -126,6 +129,7 @@ class PracticeViewModel @Inject constructor(
     val state = mutable.asStateFlow()
     private var retryWork: (suspend () -> Unit)? = null
     private var pendingStart: Pair<Screen, LearningInput>? = null
+    private var pendingCurriculumAction: (() -> Unit)? = null
     private var autoSubmitAttempt: String? = null
     private var synchronization: Job? = null
     private var localObservation: Job? = null
@@ -137,6 +141,7 @@ class PracticeViewModel @Inject constructor(
     private var profilePhotoRequest: Job? = null
     private var profilePhotoReading = false
     private var offlineAccessWatch: Job? = null
+    private val answerSeqByItem = mutableMapOf<String, Long>()
 
     init { restore() }
 
@@ -234,8 +239,12 @@ class PracticeViewModel @Inject constructor(
                 mutable.update { state ->
                     val reconciled = offlineSync.summary(local.sync)
                     val justSynced = local.sync?.lastSync != null && local.sync.lastSync != state.local.sync?.lastSync
+                    val account = state.account
+                    val visiblePacks = local.packs.filter {
+                        it.matchesCurriculum(account?.schoolGrade, account?.subjectCombination)
+                    }
                     state.copy(offline = if (justSynced && offlineSettings.connected()) false else state.offline,
-                        local = state.local.copy(packs = local.packs, bytes = local.bytes, transfers = local.transfers,
+                        local = state.local.copy(packs = visiblePacks, bytes = local.bytes, transfers = local.transfers,
                         wifiOnly = local.wifiOnly, sync = local.sync, pending = local.pending, conflicts = local.conflicts,
                         answered = local.answered), summary = reconciled?.takeIf {
                             state.summary == null || local.sync?.lastSync != state.local.sync?.lastSync && it.answered >= state.summary.answered
@@ -357,11 +366,98 @@ class PracticeViewModel @Inject constructor(
         val practice = async { repository.active(Mode.PRACTICE) }
         val summary = async { repository.summary() }
         val history = async { repository.history(null) }
+        val dailyExamDeferred = async { runCatching { competitions.dailyExamToday() }.getOrNull() }
         val activePractice = practice.await()
         val statistics = summary.await()
         val recent = history.await()
+        val dailyExamSummary = dailyExamDeferred.await()
+        val anchor = SystemClock.elapsedRealtime()
         if (mutable.value.account?.id == owner && mutable.value.screen == Screen.Home) {
-            mutable.update { it.copy(summary = statistics, history = recent.items, activePractice = activePractice) }
+            mutable.update {
+                it.copy(
+                    summary = statistics,
+                    history = recent.items,
+                    activePractice = activePractice,
+                    dailyExam = if (dailyExamSummary != null) it.dailyExam.copy(
+                        today = dailyExamSummary,
+                        todayAnchorElapsedMs = anchor,
+                    ) else it.dailyExam,
+                )
+            }
+        }
+    }
+
+    private fun requireCurriculumThen(action: () -> Unit) {
+        val account = mutable.value.account
+        if (account != null && !account.hasCurriculum && account.curriculumRequired) {
+            pendingCurriculumAction = action
+            mutable.update { it.copy(screen = Screen.CurriculumSetup, error = null, canRetry = false) }
+            return
+        }
+        action()
+    }
+
+    fun openCurriculumSetup() {
+        if (mutable.value.busy) return
+        pendingCurriculumAction = null
+        mutable.update { it.copy(screen = Screen.CurriculumSetup, error = null, canRetry = false) }
+    }
+
+    fun cancelCurriculumSetup() {
+        pendingCurriculumAction = null
+        home()
+    }
+
+    fun saveCurriculum(grade: SchoolGrade, combination: SubjectCombination) {
+        if (mutable.value.busy || mutable.value.curriculumSaving) return
+        val owner = mutable.value.account?.id ?: return
+        mutable.update { it.copy(curriculumSaving = true, error = null, canRetry = false) }
+        viewModelScope.launch {
+            try {
+                val updated = repository.updateCurriculum(owner, grade, combination)
+                val allPacks = mutable.value.local.packs.filter {
+                    it.matchesCurriculum(updated.schoolGrade, updated.subjectCombination)
+                }
+                val action = pendingCurriculumAction
+                pendingCurriculumAction = null
+                mutable.update {
+                    it.copy(
+                        account = updated,
+                        curriculumSaving = false,
+                        subjects = emptyList(),
+                        topics = emptyList(),
+                        setup = Setup(Mode.PRACTICE),
+                        collection = emptyList(),
+                        collectionSubject = null,
+                        collectionTopic = null,
+                        nextCollection = null,
+                        local = it.local.copy(packs = allPacks, catalog = emptyList(), catalogNext = null, selectedPack = null),
+                        dailyExam = it.dailyExam.copy(today = null, leaderboard = null, result = null),
+                    )
+                }
+                if (action != null) {
+                    action()
+                } else if (mutable.value.screen == Screen.CurriculumSetup) {
+                    home()
+                } else if (offlineSettings.connected()) {
+                    refreshDashboard()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: SignInRequired) {
+                reset()
+                mutable.update { it.copy(error = R.string.sign_in_again, curriculumSaving = false) }
+            } catch (error: Exception) {
+                val code = (error as? HttpException)?.response()?.errorBody()?.use { body ->
+                    runCatching { JsonParser.parseReader(body.charStream()).asJsonObject.get("code").asString }.getOrNull()
+                }
+                val message = when {
+                    code == "ACTIVE_EXAM_EXISTS" -> R.string.curriculum_active_exam_blocked
+                    error is IOException -> R.string.connection_error
+                    else -> R.string.curriculum_save_error
+                }
+                mutable.update { it.copy(curriculumSaving = false, error = message) }
+            }
         }
     }
 
@@ -372,17 +468,19 @@ class PracticeViewModel @Inject constructor(
         else dashboard()
     }
 
-    fun subjects(mode: Mode) = perform {
-        if (!offlineSettings.connected() && mode == Mode.PRACTICE) {
-            openOfflineLibrary()
-            return@perform
+    fun subjects(mode: Mode) = requireCurriculumThen {
+        perform {
+            if (!offlineSettings.connected() && mode == Mode.PRACTICE) {
+                openOfflineLibrary()
+                return@perform
+            }
+            mutable.update { it.copy(screen = Screen.Subjects, setup = Setup(mode), subjects = emptyList(), premiumSubjects = emptyList()) }
+            refreshAccess(owner())
+            val subjects = repository.subjects()
+            mutable.update { it.copy(subjects = subjects) }
+            val premium = repository.premiumSubjects()
+            mutable.update { it.copy(premiumSubjects = premium) }
         }
-        mutable.update { it.copy(screen = Screen.Subjects, setup = Setup(mode), subjects = emptyList(), premiumSubjects = emptyList()) }
-        refreshAccess(owner())
-        val subjects = repository.subjects()
-        mutable.update { it.copy(subjects = subjects) }
-        val premium = repository.premiumSubjects()
-        mutable.update { it.copy(premiumSubjects = premium) }
     }
 
     fun topics(subject: Subject) = perform {
@@ -451,8 +549,11 @@ class PracticeViewModel @Inject constructor(
         val session = current.run?.session ?: return@perform
         if (current.screen != Screen.Results || session.retryQuestionCount <= 0) return@perform
         if (current.offlineRun) localWrite { offlinePractice.retryMissed(it, session.id) }
-        else startSession(LearningInput(session.subject.id, "", session.retryQuestionCount, emptyList(),
-            retrySessionId = session.id), Screen.Results)
+        else {
+            val subjectId = session.subject?.id ?: return@perform
+            startSession(LearningInput(subjectId, "", session.retryQuestionCount, emptyList(),
+                retrySessionId = session.id), Screen.Results)
+        }
     }
 
     private suspend fun startSession(input: LearningInput, source: Screen) {
@@ -481,8 +582,67 @@ class PracticeViewModel @Inject constructor(
         if (mutable.value.offlineRun) {
             perform { showOffline(offlinePractice.draft(owner(), run.session.id, run.item.id, run.item.select(optionId, run.draft))) }
         } else if (run.session.mode == Mode.EXAM) {
-            perform {
-                saveExam(run, ExamAnswerInput(optionIds = run.item.select(optionId, run.item.selectedIds.toSet()).toList()))
+            val nextSelected = run.item.select(optionId, run.item.selectedIds.toSet()).toList()
+            val targetItem = run.item
+            val updatedItems = run.session.items.toMutableList().also {
+                it[run.index] = targetItem.copy(visited = true, selectedIds = nextSelected)
+            }
+            val nextSeq = (answerSeqByItem[targetItem.id] ?: 0L) + 1L
+            answerSeqByItem[targetItem.id] = nextSeq
+            mutable.update { state ->
+                val activeRun = state.run ?: return@update state
+                if (activeRun.session.id != run.session.id) return@update state
+                state.copy(
+                    run = activeRun.copy(session = activeRun.session.copy(items = updatedItems)),
+                    dailyExam = state.dailyExam.copy(unacknowledgedItemIds = state.dailyExam.unacknowledgedItemIds - targetItem.id),
+                )
+            }
+            viewModelScope.launch {
+                try {
+                    val savedSession = try {
+                        repository.saveExam(run.session.id, targetItem.id, ExamAnswerInput(optionIds = nextSelected))
+                    } catch (error: HttpException) {
+                        if (error.code() != 410 && error.code() != 409) throw error
+                        val refreshed = repository.session(Mode.EXAM, run.session.id)
+                        if (refreshed.result == null) throw error
+                        refreshed
+                    }
+                    if (savedSession.result != null) {
+                        display(savedSession)
+                        return@launch
+                    }
+                    if (answerSeqByItem[targetItem.id] == nextSeq) {
+                        mutable.update { state ->
+                            val currentRun = state.run ?: return@update state
+                            if (currentRun.session.id != savedSession.id) return@update state
+                            val mergedItems = savedSession.items.map { serverItem ->
+                                val latestSeq = answerSeqByItem[serverItem.id]
+                                val localItem = currentRun.session.items.firstOrNull { it.id == serverItem.id }
+                                if (serverItem.id != targetItem.id && localItem != null && latestSeq != null) {
+                                    serverItem.copy(selectedIds = localItem.selectedIds, visited = localItem.visited, marked = localItem.marked)
+                                } else serverItem
+                            }
+                            state.copy(
+                                run = currentRun.copy(session = savedSession.copy(items = mergedItems)),
+                                countdown = ExamCountdown.from(savedSession, SystemClock.elapsedRealtime()),
+                                dailyExam = state.dailyExam.copy(unacknowledgedItemIds = state.dailyExam.unacknowledgedItemIds - targetItem.id),
+                            )
+                        }
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: SignInRequired) {
+                    reset()
+                    mutable.update { it.copy(error = R.string.sign_in_again) }
+                } catch (_: Exception) {
+                    if (answerSeqByItem[targetItem.id] == nextSeq) {
+                        mutable.update { state ->
+                            state.copy(dailyExam = state.dailyExam.copy(
+                                unacknowledgedItemIds = state.dailyExam.unacknowledgedItemIds + targetItem.id,
+                            ))
+                        }
+                    }
+                }
             }
         } else {
             mutable.update { it.copy(run = run.copy(draft = run.item.select(optionId, run.draft))) }
@@ -537,7 +697,7 @@ class PracticeViewModel @Inject constructor(
 
     private suspend fun visitExamItem(run: LearningRun) {
         if (run.session.mode != Mode.EXAM || run.session.result != null || run.item.visited || examTimeUp()) return
-        if (run.session.competitionEventId != null) {
+        if (run.session.isRanked) {
             val items = run.session.items.toMutableList().also { it[run.index] = run.item.copy(visited = true) }
             mutable.update { state ->
                 if (state.run?.session?.id != run.session.id) state
@@ -631,9 +791,11 @@ class PracticeViewModel @Inject constructor(
         remember(run)
         mutable.update {
             val event = session.competitionEventId
+            val isDaily = session.isDailyExam
             it.copy(screen = when {
                 session.items.isEmpty() && session.result == null -> Screen.AccessLocked
                 session.result == null -> Screen.Question
+                isDaily -> Screen.DailyExamResult
                 event != null -> Screen.CompetitionResult
                 else -> Screen.Results
             }, run = run,
@@ -641,7 +803,17 @@ class PracticeViewModel @Inject constructor(
                 reportOpen = it.reportOpen && session.result == null, offlineRun = false,
                 competitive = if (event != null && session.result != null) it.competitive.copy(
                     resultEventId = event, result = null, reconnecting = false,
-                ) else it.competitive)
+                ) else it.competitive,
+                dailyExam = if (isDaily && session.result != null) it.dailyExam.copy(
+                    result = null, resultDate = null, unacknowledgedItemIds = emptySet(),
+                ) else it.dailyExam)
+        }
+        if (session.isDailyExam && session.result != null) {
+            viewModelScope.launch {
+                runCatching { competitions.dailyExamResult() }.onSuccess { res ->
+                    mutable.update { state -> state.copy(dailyExam = state.dailyExam.copy(result = res)) }
+                }
+            }
         }
         return run
     }
@@ -651,22 +823,117 @@ class PracticeViewModel @Inject constructor(
         saved["item"] = run.session.items.getOrNull(run.index)?.id
     }
 
-    fun competitionHub() = perform {
-        mutable.update { it.copy(screen = Screen.CompetitionHub, run = null) }
-        if (!offlineSettings.connected()) return@perform
-        coroutineScope {
-            val events = async { competitions.list() }
-            val active = async { competitions.featured(false) }
-            val upcoming = async { competitions.featured(true) }
-            val profile = async { competitions.profile() }
-            val daily = async { competitions.rank(BoardKind.DAILY) }
-            val weekly = async { competitions.rank(BoardKind.WEEKLY) }
-            val today = active.await()
-            val entry = today?.let { competitions.entry(it.id) }
-            val schedule = events.await().filter { it.status in listOf("ACTIVE", "SCHEDULED") }
-            val changes = CompetitionUi(active = today, upcoming = upcoming.await(), events = schedule,
-                entry = entry, profile = profile.await(), daily = daily.await(), weekly = weekly.await())
-            mutable.update { it.copy(competitive = changes, offline = false) }
+    fun openDailyExamDetails() = requireCurriculumThen {
+        perform {
+            mutable.update { it.copy(screen = Screen.DailyExamDetails, dailyExam = it.dailyExam.copy(confirmStartOpen = false, error = null)) }
+            if (offlineSettings.connected()) {
+                val summary = competitions.dailyExamToday()
+                val anchor = SystemClock.elapsedRealtime()
+                mutable.update { it.copy(dailyExam = it.dailyExam.copy(today = summary, todayAnchorElapsedMs = anchor), offline = false) }
+            }
+        }
+    }
+
+    fun setDailyExamStartConfirm(open: Boolean) {
+        if (!mutable.value.busy) {
+            mutable.update { it.copy(dailyExam = it.dailyExam.copy(confirmStartOpen = open)) }
+        }
+    }
+
+    fun joinDailyExam() = requireCurriculumThen {
+        perform {
+            mutable.update { it.copy(dailyExam = it.dailyExam.copy(confirmStartOpen = false, unacknowledgedItemIds = emptySet())) }
+            answerSeqByItem.clear()
+            val session = competitions.dailyExamEnter()
+            show(session)
+            telemetry.event(ReedTelemetry.Event.COMPETITION_ENTERED)
+        }
+    }
+
+    fun openDailyExamResult(day: String? = null) = requireCurriculumThen {
+        perform {
+            mutable.update {
+                it.copy(screen = Screen.DailyExamResult, dailyExam = it.dailyExam.copy(result = null, resultDate = day, error = null))
+            }
+            val res = competitions.dailyExamResult(day)
+            mutable.update { it.copy(dailyExam = it.dailyExam.copy(result = res), offline = false) }
+        }
+    }
+
+    fun openDailyExamLeaderboard(request: DailyExamLeaderboardRequest = DailyExamLeaderboardRequest()) = requireCurriculumThen {
+        val grade = request.grade ?: mutable.value.account?.schoolGrade
+        val nextReq = request.copy(grade = grade)
+        mutable.update {
+            it.copy(
+                screen = Screen.DailyExamLeaderboard,
+                error = null,
+                canRetry = false,
+                dailyExam = it.dailyExam.copy(leaderboardRequest = nextReq, leaderboard = null, reconnecting = false),
+            )
+        }
+    }
+
+    suspend fun pollDailyExamLeaderboard(): Boolean {
+        val snapshot = mutable.value
+        if (snapshot.screen != Screen.DailyExamLeaderboard) return false
+        val req = snapshot.dailyExam.leaderboardRequest
+        return try {
+            val board = competitions.dailyExamLeaderboard(req)
+            mutable.update { current ->
+                if (current.screen != Screen.DailyExamLeaderboard || current.dailyExam.leaderboardRequest != req) current
+                else current.copy(offline = false, dailyExam = current.dailyExam.copy(leaderboard = board, reconnecting = false))
+            }
+            board.rankingStatus != "FINAL"
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: SignInRequired) {
+            if (mutable.value.account == snapshot.account) reset()
+            false
+        } catch (_: Exception) {
+            mutable.update { current ->
+                if (current.screen != Screen.DailyExamLeaderboard) current
+                else current.copy(dailyExam = current.dailyExam.copy(reconnecting = true))
+            }
+            true
+        }
+    }
+
+    fun loadDailyExamHistory(more: Boolean = false) = perform {
+        val offset = if (more) mutable.value.dailyExam.nextHistory ?: return@perform else 0
+        val page = competitions.dailyExamHistory(20, offset)
+        mutable.update {
+            val combined = if (more) it.dailyExam.history + page.items else page.items
+            it.copy(dailyExam = it.dailyExam.copy(history = combined, nextHistory = page.next))
+        }
+    }
+
+    fun competitionHub() = requireCurriculumThen {
+        perform {
+            mutable.update { it.copy(screen = Screen.CompetitionHub, run = null) }
+            if (!offlineSettings.connected()) return@perform
+            coroutineScope {
+                val events = async { competitions.list() }
+                val active = async { competitions.featured(false) }
+                val upcoming = async { competitions.featured(true) }
+                val profile = async { competitions.profile() }
+                val daily = async { competitions.rank(BoardKind.DAILY) }
+                val weekly = async { competitions.rank(BoardKind.WEEKLY) }
+                val dailyExamDeferred = async { runCatching { competitions.dailyExamToday() }.getOrNull() }
+                val today = active.await()
+                val entry = today?.let { competitions.entry(it.id) }
+                val schedule = events.await().filter { it.status in listOf("ACTIVE", "SCHEDULED") }
+                val changes = CompetitionUi(active = today, upcoming = upcoming.await(), events = schedule,
+                    entry = entry, profile = profile.await(), daily = daily.await(), weekly = weekly.await())
+                val dailySummary = dailyExamDeferred.await()
+                val anchor = SystemClock.elapsedRealtime()
+                mutable.update {
+                    it.copy(
+                        competitive = changes,
+                        offline = false,
+                        dailyExam = if (dailySummary != null) it.dailyExam.copy(today = dailySummary, todayAnchorElapsedMs = anchor) else it.dailyExam,
+                    )
+                }
+            }
         }
     }
 
@@ -835,12 +1102,14 @@ class PracticeViewModel @Inject constructor(
         }
     }
 
-    fun collection(review: Boolean) = perform {
-        mutable.update { it.copy(screen = if (review) Screen.Review else Screen.Bookmarks,
-            collectionSubject = null, collectionTopic = null, collection = emptyList(), nextCollection = null, topics = emptyList()) }
-        val subjects = repository.subjects()
-        mutable.update { it.copy(subjects = subjects) }
-        loadCollection()
+    fun collection(review: Boolean) = requireCurriculumThen {
+        perform {
+            mutable.update { it.copy(screen = if (review) Screen.Review else Screen.Bookmarks,
+                collectionSubject = null, collectionTopic = null, collection = emptyList(), nextCollection = null, topics = emptyList()) }
+            val subjects = repository.subjects()
+            mutable.update { it.copy(subjects = subjects) }
+            loadCollection()
+        }
     }
 
     fun filterSubject(subject: Subject?) = perform {
@@ -1241,7 +1510,7 @@ class PracticeViewModel @Inject constructor(
         sent()
     }
 
-    fun offlineLibrary() = perform { openOfflineLibrary() }
+    fun offlineLibrary() = requireCurriculumThen { perform { openOfflineLibrary() } }
 
     private suspend fun openOfflineLibrary() {
         mutable.update { it.copy(screen = Screen.OfflineLibrary, run = null, offlineRun = false,
@@ -1450,7 +1719,9 @@ class PracticeViewModel @Inject constructor(
         offlineAccessWatch?.cancel()
         retryWork = null
         pendingStart = null
+        pendingCurriculumAction = null
         autoSubmitAttempt = null
+        answerSeqByItem.clear()
         saved.remove<String>("session")
         saved.remove<String>("item")
         mutable.value = PracticeState()
@@ -1480,6 +1751,10 @@ class PracticeViewModel @Inject constructor(
                     mutable.update { it.copy(screen = Screen.AccessLocked, run = null, countdown = null, reportOpen = false) }
                     return@launch
                 }
+                if (errorCode == "PROFILE_REQUIRED") {
+                    mutable.update { it.copy(screen = Screen.CurriculumSetup, error = null, canRetry = false) }
+                    return@launch
+                }
                 if (errorCode == "DAILY_QUESTION_LIMIT") {
                     mutable.value.account?.id?.let(::refreshAccess)
                     mutable.update { it.copy(error = R.string.daily_question_limit) }
@@ -1493,14 +1768,23 @@ class PracticeViewModel @Inject constructor(
                     is OfflineDataError -> offlineError(error.reason)
                     is SocketTimeoutException -> R.string.server_timeout
                     is IOException -> R.string.connection_error
-                    is HttpException -> when (error.code()) {
-                        400, 401 -> R.string.invalid_selection
-                        403 -> R.string.competition_eligibility_error
-                        404 -> R.string.selection_unavailable
-                        409 -> R.string.data_changed
-                        410 -> R.string.exam_expired_error
-                        429 -> R.string.rate_limited
-                        else -> R.string.server_unavailable
+                    is HttpException -> when (errorCode) {
+                        "EXAM_NOT_OPEN" -> R.string.daily_exam_not_open
+                        "ENTRY_CLOSED" -> R.string.daily_exam_entry_closed
+                        "ALREADY_PARTICIPATED" -> R.string.daily_exam_already_participated
+                        "ACTIVE_EXAM_EXISTS" -> R.string.curriculum_active_exam_blocked
+                        "PAPER_UNAVAILABLE" -> R.string.daily_exam_unavailable
+                        "EVENT_CANCELLED" -> R.string.daily_exam_cancelled
+                        "CURRICULUM_FORBIDDEN" -> R.string.curriculum_forbidden_error
+                        else -> when (error.code()) {
+                            400, 401 -> R.string.invalid_selection
+                            403 -> R.string.competition_eligibility_error
+                            404 -> R.string.selection_unavailable
+                            409 -> R.string.data_changed
+                            410 -> R.string.exam_expired_error
+                            429 -> R.string.rate_limited
+                            else -> R.string.server_unavailable
+                        }
                     }
                     else -> R.string.data_unavailable
                 }

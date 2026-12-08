@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { Curriculum } from './curriculum';
 import { Database } from './database';
 import type { CollectionStart, LearningStart } from './contracts';
 import { chooseRevisions, publicPublication, retryRevisions, type QuestionPool } from './learning-catalog';
@@ -50,20 +51,29 @@ export function updateProgress(
 
 @Injectable()
 export class Practice {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Membership) private readonly membership: Membership) {}
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Inject(Membership) private readonly membership: Membership,
+    @Inject(Curriculum) private readonly curriculum: Curriculum,
+  ) {}
 
   async subjects(userId: string, allowMultiple = false) {
+    const profile = await this.curriculum.requireProfile(this.db, userId);
     return this.db.subject.findMany({
-      where: { topics: { some: { revisions: { some: {
-        ...publicPublication, AND: await readableRevision(this.db, userId), ...(allowMultiple ? {} : { type: { not: 'MULTIPLE_CHOICE' } }),
-      } } } } },
+      where: {
+        ...this.curriculum.subjectWhereFor(profile),
+        topics: { some: { revisions: { some: {
+          ...publicPublication, AND: await readableRevision(this.db, userId), ...(allowMultiple ? {} : { type: { not: 'MULTIPLE_CHOICE' } }),
+        } } } },
+      },
       orderBy: { name: 'asc' },
-      select: { id: true, name: true },
+      select: { id: true, name: true, schoolGrade: true, curriculumSubject: true, applicability: true },
     });
   }
 
   start(userId: string, subjectId: string, requestId: string, allowMultiple = false) {
     return this.db.serializable(async (tx) => {
+      await this.curriculum.assertSubjectEligible(tx, userId, subjectId);
       const existing = await tx.practiceSession.findFirst({
         where: { id: requestId, userId, subjectId, mode: 'PRACTICE', source: 'ONLINE' }, select: sessionView,
       });
@@ -96,6 +106,7 @@ export class Practice {
   startConfigured(userId: string, input: LearningStart | CollectionStart, pool: QuestionPool = 'CATALOG') {
     return this.db.serializable(async (tx) => {
       const { requestId, subjectId } = input;
+      await this.curriculum.assertSubjectEligible(tx, userId, subjectId);
       const existing = await tx.practiceSession.findUnique({
         where: { id: requestId }, select: { ...sessionView, userId: true, mode: true, source: true },
       });
@@ -109,7 +120,7 @@ export class Practice {
       const revisions = 'retrySessionId' in input && input.retrySessionId
         ? await this.missedRevisions(tx, userId, subjectId, input.retrySessionId)
         : await chooseRevisions(tx, userId, input, input.questionCount ?? 10, pool,
-          'questionId' in input ? input.questionId : undefined, 'allowMultiple' in input ? input.allowMultiple ?? true : true);
+          'questionId' in input ? input.questionId : undefined, 'allowMultiple' in input ? input.allowMultiple ?? true : true, this.curriculum);
       await this.membership.charge(tx, userId, revisions.length);
       return tx.practiceSession.create({
         data: { id: requestId, userId, subjectId, items: {
@@ -168,7 +179,7 @@ export class Practice {
         await tx.answerSelection.createMany({
           data: optionIds.map((selectedId) => ({ itemId, revisionId: item.revisionId, optionId: selectedId })),
         });
-        await updateProgress(tx, userId, item.session.subjectId, 1, Number(isCorrect));
+        if (item.session.subjectId) await updateProgress(tx, userId, item.session.subjectId, 1, Number(isCorrect));
       }
       const remaining = await tx.practiceItem.count({ where: { sessionId, answer: null } });
       if (!remaining) {

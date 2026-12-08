@@ -21,7 +21,15 @@ data class OfflinePack(
     val authorizationIssued: Long? = null,
     val authorizationBoot: Int? = null,
     val authorizationToken: String? = null,
-)
+    val schoolGrade: String? = null,
+    val applicability: String? = null,
+) {
+    fun matchesCurriculum(grade: String?, combination: String?): Boolean {
+        if (grade.isNullOrBlank() || combination.isNullOrBlank()) return true
+        if (schoolGrade.isNullOrBlank() || applicability.isNullOrBlank()) return false
+        return schoolGrade == grade && (applicability == "COMMON" || applicability == combination)
+    }
+}
 
 @Entity(primaryKeys = ["ownerId", "packId"])
 data class OfflineTransfer(

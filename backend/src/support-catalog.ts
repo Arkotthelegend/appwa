@@ -1,4 +1,4 @@
-import { Prisma, type Difficulty, type QuestionType } from '@prisma/client';
+import { Prisma, type CurriculumApplicability, type Difficulty, type QuestionType, type SchoolGrade } from '@prisma/client';
 import type { Database } from './database';
 import { readableSql } from './entitlements';
 import { compactMyanmarSupport, normalizeSupport, safeSupportCopy, supportTopicText, type FaqLanguage } from './support-knowledge';
@@ -70,7 +70,12 @@ type CatalogRow = {
   count: number;
 };
 
-function readableCatalog(userId: string, subject?: string) {
+function readableCatalog(
+  userId: string,
+  subject?: string,
+  profile?: { schoolGrade: SchoolGrade; subjectCombination: 'BIO' | 'ECO' } | null,
+) {
+  const allowed: CurriculumApplicability[] = profile ? ['COMMON', profile.subjectCombination] : [];
   return Prisma.sql`
     FROM "Question" q
     JOIN "QuestionRevision" r ON q."publishedRevisionId" = r.id
@@ -78,15 +83,22 @@ function readableCatalog(userId: string, subject?: string) {
     JOIN "Subject" s ON t."subjectId" = s.id
     WHERE r.status = 'PUBLISHED' AND NOT q."rankedOnly"
       AND ${readableSql(userId, Prisma.sql`q`, Prisma.sql`s.id`)}
+      ${profile ? Prisma.sql`AND s."schoolGrade" = ${profile.schoolGrade}::"SchoolGrade" AND s."applicability" IN (${Prisma.join(allowed.map((a) => Prisma.sql`${a}::"CurriculumApplicability"`))})` : Prisma.empty}
       ${subject ? Prisma.sql`AND s.name = ${subject}` : Prisma.empty}
   `;
 }
 
-function counts(db: Database, userId: string, subject?: string, topic?: string) {
+function counts(
+  db: Database,
+  userId: string,
+  subject?: string,
+  topic?: string,
+  profile?: { schoolGrade: SchoolGrade; subjectCombination: 'BIO' | 'ECO' } | null,
+) {
   const name = subject ? Prisma.sql`t.name` : Prisma.sql`s.name`;
   return db.$queryRaw<CatalogRow[]>`
     SELECT ${name} AS name, r.type, r.difficulty, count(*)::int AS count
-    ${readableCatalog(userId, subject)}
+    ${readableCatalog(userId, subject, profile)}
     ${topic ? Prisma.sql`AND t.name = ${topic}` : Prisma.empty}
     GROUP BY GROUPING SETS ((), (${name}), (r.type), (r.difficulty))
     ORDER BY count DESC, name ASC, r.type, r.difficulty
@@ -108,7 +120,14 @@ function matchingNames(normalized: string, names: string[]) {
 export async function supportCatalogOverview(db: Database, userId: string, text: string, language: FaqLanguage,
   earlier?: string, allowEverydayFallback = false) {
   const labels = copy[language];
-  const all = await counts(db, userId);
+  const user = await db.appUser.findUnique({
+    where: { id: userId },
+    select: { schoolGrade: true, subjectCombination: true },
+  });
+  const profile = user?.schoolGrade && user?.subjectCombination
+    ? { schoolGrade: user.schoolGrade, subjectCombination: user.subjectCombination }
+    : null;
+  const all = await counts(db, userId, undefined, undefined, profile);
   const subjects = all.flatMap((row) => row.name && safeSupportCopy(row.name) ? [row.name] : []);
   const normal = normalizeSupport(text);
   const grade = requestedGrade(normal);
@@ -132,7 +151,7 @@ export async function supportCatalogOverview(db: Database, userId: string, text:
   let topicMatch: { subject: string; topic: string } | undefined;
   if (scoped) {
     const topics = (await db.$queryRaw<{ subject: string; topic: string }[]>`
-      SELECT DISTINCT s.name AS subject, t.name AS topic ${readableCatalog(userId, subject)}
+      SELECT DISTINCT s.name AS subject, t.name AS topic ${readableCatalog(userId, subject, profile)}
     `).filter((row) => safeSupportCopy(row.subject) && safeSupportCopy(row.topic) &&
       normalizeSupport(row.subject) !== normalizeSupport(row.topic));
     const names = matchingNames(normal, [...new Set(topics.map((row) => row.topic))]);
@@ -146,7 +165,7 @@ export async function supportCatalogOverview(db: Database, userId: string, text:
     normal.split(' ').length > 4) return undefined;
   if (named && !subject && !topicMatch) return labels.scopeMissing;
   const scopeSubject = topicMatch?.subject ?? subject;
-  const rows = scopeSubject ? await counts(db, userId, scopeSubject, topicMatch?.topic) : all;
+  const rows = scopeSubject ? await counts(db, userId, scopeSubject, topicMatch?.topic, profile) : all;
   const total = rows.find((row) => row.name === null && row.type === null && row.difficulty === null)?.count ?? 0;
   if (!total) return labels.empty;
 

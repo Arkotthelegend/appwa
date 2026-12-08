@@ -101,6 +101,16 @@ For Android KPay references, run `backend/test/payments.test.ts` with the Postgr
 
 For Admin bulk question actions, run the `allows and publishes selected revisions atomically` case in `backend/test/vertical-slice.test.ts` with `RUN_DB_TESTS=1`. Run the `bulk allow and publish` case from the portal Playwright suite to verify eligible selection, confirmation, stale-version recovery, and the narrow layout. During hosted acceptance, use designated test revisions under an authorized reviewer and confirm per-question audit entries after publication. [CMS guide](ADMIN_CMS.md#bulk-question-actions)
 
+## Curriculum and Daily Exam verification
+
+Run all backend unit, PostgreSQL integration, and Daily Exam concurrency tests sequentially from `backend/` with PostgreSQL running:
+
+```sh
+RUN_DB_TESTS=1 RUN_DAILY_EXAM_LOAD=1 npx vitest run --no-file-parallelism
+```
+
+This executes `test/curriculum.test.ts`, `test/daily-exam-rules.test.ts`, `test/curriculum-integration.test.ts` (curriculum onboarding, cross-grade/combination blocking, mid-exam profile lock, backfill dry-run/apply), and `test/daily-exam-integration.test.ts` (scheduler secret auth, BIO/ECO common-slot parity, `UNAVAILABLE` grade handling, entry cutoff, Free quota independence, and 80-learner concurrent enter/answer/submit/leaderboard bursts). Pre-curriculum legacy suites (`vertical-slice.test.ts`, `payments.test.ts`, `github-question-import.test.ts`) stub `CURRICULUM_REQUIRED=false`. In `android-app/`, run `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest` to verify `CurriculumAndDailyExamTest` and APK builds.
+
 In `android-app`, run `testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest` with the Gradle wrapper. Run the Room, offline sync, and Compose tests on a disposable emulator. Do a release manifest and app navigation inspection for checkout entry points. The built release APK is unsigned.
 
 | Hosted scenario | Check |
@@ -118,3 +128,13 @@ In `android-app`, run `testDebugUnitTest assembleDebug assembleRelease assembleD
 ## Bulk question acceptance
 
 For Admin bulk question actions, run the `allows and publishes selected revisions atomically` case in `backend/test/vertical-slice.test.ts` with `RUN_DB_TESTS=1`. Run the `bulk allow and publish` case from the portal Playwright suite to verify eligible selection, confirmation, stale-version recovery, and the narrow layout. During hosted acceptance, use designated test revisions under an authorized reviewer and confirm per-question audit entries after publication. [CMS guide](ADMIN_CMS.md#bulk-question-actions)
+
+## Curriculum and Daily Exam verification
+
+Run all backend unit, PostgreSQL integration, and Daily Exam concurrency tests sequentially from `backend/` with PostgreSQL running:
+
+```sh
+RUN_DB_TESTS=1 RUN_DAILY_EXAM_LOAD=1 npx vitest run --no-file-parallelism
+```
+
+This executes `test/curriculum.test.ts`, `test/daily-exam-rules.test.ts`, `test/curriculum-integration.test.ts` (curriculum onboarding, cross-grade/combination blocking, mid-exam profile lock, backfill dry-run/apply), and `test/daily-exam-integration.test.ts` (scheduler secret auth, BIO/ECO common-slot parity, `UNAVAILABLE` grade handling, entry cutoff, Free quota independence, and 80-learner concurrent enter/answer/submit/leaderboard bursts). Pre-curriculum legacy suites (`vertical-slice.test.ts`, `payments.test.ts`, `github-question-import.test.ts`) stub `CURRICULUM_REQUIRED=false`. In `android-app/`, run `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest` to verify `CurriculumAndDailyExamTest` and APK builds.

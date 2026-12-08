@@ -1,3 +1,4 @@
+import { CurriculumSubject, SchoolGrade } from '@prisma/client';
 import { z } from 'zod';
 import { nameInput } from './contracts';
 import { contentText, id } from './workflow-contracts';
@@ -19,13 +20,24 @@ export const sourcePath = z.string().min(1).max(330)
   .refine((path) => /^(quizzes|notes)\/.+\.json$/i.test(path) &&
     !/[\u0000-\u001F\\]/u.test(path) && !path.split('/').some((part) => ['', '.', '..'].includes(part)), 'Choose a source JSON file');
 
+const newSubjectPart = z.strictObject({
+  name: contentText(120),
+  schoolGrade: z.enum(SchoolGrade).optional(),
+  curriculumSubject: z.enum(CurriculumSubject).optional(),
+}).refine(
+  ({ schoolGrade, curriculumSubject }) =>
+    (schoolGrade === undefined && curriculumSubject === undefined) ||
+    (schoolGrade !== undefined && curriculumSubject !== undefined),
+  'Provide both schoolGrade and curriculumSubject together, or leave both empty',
+);
 const destinationPart = z.union([z.strictObject({ id }), nameInput]);
+const destinationSubjectPart = z.union([z.strictObject({ id }), newSubjectPart]);
 export const discoverImport = z.strictObject({ repository });
 export const previewImport = z.strictObject({
   discoveryId: id, mapping: sourceMapping,
   files: z.array(z.strictObject({ path: sourcePath, kind: sourceKind })).min(1).max(12)
     .refine((files) => new Set(files.map(({ path }) => path)).size === files.length, 'Select each source file only once'),
-  destination: z.strictObject({ subject: destinationPart, topic: destinationPart }),
+  destination: z.strictObject({ subject: destinationSubjectPart, topic: destinationPart }),
   rankedOnly: z.boolean().default(false),
   selectQuestions: z.literal(true).optional(),
 }).refine(({ rankedOnly, selectQuestions }) => !selectQuestions || rankedOnly,

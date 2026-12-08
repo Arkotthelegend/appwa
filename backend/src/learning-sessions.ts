@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, GoneExcepti
 import { LearningMode, Prisma } from '@prisma/client';
 import type { z } from 'zod';
 import type { examInput } from './contracts';
+import { Curriculum } from './curriculum';
 import { Database } from './database';
 import { catalogLabel, chooseRevisions, retryRevisions } from './learning-catalog';
 import { gradeChoices, itemView, updateProgress } from './practice';
@@ -17,6 +18,8 @@ const detailView = {
   durationSeconds: true, score: true, subject: { select: catalogLabel },
   competitionEventId: true, competitionEvent: { select: { scoring: true, status: true } },
   competitionEntry: { select: { id: true, status: true } },
+  dailyExamPaperId: true,
+  dailyExamEntry: { select: { id: true, occurrenceId: true, status: true, occurrence: { select: { scoring: true, status: true } } } },
   items: {
     orderBy: { position: 'asc' },
     select: {
@@ -45,15 +48,20 @@ export function sessionStatus(mode: LearningMode, completedAt: Date | null, dead
 
 @Injectable()
 export class LearningSessions {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(LearningClock) private readonly clock: LearningClock,
-    @Inject(Membership) private readonly membership: Membership) {}
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Inject(LearningClock) private readonly clock: LearningClock,
+    @Inject(Membership) private readonly membership: Membership,
+    @Inject(Curriculum) private readonly curriculum: Curriculum,
+  ) {}
 
   async startExam(userId: string, input: z.infer<typeof examInput>) {
     await this.expire(userId);
     await this.db.serializable(async (tx) => {
+      await this.curriculum.assertSubjectEligible(tx, userId, input.subjectId);
       const existing = await tx.practiceSession.findUnique({ where: { id: input.requestId } });
       if (existing) {
-        if (existing.userId !== userId || existing.mode !== 'EXAM' || existing.subjectId !== input.subjectId || existing.competitionEventId) {
+        if (existing.userId !== userId || existing.mode !== 'EXAM' || existing.subjectId !== input.subjectId || existing.competitionEventId || existing.dailyExamPaperId) {
           throw new ConflictException('Start a new exam request');
         }
         return;
@@ -61,7 +69,7 @@ export class LearningSessions {
       if (await tx.practiceSession.findFirst({ where: { userId, mode: 'EXAM', completedAt: null }, select: { id: true } })) {
         throw new ConflictException({ code: 'ACTIVE_EXAM', message: 'Resume your active exam' });
       }
-      const revisions = await chooseRevisions(tx, userId, input, input.questionCount);
+      const revisions = await chooseRevisions(tx, userId, input, input.questionCount, 'CATALOG', undefined, true, this.curriculum);
       const durationSeconds = input.durationMinutes * 60;
       const createdAt = await this.clock.now(tx);
       await this.membership.charge(tx, userId, revisions.length, createdAt);
@@ -112,7 +120,7 @@ export class LearningSessions {
       if (session.completedAt) return this.view(tx, session, now);
       const item = session.items.find((item) => item.id === itemId);
       if (!item) throw new NotFoundException('Exam question not found');
-      if (!session.competitionEventId &&
+      if (!session.competitionEventId && !session.dailyExamPaperId &&
           !await tx.questionRevision.count({ where: { id: item.revisionId, AND: await readableRevision(tx, userId) } })) {
         throw new ForbiddenException({ code: 'PREMIUM_LOCKED', message: 'This question requires active account access' });
       }
@@ -209,9 +217,15 @@ export class LearningSessions {
       await tx.answer.createMany({ data: grades });
       await tx.answerSelection.createMany({ data: selections });
       await tx.examSelection.deleteMany({ where: { item: { sessionId: session.id } } });
-      if (!session.competitionEventId) await updateProgress(tx, session.userId, session.subjectId, grades.length, correct);
+      if (!session.competitionEventId && !session.dailyExamPaperId && session.subjectId) {
+        await updateProgress(tx, session.userId, session.subjectId, grades.length, correct);
+      }
     }
-    const rules = session.competitionEvent ? scoringRules.parse(session.competitionEvent.scoring) : defaultScoring;
+    const rules = session.competitionEvent
+      ? scoringRules.parse(session.competitionEvent.scoring)
+      : session.dailyExamEntry
+        ? scoringRules.parse(session.dailyExamEntry.occurrence.scoring)
+        : defaultScoring;
     const score = scoreFor(session.items.length, grades.length, correct, rules);
     await tx.practiceSession.update({ where: { id: session.id }, data: { completedAt, score } });
     if (session.competitionEventId) {
@@ -224,17 +238,37 @@ export class LearningSessions {
         await tx.competitionSignal.createMany({ data: { entryId: session.competitionEntry.id, kind: 'SHORT_DURATION' }, skipDuplicates: true });
       }
     }
+    if (session.dailyExamPaperId) {
+      if (!session.dailyExamEntry) throw new ConflictException('Daily exam entry unavailable');
+      if (session.dailyExamEntry.status === 'IN_PROGRESS') {
+        const durationMs = Math.max(0, completedAt.getTime() - session.createdAt.getTime());
+        await tx.dailyExamEntry.update({
+          where: { id: session.dailyExamEntry.id },
+          data: {
+            score,
+            correctCount: correct,
+            incorrectCount: grades.length - correct,
+            unansweredCount: session.items.length - grades.length,
+            answeredCount: grades.length,
+            durationMs,
+            verifiedAt: await this.clock.now(tx),
+            status: 'VERIFIED',
+          },
+        });
+      }
+    }
     session.completedAt = completedAt;
     session.score = score;
   }
 
   private async view(tx: Prisma.TransactionClient, session: Session, serverNow: Date) {
     const { id, mode, subject, subjectId, createdAt, deadline, durationSeconds, completedAt, score } = session;
-    const readable = session.competitionEventId ? undefined : await readableRevision(tx, session.userId);
+    const isRanked = Boolean(session.competitionEventId || session.dailyExamPaperId);
+    const readable = isRanked ? undefined : await readableRevision(tx, session.userId);
     const allowed = readable?.OR && new Set((await tx.questionRevision.findMany({
       where: { id: { in: session.items.map((item) => item.revisionId) }, AND: readable }, select: { id: true },
     })).map((row) => row.id));
-    const bookmarks = session.competitionEventId ? [] : await tx.questionBookmark.findMany({
+    const bookmarks = isRanked ? [] : await tx.questionBookmark.findMany({
       where: { userId: session.userId, questionId: { in: session.items.map(({ revision }) => revision.questionId) } },
       select: { questionId: true },
     });
@@ -244,7 +278,7 @@ export class LearningSessions {
       .map(({ id, position, revision, visited, marked, examSelections, answer }) => {
       const { options, explanation, explanationImage, ...question } = revision;
       const selectedIds = (answer?.selections ?? (completedAt ? [] : examSelections)).map(({ optionId }) => optionId);
-      const reveal = !session.competitionEventId && (mode === 'EXAM' ? Boolean(completedAt) : Boolean(answer || completedAt));
+      const reveal = !isRanked && (mode === 'EXAM' ? Boolean(completedAt) : Boolean(answer || completedAt));
       return {
         id, position, visited: visited || Boolean(answer), marked, selectedIds,
         bookmarked: bookmarkedIds.has(question.questionId),
@@ -264,12 +298,14 @@ export class LearningSessions {
       durationSeconds: Math.max(0, Math.floor((completedAt.getTime() - createdAt.getTime()) / 1000)),
       score: score ?? scoreFor(total, answered, correct),
     } : null;
-    const retryQuestionCount = completedAt && mode === 'PRACTICE' && !session.competitionEventId
+    const retryQuestionCount = completedAt && mode === 'PRACTICE' && !isRanked && subjectId
       ? (await retryRevisions(tx, session.userId, subjectId, session.items
         .filter(({ answer }) => answer?.isCorrect !== true).map(({ revision }) => revision.questionId))).length
       : 0;
     return { id, mode, subject, subjectId, createdAt, deadline, durationSeconds, completedAt, serverNow,
       competitionEventId: session.competitionEventId,
+      dailyExamPaperId: session.dailyExamPaperId,
+      dailyExamOccurrenceId: session.dailyExamEntry?.occurrenceId ?? null,
       status: sessionStatus(mode, completedAt, deadline), items, result, accessLocked, retryQuestionCount };
   }
 }

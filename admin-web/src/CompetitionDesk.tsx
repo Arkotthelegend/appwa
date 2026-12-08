@@ -2,6 +2,7 @@ import { useI18n } from './i18n';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, message, type Subject } from './api';
 import { Button } from './components/ui/button';
+import { DailyExamAutomation } from './DailyExamAutomation';
 import { GitHubQuestionImport } from './GitHubQuestionImport';
 
 const path = '/admin/competitions';
@@ -40,8 +41,9 @@ type Match = { id: string; position: number; playerAId: string; playerBId: strin
 const empty = (): Draft => ({ seasonId: '', subjectId: '', title: '', day: today(), durationMinutes: 20, capacity: 100,
   minimumCompletedPractice: 0, scoring: { correct: 1, incorrect: 0, unanswered: 0 } });
 
-export function CompetitionDesk({ subjects, quick, onQuick, superadmin, canCatalog, canImport, reloadCatalog }: {
-  subjects: Subject[]; quick: boolean; onQuick: (open: boolean) => void;
+export function CompetitionDesk({ subjects, quick, automation, onQuick, onAutomation, superadmin, canCatalog, canImport, reloadCatalog }: {
+  subjects: Subject[]; quick: boolean; automation?: boolean; onQuick: (open: boolean) => void;
+  onAutomation?: (open: boolean) => void;
   superadmin: boolean;
   canCatalog: boolean; canImport: boolean; reloadCatalog: () => Promise<void>;
 }) {
@@ -313,9 +315,16 @@ export function CompetitionDesk({ subjects, quick, onQuick, superadmin, canCatal
     onDrafts={(topic) => window.open('?desk=questions&status=DRAFT&topicId=' + encodeURIComponent(topic), '_blank', 'noopener')}
     onQuestion={(id) => window.open('?desk=questions&record=' + encodeURIComponent(id), '_blank', 'noopener')} />;
 
+  if (automation) {
+    return <DailyExamAutomation onBack={onAutomation ? () => onAutomation(false) : undefined} />;
+  }
+
   return <section className="editor stack" aria-labelledby="competition-admin">
     <div className="section-head"><h2 id="competition-admin">{localize(quick ? 'နေ့စဉ် အဆင့်သတ်မှတ်ပြိုင်ပွဲ ဖန်တီးရန်' : 'ပြိုင်ပွဲ စီမံခန့်ခွဲမှု')}</h2>
-      {quick && <Button variant="outline" disabled={busy} onClick={() => onQuick(false)}>{localize('ပြိုင်ပွဲစာရင်းသို့')}</Button>}
+      <div className="actions">
+        {!quick && onAutomation && <Button variant="outline" disabled={busy} onClick={() => onAutomation(true)}>{localize('နေ့စဉ် စာမေးပွဲ အလိုအလျောက် စနစ်')}</Button>}
+        {quick && <Button variant="outline" disabled={busy} onClick={() => onQuick(false)}>{localize('ပြိုင်ပွဲစာရင်းသို့')}</Button>}
+      </div>
     </div>
     {error && <p className="error" role="alert">{localize(error)}</p>}
     {notice && <p className="notice" role="status">{localize(notice)}</p>}

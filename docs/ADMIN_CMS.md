@@ -114,3 +114,16 @@ Open **Payments → Reviews**. Use **Status**, **Search**, and **Submission meth
 Open an Android KPay submission to see its expected amount, reference, and recipient. **Take ownership** appears when the payment is unassigned and you can review it. An explanation appears for your own submission or one assigned to someone else. A Superadmin can assign a different reviewer under **Submission details**. Expand **Review history** for prior decisions.
 
 Compare the reference, amount and recipient with the receiving account’s official KPay history. If the transfer cannot be matched, choose **Put payment on hold**. When the transfer is verified, use **Verify transfer and grant Premium**. [Reviewer guide](PAYMENT_VERIFICATION.md)
+
+## Curriculum mapping and filters
+
+- **Catalog (`Catalog.tsx`):** Create and edit subjects with `schoolGrade` (`G10`, `G11`, `G12`), `curriculumSubject`, and derived `applicability` (`COMMON`, `BIO_ONLY`, `ECO_ONLY`). A grade-by-subject slot summary (`GET /v1/admin/catalog/summary`) highlights unmapped subjects and missing grade slots.
+- **Question Register (`QuestionRegister.tsx`) & GitHub Import (`GitHubQuestionImport.tsx`):** Filter the question register by Grade, Combination, and Bank (`public` vs `ranked`), and optionally tag newly created subjects during GitHub import confirmation.
+
+## Daily Exam automation
+
+Open **Daily Exam** in the Competition workspace (`DailyExamAutomation.tsx`) to:
+
+- Update the global Daily Exam schedule configuration (enabled switch, Myanmar `startTime`, `entryWindowMinutes`, `examDurationSeconds`, `questionsPerSubject`, scoring/Elo weights) with optimistic `version` locking and confirmation notes recorded in `AdminAuditLog`.
+- Inspect per-grade/subject ranked MCQ readiness (`GET /v1/admin/daily-exam/readiness`), preview upcoming papers, view `SCHEDULED` / `UNAVAILABLE` / `CANCELLED` / `FINAL` occurrences, inspect participant results, retry `UNAVAILABLE` grade generation, cancel problematic occurrences, invalidate entries, view `DailyExamSchedulerRun` history, or trigger an immediate scheduler tick.
+

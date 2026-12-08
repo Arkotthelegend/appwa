@@ -1,5 +1,6 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { Curriculum } from './curriculum';
 import { Database } from './database';
 import { attempts, catalogLabel, reviewAttempts } from './learning-catalog';
 import { LearningClock, LearningSessions, sessionStatus } from './learning-sessions';
@@ -34,6 +35,7 @@ export class LearningProgress {
     @Inject(Database) private readonly db: Database,
     @Inject(LearningSessions) private readonly sessions: LearningSessions,
     @Inject(LearningClock) private readonly clock: LearningClock,
+    @Inject(Curriculum) private readonly curriculum: Curriculum,
   ) {}
 
   async summary(userId: string) {
@@ -103,6 +105,7 @@ export class LearningProgress {
   }
 
   async bookmark(userId: string, questionId: string) {
+    await this.curriculum.assertQuestionEligible(this.db, userId, questionId);
     const readable = await readableRevision(this.db, userId);
     const available = await this.db.question.findFirst({ where: { id: questionId, rankedOnly: false, OR: [
       { publishedRevisionId: { not: null }, publishedRevision: { is: readable } },
@@ -120,6 +123,9 @@ export class LearningProgress {
 
   async collection(userId: string, filter: CollectionFilter, review: boolean) {
     if (review) await this.sessions.expire(userId);
+    const profile = await this.curriculum.requireProfile(this.db, userId);
+    if (filter.subjectId) await this.curriculum.assertSubjectEligible(this.db, userId, filter.subjectId);
+    if (filter.topicId) await this.curriculum.assertTopicEligible(this.db, userId, filter.topicId);
     const source = review
       ? Prisma.sql`(${reviewAttempts(userId)}) source`
       : Prisma.sql`(SELECT "questionId", NULL::boolean AS mastered, "createdAt" AS "answeredAt", NULL::uuid AS "topicId"
@@ -138,6 +144,7 @@ export class LearningProgress {
       JOIN "Topic" t ON t.id = coalesce(r."topicId", source."topicId", q."topicId")
       JOIN "Subject" s ON s.id = t."subjectId"
       WHERE NOT q."rankedOnly"
+        AND ${this.curriculum.subjectSqlFor(Prisma.sql`s`, profile)}
         ${filter.subjectId ? Prisma.sql`AND s.id = ${filter.subjectId}::uuid` : Prisma.empty}
         ${filter.topicId ? Prisma.sql`AND t.id = ${filter.topicId}::uuid` : Prisma.empty}
         ${filter.after ? Prisma.sql`AND q.id > ${filter.after}::uuid` : Prisma.empty}

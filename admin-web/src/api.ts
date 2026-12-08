@@ -26,8 +26,107 @@ export const auth = apiUrl && firebaseConfig.apiKey && firebaseConfig.projectId 
 export type Status = 'DRAFT' | 'IN_REVIEW' | 'CHANGES_REQUESTED' | 'APPROVED' | 'PUBLISHED' | 'ARCHIVED';
 export type QuestionType = 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'TRUE_FALSE';
 export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
+export type SchoolGrade = 'G10' | 'G11' | 'G12';
+export type SubjectCombination = 'BIO' | 'ECO';
+export type CurriculumSubject = 'MYANMAR' | 'ENGLISH' | 'MATHEMATICS' | 'PHYSICS' | 'CHEMISTRY' | 'BIOLOGY' | 'ECONOMICS';
+export type CurriculumApplicability = 'COMMON' | 'BIO' | 'ECO';
 export type ImageAsset = { id: string; alt: string };
-export type Subject = { id: string; name: string; topics: { id: string; name: string }[] };
+export type Subject = {
+  id: string;
+  name: string;
+  schoolGrade?: SchoolGrade | null;
+  curriculumSubject?: CurriculumSubject | null;
+  applicability?: CurriculumApplicability | null;
+  topics: { id: string; name: string }[];
+};
+export type DailyExamSlot = 'MYANMAR' | 'ENGLISH' | 'MATHEMATICS' | 'PHYSICS' | 'CHEMISTRY' | 'ELECTIVE';
+export type DailyExamConfig = {
+  id: string;
+  version: number;
+  enabled: boolean;
+  timezone: string;
+  startTime: string;
+  startMinuteOfDay: number;
+  entryWindowSeconds: number;
+  entryCutoffTime: string;
+  durationSeconds: number;
+  questionCount: number;
+  questionType: QuestionType;
+  correctPoints: number;
+  incorrectPoints: number;
+  unansweredPoints: number;
+  maximumAttemptsPerDay: number;
+  updatedAt: string;
+  effectiveDate: string;
+  effectiveWindow: { startsAt: string; entryClosesAt: string; endsAt: string };
+  allocation: Record<DailyExamSlot, number>;
+  requiredPerSubject: Record<CurriculumSubject, number>;
+  serverNow: string;
+};
+export type DailyExamReadiness = {
+  eventDate: string;
+  questionCount: number;
+  allocation: Record<DailyExamSlot, number>;
+  grades: {
+    schoolGrade: SchoolGrade;
+    ready: boolean;
+    subjects: { curriculumSubject: CurriculumSubject; available: number; required: number; missing: number }[];
+    warnings: string[];
+  }[];
+};
+export type DailyExamPreview = {
+  effectiveDate: string;
+  startsAt: string;
+  entryClosesAt: string;
+  endsAt: string;
+  allocation: Record<DailyExamSlot, number>;
+  requiredPerSubject: Record<CurriculumSubject, number>;
+  readiness: DailyExamReadiness;
+};
+export type DailyExamOccurrence = {
+  id: string;
+  eventDate: string;
+  schoolGrade: SchoolGrade;
+  status: string;
+  effectiveStatus: string;
+  configVersion: number;
+  startsAt: string;
+  entryClosesAt: string;
+  endsAt: string;
+  durationSeconds: number;
+  questionCount: number;
+  unavailableReason: string | null;
+  cancelReason: string | null;
+  entryCount: number;
+  papers: { id: string; subjectCombination: SubjectCombination; checksum: string; generatedAt: string }[];
+};
+export type DailyExamEntry = {
+  id: string;
+  userId: string;
+  displayName: string;
+  schoolGrade: SchoolGrade;
+  subjectCombination: SubjectCombination;
+  status: string;
+  score: number | null;
+  correctCount: number | null;
+  incorrectCount: number | null;
+  unansweredCount: number | null;
+  answeredCount: number | null;
+  durationMs: number | null;
+  startedAt: string;
+  verifiedAt: string | null;
+  invalidatedReason: string | null;
+};
+export type DailyExamRun = {
+  id: string;
+  trigger: string;
+  startedAt: string;
+  finishedAt: string | null;
+  status: string;
+  eventDate: string;
+  summary: Record<string, unknown>;
+  error: string | null;
+};
 export type QuestionRow = {
   questionId: string; topicId: string; prompt: string; status: Status; number: number; version: number;
   type: QuestionType; difficulty: Difficulty; tags: string[]; creatorId: string | null;

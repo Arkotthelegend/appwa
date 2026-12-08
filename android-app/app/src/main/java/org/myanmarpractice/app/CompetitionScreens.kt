@@ -102,6 +102,9 @@ internal fun CompetitionScreen(state: PracticeState, vm: PracticeViewModel, sect
         Screen.CompetitionRatings -> CompetitionHistory(state, vm, true)
         Screen.CompetitionHistory -> CompetitionHistory(state, vm, false)
         Screen.CompetitionResult -> RankedResult(state, vm)
+        Screen.DailyExamDetails -> DailyExamDetailsScreen(state, vm)
+        Screen.DailyExamResult -> DailyExamResultScreen(state, vm)
+        Screen.DailyExamLeaderboard -> DailyExamLeaderboardScreen(state, vm)
         else -> Unit
     }
 }
@@ -114,6 +117,7 @@ private fun CompetitionHub(state: PracticeState, vm: PracticeViewModel, section:
     }
     val enabled = !state.busy && !state.offline
     if (section == R.string.section_events) {
+        DailyExamTodayCard(state, vm)
         val today = ui.active
         StudyPanel {
             Section(stringResource(R.string.todays_competition))
@@ -173,6 +177,7 @@ private fun CompetitionHub(state: PracticeState, vm: PracticeViewModel, section:
                 Text(stringResource(R.string.latest_rating_change, signed(it.delta)), style = MaterialTheme.typography.bodySmall)
             }
         }
+        StudyLink(stringResource(R.string.daily_leaderboard_title), !state.busy) { vm.openDailyExamLeaderboard() }
         StudyLink(stringResource(R.string.leaderboard), !state.busy) { vm.competitionBoard() }
         ui.profile?.let { LeagueCard(it) }
         StudyLink(stringResource(R.string.competition_profile), !state.busy, onClick = vm::competitionProfile)
@@ -478,7 +483,7 @@ private fun RankedRow(row: BoardRow, pointUnit: String) {
 }
 
 @Composable
-private fun RankingAvatar(thumbnail: String?, modifier: Modifier) {
+internal fun RankingAvatar(thumbnail: String?, modifier: Modifier) {
     // The API caps thumbnails at 8 KiB before base64 encoding.
     if (thumbnail == null || thumbnail.length > 10924) {
         ProfileAvatar(null, modifier)

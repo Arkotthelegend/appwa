@@ -6,6 +6,7 @@ import {
   activeQuery, BodyContract, bookmarkInput, collectionInput, collectionQuery, countQuery, examAnswerInput,
   examInput, id, read,
 } from './contracts';
+import { Curriculum } from './curriculum';
 import { Database } from './database';
 import { available, topics } from './learning-catalog';
 import { LearningProgress } from './learning-progress';
@@ -27,10 +28,13 @@ export class LearningController {
     @Inject(LearningProgress) private readonly progress: LearningProgress,
     @Inject(CompetitionRateLimit) private readonly rate: CompetitionRateLimit,
     @Inject(Membership) private readonly membership: Membership,
+    @Inject(Curriculum) private readonly curriculum: Curriculum,
   ) {}
 
   @Get('subjects/:id/topics')
-  topics(@CurrentUser() user: Identity, @Param('id') subjectId: string) { return topics(this.db, user.id, read(id, subjectId)); }
+  topics(@CurrentUser() user: Identity, @Param('id') subjectId: string) {
+    return topics(this.db, user.id, read(id, subjectId), this.curriculum);
+  }
 
   @Get('questions/available-count')
   @ApiQuery({ name: 'subjectId', type: String })
@@ -38,7 +42,7 @@ export class LearningController {
   @ApiQuery({ name: 'difficulties', type: String, required: false, description: 'Comma-separated EASY, MEDIUM, HARD' })
   async available(@CurrentUser() user: Identity, @Query() query: unknown) {
     const [count, { remaining, resetsAt }] = await Promise.all([
-      available(this.db, user.id, read(countQuery, query)), this.membership.status(user.id),
+      available(this.db, user.id, read(countQuery, query), this.curriculum), this.membership.status(user.id),
     ]);
     return remaining === null ? { count } : { count: Math.min(count, remaining), remaining, resetsAt };
   }

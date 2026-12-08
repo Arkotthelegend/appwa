@@ -155,6 +155,7 @@ internal fun LearningHome(
                     LearnerProfile(state, vm)
                     HomeLinks(!state.busy, listOf(
                         HomeLink(R.string.account_access, R.drawable.reed_3d_key, vm::accountAccess),
+                        HomeLink(R.string.daily_leaderboard_title, R.drawable.reed_3d_trophy) { vm.openDailyExamLeaderboard() },
                         HomeLink(R.string.leaderboard, R.drawable.reed_3d_trophy) { vm.competitionBoard(fromAccount = true) },
                     ))
                 }
@@ -325,6 +326,7 @@ private fun TodayScreen(state: PracticeState, vm: PracticeViewModel) {
     if (state.offline) StudyPanel(tone = StudyTone.Warning) {
         Text(stringResource(R.string.home_offline_message))
     }
+    DailyExamTodayCard(state, vm)
     TodayPracticeActions(state, vm::subjects, vm::resume, vm::resumeOffline, vm::offlineLibrary)
     RecentPractice(state.history.take(1), enabled = !state.busy, showEmpty = !state.busy && state.error == null,
         openRecord = vm::openRecord, openHistory = { vm.history() })
@@ -346,7 +348,7 @@ internal fun TodayPracticeActions(
         TodayAction(label, PracticeIcon.Timer, enabled = online) { resumeSession(Mode.EXAM) }
     }
     val practice = state.activePractice?.let {
-        TodayAction(stringResource(R.string.resume_practice_subject, it.subject.name), PracticeIcon.Play, enabled = online) {
+        TodayAction(stringResource(R.string.resume_practice_subject, it.subject?.name ?: stringResource(R.string.daily_exam_title)), PracticeIcon.Play, enabled = online) {
             resumeSession(Mode.PRACTICE)
         }
     }
@@ -630,7 +632,7 @@ internal fun LearningQuestion(run: LearningRun, state: PracticeState, vm: Practi
     val session = run.session
     val item = run.item
     val exam = session.mode == Mode.EXAM
-    val ranked = session.competitionEventId != null
+    val ranked = session.isRanked
     var palette by rememberSaveable { mutableStateOf(false) }
     var confirmation by rememberSaveable { mutableStateOf(false) }
     val feedbackLocation = remember { BringIntoViewRequester() }
@@ -666,6 +668,11 @@ internal fun LearningQuestion(run: LearningRun, state: PracticeState, vm: Practi
                 }
                 if (!exam) QuestionProgress(run, state.offlineRun)
                 if (exam) {
+                    if (state.dailyExam.unacknowledgedItemIds.isNotEmpty() && !expired) {
+                        StudyPanel(tone = StudyTone.Warning) {
+                            Text(stringResource(R.string.daily_exam_unsaved_warning))
+                        }
+                    }
                     if (expired) StudyPanel(tone = StudyTone.Warning) {
                         Text(stringResource(R.string.exam_opening_result))
                         if (!state.busy) Action(stringResource(R.string.reload_result), true, click = vm::refreshExpired)
@@ -799,7 +806,10 @@ internal fun ExamQuestionHeader(
             Modifier.fillMaxWidth().padding(horizontal = ReedLayout.inset, vertical = ReedLayout.gap),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (run.session.competitionEventId != null) {
+            if (run.session.isDailyExam) {
+                Text(stringResource(R.string.daily_exam_live_label), style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant)
+            } else if (run.session.competitionEventId != null) {
                 Text(stringResource(R.string.ranked_online), style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant)
             }
@@ -1008,7 +1018,7 @@ internal fun DetailedResult(
 ) {
     val result = session.result ?: return
     if (section == R.string.section_summary) {
-        Text("${session.subject.name}  •  ${session.status.label()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("${session.subject?.name ?: stringResource(R.string.daily_exam_title)}  •  ${session.status.label()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (offline) {
             val label = when (syncStatus) {
                 null -> R.string.result_saved_locally

@@ -1,5 +1,13 @@
 # Reed development roadmap
 
+## Grade, subject combination, and autonomous Daily Exam
+
+Working tree changes based on `63d1c29` deliver the app-wide Grade (`G10`, `G11`, `G12`) and Subject Combination (`BIO`, `ECO`) curriculum system alongside the Autonomous Daily Ranked Exam system (**Daily Exam** / **နေ့စဉ် စာမေးပွဲ**):
+
+- Learners configure one grade and subject combination once via onboarding or **Account → Profile** (**Learning Profile**), persisted on `AppUser` and enforced server-side across subjects, topics, question counts, practice, timed exams, Daily Exam, bookmarks, wrong-answer review, offline packs, assets, and support guides while preserving historical results and blocking mid-exam profile changes.
+- Daily Exam runs autonomously per `Asia/Yangon` calendar day (default `18:00` start, `18:05` exclusive entry cutoff, `60s` full sitting upon join, `18` `SINGLE_CHOICE` `rankedOnly=true` MCQs across all 6 subjects—15 identical `COMMON` slots plus 3 `BIOLOGY` or `ECONOMICS` elective slots within the same grade, zero practice quota debit, `PROVISIONAL` → `FINAL` grade-separated leaderboards, versioned config + audit logs, and zero-traffic scheduler ticks).
+- Local verification on December 8, 2026 passed `npx prisma migrate deploy` across all 27 migrations, `db:seed`, `backfill-curriculum.ts` dry-run, all `16/16` backend test files (`243 passed | 1 skipped` with `RUN_DB_TESTS=1 RUN_DAILY_EXAM_LOAD=1`, including 80-learner Daily Exam concurrency bursts), backend TypeScript check & build, Admin CMS lint & Vite build, and Android JVM unit tests, Android Lint, and debug/androidTest APK builds. Emulator/device instrumentation (`connectedDebugAndroidTest`) and external production provisioning (`20261208000000_curriculum_and_daily_exam`, Render/GitHub/Supabase cron activation) remain pending. [Verification](PHASE_PROGRESS.md#december-8-2026-grade-subject-combination-and-autonomous-daily-exam) · [API contract](API.md#learning-profile-and-daily-exam) · [Competitions](COMPETITIONS.md#autonomous-daily-ranked-exam) · [Deployment](DEPLOYMENT.md#curriculum-and-autonomous-daily-exam-rollout)
+
 ## KPay navigation from Support chat
 
 Direct purchase questions in English and Myanmar open **KPay payments** in supported Android builds. Back returns to the same conversation. The support API and Android checks ran locally. A signed-in run against the hosted API remains open. [Verification](PHASE_PROGRESS.md#december-8-2026-kpay-navigation-from-support-chat) · [Audit](PHASE8_AUDIT.md#december-8-2026-kpay-navigation-from-support-chat) · [Learner guide](ANDROID_APP.md#kpay-payments)

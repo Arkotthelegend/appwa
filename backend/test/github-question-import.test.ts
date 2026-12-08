@@ -100,6 +100,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
   beforeAll(async () => {
     vi.stubEnv('FIREBASE_PROJECT_ID', project);
     vi.stubEnv('FIREBASE_API_KEY', 'github_import_test_api_key');
+    vi.stubEnv('CURRICULUM_REQUIRED', 'false');
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = new URL(String(input));
       if (url.hostname === 'identitytoolkit.googleapis.com') {

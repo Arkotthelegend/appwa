@@ -91,6 +91,50 @@ enum ReviewAction {
   CHANGES_REQUESTED
 }
 
+enum SchoolGrade {
+  G10
+  G11
+  G12
+}
+
+enum SubjectCombination {
+  BIO
+  ECO
+}
+
+enum CurriculumSubject {
+  MYANMAR
+  ENGLISH
+  MATHEMATICS
+  PHYSICS
+  CHEMISTRY
+  BIOLOGY
+  ECONOMICS
+}
+
+enum CurriculumApplicability {
+  COMMON
+  BIO
+  ECO
+}
+
+enum DailyExamOccurrenceStatus {
+  PREPARING
+  SCHEDULED
+  OPEN
+  ENTRY_CLOSED
+  FINALIZING
+  COMPLETED
+  CANCELLED
+  UNAVAILABLE
+}
+
+enum DailyExamEntryStatus {
+  IN_PROGRESS
+  VERIFIED
+  INVALIDATED
+}
+
 model AppUser {
   id          String            @id @default(uuid()) @db.Uuid
   createdAt   DateTime          @default(now())
@@ -99,6 +143,9 @@ model AppUser {
   displayName String?
   email String?
   lastActiveDay DateTime? @db.Date
+  schoolGrade SchoolGrade?
+  subjectCombination SubjectCombination?
+  curriculumUpdatedAt DateTime?
   profilePhoto ProfilePhoto?
   roles       UserRole[]
   sessions    PracticeSession[]
@@ -126,6 +173,7 @@ model AppUser {
   dailyQuestionAllowances DailyQuestionAllowance[]
   offlineQuestionPermits OfflineQuestionPermit[]
   competitionEntries CompetitionEntry[]
+  dailyExamEntries DailyExamEntry[]
   ratings UserRating[]
   ratingEvents RatingEvent[]
   achievements CompetitionAchievement[]
@@ -191,11 +239,16 @@ model UserRole {
 model Subject {
   id          String            @id @default(uuid()) @db.Uuid
   name        String            @unique
+  schoolGrade SchoolGrade?
+  curriculumSubject CurriculumSubject?
+  applicability CurriculumApplicability?
   topics      Topic[]
   sessions    PracticeSession[]
   progression Progression[]
   competitionEvents CompetitionEvent[]
   questionImports QuestionImport[]
+
+  @@index([schoolGrade, applicability])
 }
 
 model Topic {
@@ -313,6 +366,7 @@ model QuestionRevision {
   workingAssignments ExplanationAssignment[] @relation("AssignmentWorking")
   decisions ReviewDecision[]
   competitionQuestions CompetitionQuestion[]
+  dailyExamPaperItems DailyExamPaperItem[]
 
   @@unique([questionId, number])
   @@unique([questionId, id])
@@ -343,7 +397,7 @@ model QuestionOption {
 model PracticeSession {
   id          String         @id @default(uuid()) @db.Uuid
   userId      String         @db.Uuid
-  subjectId   String         @db.Uuid
+  subjectId   String?        @db.Uuid
   createdAt   DateTime       @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC'::text)"))
   completedAt DateTime?
   mode        LearningMode   @default(PRACTICE)
@@ -354,12 +408,16 @@ model PracticeSession {
   competitionEventId String? @db.Uuid
   competitionEvent CompetitionEvent? @relation(fields: [competitionEventId], references: [id], onDelete: Restrict)
   competitionEntry CompetitionEntry?
+  dailyExamPaperId String? @db.Uuid
+  dailyExamPaper DailyExamPaper? @relation(fields: [dailyExamPaperId], references: [id], onDelete: Restrict)
+  dailyExamEntry DailyExamEntry?
   user        AppUser        @relation(fields: [userId], references: [id], onDelete: Restrict)
-  subject     Subject        @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  subject     Subject?       @relation(fields: [subjectId], references: [id], onDelete: Restrict)
   items       PracticeItem[]
 
   @@index([userId, createdAt])
   @@index([subjectId])
+  @@index([dailyExamPaperId])
   @@unique([competitionEventId, userId])
   @@unique([id, competitionEventId, userId])
   @@index([userId, mode, completedAt, createdAt, id])
@@ -1048,4 +1106,123 @@ model SupportAiConfig {
   enabled       Boolean @default(true)
   cooldownUntil DateTime?
   lastPrunedAt  DateTime?
+}
+
+model DailyExamConfiguration {
+  id                    String       @id @default("default")
+  version               Int          @default(1)
+  enabled               Boolean      @default(true)
+  timezone              String       @default("Asia/Yangon")
+  startMinuteOfDay      Int          @default(1080)
+  entryWindowSeconds    Int          @default(300)
+  durationSeconds       Int          @default(60)
+  questionCount         Int          @default(18)
+  questionType          QuestionType @default(SINGLE_CHOICE)
+  correctPoints         Int          @default(1)
+  incorrectPoints       Int          @default(0)
+  unansweredPoints      Int          @default(0)
+  maximumAttemptsPerDay Int          @default(1)
+  updatedAt             DateTime     @updatedAt
+  updatedById           String?      @db.Uuid
+}
+
+model DailyExamOccurrence {
+  id                String                    @id @default(uuid()) @db.Uuid
+  eventDate         String
+  schoolGrade       SchoolGrade
+  status            DailyExamOccurrenceStatus @default(PREPARING)
+  configVersion     Int
+  timezone          String                    @default("Asia/Yangon")
+  startsAt          DateTime
+  entryClosesAt     DateTime
+  endsAt            DateTime
+  durationSeconds   Int
+  questionCount     Int
+  scoring           Json
+  subjectAllocation Json
+  unavailableReason String?
+  cancelReason      String?
+  cancelledAt       DateTime?
+  finalizedAt       DateTime?
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+  papers            DailyExamPaper[]
+  entries           DailyExamEntry[]
+
+  @@unique([eventDate, schoolGrade])
+  @@index([status, endsAt])
+  @@index([eventDate, status])
+}
+
+model DailyExamPaper {
+  id                 String             @id @default(uuid()) @db.Uuid
+  occurrenceId       String             @db.Uuid
+  schoolGrade        SchoolGrade
+  subjectCombination SubjectCombination
+  checksum           String
+  generatedAt        DateTime           @default(now())
+  occurrence         DailyExamOccurrence @relation(fields: [occurrenceId], references: [id], onDelete: Restrict)
+  items              DailyExamPaperItem[]
+  sessions           PracticeSession[]
+  entries            DailyExamEntry[]
+
+  @@unique([occurrenceId, subjectCombination])
+  @@unique([id, occurrenceId])
+}
+
+model DailyExamPaperItem {
+  paperId           String            @db.Uuid
+  position          Int
+  revisionId        String            @db.Uuid
+  curriculumSubject CurriculumSubject
+  paper             DailyExamPaper    @relation(fields: [paperId], references: [id], onDelete: Restrict)
+  revision          QuestionRevision  @relation(fields: [revisionId], references: [id], onDelete: Restrict)
+
+  @@id([paperId, position])
+  @@unique([paperId, revisionId])
+  @@index([revisionId])
+}
+
+model DailyExamEntry {
+  id                 String               @id @default(uuid()) @db.Uuid
+  eventDate          String
+  occurrenceId       String               @db.Uuid
+  paperId            String               @db.Uuid
+  userId             String               @db.Uuid
+  examSessionId      String               @unique @db.Uuid
+  schoolGrade        SchoolGrade
+  subjectCombination SubjectCombination
+  displayName        String
+  startedAt          DateTime
+  deadline           DateTime
+  score              Int?
+  correctCount       Int?
+  incorrectCount     Int?
+  unansweredCount    Int?
+  answeredCount      Int?
+  durationMs         Int?
+  verifiedAt         DateTime?
+  status             DailyExamEntryStatus @default(IN_PROGRESS)
+  invalidatedReason  String?
+  occurrence         DailyExamOccurrence  @relation(fields: [occurrenceId], references: [id], onDelete: Restrict)
+  paper              DailyExamPaper       @relation(fields: [paperId], references: [id], onDelete: Restrict)
+  user               AppUser              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  examSession        PracticeSession      @relation(fields: [examSessionId], references: [id], onDelete: Restrict)
+
+  @@unique([eventDate, userId])
+  @@index([occurrenceId, status, score(sort: Desc), correctCount(sort: Desc), durationMs, userId])
+  @@index([userId, eventDate(sort: Desc)])
+}
+
+model DailyExamSchedulerRun {
+  id         String    @id @default(uuid()) @db.Uuid
+  trigger    String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  status     String
+  eventDate  String
+  summary    Json
+  error      String?
+
+  @@index([startedAt(sort: Desc)])
 }

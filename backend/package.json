@@ -14,6 +14,7 @@
     "test:phase-one-fixture": "node test/install-phase-one.mjs",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "db:backfill-curriculum": "tsx prisma/backfill-curriculum.ts",
     "db:grant-admin": "tsx prisma/grant-admin.ts",
     "db:bootstrap": "tsx prisma/bootstrap-super-admin.ts"
   },

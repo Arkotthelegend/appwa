@@ -109,3 +109,16 @@ Migration `20261119000000_account_activity` adds nullable `displayName`, `email`
 ## Android KPay reference records
 
 The Android KPay migration adds an immutable `PaymentSubmission.source` field. Existing rows default to `SCREENSHOT`. Android records use `ANDROID_REFERENCE` and require a reference and submission time. Approval uses the existing receipt and entitlement uniqueness constraints. [Migration](../backend/prisma/migrations/20261129020000_android_payment_reference/migration.sql)
+
+## Curriculum and autonomous Daily Exam
+
+Migration `20261208000000_curriculum_and_daily_exam` adds:
+
+- Enums `SchoolGrade` (`G10`, `G11`, `G12`), `SubjectCombination` (`BIO`, `ECO`), `CurriculumSubject`, `CurriculumApplicability` (`COMMON`, `BIO_ONLY`, `ECO_ONLY`), `DailyExamOccurrenceStatus`, and `DailyExamEntryStatus`.
+- Nullable `schoolGrade`, `subjectCombination`, and `curriculumUpdatedAt` on `AppUser` with check constraint `AppUser_curriculum_pair_check` ensuring grade and combination are both null or both set.
+- Curriculum mapping columns (`schoolGrade`, `curriculumSubject`, `applicability`) on `Subject` with `Subject_curriculum_consistency_check` and partial unique index `Subject_grade_curriculum_unique` preventing duplicate grade-subject slots.
+- Nullable `PracticeSession.subjectId` plus `dailyExamPaperId` (`PracticeSession_subject_or_daily_exam_check`), linking Daily Exam sessions into the existing session/item engine.
+- `DailyExamConfiguration`, `DailyExamOccurrence`, `DailyExamPaper`, `DailyExamPaperItem`, `DailyExamEntry`, and `DailyExamSchedulerRun`, with updated `check_item_bank()` validation and append-only/immutability triggers (`protect_daily_exam_paper_item()`, `protect_daily_exam_entry()`).
+
+Run `npm run db:backfill-curriculum` from `backend/` to inspect (`dry-run`) or apply (`--apply`) heuristic curriculum classification across legacy subjects (`already_mapped`, `mappable`, `ambiguous`, `conflict`, `unmapped`) before enforcing `CURRICULUM_REQUIRED=true`. [Backfill script](../backend/prisma/backfill-curriculum.ts) · [Migration](../backend/prisma/migrations/20261208000000_curriculum_and_daily_exam/migration.sql)
+

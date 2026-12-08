@@ -42,8 +42,10 @@ The guide IDs, localized labels, workflow copy and related entries live in [supp
 
 | Feature | Verified screen and workflow | Related knowledge and limits |
 | --- | --- | --- |
-| `practice` | Today → Start practice → Subjects → Choose chapters → Continue → Setup | **Choose chapters** (အခန်းများ ရွေးပါ) includes all chapters when every checkbox is clear. The published question bank and current entitlements determine availability. |
+| `practice` | Today → Start practice → Subjects → Choose chapters → Continue → Setup | **Choose chapters** (အခန်းများ ရွေးပါ) includes all chapters when every checkbox is clear. Subject lists and counts follow the learner's **Learning Profile** grade and combination. |
 | `exam` | Today → Timed exam → Subjects → Choose chapters → Continue → Setup → Start exam | Requires a connection to start. The result is available after submission or expiry. See the exam timer and resume FAQs. |
+| `learningProfile` | Account → Profile → Learning Profile | Select one grade (**Grade 10–12**) and combination (**Biology** or **Economics**). Blocked during active exams (`ACTIVE_EXAM_EXISTS`); existing history stays readable. |
+| `dailyExam` | Today / Study → Ranked competitions → Daily Exam | Autonomous daily Myanmar-time exam with 5-minute entry cutoff, full 60s sitting, 18 grade MCQs across all 6 subjects, zero practice quota cost, and grade-separated rankings. |
 | `offline` | Study → Offline library → Available packs → Download | While offline, Today opens Offline library or resumes active offline practice. See the pack storage, offline entitlement renewal and sync FAQs for restrictions. |
 | `progress` | Study → Your progress; Today → recent practice → View all | Individual results open from practice history. Bookmarks and wrong-answer review are in Study. |
 | `ranked`, `leaderboard` | Study → Ranked competitions → event or Leaderboard. Account also links to Leaderboard. | Online competition rules and Elo are documented in their FAQs. Ranked answer keys stay private. |

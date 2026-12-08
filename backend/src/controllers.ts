@@ -10,7 +10,8 @@ import { Administration } from './administration';
 import { Assets, imageUploadLimits, type UploadedImage } from './assets';
 import { audit } from './audit';
 import { Access, AuthGuard, codesFor, CurrentUser, type Identity, PermissionGuard, requireCode, Requires, RequiresAny } from './auth';
-import { BodyContract, nameInput, practiceSubjectQuery, read, startInput } from './contracts';
+import { BodyContract, nameInput, practiceSubjectQuery, read, startInput, subjectInput, subjectPatchInput } from './contracts';
+import { applicabilityFor, Curriculum, curriculumInput } from './curriculum';
 import { Database } from './database';
 import { Explanations } from './explanations';
 import { permissions as p, rankedBankAccess } from './permissions';
@@ -47,11 +48,30 @@ export class HealthController {
 @UseGuards(AuthGuard)
 @Controller('v1')
 export class IdentityController {
-  constructor(@Inject(Access) private readonly access: Access) {}
+  constructor(
+    @Inject(Access) private readonly access: Access,
+    @Inject(Database) private readonly db: Database,
+    @Inject(Curriculum) private readonly curriculum: Curriculum,
+  ) {}
 
   @Get('me')
   async me(@CurrentUser() user: Identity) {
-    return { id: user.id, displayName: user.displayName ?? null, ...await this.access.staff(user.id) };
+    const [staff, profile] = await Promise.all([
+      this.access.staff(user.id),
+      this.curriculum.getProfile(this.db, user.id),
+    ]);
+    return { id: user.id, displayName: user.displayName ?? null, ...staff, ...profile };
+  }
+
+  @Get('me/curriculum')
+  curriculumProfile(@CurrentUser() user: Identity) {
+    return this.curriculum.getProfile(this.db, user.id);
+  }
+
+  @Put('me/curriculum')
+  @BodyContract(curriculumInput)
+  updateCurriculum(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.curriculum.updateProfile(user.id, read(curriculumInput, body));
   }
 }
 
@@ -111,20 +131,45 @@ export class AdminController {
   @Requires(p.read)
   catalog() { return this.questions.catalog(); }
 
+  @Get('catalog/summary')
+  @Requires(p.read)
+  catalogSummary() { return this.questions.catalogSummary(); }
+
   @Post('subjects')
   @Requires(p.catalog)
-  @BodyContract(nameInput)
+  @BodyContract(subjectInput)
   createSubject(@CurrentUser() user: Identity, @Body() body: unknown) {
-    const data = read(nameInput, body);
+    const input = read(subjectInput, body);
+    const data = {
+      name: input.name,
+      ...(input.schoolGrade && input.curriculumSubject ? {
+        schoolGrade: input.schoolGrade,
+        curriculumSubject: input.curriculumSubject,
+        applicability: applicabilityFor(input.curriculumSubject),
+      } : {}),
+    };
     return this.catalogChange(user.id, 'subject', 'create', (tx) => tx.subject.create({ data }));
   }
 
   @Patch('subjects/:subjectId')
   @Requires(p.catalog)
-  @BodyContract(nameInput)
+  @BodyContract(subjectPatchInput)
   renameSubject(@CurrentUser() user: Identity, @Param('subjectId') subjectId: string, @Body() body: unknown) {
     const where = { id: read(id, subjectId) };
-    const data = read(nameInput, body);
+    const input = read(subjectPatchInput, body);
+    const data: Prisma.SubjectUpdateInput = {
+      ...(input.name !== undefined && { name: input.name }),
+      ...(input.schoolGrade === null && input.curriculumSubject === null && {
+        schoolGrade: null,
+        curriculumSubject: null,
+        applicability: null,
+      }),
+      ...(input.schoolGrade && input.curriculumSubject && {
+        schoolGrade: input.schoolGrade,
+        curriculumSubject: input.curriculumSubject,
+        applicability: applicabilityFor(input.curriculumSubject),
+      }),
+    };
     return this.catalogChange(user.id, 'subject', 'rename', (tx) => tx.subject.update({ where, data }));
   }
 

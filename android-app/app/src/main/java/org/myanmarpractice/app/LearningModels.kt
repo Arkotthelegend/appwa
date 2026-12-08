@@ -83,7 +83,7 @@ data class LearningResult(
 data class LearningSession(
     val id: String,
     val mode: Mode,
-    val subject: Subject,
+    val subject: Subject? = null,
     val createdAt: String,
     val deadline: String?,
     val serverNow: String,
@@ -91,9 +91,14 @@ data class LearningSession(
     val items: List<LearningItem>,
     val result: LearningResult?,
     val competitionEventId: String? = null,
+    val dailyExamPaperId: String? = null,
+    val dailyExamOccurrenceId: String? = null,
     val accessLocked: Boolean = false,
     val retryQuestionCount: Int = 0,
 ) {
+    val isRanked: Boolean get() = competitionEventId != null || dailyExamPaperId != null
+    val isDailyExam: Boolean get() = dailyExamPaperId != null
+
     fun resumeIndex(savedItemId: String?): Int {
         val saved = items.indexOfFirst { it.id == savedItemId }
         if (saved >= 0) return saved
@@ -162,4 +167,15 @@ data class CollectionQuestion(
     val available: Boolean,
 )
 
-data class Account(val id: String, val displayName: String?)
+data class Account(
+    val id: String,
+    val displayName: String?,
+    val schoolGrade: String? = null,
+    val subjectCombination: String? = null,
+    val curriculumUpdatedAt: String? = null,
+    val curriculumRequired: Boolean = true,
+) {
+    val hasCurriculum: Boolean get() = !schoolGrade.isNullOrBlank() && !subjectCombination.isNullOrBlank()
+    val parsedGrade: SchoolGrade? get() = SchoolGrade.fromWire(schoolGrade)
+    val parsedCombination: SubjectCombination? get() = SubjectCombination.fromWire(subjectCombination)
+}

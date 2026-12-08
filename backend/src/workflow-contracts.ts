@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { Difficulty, QuestionType, ReportPriority, ReportReason, ReportStatus, RevisionStatus } from '@prisma/client';
+import {
+  CurriculumSubject, Difficulty, QuestionType, ReportPriority, ReportReason, ReportStatus, RevisionStatus, SchoolGrade, SubjectCombination,
+} from '@prisma/client';
 import { assignableRoles } from './permissions';
 
 export const id = z.uuid();
@@ -69,6 +71,10 @@ export const questionQuery = z.strictObject({
   status: z.enum(RevisionStatus).optional(), type: z.enum(QuestionType).optional(), difficulty: z.enum(Difficulty).optional(),
   tag: contentText(45).optional(),
   readiness: z.enum(['ready', 'needs_explanation', 'assigned']).optional(),
+  schoolGrade: z.enum(SchoolGrade).optional(),
+  curriculumSubject: z.enum(CurriculumSubject).optional(),
+  combination: z.enum(SubjectCombination).optional(),
+  bank: z.enum(['PUBLIC', 'RANKED']).optional(),
 }).refine(({ status, readiness }) => !readiness || status === 'DRAFT', 'Draft readiness requires draft status');
 export const pageQuery = z.strictObject({ after: id.optional() });
 export const assignmentQuery = pageQuery.extend({ mine: z.literal('true').optional() });

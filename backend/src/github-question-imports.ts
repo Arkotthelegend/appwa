@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import type { Prisma, QuestionImport } from '@prisma/client';
+import type { CurriculumSubject, Prisma, QuestionImport, SchoolGrade } from '@prisma/client';
+import { applicabilityFor } from './curriculum';
 import { audit } from './audit';
 import { codesFor, requireCode } from './auth';
 import { read } from './contracts';
@@ -14,7 +15,12 @@ import { permissions as p } from './permissions';
 import { Questions } from './questions';
 import { questionInput } from './workflow-contracts';
 
-type CatalogPart = { id: string | null; name: string };
+type CatalogPart = {
+  id: string | null;
+  name: string;
+  schoolGrade?: SchoolGrade;
+  curriculumSubject?: CurriculumSubject;
+};
 type Destination = { subject: CatalogPart; topic: CatalogPart };
 type Discovery = { repository: string; commit: string; treeSha: string };
 type Snapshot = Omit<Discovery, 'treeSha'> & {
@@ -171,7 +177,15 @@ export class GitHubQuestionImports {
       }
       if (!eligible.length && needsCatalog) throw new ConflictException('No eligible drafts remain. Choose an existing destination or preview again.');
 
-      const subjectId = current.subject.id ?? await this.createCatalog(tx, actorId, 'subject', current.subject.name);
+      const subjectId = current.subject.id ?? await this.createCatalog(
+        tx,
+        actorId,
+        'subject',
+        current.subject.name,
+        undefined,
+        destination.subject.schoolGrade,
+        destination.subject.curriculumSubject,
+      );
       const topicId = current.topic.id ?? await this.createCatalog(tx, actorId, 'topic', current.topic.name, subjectId);
       const createdItems: Result['createdItems'] = [];
       for (const { path, number, input } of eligible) {
@@ -253,7 +267,13 @@ export class GitHubQuestionImports {
 
   private async previewDestination(input: PreviewImport['destination']): Promise<Destination> {
     const subject = 'id' in input.subject
-      ? await this.db.subject.findUnique({ where: { id: input.subject.id } }) : { id: null, name: input.subject.name };
+      ? await this.db.subject.findUnique({ where: { id: input.subject.id } })
+      : {
+        id: null,
+        name: input.subject.name,
+        schoolGrade: input.subject.schoolGrade,
+        curriculumSubject: input.subject.curriculumSubject,
+      };
     if (!subject) throw new BadRequestException('Choose an existing subject');
     const topic = 'id' in input.topic
       ? await this.db.topic.findUnique({ where: { id: input.topic.id } })
@@ -261,7 +281,17 @@ export class GitHubQuestionImports {
     if (!topic || ('subjectId' in topic && topic.subjectId !== subject.id)) {
       throw new BadRequestException('Choose a topic in the selected subject');
     }
-    const result = { subject: { id: subject.id, name: subject.name }, topic: { id: topic.id, name: topic.name } };
+    const result: Destination = {
+      subject: {
+        id: subject.id,
+        name: subject.name,
+        ...(!subject.id && 'schoolGrade' in subject && subject.schoolGrade && subject.curriculumSubject ? {
+          schoolGrade: subject.schoolGrade,
+          curriculumSubject: subject.curriculumSubject,
+        } : {}),
+      },
+      topic: { id: topic.id, name: topic.name },
+    };
     const current = await this.resolveDestination(this.db, result);
     if ((!result.subject.id && current.subject.id) || (!result.topic.id && current.topic.id)) {
       throw new ConflictException('A subject or topic with this name already exists. Refresh the catalog and select the existing entry.');
@@ -335,8 +365,26 @@ export class GitHubQuestionImports {
     });
   }
 
-  private async createCatalog(tx: Prisma.TransactionClient, actorId: string, kind: 'subject' | 'topic', name: string, subjectId?: string) {
-    const row = kind === 'subject' ? await tx.subject.create({ data: { name } })
+  private async createCatalog(
+    tx: Prisma.TransactionClient,
+    actorId: string,
+    kind: 'subject' | 'topic',
+    name: string,
+    subjectId?: string,
+    schoolGrade?: SchoolGrade,
+    curriculumSubject?: CurriculumSubject,
+  ) {
+    const row = kind === 'subject'
+      ? await tx.subject.create({
+        data: {
+          name,
+          ...(schoolGrade && curriculumSubject ? {
+            schoolGrade,
+            curriculumSubject,
+            applicability: applicabilityFor(curriculumSubject),
+          } : {}),
+        },
+      })
       : await tx.topic.create({ data: { name, subjectId: subjectId! } });
     await audit(tx, actorId, kind + '.create', kind, row.id);
     return row.id;

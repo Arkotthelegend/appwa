@@ -27,6 +27,12 @@ import { CompetitionAdminController, CompetitionController, CompetitionRateLimit
 import { CompetitionRankings } from './competition-rankings';
 import { CompetitionReconcile } from './competition-reconcile';
 import { Competitions } from './competitions';
+import { Curriculum } from './curriculum';
+import { DailyExamService } from './daily-exam';
+import { DailyExamAdmin } from './daily-exam-admin';
+import { DailyExamAdminController, DailyExamController, DailyExamSchedulerController } from './daily-exam-controller';
+import { DailyExamGenerator } from './daily-exam-generator';
+import { DailyExamScheduler } from './daily-exam-scheduler';
 import { Entitlements } from './entitlements';
 import { Membership } from './membership';
 import { PaymentController, PaymentAdminController, PaymentRateLimit, ProductsController, EntitlementController } from './payment-controller';
@@ -43,13 +49,16 @@ import { GitHubQuestionSource } from './github-question-source';
 @Module({
   controllers: [HealthController, IdentityController, ProfilePhotoController, AdminController, GitHubImportController, WorkflowController, PracticeController, LearningController,
     OfflineController, CompetitionController, CompetitionAdminController,
+    DailyExamController, DailyExamAdminController, DailyExamSchedulerController,
     PaymentController, PaymentAdminController, ProductsController, EntitlementController, SupportController, SupportAdminController],
   providers: [
     { provide: ENV, useFactory: loadEnvironment },
     Database, Questions, GitHubQuestionImports, GitHubQuestionSource, Practice, ProfilePhotoRateLimit, Explanations, Reports, Administration, Assets, FirebaseAuth, FirebaseIdTokens, Access, AuthGuard, PermissionGuard,
+    Curriculum,
     LearningClock, LearningSessions, LearningProgress,
     OfflineRateLimit, OfflineCursors, OfflinePacks, OfflineSync,
     Competitions, CompetitionAdmin, CompetitionRateLimit, CompetitionRankings, CompetitionReconcile,
+    DailyExamGenerator, DailyExamScheduler, DailyExamService, DailyExamAdmin,
     Payments, Entitlements, Membership, EvidenceStore, PaymentRateLimit, Support, SupportKnowledge, SupportChat, SupportAi,
     { provide: SUPPORT_AI_ENV, useFactory: loadSupportAiConfig },
     { provide: SUPPORT_AI_PROVIDER, useFactory: supportAiProvider, inject: [SUPPORT_AI_ENV] },

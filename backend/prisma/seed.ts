@@ -30,7 +30,11 @@ const samples = [
 async function seed() {
   await seedRoles(db);
   const name = 'သင်္ချာ';
-  const subject = await db.subject.upsert({ where: { name }, update: {}, create: { name } });
+  const subject = await db.subject.upsert({
+    where: { name },
+    update: { schoolGrade: 'G10', curriculumSubject: 'MATHEMATICS', applicability: 'COMMON' },
+    create: { name, schoolGrade: 'G10', curriculumSubject: 'MATHEMATICS', applicability: 'COMMON' },
+  });
   const topicName = 'အခြေခံ တွက်ချက်မှု';
   const topic = await db.topic.upsert({
     where: { subjectId_name: { subjectId: subject.id, name: topicName } },

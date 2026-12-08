@@ -29,3 +29,7 @@ services:
         value: "90"
       - key: ENABLE_SWAGGER
         value: "false"
+      - key: CURRICULUM_REQUIRED
+        value: "true"
+      - key: DAILY_EXAM_SCHEDULER_SECRET
+        sync: false

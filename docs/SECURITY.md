@@ -24,6 +24,8 @@ The review desk shows short completions, invalid choices or item requests, entry
 
 The system cannot fully prevent screenshots, collaboration, multiple accounts, or question sharing. The one-entry rule is per verified account. Keep the `quiz` schema private. For a broader rollout, add abuse monitoring, moderation procedures, and a separately audited correction policy.
 
+Curriculum boundaries (`CURRICULUM_REQUIRED=true`) enforce per-user `(schoolGrade, subjectCombination)` access server-side on subject/topic/question/practice/exam/offline/asset endpoints and reject cross-grade/combination requests (`CURRICULUM_FORBIDDEN`), while blocking profile switches while any timed or Daily Exam sitting is active (`ACTIVE_EXAM_EXISTS`). Autonomous Daily Exam scheduler triggers (`POST /v1/internal/daily-exam/tick`) authenticate with constant-time Bearer comparison (`timingSafeEqual`) against `DAILY_EXAM_SCHEDULER_SECRET`, coordinate across instances with `pg_try_advisory_xact_lock`, and rely on PostgreSQL triggers (`protect_daily_exam_paper_item`, `protect_daily_exam_entry`) to keep generated papers and verified entries immutable.
+
 ## Phase 7 payment controls
 
 - Firebase credentials resolve the backend account. Owner routes filter by account and payment ID. Staff payment routes require Superadmin permissions and enforce reviewer assignment for decisions. Payment-review and Premium-access support tickets also require Superadmin permissions.

@@ -85,3 +85,11 @@ sequenceDiagram
 
 Read-triggered reconciliation tolerates a sleeping API. A season lock orders Elo by event date. Event locks order enrollment, grading, cancellation and pairing. [Competition lifecycle](COMPETITIONS.md)
 
+## App-wide grade and subject combination
+
+Learners select one school grade (`G10`, `G11`, `G12`) and one subject combination (`BIO` or `ECO`) saved on `AppUser` (`schoolGrade`, `subjectCombination`, `curriculumUpdatedAt`). Every grade maintains independent `Subject` records tagged with `(schoolGrade, curriculumSubject, applicability)` where `COMMON` covers Myanmar, English, Mathematics, Physics, and Chemistry, and `BIO_ONLY` / `ECO_ONLY` cover Biology and Economics. Central filtering in `backend/src/curriculum.ts` gates catalog listings, topic trees, question availability, practice, timed exams, Daily Exam, bookmarks, wrong-answer review, offline packs, assets, and catalog support answers. Changing a learner's curriculum profile is blocked (`ACTIVE_EXAM_EXISTS`) while an active timed exam or Daily Exam sitting is in progress, while previously saved results and learning history remain accessible.
+
+## Autonomous Daily Ranked Exam
+
+Unlike manual `DAILY` or `SCHEDULED_WINDOW` competitions, the autonomous Daily Exam schedules one occurrence per grade (`G10`, `G11`, `G12`) per Myanmar (`Asia/Yangon`) calendar day from database-backed `DailyExamConfiguration` (default `18:00` start, `18:05` exclusive entry cutoff, `60s` full individual duration upon join, `18` `SINGLE_CHOICE` `rankedOnly=true` MCQs). For each grade, `DailyExamGenerator` draws 3 MCQs per subject and freezes shared `COMMON` items identically across both `BIO` and `ECO` papers alongside 3 `BIOLOGY` or `ECONOMICS` elective MCQs. Papers reuse `LearningSessions` (`PracticeSession.dailyExamPaperId`) and the transactional grader without debiting the Free daily question counter, updating `DailyExamEntry` (`PROVISIONAL` → `FINAL` once finalized in bounded batches by `DailyExamScheduler`).
+

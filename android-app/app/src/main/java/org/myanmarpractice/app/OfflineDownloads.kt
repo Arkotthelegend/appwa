@@ -186,7 +186,8 @@ class OfflineDownloads @Inject constructor(
                         if (dao.transfer(owner, packId)?.workId != workId) throw CancellationException("Download superseded")
                         val now = System.currentTimeMillis()
                         val pack = OfflinePack(owner, packId, manifest.subject.id, manifest.subject.name, manifest.topic?.name,
-                            manifest.version, manifest.cursor, manifest.count, manifest.bytes, now, checkedAt = now)
+                            manifest.version, manifest.cursor, manifest.count, manifest.bytes, now, checkedAt = now,
+                            schoolGrade = manifest.subject.schoolGrade, applicability = manifest.subject.applicability)
                         dao.savePack(access.attach(pack, manifest.authorization, anchor))
                         dao.clearQuestions(owner, packId)
                         dao.clearAssets(owner, packId)

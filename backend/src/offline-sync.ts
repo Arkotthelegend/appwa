@@ -162,7 +162,7 @@ export class OfflineSync {
     const { itemId, optionIds } = event;
     await tx.answer.create({ data: { itemId, revisionId: item.revisionId, optionId: optionIds[0]!, isCorrect, answeredAt } });
     await tx.answerSelection.createMany({ data: optionIds.map((optionId) => ({ itemId, revisionId: item.revisionId, optionId })) });
-    await updateProgress(tx, owner, session.subjectId, 1, Number(isCorrect));
+    if (session.subjectId) await updateProgress(tx, owner, session.subjectId, 1, Number(isCorrect));
   }
 
   async status(owner: string) {

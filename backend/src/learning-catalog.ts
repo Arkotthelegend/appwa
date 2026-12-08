@@ -1,12 +1,14 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { LearningFilters } from './contracts';
+import type { Curriculum } from './curriculum';
 import { readableRevision, readableSql } from './entitlements';
 
 export const catalogLabel = { id: true, name: true } as const;
 export const publicPublication = { status: 'PUBLISHED', publishedFor: { isNot: null }, question: { rankedOnly: false } } as const;
 
-export async function topics(tx: Prisma.TransactionClient, userId: string, subjectId: string) {
+export async function topics(tx: Prisma.TransactionClient, userId: string, subjectId: string, curriculum?: Curriculum) {
+  if (curriculum) await curriculum.assertSubjectEligible(tx, userId, subjectId);
   return tx.topic.findMany({
     where: { subjectId, revisions: { some: { ...publicPublication, AND: await readableRevision(tx, userId) } } },
     orderBy: { name: 'asc' },
@@ -20,7 +22,8 @@ async function validateTopics(tx: Prisma.TransactionClient, { subjectId, topicId
   }
 }
 
-export async function available(tx: Prisma.TransactionClient, userId: string, filters: LearningFilters) {
+export async function available(tx: Prisma.TransactionClient, userId: string, filters: LearningFilters, curriculum?: Curriculum) {
+  if (curriculum) await curriculum.assertSubjectEligible(tx, userId, filters.subjectId);
   await validateTopics(tx, filters);
   return tx.questionRevision.count({
     where: { ...publicPublication, topic: { subjectId: filters.subjectId }, AND: await readableRevision(tx, userId),
@@ -67,8 +70,13 @@ export async function retryRevisions(
 
 export async function chooseRevisions(
   tx: Prisma.TransactionClient, userId: string, filters: LearningFilters, count: number,
-  pool: QuestionPool = 'CATALOG', questionId?: string, allowMultiple = true,
+  pool: QuestionPool = 'CATALOG', questionId?: string, allowMultiple = true, curriculum?: Curriculum,
 ) {
+  let profile = null;
+  if (curriculum) {
+    await curriculum.assertSubjectEligible(tx, userId, filters.subjectId);
+    profile = await curriculum.requireProfile(tx, userId);
+  }
   await validateTopics(tx, filters);
   const poolFilter = pool === 'BOOKMARKS'
     ? Prisma.sql`JOIN "QuestionBookmark" b ON b."questionId" = q.id AND b."userId" = ${userId}::uuid`
@@ -86,9 +94,11 @@ export async function chooseRevisions(
     SELECT r.id FROM "Question" q
     JOIN "QuestionRevision" r ON q."publishedRevisionId" = r.id
     JOIN "Topic" t ON r."topicId" = t.id
+    JOIN "Subject" s ON t."subjectId" = s.id
     ${poolFilter}
     LEFT JOIN seen ON seen."questionId" = q.id
     WHERE r.status = 'PUBLISHED' AND NOT q."rankedOnly" AND t."subjectId" = ${filters.subjectId}::uuid
+      AND ${curriculum ? curriculum.subjectSqlFor(Prisma.sql`s`, profile) : Prisma.sql`TRUE`}
       AND ${readableSql(userId, Prisma.sql`q`, Prisma.sql`t."subjectId"`)}
       ${filters.topicIds?.length ? Prisma.sql`AND t.id IN (${Prisma.join(filters.topicIds.map((id) => Prisma.sql`${id}::uuid`))})` : Prisma.empty}
       ${filters.difficulties?.length ? Prisma.sql`AND r.difficulty IN (${Prisma.join(filters.difficulties.map((d) => Prisma.sql`${d}::"Difficulty"`))})` : Prisma.empty}

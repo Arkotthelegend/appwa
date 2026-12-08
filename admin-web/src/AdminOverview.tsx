@@ -13,6 +13,7 @@ export function AdminOverview({
   onReports,
   onAccounts,
   onDailyCompetition,
+  onDailyExamAutomation,
 }: {
   dashboard: Dashboard;
   opening: boolean;
@@ -23,6 +24,7 @@ export function AdminOverview({
   onReports?: () => void;
   onAccounts?: () => void;
   onDailyCompetition?: () => void;
+  onDailyExamAutomation?: () => void;
 }) {
   const { t, lang, statusText, formatDate, localize } = useI18n();
   const number = new Intl.NumberFormat(lang === 'my' ? 'my-MM' : 'en-US');
@@ -38,9 +40,11 @@ export function AdminOverview({
 
   return (
     <div className="overview">
-      {onDailyCompetition && <div className="actions">
-        <Button onClick={onDailyCompetition}><CalendarPlus size={18} aria-hidden="true" />
-          {localize('နေ့စဉ် အဆင့်သတ်မှတ်ပြိုင်ပွဲ ဖန်တီးရန်')}</Button>
+      {(onDailyCompetition || onDailyExamAutomation) && <div className="actions">
+        {onDailyExamAutomation && <Button onClick={onDailyExamAutomation}><CalendarPlus size={18} aria-hidden="true" />
+          {localize('နေ့စဉ် စာမေးပွဲ အလိုအလျောက် စနစ်')}</Button>}
+        {onDailyCompetition && <Button variant="outline" onClick={onDailyCompetition}><CalendarPlus size={18} aria-hidden="true" />
+          {localize('နေ့စဉ် အဆင့်သတ်မှတ်ပြိုင်ပွဲ ဖန်တီးရန်')}</Button>}
       </div>}
       {queues.length > 0 && (
         <section className="overview-panel overview-work" aria-labelledby="task-heading">

@@ -34,6 +34,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +79,229 @@ internal fun LearnerProfile(state: PracticeState, vm: PracticeViewModel) {
         retryPhoto = vm::refreshProfilePhoto,
         changeSharing = vm::setRankingPhotoVisibility,
     )
+    LearningProfileCard(state, vm)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun LearningProfileCard(state: PracticeState, vm: PracticeViewModel) {
+    val account = state.account ?: return
+    val currentGrade = account.parsedGrade
+    val currentCombination = account.parsedCombination
+    val hasProfile = currentGrade != null && currentCombination != null
+    var editing by rememberSaveable(account.id, hasProfile) { mutableStateOf(!hasProfile) }
+    var selectedGrade by rememberSaveable(account.id, currentGrade?.wire) { mutableStateOf(currentGrade) }
+    var selectedCombination by rememberSaveable(account.id, currentCombination?.wire) { mutableStateOf(currentCombination) }
+    var confirmChange by rememberSaveable { mutableStateOf(false) }
+    var validationError by rememberSaveable { mutableStateOf(false) }
+
+    val enabled = !state.busy && !state.curriculumSaving && !state.offline
+
+    StudyPanel {
+        Section(stringResource(R.string.learning_profile_title))
+        if (!editing && hasProfile) {
+            Text(stringResource(currentGrade.label), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(currentCombination.label), style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (state.offline) {
+                Text(stringResource(R.string.curriculum_offline_notice), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            SecondaryButton(
+                onClick = {
+                    selectedGrade = currentGrade
+                    selectedCombination = currentCombination
+                    validationError = false
+                    editing = true
+                },
+                enabled = enabled,
+            ) {
+                Text(stringResource(R.string.change))
+            }
+        } else {
+            CurriculumSelectorForm(
+                selectedGrade = selectedGrade,
+                selectedCombination = selectedCombination,
+                onSelectGrade = { selectedGrade = it; validationError = false },
+                onSelectCombination = { selectedCombination = it; validationError = false },
+                validationError = validationError,
+                saving = state.curriculumSaving,
+                enabled = enabled,
+                showCancel = hasProfile,
+                onCancel = {
+                    selectedGrade = currentGrade
+                    selectedCombination = currentCombination
+                    validationError = false
+                    editing = false
+                },
+                onSave = {
+                    val g = selectedGrade
+                    val c = selectedCombination
+                    if (g == null || c == null) {
+                        validationError = true
+                    } else if (hasProfile && (g != currentGrade || c != currentCombination)) {
+                        confirmChange = true
+                    } else {
+                        vm.saveCurriculum(g, c)
+                        editing = false
+                    }
+                },
+            )
+        }
+    }
+
+    if (confirmChange && selectedGrade != null && selectedCombination != null) {
+        StudyDialog(
+            onDismissRequest = { confirmChange = false },
+            title = { Text(stringResource(R.string.curriculum_change_confirm_title)) },
+            text = {
+                Text(stringResource(
+                    R.string.curriculum_change_confirm_body,
+                    stringResource(selectedGrade!!.label),
+                    stringResource(selectedCombination!!.label),
+                ))
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmChange = false
+                    vm.saveCurriculum(selectedGrade!!, selectedCombination!!)
+                    editing = false
+                }) { Text(stringResource(R.string.save_changes)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmChange = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+internal fun CurriculumSetupScreen(state: PracticeState, vm: PracticeViewModel) {
+    val account = state.account
+    var selectedGrade by rememberSaveable(account?.id) { mutableStateOf(account?.parsedGrade) }
+    var selectedCombination by rememberSaveable(account?.id) { mutableStateOf(account?.parsedCombination) }
+    var validationError by rememberSaveable { mutableStateOf(false) }
+    val enabled = !state.busy && !state.curriculumSaving && !state.offline
+
+    StudyBanner(primary = true) {
+        Title(stringResource(R.string.learning_profile_title))
+        Text(stringResource(R.string.curriculum_setup_subtitle), color = ReedPalette.TextSecondary)
+    }
+
+    if (state.offline) {
+        StudyPanel(tone = StudyTone.Warning) {
+            Text(stringResource(R.string.curriculum_offline_notice))
+        }
+    }
+
+    StudyPanel {
+        CurriculumSelectorForm(
+            selectedGrade = selectedGrade,
+            selectedCombination = selectedCombination,
+            onSelectGrade = { selectedGrade = it; validationError = false },
+            onSelectCombination = { selectedCombination = it; validationError = false },
+            validationError = validationError,
+            saving = state.curriculumSaving,
+            enabled = enabled,
+            showCancel = true,
+            onCancel = vm::cancelCurriculumSetup,
+            onSave = {
+                val g = selectedGrade
+                val c = selectedCombination
+                if (g == null || c == null) {
+                    validationError = true
+                } else {
+                    vm.saveCurriculum(g, c)
+                }
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CurriculumSelectorForm(
+    selectedGrade: SchoolGrade?,
+    selectedCombination: SubjectCombination?,
+    onSelectGrade: (SchoolGrade) -> Unit,
+    onSelectCombination: (SubjectCombination) -> Unit,
+    validationError: Boolean,
+    saving: Boolean,
+    enabled: Boolean,
+    showCancel: Boolean,
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+
+    Text(stringResource(R.string.choose_your_grade), style = type.titleMedium)
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap),
+        verticalArrangement = Arrangement.spacedBy(ReedLayout.gap),
+    ) {
+        SchoolGrade.entries.forEach { grade ->
+            val selected = selectedGrade == grade
+            FilterChip(
+                selected = selected,
+                onClick = { onSelectGrade(grade) },
+                enabled = enabled,
+                label = { Text(stringResource(grade.label)) },
+                modifier = Modifier.heightIn(min = ReedLayout.touch),
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = colors.primaryContainer,
+                    selectedLabelColor = colors.onPrimaryContainer,
+                ),
+            )
+        }
+    }
+
+    Spacer(Modifier.height(4.dp))
+    Text(stringResource(R.string.choose_your_combination), style = type.titleMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(ReedLayout.gap)) {
+        SubjectCombination.entries.forEach { combo ->
+            val selected = selectedCombination == combo
+            val border = if (selected) colors.primary else colors.outlineVariant
+            val bg = if (selected) colors.primaryContainer.copy(alpha = 0.4f) else colors.surface
+            Surface(
+                modifier = Modifier.fillMaxWidth().heightIn(min = ReedLayout.touch)
+                    .clickable(enabled = enabled, role = Role.RadioButton) { onSelectCombination(combo) },
+                shape = MaterialTheme.shapes.medium,
+                color = bg,
+                border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, border),
+            ) {
+                Column(Modifier.padding(horizontal = ReedLayout.cardPadding, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(combo.label), style = type.titleMedium, color = colors.onSurface)
+                    Text(
+                        stringResource(if (combo == SubjectCombination.BIO) R.string.combination_bio_subjects else R.string.combination_eco_subjects),
+                        style = type.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+
+    if (validationError) {
+        Text(
+            stringResource(R.string.curriculum_validation_error),
+            style = type.bodySmall,
+            color = colors.error,
+        )
+    }
+
+    if (saving) {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+
+    Action(stringResource(R.string.save_changes), enabled = enabled, primary = true, click = onSave)
+    if (showCancel) {
+        SecondaryButton(onClick = onCancel, enabled = enabled && !saving) {
+            Text(stringResource(R.string.cancel))
+        }
+    }
 }
 
 @Composable

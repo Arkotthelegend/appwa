@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import sharp from 'sharp';
 import { audit } from './audit';
 import { codesFor } from './auth';
+import { Curriculum } from './curriculum';
 import { Database } from './database';
 import { readableRevision } from './entitlements';
 import { permissions as p, rankedBankAccess } from './permissions';
@@ -34,7 +35,10 @@ export async function safeImage(file: UploadedImage | undefined, { size = 1280, 
 
 @Injectable()
 export class Assets {
-  constructor(@Inject(Database) private readonly db: Database) {}
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Inject(Curriculum) private readonly curriculum: Curriculum,
+  ) {}
 
   async upload(actorId: string, file: UploadedImage | undefined, alt: string) {
     this.requireUpload(await codesFor(this.db, actorId));
@@ -74,11 +78,19 @@ export class Assets {
         OR: [
           { revision: { imageId: assetId } },
           { session: { mode: 'PRACTICE' }, answer: { isNot: null }, revision: { explanationImageId: assetId } },
-          { session: { completedAt: { not: null }, competitionEventId: null }, revision: { explanationImageId: assetId } },
+          { session: { completedAt: { not: null }, competitionEventId: null, dailyExamPaperId: null }, revision: { explanationImageId: assetId } },
         ],
-      }, select: { id: true },
+      },
+      select: {
+        id: true,
+        session: { select: { completedAt: true, subjectId: true, competitionEventId: true, dailyExamPaperId: true } },
+      },
     });
     if (!item) throw new NotFoundException('Image not found');
+    // Allow completed historical sessions even after curriculum changes, while enforcing curriculum on active public sessions.
+    if (!item.session.completedAt && !item.session.competitionEventId && !item.session.dailyExamPaperId && item.session.subjectId) {
+      await this.curriculum.assertSubjectEligible(this.db, actorId, item.session.subjectId);
+    }
     return this.asset({ id: assetId });
   }
 

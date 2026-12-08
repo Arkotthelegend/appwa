@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, type Difficulty } from '@prisma/client';
+import { Prisma, type CurriculumApplicability, type CurriculumSubject, type Difficulty, type SchoolGrade } from '@prisma/client';
+import { Curriculum } from './curriculum';
 import { Database } from './database';
 import { catalogLabel, publicPublication } from './learning-catalog';
 import { OfflineCursors, sha256 } from './offline-cursors';
@@ -9,21 +10,30 @@ import { LearningClock } from './learning-clock';
 
 type AssetMeta = { id: string; bytes: number; checksum: string };
 type PackEntry = { revisionId: string; bytes: number; checksum: string; payload: string };
-type CatalogRow = { id: string; subjectId: string; subjectName: string; topicId: string | null; topicName: string | null;
+type CatalogRow = { id: string; subjectId: string; subjectName: string;
+  schoolGrade: SchoolGrade | null; curriculumSubject: CurriculumSubject | null; applicability: CurriculumApplicability | null;
+  topicId: string | null; topicName: string | null;
   count: number; part: number; parts: number };
 
 @Injectable()
 export class OfflinePacks {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(OfflineCursors) private readonly cursors: OfflineCursors,
-    @Inject(LearningClock) private readonly clock: LearningClock) {}
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Inject(OfflineCursors) private readonly cursors: OfflineCursors,
+    @Inject(LearningClock) private readonly clock: LearningClock,
+    @Inject(Curriculum) private readonly curriculum: Curriculum,
+  ) {}
 
   async catalog(owner: string, after?: string, search?: string, difficulty?: Difficulty) {
+    const profile = await this.curriculum.requireProfile(this.db, owner);
     const rows = await this.db.$queryRaw<CatalogRow[]>`
       WITH live AS (
         SELECT t.id AS topic, t."subjectId" AS subject, q."isPremium" AS premium, count(*)::int AS count
         FROM "Question" q JOIN "QuestionRevision" r ON q."publishedRevisionId" = r.id
         JOIN "Topic" t ON r."topicId" = t.id
+        JOIN "Subject" s ON s.id = t."subjectId"
         WHERE r.status = 'PUBLISHED' AND NOT q."rankedOnly"
+          AND ${this.curriculum.subjectSqlFor(Prisma.sql`s`, profile)}
           AND ${readableSql(owner, Prisma.sql`q`, Prisma.sql`t."subjectId"`)}
           ${difficulty ? Prisma.sql`AND r.difficulty = ${difficulty}::"Difficulty"` : Prisma.empty}
         GROUP BY t.id, t."subjectId", q."isPremium"
@@ -33,6 +43,7 @@ export class OfflinePacks {
       ), packs AS (
         SELECT (CASE WHEN g.premium THEN 'p' ELSE '' END) || (CASE WHEN g.topic IS NULL THEN 's.' || g.subject ELSE 't.' || g.topic END)
           || '.' || p.part || ${difficulty ? '.' + difficulty : ''} AS id, g.subject AS "subjectId", s.name AS "subjectName",
+          s."schoolGrade", s."curriculumSubject", s."applicability",
           g.topic AS "topicId", t.name AS "topicName", least(g.count - p.part * ${packSize}, ${packSize})::int AS count,
           p.part + 1 AS part, ((g.count - 1) / ${packSize})::int + 1 AS parts
         FROM grouped g JOIN "Subject" s ON s.id = g.subject LEFT JOIN "Topic" t ON t.id = g.topic
@@ -93,11 +104,13 @@ export class OfflinePacks {
   private async scope(owner: string, id: string) {
     const [kind, entity, part, difficulty] = id.split('.') as [string, string, string, Difficulty | undefined];
     const premium = kind.startsWith('p');
+    const subjectSelect = { id: true, name: true, schoolGrade: true, curriculumSubject: true, applicability: true } as const;
     const topic = kind.endsWith('t') ? await this.db.topic.findUnique({
-      where: { id: entity }, select: { ...catalogLabel, subject: { select: catalogLabel } },
+      where: { id: entity }, select: { ...catalogLabel, subject: { select: subjectSelect } },
     }) : null;
-    const subject = kind.endsWith('s') ? await this.db.subject.findUnique({ where: { id: entity }, select: catalogLabel }) : topic?.subject;
+    const subject = kind.endsWith('s') ? await this.db.subject.findUnique({ where: { id: entity }, select: subjectSelect }) : topic?.subject;
     if (!subject) throw new NotFoundException('Offline pack not found');
+    await this.curriculum.assertSubjectEligible(this.db, owner, subject.id);
     const where = { ...publicPublication, question: { rankedOnly: false, isPremium: premium },
       ...(premium && { AND: await readableRevision(this.db, owner) }),
       topic: { subjectId: subject.id }, ...(topic && { topicId: topic.id }), ...(difficulty && { difficulty }) } satisfies Prisma.QuestionRevisionWhereInput;
@@ -130,7 +143,7 @@ export class OfflinePacks {
       return { revisionId: revision.id, bytes: Buffer.byteLength(payload), checksum: sha256(payload), payload };
     });
     const checksum = sha256(entries.map(({ revisionId, checksum }) => revisionId + ':' + checksum).join('\n'));
-    const version = sha256(JSON.stringify([id, subject, topic, checksum]));
+    const version = sha256(JSON.stringify([id, { id: subject.id, name: subject.name }, topic, checksum]));
     return { id, subject, topic, assets, entries, checksum, version,
       premiumCodes: revisions.map((row) => row.question.premiumPackCode),
       updatedAt: revisions.reduce<Date | null>((newest, r) => !newest || r.updatedAt > newest ? r.updatedAt : newest, null),

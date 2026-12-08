@@ -4,6 +4,7 @@ import { audit } from './audit';
 import { codesFor, requireCode, staffAccessFor } from './auth';
 import { read } from './contracts';
 import { Database } from './database';
+import { ALL_CURRICULUM_SUBJECTS, allowedApplicabilities, SCHOOL_GRADES } from './curriculum';
 import { permissions as p, rankedBankAccess } from './permissions';
 import type { z } from 'zod';
 import type { classification as classificationInput } from './payment-contracts';
@@ -79,22 +80,62 @@ export class Questions {
     return this.db.subject.findMany({ orderBy: { name: 'asc' }, include: { topics: { orderBy: { name: 'asc' } } } });
   }
 
+  async catalogSummary() {
+    const subjects = await this.db.subject.findMany({
+      select: { id: true, name: true, schoolGrade: true, curriculumSubject: true, applicability: true },
+    });
+    const mapped = new Set<string>();
+    const unmappedSubjects: { id: string; name: string }[] = [];
+    for (const s of subjects) {
+      if (s.schoolGrade && s.curriculumSubject) {
+        mapped.add(`${s.schoolGrade}:${s.curriculumSubject}`);
+      } else {
+        unmappedSubjects.push({ id: s.id, name: s.name });
+      }
+    }
+    const missingSlots: { schoolGrade: string; curriculumSubject: string }[] = [];
+    for (const grade of SCHOOL_GRADES) {
+      for (const subject of ALL_CURRICULUM_SUBJECTS) {
+        if (!mapped.has(`${grade}:${subject}`)) {
+          missingSlots.push({ schoolGrade: grade, curriculumSubject: subject });
+        }
+      }
+    }
+    return {
+      totalSubjects: subjects.length,
+      mappedCount: subjects.length - unmappedSubjects.length,
+      unmappedCount: unmappedSubjects.length,
+      unmappedSubjects,
+      missingSlots,
+    };
+  }
+
   async list(query: QuestionQuery, actorId: string) {
-    const { after, q, status, type, difficulty, topicId, subjectId, tag, readiness } = query;
+    const { after, q, status, type, difficulty, topicId, subjectId, tag, readiness, schoolGrade, curriculumSubject, combination, bank } = query;
     const { permissions: codes, superadmin } = await staffAccessFor(this.db, actorId);
     const showRanked = rankedBankAccess(codes);
+    const rankedFilter = !showRanked ? { rankedOnly: false }
+      : bank === 'RANKED' ? { rankedOnly: true }
+      : bank === 'PUBLIC' ? { rankedOnly: false }
+      : {};
+    const curriculumFilter: Prisma.SubjectWhereInput = {
+      ...(schoolGrade ? { schoolGrade } : {}),
+      ...(curriculumSubject ? { curriculumSubject } : {}),
+      ...(combination ? { applicability: { in: allowedApplicabilities(combination) } } : {}),
+    };
+    const hasCurriculumFilter = Boolean(schoolGrade || curriculumSubject || combination);
     const activeAssignment = { status: { in: activeAssignmentStates } };
     const rows = await this.db.question.findMany({
       orderBy: { id: 'asc' }, take: 51,
       where: {
-        ...(!showRanked && { rankedOnly: false }),
+        ...rankedFilter,
         ...(after ? { id: { gt: after } } : {}),
         ...(readiness && { assignments: readiness === 'assigned' ? { some: activeAssignment } : { none: activeAssignment } }),
         headRevision: { is: {
           status, type, difficulty, topicId,
           ...(readiness === 'ready' && { explanation: { not: '' } }),
           ...(readiness === 'needs_explanation' && { explanation: '' }),
-          ...(subjectId ? { topic: { subjectId } } : {}),
+          ...((subjectId || hasCurriculumFilter) ? { topic: { ...(subjectId ? { subjectId } : {}), ...(hasCurriculumFilter ? { subject: curriculumFilter } : {}) } } : {}),
           ...(tag ? { tags: { has: tag } } : {}),
           ...(q ? { OR: [{ prompt: { contains: q, mode: 'insensitive' } }, { tags: { has: q } }] } : {}),
         } },

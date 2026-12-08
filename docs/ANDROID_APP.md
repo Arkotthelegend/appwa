@@ -104,3 +104,16 @@ Tap a package's cover to view the whole image in color, including on an owned pl
 ## Longer loading waits
 
 After two seconds of continuous app-wide loading, Reed opens a full-screen study break with a looping bot animation and encouragement in your selected language. Choose **Return to screen** to dismiss the study break while the request continues. The screen follows Reed’s light or dark theme and closes as soon as the request finishes. The illustration stays still when Android animations are disabled. Downloads, answer sync, question diagrams and competition results show encouragement in their loading area.
+
+## Learning Profile and grade filtering
+
+Under **Account → Profile**, configure **Learning Profile** by selecting one school grade (**Grade 10**, **Grade 11**, or **Grade 12**) and one subject combination (**Biology Combination** or **Economics Combination**). Saving persists to your authenticated account across reinstalls and devices. Changing an existing selection asks for confirmation and is blocked while an active timed exam or Daily Exam sitting is in progress. Learners without a configured profile are prompted once when starting Practice, Timed Exam, Daily Exam, Ranked Competitions, or Offline Library and automatically continue to the selected destination after saving.
+
+## Daily Exam
+
+From **Today** or **Study → Ranked competitions**, open the autonomous **Daily Exam** card (**နေ့စဉ် စာမေးပွဲ**):
+
+- **Schedule & Window:** Opens at the server-configured Myanmar time (default `18:00`) with a 5-minute exclusive entry window (`18:05` cutoff) and a full `60s` sitting once joined.
+- **Fair Grade-Based Papers:** Answers cover your 6 grade subjects (`18` single-choice MCQs), keeping your grade's `BIO` and `ECO` learners aligned on common subjects while separating Biology and Economics electives. Both Free and Premium learners join once per Myanmar day without consuming daily Free practice questions.
+- **Optimistic Exam Runner & Standings:** Selecting an answer updates the palette immediately while persisting in the background (`PUT /v1/exams/:id/answers/:itemId`), with submission safety checks for unacknowledged saves. After completion, view your rank and `PROVISIONAL` → `FINAL` grade standings on the Daily Exam leaderboard (`15s` polling while provisional).
+

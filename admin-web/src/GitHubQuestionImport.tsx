@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, message, type FormData, type Subject } from './api';
+import { api, message, type CurriculumSubject, type FormData, type SchoolGrade, type Subject } from './api';
 import { Button } from './components/ui/button';
 import { RichText } from './ContentPreview';
 import { githubImportLabels, type ImportLabels } from './githubImportLabels';
@@ -62,6 +62,8 @@ export function GitHubQuestionImport({ catalog, canCatalog, superadmin, rankedOn
   const [subjectChoice, setSubjectChoice] = useState(competition?.subjectId ?? '');
   const [topicChoice, setTopicChoice] = useState(competition?.topicId ?? '');
   const [subjectName, setSubjectName] = useState<string>();
+  const [newSchoolGrade, setNewSchoolGrade] = useState<SchoolGrade | ''>('');
+  const [newCurriculumSubject, setNewCurriculumSubject] = useState<CurriculumSubject | ''>('');
   const [topicName, setTopicName] = useState<string>();
   const [approve, setApprove] = useState(false);
   const [preview, setPreview] = useState<Preview>();
@@ -89,7 +91,12 @@ export function GitHubQuestionImport({ catalog, canCatalog, superadmin, rankedOn
   const topic = topicChoice ? subject?.topics.find(({ id }) => id === topicChoice)
     : subject?.topics.find(({ name }) => name === proposedTopic);
   const destination = {
-    subject: subject ? { id: subject.id } : { name: subjectName ?? proposedSubject },
+    subject: subject
+      ? { id: subject.id }
+      : {
+          name: subjectName ?? proposedSubject,
+          ...(newSchoolGrade && newCurriculumSubject ? { schoolGrade: newSchoolGrade, curriculumSubject: newCurriculumSubject } : {}),
+        },
     topic: topic ? { id: topic.id } : { name: topicName ?? proposedTopic },
   };
   const sourceFiles = source?.files ?? [];
@@ -252,12 +259,25 @@ export function GitHubQuestionImport({ catalog, canCatalog, superadmin, rankedOn
           </select></label>
           {!subject && <label>{l.subjectName}<input maxLength={120} value={subjectName ?? proposedSubject}
             onChange={(event) => { setSubjectName(event.target.value); clearResult(); }} /></label>}
+          {!subject && <label><span>School Grade</span><select value={newSchoolGrade}
+            onChange={(event) => { setNewSchoolGrade(event.target.value as SchoolGrade | ''); clearResult(); }}>
+            <option value="">Optional</option>
+            <option value="G10">Grade 10</option>
+            <option value="G11">Grade 11</option>
+            <option value="G12">Grade 12</option>
+          </select></label>}
+          {!subject && <label><span>Curriculum Subject</span><select value={newCurriculumSubject}
+            onChange={(event) => { setNewCurriculumSubject(event.target.value as CurriculumSubject | ''); clearResult(); }}>
+            <option value="">Optional</option>
+            {(['MYANMAR', 'ENGLISH', 'MATHEMATICS', 'PHYSICS', 'CHEMISTRY', 'BIOLOGY', 'ECONOMICS'] as const).map((sub) =>
+              <option key={sub} value={sub}>{sub}</option>)}
+          </select></label>}
           {!topic && <label>{l.topicName}<input maxLength={120} value={topicName ?? proposedTopic}
             onChange={(event) => { setTopicName(event.target.value); clearResult(); }} /></label>}
         </div>
         {(!subject || !topic) && !canCatalog && <p className="muted">{l.catalogPermission}</p>}
-        <div><Button onClick={loadPreview} disabled={!selected.length || (!subject && !destination.subject.name?.trim()) ||
-          (!topic && !destination.topic.name?.trim())}>{l.preview}</Button></div>
+        <div><Button onClick={loadPreview} disabled={!selected.length || (!subject && !(subjectName ?? proposedSubject).trim()) ||
+          (!topic && !(topicName ?? proposedTopic).trim())}>{l.preview}</Button></div>
       </>}
     </fieldset>}
     {busy && <p role="status">{busy}</p>}

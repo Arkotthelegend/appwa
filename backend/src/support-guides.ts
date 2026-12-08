@@ -151,7 +151,27 @@ export const supportGuides = {
       en: 'Open Study → Ranked competitions while online. Choose an event to see the Myanmar opening and closing times and entry rules. Scheduled competitions are open to Free and Premium learners without using the daily question allowance. A late start gives you only the remaining time.',
       my: 'အင်တာနက် ချိတ်ပြီး လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများကို ဖွင့်ပါ။ ပြိုင်ပွဲတစ်ခုကို ရွေးပြီး မြန်မာစံတော်ချိန်ဖြင့် ဖွင့်ချိန်၊ ပိတ်ချိန်နှင့် ပါဝင်ရန် သတ်မှတ်ချက်များကို ကြည့်ပါ။ သတ်မှတ်ချိန်ပြိုင်ပွဲများကို Free နှင့် Premium နှစ်မျိုးလုံး နေ့စဉ်မေးခွန်းခွဲတမ်း မသုံးဘဲ ပါဝင်နိုင်ပါသည်။ နောက်ကျမှ စပါက ကျန်သည့်အချိန်အတွင်း ဖြေဆိုရပါမည်။',
     },
-    related: ['leaderboard', 'exam'],
+    related: ['dailyExam', 'leaderboard', 'exam'],
+  },
+  learningProfile: {
+    screen: 'Account → Profile → Learning Profile',
+    title: { en: 'Grade and Subject Combination', my: 'အတန်းနှင့် ဘာသာတွဲ' },
+    feature: /\b(?:learning profile|subject combination|bio|eco|biology combination|economics combination|change (?:my )?grade)\b|အတန်း|ဘာသာတွဲ|သင်ယူမှု\s*အချက်အလက်/u,
+    answer: {
+      en: 'Open Account → Profile → Learning Profile to select your grade (Grade 10, Grade 11, or Grade 12) and subject combination (Biology Combination or Economics Combination). Your selection syncs to your account across devices and filters subjects, practice, timed exams, Daily Exam, and offline packs. You cannot change your profile during an active exam.',
+      my: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → သင်ယူမှု အချက်အလက်ကို ဖွင့်ပြီး သင်၏အတန်း (Grade 10, Grade 11, Grade 12) နှင့် ဘာသာတွဲ (Bio တွဲ သို့မဟုတ် Eco တွဲ) ကို ရွေးချယ်ပါ။ ရွေးချယ်မှုသည် စက်အားလုံးတွင် သင့်အကောင့်နှင့် ချိတ်ဆက်သိမ်းဆည်းပေးပြီး ဘာသာရပ်များ၊ လေ့ကျင့်မှု၊ အချိန်ကန့်သတ် စာမေးပွဲ၊ နေ့စဉ် စာမေးပွဲနှင့် အော့ဖ်လိုင်း မေးခွန်းများကို စစ်ထုတ်ပေးပါသည်။ စာမေးပွဲ ဖြေဆိုနေစဉ်အတွင်း ပြောင်းလဲ၍ မရပါ။',
+    },
+    related: ['dailyExam', 'practice', 'offline'],
+  },
+  dailyExam: {
+    screen: 'Today / Study → Ranked competitions → Daily Exam',
+    title: { en: 'Daily Exam', my: 'နေ့စဉ် စာမေးပွဲ' },
+    feature: /\b(?:daily exam|6\s*pm|18:00|daily leaderboard)\b|နေ့စဉ်\s*စာမေးပွဲ|နေ့စဉ်\s*အဆင့်ဇယား/u,
+    answer: {
+      en: 'Daily Exam runs automatically every day at 6:00 PM Myanmar time with entry open until 6:05 PM (default 18 MCQs across all 6 subjects in 60 seconds). Every admitted learner receives their full 60-second duration without spending daily practice quota. Both Free and Premium learners get one attempt per Myanmar date, with grade-separated Daily Leaderboards.',
+      my: 'နေ့စဉ် စာမေးပွဲသည် နေ့စဉ် မြန်မာစံတော်ချိန် ညနေ ၆:၀၀ နာရီတွင် စတင်ဖွင့်လှစ်ပြီး ၆:၀၅ နာရီအထိ ဝင်ရောက်ဖြေဆိုနိုင်ပါသည် (ပုံသေ ၆ ဘာသာစလုံးမှ မေးခွန်း ၁၈ ပုဒ်၊ ဖြေဆိုချိန် စက္ကန့် ၆၀)။ ဝင်ရောက်ခွင့်ရသူတိုင်း နေ့စဉ်မေးခွန်းခွဲတမ်း မသုံးဘဲ စက္ကန့် ၆၀ အပြည့် ရရှိပါမည်။ Free နှင့် Premium နှစ်မျိုးလုံး မြန်မာရက်စွဲတစ်ရက်လျှင် ၁ ကြိမ် ဖြေဆိုနိုင်ပြီး အတန်းအလိုက် နေ့စဉ် အဆင့်ဇယား ပြသပေးပါသည်။',
+    },
+    related: ['learningProfile', 'leaderboard', 'ranked'],
   },
   access: {
     screen: 'AccountAccess',

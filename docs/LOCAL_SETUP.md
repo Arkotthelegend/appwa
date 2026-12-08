@@ -46,7 +46,7 @@ npm.cmd run db:seed
 npm.cmd run dev
 ```
 
-The build generates Prisma Client, the migrations create the database tables, and the seed adds staff role definitions and **three published Mathematics questions**. Keep the API terminal open. In another terminal, `Invoke-RestMethod http://localhost:3000/health` should report `status: ok`. The example also enables [Swagger UI](http://localhost:3000/docs).
+The build generates Prisma Client, the migrations create the database tables, and the seed adds staff role definitions and **three published Grade 10 Common Mathematics questions**. Keep the API terminal open. In another terminal, `Invoke-RestMethod http://localhost:3000/health` should report `status: ok`. Optionally run `npm.cmd run db:backfill-curriculum` to inspect legacy subject mappings, and configure `DAILY_EXAM_SCHEDULER_SECRET` in `backend/.env` when testing `POST /v1/internal/daily-exam/tick`. The example also enables [Swagger UI](http://localhost:3000/docs).
 
 To exercise everyday chat locally, set `AI_PROVIDER=mock`, `AI_ENABLED=true`, `AI_FALLBACK_ENABLED=true` and `AI_CONVERSATION_ENABLED=true` in the development API’s `.env` before starting it. Sign in with the test learner and follow the Android chat steps. The mock uses no provider key or inference quota. [Support chat manual check](CUSTOMER_SUPPORT_AI.md#manual-android-check)
 
@@ -59,7 +59,7 @@ PRACTICE_FIREBASE_PROJECT_ID=your-firebase-project-id
 PRACTICE_FIREBASE_API_KEY=your-firebase-web-api-key
 ```
 
-In Android Studio, open **`android-app/`** as the project. Use JDK 25 for Gradle, sync, select the `app` debug run configuration and the `Medium_Phone_API_37.0` emulator if available, then click **Run**. The debug build defaults to `http://10.0.2.2:3000`, the emulator address for the Windows host. Sign in with the test learner, open **Today → Start practice → Mathematics (သင်္ချာ)**, answer a question, and open the result.
+In Android Studio, open **`android-app/`** as the project. Use JDK 25 for Gradle, sync, select the `app` debug run configuration and the `Medium_Phone_API_37.0` emulator if available, then click **Run**. The debug build defaults to `http://10.0.2.2:3000`, the emulator address for the Windows host. Sign in with the test learner, select **Grade 10** and **Biology Combination** (or **Economics Combination**) in the **Learning Profile** onboarding prompt or **Account → Profile**, then open **Today → Start practice → Mathematics (သင်္ချာ)**, answer a question, and open the result.
 
 To build the APK from PowerShell, run the following. Adjust `JAVA_HOME` to your JDK 25 installation. The result is `android-app/app/build/outputs/apk/debug/app-debug.apk`.
 

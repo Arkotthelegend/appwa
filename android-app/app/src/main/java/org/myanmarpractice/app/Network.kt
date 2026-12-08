@@ -31,7 +31,39 @@ import javax.inject.Singleton
 import java.net.SocketTimeoutException
 import java.net.URLEncoder
 
-data class Subject(val id: String, val name: String)
+enum class SchoolGrade(val wire: String, @get:StringRes val label: Int) {
+    G10("G10", R.string.grade_10),
+    G11("G11", R.string.grade_11),
+    G12("G12", R.string.grade_12);
+
+    companion object {
+        fun fromWire(value: String?): SchoolGrade? = entries.firstOrNull { it.wire == value }
+    }
+}
+
+enum class SubjectCombination(val wire: String, @get:StringRes val label: Int, @get:StringRes val shortLabel: Int) {
+    BIO("BIO", R.string.combination_bio, R.string.combination_bio_short),
+    ECO("ECO", R.string.combination_eco, R.string.combination_eco_short);
+
+    companion object {
+        fun fromWire(value: String?): SubjectCombination? = entries.firstOrNull { it.wire == value }
+    }
+}
+
+data class CurriculumProfile(
+    val schoolGrade: String? = null,
+    val subjectCombination: String? = null,
+    val curriculumUpdatedAt: String? = null,
+    val curriculumRequired: Boolean = true,
+)
+data class UpdateCurriculumRequest(val schoolGrade: String, val subjectCombination: String)
+data class Subject(
+    val id: String,
+    val name: String,
+    val schoolGrade: String? = null,
+    val curriculumSubject: String? = null,
+    val applicability: String? = null,
+)
 data class Choice(val id: String, val text: String)
 data class Question(
     val id: String, val prompt: String, val options: List<Choice>,
@@ -72,6 +104,12 @@ data class FirebaseRefresh(
 interface PracticeApi {
     @GET("v1/me")
     suspend fun account(@Header("Authorization") bearer: String): Account
+
+    @GET("v1/me/curriculum")
+    suspend fun curriculum(@Header("Authorization") bearer: String): CurriculumProfile
+
+    @PUT("v1/me/curriculum")
+    suspend fun updateCurriculum(@Header("Authorization") bearer: String, @Body input: UpdateCurriculumRequest): CurriculumProfile
 
     @Streaming
     @GET("v1/me/profile-photo")
@@ -369,6 +407,20 @@ class SessionStore @Inject constructor(
     suspend fun clear() = lock.withLock { clearSession() }
 
     suspend fun localAccount(): Account? = lock.withLock { active?.credentials?.account ?: savedSignIn.read()?.account }
+
+    suspend fun updateSavedAccount(updated: Account) = lock.withLock {
+        val currentActive = active
+        if (currentActive != null && currentActive.credentials.account.id == updated.id) {
+            val nextCreds = currentActive.credentials.copy(account = updated)
+            savedSignIn.save(nextCreds)
+            active = currentActive.copy(credentials = nextCreds)
+        } else {
+            val saved = savedSignIn.read()
+            if (saved != null && saved.account.id == updated.id) {
+                savedSignIn.save(saved.copy(account = updated))
+            }
+        }
+    }
 
     suspend fun <T> authorized(ownerId: String? = null, request: suspend (String) -> T): T {
         val session = current(ownerId = ownerId)

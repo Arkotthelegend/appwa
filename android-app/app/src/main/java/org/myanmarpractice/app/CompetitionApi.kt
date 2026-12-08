@@ -64,6 +64,119 @@ data class CompetitionUi(
     val boardFromAccount: Boolean = false,
 )
 
+data class DailyExamSummary(
+    val serverNow: String,
+    val eventDate: String,
+    val profileRequired: Boolean = false,
+    val enabled: Boolean = true,
+    val grade: String? = null,
+    val combination: String? = null,
+    val occurrenceId: String? = null,
+    val status: String,
+    val startsAt: String,
+    val entryClosesAt: String,
+    val endsAt: String,
+    val durationSeconds: Int,
+    val questionCount: Int,
+    val canEnter: Boolean = false,
+    val canResume: Boolean = false,
+    val hasParticipated: Boolean = false,
+    val activeSessionId: String? = null,
+    val startedAt: String? = null,
+    val deadline: String? = null,
+    val score: Int? = null,
+    val rank: Int? = null,
+    val rankingStatus: String? = null,
+    val unavailableReason: String? = null,
+)
+
+data class DailyExamResult(
+    val serverNow: String,
+    val eventDate: String,
+    val occurrenceId: String,
+    val grade: String,
+    val combination: String,
+    val score: Int,
+    val maxScore: Int,
+    val accuracy: Double,
+    val correct: Int,
+    val incorrect: Int,
+    val unanswered: Int,
+    val answered: Int,
+    val total: Int,
+    val durationSeconds: Int,
+    val durationMs: Long,
+    val rank: Int?,
+    val rankingStatus: String,
+    val verifiedAt: String?,
+)
+
+data class DailyExamLeaderboardRow(
+    val displayName: String,
+    val combination: String,
+    val rank: Int,
+    val score: Int,
+    val correct: Int,
+    val durationSeconds: Int,
+    val durationMs: Long,
+    val isMe: Boolean,
+    val photoThumbnail: String? = null,
+)
+
+data class DailyExamLeaderboard(
+    val serverNow: String,
+    val eventDate: String,
+    val grade: String,
+    val status: String,
+    val rankingStatus: String,
+    val rows: List<DailyExamLeaderboardRow>,
+    val me: DailyExamLeaderboardRow?,
+    val total: Int,
+    val next: Int?,
+    val previous: Int?,
+)
+
+data class DailyExamLeaderboardRequest(
+    val grade: String? = null,
+    val day: String? = null,
+    val limit: Int = 10,
+    val offset: Int = 0,
+    val near: Boolean = false,
+)
+
+data class DailyExamHistoryItem(
+    val eventDate: String,
+    val occurrenceId: String,
+    val grade: String,
+    val combination: String,
+    val status: String,
+    val score: Int?,
+    val maxScore: Int,
+    val correct: Int?,
+    val total: Int,
+    val durationSeconds: Int?,
+    val rank: Int?,
+    val rankingStatus: String,
+)
+
+data class DailyExamHistoryPage(val items: List<DailyExamHistoryItem>, val next: Int?)
+
+data class DailyExamUi(
+    val today: DailyExamSummary? = null,
+    val todayAnchorElapsedMs: Long = 0L,
+    val loading: Boolean = false,
+    val error: Int? = null,
+    val confirmStartOpen: Boolean = false,
+    val result: DailyExamResult? = null,
+    val resultDate: String? = null,
+    val leaderboardRequest: DailyExamLeaderboardRequest = DailyExamLeaderboardRequest(),
+    val leaderboard: DailyExamLeaderboard? = null,
+    val reconnecting: Boolean = false,
+    val history: List<DailyExamHistoryItem> = emptyList(),
+    val nextHistory: Int? = null,
+    val unacknowledgedItemIds: Set<String> = emptySet(),
+)
+
 interface CompetitionApi {
     @GET("v1/competitions") suspend fun list(@Header("Authorization") token: String,
         @Query("offset") offset: Int = 0): CompetitionPage<CompetitionEvent>
@@ -85,6 +198,26 @@ interface CompetitionApi {
     @GET("v1/ratings/seasons") suspend fun seasons(@Header("Authorization") token: String): CompetitionPage<ProfileSeason>
     @GET("v1/competitive-profile/me/history") suspend fun history(@Header("Authorization") token: String,
         @Query("offset") offset: Int): CompetitionPage<CompetitionRecord>
+
+    @GET("v1/daily-exam/today") suspend fun dailyExamToday(@Header("Authorization") token: String): DailyExamSummary
+    @POST("v1/daily-exam/enter") suspend fun dailyExamEnter(@Header("Authorization") token: String): LearningSession
+    @POST("v1/daily-exam/submit") suspend fun dailyExamSubmit(@Header("Authorization") token: String): LearningSession
+    @GET("v1/daily-exam/result") suspend fun dailyExamResult(@Header("Authorization") token: String,
+        @Query("day") day: String?): DailyExamResult
+    @Headers("X-Reed-Ranking-Photos: true")
+    @GET("v1/daily-exam/leaderboard") suspend fun dailyExamLeaderboard(
+        @Header("Authorization") token: String,
+        @Query("grade") grade: String?,
+        @Query("day") day: String?,
+        @Query("limit") limit: Int,
+        @Query("offset") offset: Int,
+        @Query("near") near: Boolean,
+    ): DailyExamLeaderboard
+    @GET("v1/daily-exam/history") suspend fun dailyExamHistory(
+        @Header("Authorization") token: String,
+        @Query("limit") limit: Int,
+        @Query("offset") offset: Int,
+    ): DailyExamHistoryPage
 }
 
 internal suspend fun <T> retryTransient(request: suspend () -> T): T {
@@ -116,4 +249,15 @@ class CompetitionRepository @Inject constructor(private val api: CompetitionApi,
     suspend fun ratingHistory(offset: Int) = sessions.authorized { api.ratingHistory(it, offset) }
     suspend fun history(offset: Int) = sessions.authorized { api.history(it, offset) }
     suspend fun seasons() = sessions.authorized { api.seasons(it).items }
+
+    suspend fun dailyExamToday() = retryTransient { sessions.authorized { api.dailyExamToday(it) } }
+    suspend fun dailyExamEnter() = retryTransient { sessions.authorized { api.dailyExamEnter(it) } }
+    suspend fun dailyExamSubmit() = retryTransient { sessions.authorized { api.dailyExamSubmit(it) } }
+    suspend fun dailyExamResult(day: String? = null) = sessions.authorized { api.dailyExamResult(it, day) }
+    suspend fun dailyExamLeaderboard(request: DailyExamLeaderboardRequest) = sessions.authorized {
+        api.dailyExamLeaderboard(it, request.grade, request.day, request.limit, request.offset, request.near)
+    }
+    suspend fun dailyExamHistory(limit: Int = 20, offset: Int = 0) = sessions.authorized {
+        api.dailyExamHistory(it, limit, offset)
+    }
 }

@@ -102,6 +102,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     vi.stubEnv('AI_ENABLED', 'true');
     vi.stubEnv('AI_FALLBACK_ENABLED', 'true');
     vi.stubEnv('AI_CONVERSATION_ENABLED', 'true');
+    vi.stubEnv('CURRICULUM_REQUIRED', 'false');
     const env = loadEnvironment();
     const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(ENV).useValue(env)
       .overrideProvider(FirebaseAuth).useValue({ verify: async (token: string) => ({ uid: token.split('.')[1] }) })

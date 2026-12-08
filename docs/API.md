@@ -61,6 +61,8 @@ See [Customer support chat](CUSTOMER_SUPPORT_AI.md) for the learner chat, publis
 
 `GET /v1/support/usage` reports `conversationEnabled` when Reed AI help is configured and enabled. `POST /v1/support/chat` accepts optional boolean `everydayChat`, which clients send as `true` after learner opt-in. Ordinary support requests can omit it. AI-selected Reed help uses source `AI`, and the server uses `CLARIFY` for redirects. Existing transcripts can contain historical `CONVERSATION` responses. Quota notices and request ID idempotency apply to both modes.
 
+For a direct request to start a KPay payment or buy Premium, the built-in guide can return `notice: "OPEN_KPAY_PAYMENTS"` on a `GUIDE` reply. Android builds with the payment tab open it for a newly received reply in the active chat. The notice is retained on the saved turn for idempotent replies. Opening a transcript displays the saved answer.
+
 List endpoints that use `offset` return `items` and a nullable `next` offset. Review and ticket mutations accept UUID request IDs for retries. Dates use ISO 8601 with an explicit offset.
 
 | Method and path | Purpose |

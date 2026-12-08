@@ -74,6 +74,7 @@ data class PracticeState(
     val access: AccountAccess? = null,
     val paymentReferenceUi: PaymentReferenceUi = PaymentReferenceUi(),
     val paymentNotices: List<PaymentNotice> = emptyList(),
+    val accountAccessFromSupportChat: Boolean = false,
     val premiumSubjects: List<PremiumSubject> = emptyList(),
     val support: SupportContext? = null,
     val supportFromOfflineResult: Boolean = false,
@@ -965,10 +966,34 @@ class PracticeViewModel @Inject constructor(
         }
     }
 
-    fun accountAccess() = perform {
+    fun accountAccess() = openAccountAccess(fromSupportChat = false)
+
+    internal fun openPaymentsFromSupportChat() {
+        val current = mutable.value
+        if (current.screen == Screen.SupportChat && current.supportChat.openPayments) {
+            openAccountAccess(fromSupportChat = true)
+        }
+    }
+
+    internal fun backFromAccountAccess() {
+        if (!mutable.value.accountAccessFromSupportChat) {
+            home()
+            return
+        }
+        retryWork = null
+        mutable.update { it.copy(screen = Screen.SupportChat, accountAccessFromSupportChat = false, error = null, canRetry = false) }
+    }
+
+    private fun openAccountAccess(fromSupportChat: Boolean) = perform {
         if (mutable.value.screen != Screen.AccountAccess) telemetry.event(ReedTelemetry.Event.PREMIUM_ACCESS_VIEWED)
         val owner = owner()
-        mutable.update { it.copy(screen = Screen.AccountAccess) }
+        mutable.update {
+            it.copy(
+                screen = Screen.AccountAccess,
+                accountAccessFromSupportChat = fromSupportChat || it.screen == Screen.AccountAccess && it.accountAccessFromSupportChat,
+                supportChat = it.supportChat.copy(openPayments = false),
+            )
+        }
         if (offlineSettings.connected()) {
             updateAccess(owner)
             mutable.update { it.copy(offline = false) }
@@ -1078,6 +1103,7 @@ class PracticeViewModel @Inject constructor(
         mutable.update {
             it.copy(screen = Screen.SupportChat, supportChat = it.supportChat.copy(
                 fromAccount = fromAccount ?: it.supportChat.fromAccount,
+                openPayments = false,
             ))
         }
         if (!offlineSettings.connected()) {
@@ -1141,8 +1167,9 @@ class PracticeViewModel @Inject constructor(
     fun retrySupportChat() = perform {
         val chat = mutable.value.supportChat
         val pending = chat.pending ?: return@perform
+        val owner = owner()
         val row = try {
-            repository.supportChat(owner(), if (chat.fromAccount) "account" else "help", pending)
+            repository.supportChat(owner, if (chat.fromAccount) "account" else "help", pending)
         } catch (error: HttpException) {
             if (error.code() !in listOf(400, 404, 409)) throw error
             mutable.update { it.copy(error = when (error.code()) {
@@ -1152,18 +1179,11 @@ class PracticeViewModel @Inject constructor(
             }, supportChat = it.supportChat.copy(pending = null)) }
             return@perform
         }
-        if (row.source == "PENDING") return@perform
-        mutable.update {
-            val current = it.supportChat
-            val history = listOf(ChatConversation(pending.conversationId, row.createdAt)) + current.history.filterNot { item ->
-                item.id == pending.conversationId
-            }
-            it.copy(offline = false, supportChat = current.copy(pending = null, history = history,
-                turns = current.turns.filterNot { item -> item.id == row.id } + row))
-        }
+        if (row.source == "PENDING" || row.requestId != pending.requestId || mutable.value.account?.id != owner) return@perform
+        mutable.update { it.withSupportChatReply(row) }
         if (chat.usage?.conversationEnabled == true) {
             val refreshed = try {
-                repository.supportUsage(owner())
+                repository.supportUsage(owner)
             } catch (_: IOException) {
                 null
             } catch (_: HttpException) {
@@ -1180,13 +1200,14 @@ class PracticeViewModel @Inject constructor(
         mutable.update { it.copy(offline = false, supportChat = it.supportChat.copy(
             conversationId = transcript.id, turns = transcript.messages,
             pending = pendingChatTurn(transcript.id, transcript.messages, language),
+            openPayments = false,
         )) }
     }
 
     fun newSupportConversation() {
         if (mutable.value.busy) return
         mutable.update { it.copy(error = null, canRetry = false,
-            supportChat = it.supportChat.copy(conversationId = null, turns = emptyList(), pending = null)) }
+            supportChat = it.supportChat.copy(conversationId = null, turns = emptyList(), pending = null, openPayments = false)) }
     }
 
     fun clearSupportConversation() = perform {
@@ -1197,7 +1218,8 @@ class PracticeViewModel @Inject constructor(
             if (error.code() != 404) throw error
         }
         mutable.update { it.copy(offline = false, supportChat = it.supportChat.copy(
-            conversationId = null, turns = emptyList(), pending = null, history = it.supportChat.history.filterNot { row -> row.id == id },
+            conversationId = null, turns = emptyList(), pending = null, openPayments = false,
+            history = it.supportChat.history.filterNot { row -> row.id == id },
         )) }
     }
 

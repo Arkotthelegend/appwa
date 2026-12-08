@@ -260,7 +260,10 @@
     <string name="section_access">Access</string>
     <string name="section_kpay_payments">KPay payments</string>
     <string name="payment_reference_description">Choose a Premium package, transfer the listed amount in KPay, then enter the transaction reference from your voucher.</string>
-    <string name="payment_recipient_details">KPay recipient: %1$s · %2$s</string>
+    <string name="payment_recipient_name">KPay recipient: %1$s</string>
+    <string name="payment_recipient_number">KPay recipient number</string>
+    <string name="payment_recipient_copy">Copy</string>
+    <string name="payment_recipient_copied">KPay recipient number copied</string>
     <string name="payment_recipient_unavailable">KPay payments are unavailable until a recipient is configured.</string>
     <string name="payment_not_received">Payment not received</string>
     <string name="payment_hold_details">We could not match your reference to an incoming transfer. Check your KPay transaction and payment history for updates.</string>

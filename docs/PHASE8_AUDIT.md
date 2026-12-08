@@ -1,5 +1,9 @@
 # Phase 8 beta readiness audit
 
+## December 8, 2026 KPay navigation from Support chat
+
+Local support API checks verified the purchase navigation notice in both languages and preserved ordinary chat replies for status, timing and voucher questions. A 12-case phrasing check also covered alternate payment verbs and Myanmar spacing and polite endings. Android limits the action to payment-enabled builds and newly received replies in the active conversation. The hosted API and signed-in device check remain open. [Local verification](PHASE_PROGRESS.md#december-8-2026-kpay-navigation-from-support-chat) · [API contract](API.md#phase-7-payments-access-and-support)
+
 ## December 5, 2026 daily ranked maker and Superadmin production release
 
 Release `4bcfa60` is live on Render API, Render Admin, and Firebase Admin Hosting. Supabase migration `20261205010000_daily_competition_maker` was applied after a fresh verified encrypted backup. Its ledger checksum is `f82240fe14ded70618dee643f4c03299cf85684816e55649e95eaf0b20b54290`. Health, signed-out authorization, the eight Admin CORS preflights and bundle parity passed. A signed-in Superadmin opened the deployed maker and ranked GitHub importer. The review queue was empty during the smoke check. The local 215 backend tests and 19 Edge tests covered the approval and publication writes, ordinary Admin authorization and rollback. The GitHub Android job failed during SDK setup. [Production evidence](PHASE_PROGRESS.md#december-5-2026-daily-ranked-maker-and-superadmin-production-rollout) · [Android job](https://github.com/AungPhyoeNaing/reed/actions/runs/47480585379/job/145550300584)

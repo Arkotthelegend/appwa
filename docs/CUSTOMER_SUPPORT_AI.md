@@ -64,9 +64,11 @@ Ask “What’s new in Reed?” or “Reed မှာ ဘာတွေ ပြေ�
 
 Ask about **Recent practice** to learn how to refresh the online list after the question-bank reset, use History filters when available, or find sessions saved on the phone. The guide distinguishes current online behavior from controls that vary with the installed APK.
 
-A payment navigation question gives screen directions. Explicit Android status requests check the signed-in learner’s Android reference submissions. The bot omits recognized labeled references from chat history. [Payment flow](PAYMENT_SYSTEM.md)
+A direct purchase question such as “How do I pay?” or “ငွေဘယ်လိုပေးရမလဲ” opens **KPay payments** (KPay ငွေပေးချေမှု) when that tab is available in the installed Android build. Back returns to the same conversation. The bilingual instructions are available in chat, including guidance for builds without the tab. Status, review timing and reference correction questions are answered in chat. Explicit Android status requests check the signed-in learner’s Android reference submissions. The bot omits recognized labeled references from chat history. [Payment flow](PAYMENT_SYSTEM.md)
 
 Burmese questions can use connected or spaced words, common question endings, and English names such as Premium, KPay, Quiz, or Admin. The chatbot uses combinations of action and topic words to guide learners through payments, practice, grade availability, and contacting Reed staff. For example, “Premium ဝယ်ချင်ပါတယ်”, “မေးခွန်းတွေ ဘယ်ကစဖြေရမလဲ” and “admin ဆီ စာပို့ချင်လို့ပါ” work without matching a fixed sentence. Replies use the app’s selected language.
+
+The payment tab also opens for direct requests such as “Where can I pay?”, “How do I make a payment with KPay?”, “How can I subscribe to Premium?” and “ပိုက်ဆံ ဘယ်လိုပေးမလဲရှင့်”.
 
 Grade availability comes from the published practice catalog visible to the signed-in learner. A question such as “ဘယ်အတန်းတွေအတွက်လဲ” lists grades found in the subject labels. If the catalog has no available questions or its subjects lack grade labels, the bot explains what it found.
 
@@ -121,11 +123,14 @@ All routes below use the existing Firebase bearer token and application account 
 5. With designated test accounts, check read-only review status and confirm a second learner has a separate result. Enter a synthetic sensitive string and verify it is omitted from the server transcript. Clear the chat and reopen History.
 6. Disconnect the device and verify the Help FAQs still open. Reconnect and retry a pending message if the connection was interrupted. Use the same chat ID and request ID when testing duplicate posts through the API.
 7. In both app languages, tap **Turn on Reed AI help** and dismiss the disclosure. Reopen it and select **Turn on**. Ask for a birthday message and verify that Reed redirects you to app help without a provider call. Ask an ambiguous Reed help question and verify that the mock selects an approved answer. Ask a local follow-up, then switch chats and verify the option starts off. With the option on, check your own payment status and ask how many questions are available on a fixture topic. Confirm neither uses provider quota.
+8. In a payment-enabled build, ask “How do I pay?” in English and “ငွေဘယ်လိုပေးရမလဲ” in Myanmar. Check that **KPay payments** is selected and Back returns to the same reply. Ask for your payment status and reopen the earlier conversation from History. Both should stay in chat. In a build without the payment tab, check that the written payment guidance remains visible in chat.
 
 [Provider setup and quotas](AI_FREE_TIER.md) · [Deployment order](DEPLOYMENT.md) · [Evaluation and implementation report](chatbot-implementation-report.md)
 
 ## Membership and KPay notices
 
 In Android 0.1.26, guide learners to **Choose a Premium package** (Premium အစီအစဉ် ရွေးရန်). Swipe across the cards, then tap the desired package to read the details and reveal the associated KPay instructions.
+
+If **Copy** (ကူးယူရန်) appears next to the recipient number, learners can tap it and paste the number into KPay. Ask them to check the recipient and amount before transferring.
 
 When the membership policy is enabled, Everyday AI is available to learners with an active full Premium grant. The API rejects a Free account’s explicit Everyday AI request while regular Reed chat remains available. Use bilingual guidance for the 10-question daily allowance, Myanmar midnight reset, and Premium eligibility. For KPay questions direct learners to **Account → Profile → Account access → KPay payments** (KPay ငွေပေးချေမှု). Explain what **Payment not received** (ငွေပေးချေမှု မရရှိသေးပါ) means and direct learners to payment history for staff instructions.

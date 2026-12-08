@@ -178,8 +178,8 @@ export const supportGuides = {
     title: { en: 'KPay payment review', my: 'KPay ငွေပေးချေမှု စစ်ဆေးခြင်း' },
     feature: /\b(?:kpay|kbzpay|payments?|receipts?|vouchers?|transaction (?:reference|id)|no premium packages)\b|ငွေပေးချေ|ငွေလွှဲ|ငွေ\s*စစ်ဆေး/u,
     answer: {
-      en: 'Open Account → Profile → Account access, then KPay payments if the tab appears. Choose a Premium package and check the displayed recipient and amount before transferring in KPay. Enter the transaction reference from the KPay voucher in Submit a KPay payment, then tap Send for review. A staff reviewer verifies the transfer before granting Premium. Check KPay payment history for updates or instructions if you see Payment not received. Keep your PIN and one-time verification codes private.',
-      my: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်ကို ဖွင့်ပြီး KPay ငွေပေးချေမှု tab ပေါ်လျှင် ဖွင့်ပါ။ ပရီမီယံ အစီအစဉ်ကို ရွေးပြီး ဖော်ပြထားသော ငွေလက်ခံသူနှင့် ပမာဏကို စစ်ကာ KPay ဖြင့် လွှဲပါ။ KPay ငွေပေးချေမှု တင်သွင်းရန်တွင် ပြေစာထဲက ငွေလွှဲအမှတ် ထည့်ပြီး စစ်ဆေးရန် ပို့ရန်ကို နှိပ်ပါ။ တာဝန်ရှိသူက စစ်ဆေးပြီးမှ ပရီမီယံ အသုံးပြုခွင့် ပေးပါမယ်။ ငွေပေးချေမှု မရရှိသေးပါ ဟု ပေါ်လျှင် KPay ငွေပေးချေမှု မှတ်တမ်းတွင် လမ်းညွှန်ချက်ကို ကြည့်ပါ။ PIN နဲ့ တစ်ကြိမ်သုံး အတည်ပြုကုဒ်တွေကို သီးသန့်ထားပါ။',
+      en: 'Open Account → Profile → Account access, then KPay payments if the tab appears. Choose a Premium package. If Copy appears beside the recipient number, tap it and paste the number into KPay. Check the displayed recipient and amount before transferring in KPay. Enter the transaction reference from the KPay voucher in Submit a KPay payment, then tap Send for review. A staff reviewer verifies the transfer before granting Premium. Check KPay payment history for updates or instructions if you see Payment not received. KPay payments are available in the private Android beta. If you don’t see the tab, contact Reed through Help → New request. Keep your PIN and one-time verification codes private.',
+      my: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်ကို ဖွင့်ပြီး KPay ငွေပေးချေမှု tab ပေါ်လျှင် ဖွင့်ပါ။ ပရီမီယံ အစီအစဉ်ကို ရွေးပါ။ ငွေလက်ခံသူ ဖုန်းနံပါတ်ဘေးတွင် ကူးယူရန် ပေါ်လျှင် နှိပ်ပြီး နံပါတ်ကို KPay တွင် ကူးထည့်ပါ။ ဖော်ပြထားသော ငွေလက်ခံသူနှင့် ပမာဏကို စစ်ကာ KPay ဖြင့် လွှဲပါ။ KPay ငွေပေးချေမှု တင်သွင်းရန်တွင် ပြေစာထဲက ငွေလွှဲအမှတ် ထည့်ပြီး စစ်ဆေးရန် ပို့ရန်ကို နှိပ်ပါ။ တာဝန်ရှိသူက စစ်ဆေးပြီးမှ ပရီမီယံ အသုံးပြုခွင့် ပေးပါမယ်။ ငွေပေးချေမှု မရရှိသေးပါ ဟု ပေါ်လျှင် KPay ငွေပေးချေမှု မှတ်တမ်းတွင် လမ်းညွှန်ချက်ကို ကြည့်ပါ။ KPay ငွေပေးချေမှုကို သီးသန့် Android beta တွင် အသုံးပြုနိုင်ပါတယ်။ Tab မပေါ်လျှင် အကူအညီ → တောင်းဆိုမှုအသစ်မှ Reed အဖွဲ့ကို ဆက်သွယ်ပါ။ PIN နဲ့ တစ်ကြိမ်သုံး အတည်ပြုကုဒ်တွေကို သီးသန့်ထားပါ။',
     },
     related: ['access', 'support'],
   },
@@ -291,6 +291,10 @@ const navigation = /\b(?:where|start|begin|navigate|how (?:do|can|to)|find)\b|�
 const purchase = /\b(?:buy|purchase|pay for|pay with)\b.{0,40}\b(?:reed|subject|premium|kpay|kbzpay)\b|(?:ဘာသာရပ်|ပရီမီယံ).{0,35}ဝယ်/u;
 const paymentShortcut = /^(?:pay|payment|kpay|kbzpay|how (?:to|(?:do|can) i) pay|ငွေပေးချေ(?:မှု)?|ငွေလွှဲ|ငွေ\s*ဘယ်လို\s*ပေးရမလဲ|ဘယ်လို\s*ငွေပေးချေရမလဲ)$/u;
 const afterPayment = /\b(?:after (?:my |the )?(?:payment|transfer|paying|i pay|i paid)|i (?:ve )?(?:already )?paid)\b|ငွေ(?:လွှဲ|ပေး(?:ချေ)?).{0,24}ပြီး/u;
+const paymentRequest = /^(?:please )?(?:(?:how|where) (?:to|(?:do|can|should) i)|(?:can|may) i|i (?:want|need) to|i d like to) /u;
+const paymentStart = /^(?:pay|make (?:a |the )?(?:k(?:bz)?pay )?payment)(?:$| (?:please|now)$| (?:with|via|using|in|on) (?:the app|reed|k(?:bz)?pay)\b| for (?:a |the )?(?:reed|subject|premium)\b)/u;
+const premiumPurchase = /^(?:(?:buy|purchase) (?:a |the )?(?:reed|subject|premium)\b|(?:get|subscribe to|upgrade to) (?:reed )?premium\b)/u;
+const paymentDetails = /\b(?:reference|receipt|voucher|transaction id|refund|cancel|review|verification|status|price|cost|how much)\b|ငွေလွှဲအမှတ်|ပြေစာ|စစ်ဆေး|ငွေပြန်|ဘယ်လောက်|ဈေးနှုန်း|မပေးချင်|မဝယ်ချင်/u;
 const process = /\b(?:kpay|kbzpay|transaction (?:reference|id)|payment (?:reference|code|process|work|verification)|(?:submit|enter|paste|upload).{0,24}(?:receipt|voucher))\b|ငွေလွှဲ.{0,30}(?:ပြီး|ဘယ်လို|ထည့်|တင်)|ငွေပေးချေ.{0,30}(?:ဘယ်လို|စစ်ဆေး)/u;
 const missingPaymentForm = /\b(?:can t|cannot|unable to|don t) (?:find|see|open|submit)\b|\b(?:missing|unavailable|doesn t (?:appear|show)|not (?:showing|available)|no premium packages)\b|မတွေ့|မပေါ်|တင်လို့မရ|တင်မရ/u;
 const rejectedPayment = /\b(?:reference|payment|receipt|voucher) (?:was |got |is |has been )?rejected\b|\b(?:correct|fix|mistyped|wrong|invalid|resubmit).{0,24}(?:reference|payment code|voucher)\b|ပယ်ချခံရ|ပယ်ချပြီး|ငွေလွှဲအမှတ်.{0,12}(?:မှား|ပြင်|ပြန်တင်)/u;
@@ -330,6 +334,16 @@ export function asksAboutPayment(text: string) {
 
 export function asksForPaymentStatus(text: string) {
   return paymentStatus.test(text);
+}
+
+export function asksToStartPayment(text: string) {
+  if (asksForPaymentStatus(text) || afterPayment.test(text) || timingQuestion.test(text) || paymentHistory.test(text) ||
+      missingPaymentForm.test(text) || rejectedPayment.test(text) || paymentDetails.test(text)) return false;
+  const request = text.match(paymentRequest);
+  if (myanmarWorkflowGuide(text) === 'payment') return true;
+  if (!request) return /^pay (?:with|via|using) k(?:bz)?pay\b/u.test(text);
+  const action = text.slice(request[0].length);
+  return paymentStart.test(action) || premiumPurchase.test(action);
 }
 
 export function asksAboutAndroidPayment(text: string) {

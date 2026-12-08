@@ -18,6 +18,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     shortQuestions: randomUUID(), shortQuestionsMyanmar: randomUUID(),
     everydayLearner: randomUUID(), everydayOther: randomUUID(),
     paymentLearner: randomUUID(), paymentOther: randomUUID(),
+    paymentNavigationLearner: randomUUID(), paymentNavigationMyanmarLearner: randomUUID(),
   };
   type Actor = keyof typeof actors;
   const auth = (actor: Actor) => ['Authorization', 'Bearer test.' + actors[actor] + '.signature'] as const;
@@ -358,6 +359,30 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     expect(followUp.body.answer).toMatch(/no published review time/i);
     expect((await send('evaluationFollowUp', 'How long does it take?').expect(201)).body.answer).toMatch(/Which Reed feature/);
     await send('second', 'How long does it take?', conversationId).expect(404);
+  });
+
+  it('marks explicit English and Myanmar payment requests for Android navigation', async () => {
+    const conversations = { en: randomUUID(), my: randomUUID() };
+    const sendPaymentQuestion = (message: string, language: 'en' | 'my', requestId = randomUUID()) =>
+      api().post('/v1/support/chat').set(...auth(language === 'en' ? 'paymentNavigationLearner' : 'paymentNavigationMyanmarLearner'))
+        .send({ conversationId: conversations[language], requestId, message, language }).expect(201);
+    const requestId = randomUUID();
+    const first = await sendPaymentQuestion('How do I pay?', 'en', requestId);
+    expect(first.body).toMatchObject({ source: 'GUIDE', notice: 'OPEN_KPAY_PAYMENTS', answer: expect.stringContaining('KPay payments') });
+    expect((await sendPaymentQuestion('How do I pay?', 'en', requestId)).body).toEqual(first.body);
+    expect((await sendPaymentQuestion('I want to buy a Premium plan', 'en')).body.notice).toBe('OPEN_KPAY_PAYMENTS');
+    expect((await sendPaymentQuestion('ငွေဘယ်လိုပေးရမလဲ', 'my')).body).toMatchObject({
+      notice: 'OPEN_KPAY_PAYMENTS', answer: expect.stringContaining('KPay ငွေပေးချေမှု'),
+    });
+    expect((await sendPaymentQuestion('ပရီမီယံ ဝယ်ချင်ပါတယ်', 'my')).body.notice).toBe('OPEN_KPAY_PAYMENTS');
+    for (const [question, language] of [
+      ['KPay', 'en'], ['How do I pay my rent?', 'en'], ['How much does it cost to buy Premium?', 'en'],
+      ['Where do I paste the transaction ID from my voucher?', 'en'], ['How long does KPay verification take?', 'en'],
+      ['What is my payment status?', 'en'], ['KPay ငွေလွှဲပြီးရင် ဘာလုပ်ရမလဲ', 'my'],
+      ['KPay ငွေလွှဲအမှတ် ဘယ်လိုထည့်ရမလဲ', 'my'], ['KPay ငွေပေးချေမှု အခြေအနေ ဘယ်မှာကြည့်ရမလဲ', 'my'],
+    ] as const) {
+      expect((await sendPaymentQuestion(question, language)).body.notice, question).not.toBe('OPEN_KPAY_PAYMENTS');
+    }
   });
 
   it('uses Help context for directions and ignores unsupported context headers', async () => {

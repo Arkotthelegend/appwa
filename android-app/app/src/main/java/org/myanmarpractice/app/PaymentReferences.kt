@@ -1,6 +1,11 @@
 package org.myanmarpractice.app
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.graphics.Bitmap
+import android.os.Build
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -24,6 +29,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -40,6 +46,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -141,8 +148,29 @@ internal fun PaymentReferences(
             if (!selected.alreadyPurchased) {
                 Text(stringResource(R.string.payment_reference_description), style = MaterialTheme.typography.bodyMedium)
                 payments.recipient?.let { recipient ->
-                    Text(stringResource(R.string.payment_recipient_details, recipient.displayName, recipient.transferIdentifier),
+                    val context = LocalContext.current
+                    val clipboardLabel = stringResource(R.string.payment_recipient_number)
+                    Text(stringResource(R.string.payment_recipient_name, recipient.displayName),
                         style = MaterialTheme.typography.titleSmall)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            recipient.transferIdentifier,
+                            modifier = Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        TextButton(onClick = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText(clipboardLabel, recipient.transferIdentifier))
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                                Toast.makeText(context, R.string.payment_recipient_copied, Toast.LENGTH_SHORT).show()
+                            }
+                        }) {
+                            Text(stringResource(R.string.payment_recipient_copy))
+                        }
+                    }
                 }
                 if (payments.needsRecipient && payments.recipient == null) Text(stringResource(R.string.payment_recipient_unavailable))
             }

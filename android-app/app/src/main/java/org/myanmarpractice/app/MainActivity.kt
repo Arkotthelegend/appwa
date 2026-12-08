@@ -244,6 +244,7 @@ private fun PracticeApp(
             Screen.OfflineSetup, Screen.OfflineHistory, Screen.OfflineReview, Screen.OfflineBookmarks -> viewModel.offlineLibrary()
             Screen.Support -> viewModel.backFromSupport()
             Screen.SupportChat -> if (state.supportChat.fromAccount) viewModel.home() else viewModel.support()
+            Screen.AccountAccess -> viewModel.backFromAccountAccess()
             Screen.CompetitionRules -> state.competitive.event?.let { viewModel.competitionDetails(it.id) }
             Screen.CompetitionBoard -> if (state.competitive.boardFromAccount) viewModel.home() else viewModel.competitionHub()
             Screen.CompetitionDetails, Screen.CompetitionProfile, Screen.CompetitionRatings,
@@ -254,6 +255,11 @@ private fun PracticeApp(
         }
     }
     val navigateBack = rememberUpdatedState { back() }
+    LaunchedEffect(state.screen, state.busy, state.supportChat.openPayments) {
+        if (!state.busy && state.screen == Screen.SupportChat && state.supportChat.openPayments) {
+            viewModel.openPaymentsFromSupportChat()
+        }
+    }
     LaunchedEffect(state.screen) {
         if (state.screen == Screen.Login) { homeTab = HomeTab.Today; tabHistory = arrayListOf() }
         val current = nav.currentBackStackEntryFlow.first()
@@ -374,6 +380,7 @@ private fun PracticeApp(
                                         val sections = learnerSectionLabels(route)
                                         val initial = when {
                                             route == Screen.Support -> state.supportSection
+                                            route == Screen.AccountAccess && state.accountAccessFromSupportChat -> R.string.section_kpay_payments
                                             else -> sections.firstOrNull() ?: 0
                                         }
                                         val destinationBody: @Composable () -> Unit = {

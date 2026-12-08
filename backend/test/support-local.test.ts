@@ -33,6 +33,30 @@ function fixture(lookup = async (): Promise<{ id: string; question: string; answ
     { message, language, everydayChat, requestId: randomUUID(), conversationId }, vi.fn());
 }
 
+describe('KPay navigation phrasing', () => {
+  it.each([
+    ['How to pay', 'en'],
+    ['Where can I pay?', 'en'],
+    ['Can I pay with KBZPay?', 'en'],
+    ['How do I make a payment with KPay?', 'en'],
+    ['How can I subscribe to Premium?', 'en'],
+    ['I want to get Premium', 'en'],
+    ['ငွေ ဘယ်လို ပေးရမလဲ', 'my'],
+    ['ပိုက်ဆံ ဘယ်လိုပေးမလဲရှင့်', 'my'],
+    ['ပရီ မီ ယံ ယူချင်လို့ ငွေ ဘယ်က ပေးလို့ ရမလဲရှင်', 'my'],
+  ] as const)('opens KPay payments for %s', async (question, language) => {
+    expect(await fixture()(question, language)).toMatchObject({ source: 'GUIDE', notice: 'OPEN_KPAY_PAYMENTS' });
+  });
+
+  it.each([
+    ['How long does KPay verification take?', 'en'],
+    ['How do I make a payment for my electricity bill?', 'en'],
+    ['KPay ငွေလွှဲပြီးရင် ဘာလုပ်ရမလဲ', 'my'],
+  ] as const)('keeps the reply in chat for %s', async (question, language) => {
+    expect((await fixture()(question, language)).notice).not.toBe('OPEN_KPAY_PAYMENTS');
+  });
+});
+
 describe('opt-in Reed AI help', () => {
   it('politely redirects unrelated English and Myanmar questions without calling AI', async () => {
     const converse = vi.fn<SupportAi['converse']>();

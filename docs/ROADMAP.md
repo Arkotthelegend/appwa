@@ -1,5 +1,9 @@
 # Reed development roadmap
 
+## KPay navigation from Support chat
+
+Direct purchase questions in English and Myanmar open **KPay payments** in supported Android builds. Back returns to the same conversation. The support API and Android checks ran locally. A signed-in run against the hosted API remains open. [Verification](PHASE_PROGRESS.md#december-8-2026-kpay-navigation-from-support-chat) · [Audit](PHASE8_AUDIT.md#december-8-2026-kpay-navigation-from-support-chat) · [Learner guide](ANDROID_APP.md#kpay-payments)
+
 ## Admin roles, directory and Android Google sign-in
 
 Release `92964a9` introduced Supabase migrations `20261204000000_google_sign_in_faq` and `20261204010000_two_admin_roles` and was deployed to Render API, Render Admin, and Firebase Admin Hosting. Hosted-API debug APK `0.1.30 (31)` launched on Infinix X678B. Live hosted-API Google sign-in verification and signed distribution APK checks remain open. [Production rollout](PHASE_PROGRESS.md#december-5-2026-admin-and-google-sign-in-production-rollout) · [Integration verification](PHASE_PROGRESS.md#december-5-2026-admin-and-google-sign-in-integration)
@@ -26,7 +30,7 @@ Android KPay locks each purchased plan while access is active, including package
 
 Android also lets learners open a package cover without selecting the package. [Viewer verification](PHASE_PROGRESS.md#android-package-cover-viewer)
 
-Last updated December 5, 2026.
+Last updated December 8, 2026.
 
 ## Client-managed GitHub question import
 

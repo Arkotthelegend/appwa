@@ -1,5 +1,7 @@
 package org.myanmarpractice.app
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,6 +33,30 @@ import org.junit.Test
 
 class PaymentReferencesUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun copyUsesOnlyTheRecipientNumber() {
+        val product = PaymentProduct("package", "Math Premium", 3000, 3, "fixture-quote")
+        val recipient = PaymentRecipient("Fixture receiver", "0900000000")
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    PaymentReferences(
+                        PaymentReferenceUi(products = listOf(product), recipient = recipient, needsRecipient = true),
+                        "owner", false, false,
+                        submit = { _, _ -> error("Copying the number must not submit a payment") },
+                        more = {},
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText(recipient.transferIdentifier).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Copy").performScrollTo().performClick()
+        compose.runOnIdle {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            assertEquals(recipient.transferIdentifier, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+        }
+    }
 
     @Test fun opensOwnedPlanCoverWithoutSelectingThePlan() {
         val monthly = PaymentProduct("month", "Monthly Premium", 3500, 4,
@@ -83,6 +110,7 @@ class PaymentReferencesUiTest {
         assertTrue(compose.onAllNodesWithText("You already purchased this plan").fetchSemanticsNodes().isNotEmpty())
         compose.onNodeWithText("Send for review").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithText("0900000000", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Copy").assertDoesNotExist()
         compose.runOnIdle { assertEquals(0, attempts.size) }
     }
 

@@ -262,7 +262,10 @@
     <string name="section_access">အသုံးပြုခွင့်</string>
     <string name="section_kpay_payments">KPay ငွေပေးချေမှု</string>
     <string name="payment_reference_description">ပရီမီယံ အစီအစဉ်ကို ရွေးပြီး ဖော်ပြထားသော ပမာဏကို KPay ဖြင့် လွှဲပါ။ ပြီးလျှင် ပြေစာထဲက ငွေလွှဲအမှတ်ကို ထည့်ပါ။</string>
-    <string name="payment_recipient_details">KPay ငွေလက်ခံသူ − %1$s · %2$s</string>
+    <string name="payment_recipient_name">KPay ငွေလက်ခံသူ − %1$s</string>
+    <string name="payment_recipient_number">KPay ငွေလက်ခံသူ ဖုန်းနံပါတ်</string>
+    <string name="payment_recipient_copy">ကူးယူရန်</string>
+    <string name="payment_recipient_copied">KPay ငွေလက်ခံသူ ဖုန်းနံပါတ်ကို ကူးယူပြီးပါပြီ</string>
     <string name="payment_recipient_unavailable">ငွေလက်ခံသူ သတ်မှတ်ပြီးမှ KPay ဖြင့် ငွေပေးချေနိုင်ပါမည်။</string>
     <string name="payment_not_received">ငွေပေးချေမှု မရရှိသေးပါ</string>
     <string name="payment_hold_details">သင့်ငွေလွှဲအမှတ်နှင့် ကိုက်ညီသော ငွေဝင်မှတ်တမ်း မတွေ့ပါ။ KPay ငွေလွှဲမှတ်တမ်းနှင့် နောက်ဆုံးအခြေအနေကို ပြန်စစ်ပါ။</string>

@@ -1,5 +1,13 @@
 # Phase progress
 
+## December 8, 2026 KPay navigation from Support chat
+
+The Windows working tree based on `24ee3e4` opens **KPay payments** from direct purchase questions and preserves the conversation for Back. Status, review timing and voucher follow-ups remain in chat. The existing support notice field carries the navigation signal, so rollout uses the matching API and Android build with the current schema.
+
+- **API.** The TypeScript check passed. Both support suites passed all 133 tests against a freshly migrated and seeded PostgreSQL 17.12 database with fixture identities. The navigation case covered English and Myanmar phrasing, idempotent replies, and questions that should stay in chat.
+- **Phrasing follow-up.** Added English equivalents for making a payment with KPay and starting Premium, with regression checks for Myanmar spacing and polite endings. The TypeScript check and all 83 local support tests passed, including 12 phrasing cases through the chat service.
+- **Android.** The debug and release APKs built. Debug 0.1.0 (1) passed 18 unit tests, including the fresh reply and restored conversation checks. The API 37 Medium Phone emulator passed 11 Support chat and KPay Compose tests, including copying the exact recipient number. A separate MainActivity smoke test with fixture replies checked that a status reply stayed in chat, a purchase reply selected the payment tab, and Back restored the same answer. Debug APK SHA-256 `0a50792619b66054df057bab61c471b3b8bc0bf39a3ec9ef86d5ace2c54dfe42`. A signed-in run against the hosted API remains open.
+
 ## December 5, 2026 daily ranked maker and Superadmin production rollout
 
 Release `4bcfa601e39bd66a4935025c51fbed7e1c4985a2` fast-forwarded `main` from `d8f0990`. The release includes the daily ranked maker and the Superadmin approval and publication controls. The release checkout passed 215 backend tests and 19 Edge browser tests. [Maker verification](#december-5-2026-daily-ranked-competition-maker) · [Question workflow verification](#december-5-2026-superadmin-question-approval-and-publication)

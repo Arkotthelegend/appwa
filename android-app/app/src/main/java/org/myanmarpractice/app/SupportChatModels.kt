@@ -35,4 +35,20 @@ data class SupportChatUi(
     val suggestionsLanguage: String? = null,
     val usage: ChatUsage? = null,
     val pending: ChatInput? = null,
+    val openPayments: Boolean = false,
 )
+
+internal fun PracticeState.withSupportChatReply(row: ChatTurn): PracticeState {
+    val chat = supportChat
+    val pending = chat.pending ?: return this
+    if (row.requestId != pending.requestId || row.source == "PENDING") return this
+
+    val history = listOf(ChatConversation(pending.conversationId, row.createdAt)) +
+        chat.history.filterNot { it.id == pending.conversationId }
+    val openPayments = BuildConfig.KPAY_REFERENCE_SUBMISSION && screen == Screen.SupportChat &&
+        row.source == "GUIDE" && row.notice == "OPEN_KPAY_PAYMENTS" && chat.turns.none { it.requestId == row.requestId }
+    return copy(offline = false, supportChat = chat.copy(
+        pending = null, history = history, turns = chat.turns.filterNot { it.id == row.id } + row,
+        openPayments = openPayments,
+    ))
+}

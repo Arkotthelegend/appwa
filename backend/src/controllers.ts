@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Query, ServiceUnavailableException,
+  Body, Controller, Delete, Get, Header, Inject, Param, Patch, Post, Put, Query, ServiceUnavailableException,
   StreamableFile, UploadedFile, UseGuards, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -17,8 +17,9 @@ import { Explanations } from './explanations';
 import { permissions as p, rankedBankAccess } from './permissions';
 import { Practice } from './practice';
 import { classification } from './payment-contracts';
-import { activeAssignmentStates, Questions } from './questions';
+import { Questions } from './questions';
 import { Reports } from './reports';
+import { yangonDay } from './yangon-day';
 import {
   answerInput, assigneeQuery, assignmentInput, assignmentQuery, assignReportInput, batchInput, contentText, decisionInput,
   duplicateInput, explanationInput, id, pageQuery, patchInput, putInput, questionInput, questionQuery,
@@ -57,7 +58,9 @@ export class IdentityController {
   @Get('me')
   async me(@CurrentUser() user: Identity) {
     const [staff, profile] = await Promise.all([
-      this.access.staff(user.id),
+      user.permissions !== undefined
+        ? Promise.resolve({ permissions: user.permissions, superadmin: user.superadmin === true })
+        : this.access.staff(user.id),
       this.curriculum.getProfile(this.db, user.id),
     ]);
     return { id: user.id, displayName: user.displayName ?? null, ...staff, ...profile };
@@ -78,6 +81,7 @@ export class IdentityController {
 const requestChanges = decisionInput.required({ note: true });
 const uploadBody = z.strictObject({ alt: contentText(160) });
 const userDirectoryQuery = pageQuery.extend({ admins: z.literal('true').optional(), q: z.string().trim().max(254).optional() });
+const auditQuery = pageQuery.extend({ entity: z.string().trim().max(40).optional() });
 
 function imageResponse(image: { bytes: Buffer; mime: string }) {
   return new StreamableFile(image.bytes, { type: image.mime, disposition: 'inline', length: image.bytes.length });
@@ -98,30 +102,72 @@ export class AdminController {
   @Get('dashboard')
   @Requires(p.read)
   async dashboard(@CurrentUser() user: Identity) {
-    const codes = await this.access.codes(user.id);
+    const codes = user.permissions ?? await this.access.codes(user.id);
     const canRead = codes.includes(p.questionRead);
-    const bank = rankedBankAccess(codes) ? {} : { rankedOnly: false };
-    const [subjects, questions, published, drafts, awaitingReview, approved, openReports, recent, assignedExplanations, assignedReports, accountActivity] =
-      await Promise.all([
-        this.db.subject.count(),
-        this.db.question.count(),
-        this.db.question.count({ where: { publishedRevisionId: { not: null } } }),
-        this.db.question.count({ where: { headRevision: { status: { in: ['DRAFT', 'CHANGES_REQUESTED'] } } } }),
-        this.db.question.count({ where: { ...bank, headRevision: { status: 'IN_REVIEW' } } }),
-        codes.includes(p.publish) ? this.db.question.count({ where: { ...bank, headRevision: { status: 'APPROVED' } } }) : 0,
-        codes.includes(p.readReport) ? this.db.questionReport.count({ where: { status: 'OPEN' } }) : Promise.resolve(null),
-        canRead ? this.db.questionRevision.findMany({
-          where: { headOf: { isNot: null }, question: bank }, orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], take: 8,
-          select: { questionId: true, prompt: true, status: true, updatedAt: true },
-        }) : Promise.resolve([]),
-        codes.includes(p.explanation) ? this.db.explanationAssignment.count({
-          where: { assigneeId: user.id, status: { in: activeAssignmentStates } },
-        }) : Promise.resolve(0),
-        codes.includes(p.readReport) ? this.db.questionReport.count({ where: { assigneeId: user.id, status: 'OPEN' } }) : Promise.resolve(0),
-        this.admin.accountActivity(),
-      ]);
+    const showRanked = rankedBankAccess(codes);
+    const canPublish = codes.includes(p.publish);
+    const canReadPayments = codes.includes(p.paymentRead);
+    const bank = showRanked ? {} : { rankedOnly: false };
+    const day = yangonDay(new Date());
+
+    const [[content], [ops], recent] = await Promise.all([
+      this.db.$queryRaw<{
+        subjects: number; questions: number; published: number; drafts: number; awaitingReview: number; approved: number;
+      }[]>`
+        SELECT
+          (SELECT count(*)::int FROM "Subject") AS subjects,
+          count(*)::int AS questions,
+          count(*) FILTER (WHERE q."publishedRevisionId" IS NOT NULL)::int AS published,
+          count(*) FILTER (WHERE r.status IN ('DRAFT', 'CHANGES_REQUESTED'))::int AS drafts,
+          count(*) FILTER (WHERE (${showRanked} OR NOT q."rankedOnly") AND r.status = 'IN_REVIEW')::int AS "awaitingReview",
+          count(*) FILTER (WHERE ${canPublish} AND (${showRanked} OR NOT q."rankedOnly") AND r.status = 'APPROVED')::int AS approved
+        FROM "Question" q
+        LEFT JOIN "QuestionRevision" r ON r.id = q."headRevisionId"
+      `,
+      this.db.$queryRaw<{
+        totalUsers: number; totalAdmins: number; dailyOnlineUsers: number;
+        openReports: number; assignedReports: number; assignedExplanations: number;
+        pendingPayments: number; openTickets: number; unavailableDailyExams: number;
+      }[]>`
+        SELECT
+          (SELECT count(*)::int FROM "AppUser") AS "totalUsers",
+          (SELECT count(DISTINCT "userId")::int FROM "UserRole") AS "totalAdmins",
+          (SELECT count(*)::int FROM "AppUser" WHERE "lastActiveDay" = ${day}::date) AS "dailyOnlineUsers",
+          (SELECT count(*)::int FROM "QuestionReport" WHERE status = 'OPEN') AS "openReports",
+          (SELECT count(*)::int FROM "QuestionReport" WHERE status = 'OPEN' AND "assigneeId" = ${user.id}::uuid) AS "assignedReports",
+          (SELECT count(*)::int FROM "ExplanationAssignment" WHERE "assigneeId" = ${user.id}::uuid AND status IN ('ASSIGNED', 'CHANGES_REQUESTED', 'SUBMITTED')) AS "assignedExplanations",
+          (SELECT count(*)::int FROM "PaymentSubmission" WHERE status IN ('SUBMITTED', 'UNDER_REVIEW', 'ON_HOLD')) AS "pendingPayments",
+          (SELECT count(*)::int FROM "SupportTicket" WHERE status <> 'RESOLVED' AND (${canReadPayments} OR category NOT IN ('ACCESS', 'REVIEW'))) AS "openTickets",
+          (SELECT count(*)::int FROM "DailyExamOccurrence" WHERE "eventDate" = ${day} AND status = 'UNAVAILABLE') AS "unavailableDailyExams"
+      `,
+      canRead ? this.db.questionRevision.findMany({
+        where: { headOf: { isNot: null }, question: bank }, orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], take: 8,
+        select: { questionId: true, prompt: true, status: true, updatedAt: true },
+      }) : Promise.resolve([]),
+    ]);
+
+    const subjects = content?.subjects ?? 0;
+    const questions = content?.questions ?? 0;
+    const published = content?.published ?? 0;
+    const drafts = content?.drafts ?? 0;
+    const awaitingReview = content?.awaitingReview ?? 0;
+    const approved = canPublish ? (content?.approved ?? 0) : 0;
+    const openReports = codes.includes(p.readReport) ? (ops?.openReports ?? 0) : null;
+    const assignedExplanations = codes.includes(p.explanation) ? (ops?.assignedExplanations ?? 0) : 0;
+    const assignedReports = codes.includes(p.readReport) ? (ops?.assignedReports ?? 0) : 0;
+    const pendingPayments = canReadPayments ? (ops?.pendingPayments ?? 0) : null;
+    const openTickets = codes.includes(p.support) ? (ops?.openTickets ?? 0) : null;
+    const unavailableDailyExams = codes.includes(p.competition) ? (ops?.unavailableDailyExams ?? 0) : null;
+    const accountActivity = {
+      totalUsers: ops?.totalUsers ?? 0,
+      totalAdmins: ops?.totalAdmins ?? 0,
+      dailyOnlineUsers: ops?.dailyOnlineUsers ?? 0,
+      day,
+    };
+
     return {
       subjects, questions, published, drafts, awaitingReview, approved, openReports, recent, accountActivity,
+      pendingPayments, openTickets, unavailableDailyExams,
       assigned: { explanations: assignedExplanations, reports: assignedReports },
       statuses: { DRAFT: drafts, IN_REVIEW: awaitingReview, PUBLISHED: published },
     };
@@ -432,7 +478,10 @@ export class WorkflowController {
 
   @Get('audit-logs')
   @Requires(p.audit)
-  auditLog(@Query() query: unknown) { return this.admin.history(read(pageQuery, query).after); }
+  auditLog(@Query() query: unknown) {
+    const { after, entity } = read(auditQuery, query);
+    return this.admin.history(after, entity);
+  }
 
   @Post('assets')
   @RequiresAny(p.create, p.editOwn, p.editAny, p.explanation)
@@ -444,6 +493,7 @@ export class WorkflowController {
 
   @Get('assets/:assetId')
   @RequiresAny(p.questionRead, p.explanation)
+  @Header('Cache-Control', 'private, max-age=86400, immutable')
   async asset(@CurrentUser() user: Identity, @Param('assetId') assetId: string) {
     return imageResponse(await this.assets.adminRead(user.id, read(id, assetId)));
   }

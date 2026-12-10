@@ -37,6 +37,8 @@ export type Subject = {
   schoolGrade?: SchoolGrade | null;
   curriculumSubject?: CurriculumSubject | null;
   applicability?: CurriculumApplicability | null;
+  publishedPublicCount?: number;
+  publishedRankedCount?: number;
   topics: { id: string; name: string }[];
 };
 export type DailyExamSlot = 'MYANMAR' | 'ENGLISH' | 'MATHEMATICS' | 'PHYSICS' | 'CHEMISTRY' | 'ELECTIVE';
@@ -151,6 +153,9 @@ export type Revision = Omit<FormData, 'topicId'> & {
 export type Dashboard = {
   subjects: number; questions: number; published: number; drafts: number; awaitingReview: number; openReports: number | null;
   approved?: number;
+  pendingPayments?: number | null;
+  openTickets?: number | null;
+  unavailableDailyExams?: number | null;
   recent: { questionId: string; prompt: string; status: Status; updatedAt: string }[];
   assigned: { explanations: number; reports: number };
   accountActivity?: { totalUsers: number; totalAdmins: number; dailyOnlineUsers: number; day: string };
@@ -160,7 +165,7 @@ export class ApiError extends Error {
   constructor(readonly status: number, message: string, readonly code?: string) { super(message); }
 }
 
-async function request(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal } = {}) {
+async function request(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal; cache?: RequestCache } = {}) {
   const token = await auth?.currentUser?.getIdToken();
   if (!token) throw new ApiError(401, 'အကောင့် ပြန်ဝင်ပါ။');
   const data = options.body;
@@ -168,7 +173,7 @@ async function request(path: string, options: { method?: string; body?: unknown;
   const deadline = AbortSignal.timeout(85_000);
   const signal = options.signal ? AbortSignal.any([options.signal, deadline]) : deadline;
   const response = await fetch(apiUrl + '/v1' + path, {
-    method: options.method ?? 'GET', signal, cache: 'no-store',
+    method: options.method ?? 'GET', signal, cache: options.cache ?? 'no-store',
     headers: { Authorization: 'Bearer ' + token, ...(data === undefined || multipart ? {} : { 'Content-Type': 'application/json' }) },
     ...(data === undefined ? {} : { body: multipart ? data : JSON.stringify(data) }),
   });
@@ -191,7 +196,7 @@ export async function api<T>(path: string, options?: Parameters<typeof request>[
 }
 
 export async function imageBlob(id: string, signal: AbortSignal) {
-  return (await request('/admin/assets/' + id, { signal })).blob();
+  return (await request('/admin/assets/' + id, { signal, cache: 'default' })).blob();
 }
 
 export async function premiumPackageImage(id: string, signal?: AbortSignal) {
@@ -221,8 +226,17 @@ export const typeText: Record<QuestionType, string> = {
 };
 export const difficultyText: Record<Difficulty, string> = { EASY: 'လွယ်', MEDIUM: 'အလယ်အလတ်', HARD: 'ခက်' };
 
+export type PersonSummary = { displayName?: string | null; email?: string | null };
+export function personLabel(person: PersonSummary | null | undefined, fallbackId?: string | null) {
+  const name = person?.displayName?.trim();
+  const mail = person?.email?.trim();
+  if (name && mail) return `${name} (${mail})`;
+  if (name) return name;
+  if (mail) return mail;
+  return fallbackId ? fallbackId.slice(0, 8) : '';
+}
 export type Page<T> = { items: T[]; next: string | null };
-export type UserRow = { id: string; createdAt: string; roles: { roleCode: string }[] };
+export type UserRow = { id: string; createdAt: string; roles: { roleCode: string }[]; displayName?: string | null; email?: string | null };
 export type DirectoryUser = UserRow & { displayName: string | null; email: string | null };
 export type ExplanationTask = {
   id: string; questionId: string; sourceRevisionId: string; workingRevision: Revision; assigneeId: string;
@@ -231,9 +245,9 @@ export type ExplanationTask = {
 };
 export type ReportRow = {
   id: string; revisionId: string; reasonCode: string; reason: string; status: string; priority: string;
-  assigneeId: string | null; resolution: string | null; createdAt: string; version: number;
+  assigneeId: string | null; assignee?: PersonSummary | null; resolution: string | null; createdAt: string; version: number;
   revision: { questionId: string; number: number; prompt: string; topic: { name: string; subject: { id: string; name: string } } };
-  events?: { id: string; actorId: string; action: string; createdAt: string; detail: Record<string, unknown> }[];
+  events?: { id: string; actorId: string; actor?: PersonSummary | null; action: string; createdAt: string; detail: Record<string, unknown> }[];
 };
 export const reportReason: Record<string, string> = {
   WRONG_ANSWER: 'အဖြေမှား', UNCLEAR_QUESTION: 'မေးခွန်း မရှင်းလင်း', WRONG_EXPLANATION: 'ရှင်းလင်းချက် မမှန်ပါ',

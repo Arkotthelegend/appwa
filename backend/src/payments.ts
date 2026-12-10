@@ -42,6 +42,8 @@ const adminView = {
   ...ownerView, recipient: { select: { id: true, displayName: true, maskedIdentifier: true } },
   userId: true, assignedReviewerId: true, verifiedReference: true, verificationAt: true, reviewedAt: true,
   senderName: true, senderPhoneLast4: true, notes: true,
+  user: { select: { displayName: true, email: true } },
+  reviewer: { select: { displayName: true, email: true } },
 } satisfies Prisma.PaymentSubmissionSelect;
 
 const page = <T>(rows: T[], offset: number) => ({

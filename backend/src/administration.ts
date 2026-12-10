@@ -24,12 +24,18 @@ export class Administration {
 
   async accountActivity() {
     const day = yangonDay(new Date());
-    const [totalUsers, totalAdmins, dailyOnlineUsers] = await this.db.$transaction([
-      this.db.appUser.count(),
-      this.db.appUser.count({ where: { roles: { some: {} } } }),
-      this.db.appUser.count({ where: { lastActiveDay: new Date(day + 'T00:00:00Z') } }),
-    ], { isolationLevel: 'RepeatableRead' });
-    return { totalUsers, totalAdmins, dailyOnlineUsers, day };
+    const [row] = await this.db.$queryRaw<{ totalUsers: number; totalAdmins: number; dailyOnlineUsers: number }[]>`
+      SELECT
+        (SELECT count(*)::int FROM "AppUser") AS "totalUsers",
+        (SELECT count(DISTINCT "userId")::int FROM "UserRole") AS "totalAdmins",
+        (SELECT count(*)::int FROM "AppUser" WHERE "lastActiveDay" = ${day}::date) AS "dailyOnlineUsers"
+    `;
+    return {
+      totalUsers: row?.totalUsers ?? 0,
+      totalAdmins: row?.totalAdmins ?? 0,
+      dailyOnlineUsers: row?.dailyOnlineUsers ?? 0,
+      day,
+    };
   }
 
   async users(after?: string, adminsOnly = false, search?: string) {
@@ -58,7 +64,7 @@ export class Administration {
         ...(after ? { id: { gt: after } } : {}),
         roles: { some: { role: { permissions: { some: { permissionCode: eligible } } } } },
       },
-      orderBy: { id: 'asc' }, take: pageSize + 1, select: userSelect,
+      orderBy: { id: 'asc' }, take: pageSize + 1, select: { ...userSelect, displayName: true, email: true },
     });
     return userPage(rows);
   }
@@ -87,10 +93,12 @@ export class Administration {
     }, true);
   }
 
-  async history(after?: string) {
+  async history(after?: string, entity?: string) {
     const rows = await this.db.adminAuditLog.findMany({
+      ...(entity ? { where: { entity } } : {}),
       ...(after ? { cursor: { id: after }, skip: 1 } : {}),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 51,
+      include: { actor: { select: { displayName: true, email: true } } },
     });
     return { items: rows.slice(0, 50), next: rows.length > 50 ? rows[49]?.id : null };
   }

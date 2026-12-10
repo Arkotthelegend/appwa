@@ -36,7 +36,6 @@ const QuestionRegister = lazy(() => import('./QuestionRegister').then(({ Questio
 const AuditLog = lazy(() => import('./WorkflowPanels').then(({ AuditLog }) => ({ default: AuditLog })));
 const ExplanationDesk = lazy(() => import('./WorkflowPanels').then(({ ExplanationDesk }) => ({ default: ExplanationDesk })));
 const People = lazy(() => import('./WorkflowPanels').then(({ People }) => ({ default: People })));
-const ReportInbox = lazy(() => import('./WorkflowPanels').then(({ ReportInbox }) => ({ default: ReportInbox })));
 const CompetitionDesk = lazy(() => import('./CompetitionDesk').then(({ CompetitionDesk }) => ({ default: CompetitionDesk })));
 const PaymentDesk = lazy(() => import('./PaymentDesk').then(({ PaymentDesk }) => ({ default: PaymentDesk })));
 const QuestionEditor = lazy(() => import('./QuestionEditor').then(({ QuestionEditor }) => ({ default: QuestionEditor })));
@@ -150,9 +149,9 @@ const sectionIcons: Record<Section, typeof LayoutDashboard> = {
 
 const navigation: { title?: keyof Translations; sections: Section[] }[] = [
   { sections: ['dashboard'] },
-  { title: 'navContent', sections: ['questions', 'catalog', 'explanations', 'reports'] },
+  { title: 'navContent', sections: ['questions'] },
   { title: 'navOperations', sections: ['competitions', 'payments', 'support'] },
-  { title: 'navAdministration', sections: ['people', 'audit'] },
+  { title: 'navAdministration', sections: ['people'] },
 ];
 
 function Workspace({ email }: { email: string | null }) {
@@ -278,6 +277,9 @@ function Workspace({ email }: { email: string | null }) {
   const canReadQuestions = can('question.read');
   const canOpenExplanations = ['question.explanation.edit', 'question.explanation.assign', 'question.review'].some(can);
   const canReadReports = can('report.read');
+  const canSupport = can('support.manage');
+  const canManageAdmin = can('admin.manage');
+  const canReadAudit = can('audit.read');
   const overviewSection = { value: 'dashboard' as Section, label: t('navDashboard'), enabled: true };
   const sections: { value: Section; label: string; enabled: boolean }[] = [
     overviewSection,
@@ -287,15 +289,23 @@ function Workspace({ email }: { email: string | null }) {
     { value: 'reports', label: t('navReports'), enabled: canReadReports },
     { value: 'competitions', label: t('navCompetitions'), enabled: can('competition.manage') },
     { value: 'payments', label: t('navPayments'), enabled: ['payment.read', 'product.manage'].some(can) },
-    { value: 'support', label: t('navSupport'), enabled: can('support.manage') },
-    { value: 'people', label: t('navPeople'), enabled: can('admin.manage') },
-    { value: 'audit', label: t('navAudit'), enabled: can('audit.read') },
+    {
+      value: 'support',
+      label: canSupport && canReadReports ? (lang === 'en' ? 'Support & Reports' : 'အကူအညီနှင့် တိုင်ကြားချက်များ') : t('navSupport'),
+      enabled: canSupport || canReadReports,
+    },
+    {
+      value: 'people',
+      label: canManageAdmin && canReadAudit ? (lang === 'en' ? 'Accounts & Audit' : 'အကောင့်နှင့် မှတ်တမ်း') : t('navPeople'),
+      enabled: canManageAdmin || canReadAudit,
+    },
+    { value: 'audit', label: t('navAudit'), enabled: canReadAudit },
   ];
   const activeSection = sections.find((section) => section.value === page && section.enabled) ?? overviewSection;
   const activePage = activeSection.value;
   const hasWorkspace = !loading && !!account?.permissions.includes('admin:read');
   const scope = hasWorkspace && account ? [account.id, ...account.permissions].join() : undefined;
-  const needsCatalog = ['catalog', 'questions', 'reports', 'competitions', 'payments'].includes(activePage);
+  const needsCatalog = ['catalog', 'questions', 'reports', 'support', 'competitions', 'payments'].includes(activePage);
   const dashboardData = useWorkspaceResource<Dashboard>('/admin/dashboard', scope, hasWorkspace && activePage === 'dashboard', 30_000);
   const catalogData = useWorkspaceResource<Subject[]>('/admin/catalog', scope, hasWorkspace && needsCatalog, 120_000);
   const catalog = catalogData.data ?? [];
@@ -303,7 +313,8 @@ function Workspace({ email }: { email: string | null }) {
   const visibleError = accountError || error || deskError;
   const dashboardPending = hasWorkspace && activePage === 'dashboard' && !dashboardData.data && !dashboardData.error;
   const githubImportOpen = activePage === 'questions' && search.get('import') === 'github' && can('question.create');
-  const record = hasWorkspace && activePage === 'questions' && !githubImportOpen ? search.get('record') : null;
+  const questionCatalogOpen = (activePage === 'questions' && search.get('view') === 'catalog' && (can('catalog:write') || canReadQuestions)) || activePage === 'catalog';
+  const record = hasWorkspace && activePage === 'questions' && !githubImportOpen && !questionCatalogOpen ? search.get('record') : null;
   const editor = record === 'new' && can('question.create') ? null
     : record && loadedEditor?.questionId === record ? loadedEditor : undefined;
   const queueLocation = { search, updateSearch };
@@ -384,7 +395,7 @@ function Workspace({ email }: { email: string | null }) {
               {entries.map(({ value, label }) => {
                 const Icon = sectionIcons[value];
                 return <a key={value} href={value === 'dashboard' ? window.location.pathname : '?desk=' + value}
-                  aria-current={activePage === value ? 'page' : undefined}
+                  aria-current={activePage === value || (value === 'questions' && activePage === 'catalog') || (value === 'support' && activePage === 'reports') || (value === 'people' && activePage === 'audit') ? 'page' : undefined}
                   onClick={(event) => {
                     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
                     event.preventDefault();
@@ -455,17 +466,51 @@ function Workspace({ email }: { email: string | null }) {
                 onReview={canReadQuestions ? () => showPage('questions', { status: 'IN_REVIEW' }) : undefined}
                 onPublish={canReadQuestions && can('question.publish') ? () => showPage('questions', { status: 'APPROVED' }) : undefined}
                 onExplanations={canOpenExplanations ? () => showPage('explanations', { mine: 'true' }) : undefined}
-                onReports={canReadReports ? () => showPage('reports', { mine: 'true', status: 'OPEN' }) : undefined}
+                onReports={canReadReports ? () => showPage('support', { view: 'reports', mine: 'true', status: 'OPEN' }) : undefined}
+                onPayments={can('payment.read') ? () => showPage('payments', { status: 'SUBMITTED' }) : undefined}
+                onSupport={can('support.manage') ? () => showPage('support', { status: 'OPEN' }) : undefined}
                 onAccounts={can('admin.manage') ? () => showPage('people') : undefined}
-                onDailyCompetition={can('competition.manage') ? () => showPage('competitions', { maker: 'daily' }) : undefined}
-                onDailyExamAutomation={can('competition.manage') ? () => showPage('competitions', { mode: 'automation' }) : undefined}
+                onDailyExamAutomation={can('competition.manage') ? () => showPage('competitions') : undefined}
               />
             )}
 
-            {(activePage === 'catalog' && !catalogData.data && !catalogData.error) &&
+            {(activePage === 'questions' || activePage === 'catalog') && (
+              <div className="desk-tabs mb-4" role="group" aria-label={t('navQuestions')}>
+                {canReadQuestions && (
+                  <button
+                    type="button"
+                    aria-current={!questionCatalogOpen && !githubImportOpen ? 'page' : undefined}
+                    onClick={() => showPage('questions')}
+                  >
+                    {t('navQuestions')}
+                  </button>
+                )}
+                {(can('catalog:write') || canReadQuestions) && (
+                  <button
+                    type="button"
+                    aria-current={questionCatalogOpen ? 'page' : undefined}
+                    onClick={() => showPage('questions', { view: 'catalog' })}
+                  >
+                    {t('navCatalog')}
+                  </button>
+                )}
+                {can('question.create') && (
+                  <button
+                    type="button"
+                    aria-current={githubImportOpen ? 'page' : undefined}
+                    onClick={() => showPage('questions', { import: 'github' })}
+                  >
+                    {githubImportLabels[lang].title}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {(questionCatalogOpen && !catalogData.data && !catalogData.error) &&
               <div role="status" aria-label={t('loading')} className="h-64 rounded-xl skeleton" />}
-            {activePage === 'catalog' && catalogData.data && <Catalog catalog={catalog} writable={can('catalog:write')}
-              reload={() => catalogData.load(true)} />}
+            {questionCatalogOpen && catalogData.data && <Catalog catalog={catalog} writable={can('catalog:write')}
+              reload={() => catalogData.load(true)}
+              onOpenSubject={canReadQuestions ? (subjectId) => showPage('questions', { subjectId }) : undefined} />}
             {githubImportOpen && <GitHubQuestionImport
               catalog={catalog}
               canCatalog={can('catalog:write')}
@@ -482,7 +527,7 @@ function Workspace({ email }: { email: string | null }) {
               onDrafts={(topicId) => showPage('questions', { status: 'DRAFT', topicId })}
               onQuestion={open}
             />}
-            {activePage === 'questions' && !githubImportOpen && <div className={editor === undefined ? 'question-desk' : 'question-desk with-editor'}>
+            {activePage === 'questions' && !githubImportOpen && !questionCatalogOpen && <div className={editor === undefined ? 'question-desk' : 'question-desk with-editor'}>
               <QuestionRegister
                 {...queueLocation}
                 catalog={catalog}
@@ -511,7 +556,7 @@ function Workspace({ email }: { email: string | null }) {
                 superadmin={account.superadmin === true}
                 onSaved={saved}
                 onDirtyChange={onDirtyChange}
-                onReports={(id) => { setEditor(undefined); showPage('reports', { questionId: id }); }}
+                onReports={(id) => { setEditor(undefined); showPage('support', { view: 'reports', questionId: id }); }}
                 onClose={() => {
                   setEditor(undefined);
                   updateSearch({ record: undefined });
@@ -524,20 +569,55 @@ function Workspace({ email }: { email: string | null }) {
                 }}
               />}
             </div>}
-            {activePage === 'reports' && <ReportInbox {...queueLocation} can={can} catalog={catalog} onEdit={open} />}
             {activePage === 'explanations' && <ExplanationDesk {...queueLocation} can={can} userId={account.id} onEdit={open} />}
-            {activePage === 'people' && <People {...queueLocation} userId={account.id} superadmin={can('payment.read')} />}
-            {activePage === 'audit' && <AuditLog />}
+            {(activePage === 'people' || activePage === 'audit') && (
+              <section className="stack">
+                {canManageAdmin && canReadAudit && (
+                  <div className="desk-tabs" role="group" aria-label={t('navPeople')}>
+                    <button
+                      type="button"
+                      aria-current={activePage !== 'audit' && search.get('view') !== 'audit' ? 'page' : undefined}
+                      onClick={() => showPage('people')}
+                    >
+                      {t('navPeople')}
+                    </button>
+                    <button
+                      type="button"
+                      aria-current={activePage === 'audit' || search.get('view') === 'audit' ? 'page' : undefined}
+                      onClick={() => showPage('people', { view: 'audit' })}
+                    >
+                      {t('navAudit')}
+                    </button>
+                  </div>
+                )}
+                {(activePage === 'audit' || search.get('view') === 'audit' || !canManageAdmin) && canReadAudit ? (
+                  <AuditLog />
+                ) : (
+                  <People
+                    {...queueLocation}
+                    userId={account.id}
+                    superadmin={can('payment.read')}
+                    onEntitlements={can('entitlement.read') && canManageAdmin ? (id) => showPage('payments', { view: 'entitlements', userId: id }) : undefined}
+                  />
+                )}
+              </section>
+            )}
             {activePage === 'competitions' && <CompetitionDesk subjects={catalog}
-              quick={search.get('maker') === 'daily'}
-              automation={search.get('mode') === 'automation'}
-              onQuick={(quick) => updateSearch({ maker: quick ? 'daily' : undefined, mode: undefined })}
-              onAutomation={(open) => updateSearch({ mode: open ? 'automation' : undefined, maker: undefined })}
-              superadmin={account.superadmin === true}
-              canCatalog={can('catalog:write')} canImport={can('question.create')}
-              reloadCatalog={() => catalogData.load(true)} />}
+              view={search.get('view') === 'events' ? 'events' : 'automation'}
+              onViewChange={(view) => updateSearch({ view: view === 'events' ? 'events' : undefined, mode: undefined, maker: undefined })} />}
             {activePage === 'payments' && <PaymentDesk {...queueLocation} can={can} actor={account.id} subjects={catalog} />}
-            {activePage === 'support' && <SupportDesk {...queueLocation} userId={account.id} />}
+            {(activePage === 'support' || activePage === 'reports') && (
+              <SupportDesk
+                {...queueLocation}
+                userId={account.id}
+                can={can}
+                catalog={catalog}
+                onEditQuestion={open}
+                canSupport={canSupport}
+                canReports={canReadReports}
+                forcedView={activePage === 'reports' ? 'reports' : undefined}
+              />
+            )}
           </Suspense>
         </>}
       </main>

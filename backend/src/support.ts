@@ -67,7 +67,7 @@ export class Support {
   staff() {
     return this.db.appUser.findMany({ where: {
       roles: { some: { role: { permissions: { some: { permissionCode: p.support } } } } },
-    }, select: { id: true }, orderBy: { id: 'asc' }, take: 100 });
+    }, select: { id: true, displayName: true, email: true }, orderBy: { id: 'asc' }, take: 100 });
   }
 
   async list(userId: string, offset: number) {
@@ -79,17 +79,30 @@ export class Support {
   async inbox(actor: string, offset: number, status?: string, assignedToId?: string | null, summary = false) {
     const canReadPayments = (await codesFor(this.db, actor)).includes(p.paymentRead);
     const paging = ticketPage(offset);
-    const rows = await this.db.supportTicket.findMany({ ...paging, orderBy: [...paging.orderBy],
-      where: { status, assignedToId, category: canReadPayments ? undefined : { notIn: paymentTicketCategories } } });
+    const rows = await this.db.supportTicket.findMany({
+      ...paging,
+      orderBy: [...paging.orderBy],
+      where: { status, assignedToId, category: canReadPayments ? undefined : { notIn: paymentTicketCategories } },
+      include: {
+        user: { select: { displayName: true, email: true } },
+        assignedTo: { select: { displayName: true, email: true } },
+      },
+    });
     const next = rows.length > 20 ? offset + 20 : null;
     const items = rows.slice(0, 20);
-    if (summary) return { items: items.map(({ id, category, message, status, createdAt, assignedToId }) =>
-      ({ id, category, message, status, createdAt, assignedToId })), next };
+    if (summary) return { items: items.map(({ id, category, message, status, createdAt, assignedToId, user, assignedTo }) =>
+      ({ id, category, message, status, createdAt, assignedToId, user, assignedTo })), next };
     return { items: canReadPayments ? await Promise.all(items.map((row) => this.withContext(row))) : items, next };
   }
 
   async ticket(actor: string, id: string) {
-    const row = await this.db.supportTicket.findUnique({ where: { id } });
+    const row = await this.db.supportTicket.findUnique({
+      where: { id },
+      include: {
+        user: { select: { displayName: true, email: true } },
+        assignedTo: { select: { displayName: true, email: true } },
+      },
+    });
     if (!row) throw new NotFoundException('Support ticket not found');
     const codes = await codesFor(this.db, actor);
     if (paymentTicketCategories.includes(row.category)) requireCode(codes, p.paymentRead);

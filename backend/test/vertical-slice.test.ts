@@ -178,9 +178,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       expect(literal.body.items).toEqual([]);
       const { body: assignees } = await api.get('/v1/admin/assignees?kind=report').set(...authHeaders('manager')).expect(200);
       const assignee = assignees.items.find(({ id }: { id: string }) => id === accounts.manager);
-      expect(assignee).toBeDefined();
-      expect(assignee).not.toHaveProperty('email');
-      expect(assignee).not.toHaveProperty('displayName');
+      expect(assignee).toMatchObject({ id: accounts.manager, ...profile });
 
       profiles.set('manager', { ...profile, email: 'updated@example.invalid' });
       await api.get('/v1/me').set(...authHeaders('manager')).expect(200);
@@ -377,7 +375,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     await api.post(regular.path + '/approve').set(...editor).send({ version: regular.version }).expect(403);
     await api.post(regular.path + '/approve-publish').set(...editor).send({ version: regular.version }).expect(403);
     await api.post(questions + '/batch-approve-publish').set(...editor)
-      .send({ items: [{ questionId: own.questionId, version: own.version }] }).expect(403);
+      .send({ items: [{ questionId: regular.questionId, version: regular.version }] }).expect(403);
     await api.get(questions).set(...root).query({ status: 'IN_REVIEW', topicId: topic.id }).expect(200)
       .expect(({ body }) => expect(body.items).toEqual(expect.arrayContaining([
         expect.objectContaining({ questionId: own.questionId, reviewAction: 'approve' }),

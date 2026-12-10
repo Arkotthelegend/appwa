@@ -68,8 +68,8 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | Method and path | Purpose |
 | --- | --- |
 | `GET /v1/me` | User UUID, assigned permissions, and `superadmin` role indicator |
-| `GET /v1/admin/dashboard` | Subject and question counts, revision totals by status, and account activity |
-| `GET /v1/admin/catalog` | Subjects and their topics |
+| `GET /v1/admin/dashboard` | Subject and question counts, revision totals by status, operational triage alerts (`pendingPayments`, `openTickets`, `unavailableDailyExams`), and account activity |
+| `GET /v1/admin/catalog` | Subjects, their topics, and published question counts (`publishedPublicCount`, `publishedRankedCount`) |
 | `POST /v1/admin/subjects` | Create a subject with `{ name }` |
 | `PATCH /v1/admin/subjects/:subjectId` | Rename a subject |
 | `POST /v1/admin/subjects/:subjectId/topics` | Create a topic with `{ name }` |
@@ -82,17 +82,17 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `POST /v1/admin/questions/:questionId/transitions` | Apply legacy `{ action, version }` or open a new draft with `revise` |
 | `POST /v1/admin/questions/:questionId/submit-review` | Submit a current draft |
 | `POST /v1/admin/questions/:questionId/approve` | Approve a submitted revision. Only a Superadmin may approve a revision they authored, edited, or explained. |
-| `POST /v1/admin/questions/:questionId/approve-publish` | Superadmin action to approve and publish a submitted revision atomically with `{ version, note? }` |
+| `POST /v1/admin/questions/:questionId/approve-publish` | Approve and publish a submitted revision atomically with `{ version, note? }` (`ADMIN` for peer revisions, `SUPER_ADMIN` for any revision) |
 | `POST /v1/admin/questions/:questionId/request-changes` | Return a submitted revision with a required note |
 | `POST /v1/admin/questions/:questionId/publish` | Publish an approved revision |
 | `POST /v1/admin/questions/:questionId/archive` | Remove the publication from new practice |
 | `GET /v1/admin/questions/:questionId/revisions` | List revision snapshots and review metadata |
 | `GET /v1/admin/questions/:questionId/revisions/:revisionId` | Exact revision with review decisions |
 | `POST /v1/admin/questions/duplicate-check` | Find up to ten other questions with the same normalized stem |
-| `POST /v1/admin/questions/batch-submit` | Submit up to 20 versioned drafts atomically |
-| `POST /v1/admin/questions/batch-approve` | Approve up to 20 submitted revisions atomically with `question.review` |
-| `POST /v1/admin/questions/batch-approve-publish` | Superadmin action to approve and publish up to 20 submitted revisions atomically |
-| `POST /v1/admin/questions/batch-publish` | Publish up to 20 approved revisions atomically with `question.publish` |
+| `POST /v1/admin/questions/batch-submit` | Submit up to 200 versioned drafts atomically |
+| `POST /v1/admin/questions/batch-approve` | Approve up to 200 submitted revisions atomically with `question.review` |
+| `POST /v1/admin/questions/batch-approve-publish` | Approve and publish up to 200 submitted revisions atomically (`ADMIN` for peer revisions, `SUPER_ADMIN` for any revision) |
+| `POST /v1/admin/questions/batch-publish` | Publish up to 200 approved revisions atomically with `question.publish` |
 | `GET/POST /v1/admin/explanation-assignments` | List assigned work or assign the current draft. GET with `mine=true` lists only the caller's active assignments. |
 | `PATCH /v1/admin/explanation-assignments/:id` | Save, submit or cancel an assignment with its version |
 | `GET /v1/admin/reports` | Filter and page the report inbox. Use `mine=true` for the caller's assignments and `status=OPEN` for open reports. |
@@ -102,10 +102,10 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `GET /v1/admin/roles` | List roles and their permissions |
 | `POST /v1/admin/users/:id/roles` | Assign ADMIN or SUPER_ADMIN to another registered user. Only a Superadmin can change Superadmin access |
 | `DELETE /v1/admin/users/:id/roles/:roleId` | Revoke a role by its code |
-| `GET /v1/admin/assignees?kind=explanation\|report` | Find eligible assignee UUIDs |
-| `GET /v1/admin/audit-logs` | Read append-only administrative audit events |
+| `GET /v1/admin/assignees?kind=explanation\|report` | Find eligible assignees with display names and emails |
+| `GET /v1/admin/audit-logs?entity=<name>&after=<UUID>` | Read append-only administrative audit events with optional `entity` filter and actor profile details |
 | `POST /v1/admin/assets` | Upload multipart `image` plus `alt` text |
-| `GET /v1/admin/assets/:id` | Read an authorized private diagram |
+| `GET /v1/admin/assets/:id` | Read an authorized private diagram (`Cache-Control: private, max-age=86400, immutable`) |
 | `GET /v1/subjects` | Subjects with published questions |
 | `GET /v1/subjects/:id/topics` | Topics with published questions in the selected subject |
 | `GET /v1/questions/available-count` | Count published questions by subject, topics and difficulty |
@@ -141,11 +141,11 @@ To practise missed questions from a completed practice session, post `{ subjectI
 
 The question list includes `reviewAction` for the caller. Its value is `approve`, `publish`, or `null`. Use it to show row selection in the matching queue. A Superadmin's own submitted revisions can return `approve`. The API rechecks the current role, permissions, version, and publication rules for protected and public question banks on writes.
 
-Batch routes accept `{ "items": [{ "questionId": "<UUID>", "version": 7 }] }` with 1–20 distinct question IDs. HTTP 201 returns `{ "submitted": n }`, `{ "approved": n }`, or `{ "published": n }` for the matching route. A failure rolls back every change and audit write in that batch. Refresh the queue after a stale version or state conflict.
+Batch routes accept `{ "items": [{ "questionId": "<UUID>", "version": 7 }] }` with 1–200 distinct question IDs. HTTP 201 returns `{ "submitted": n }`, `{ "approved": n }`, or `{ "published": n }` for the matching route. A failure rolls back every change and audit write in that batch. Refresh the queue after a stale version or state conflict.
 
-The dashboard requires `admin:read`. Its `approved` count covers visible questions ready to publish for users with `question.publish` and is zero otherwise. The `awaitingReview` count and recent questions follow the caller’s question-bank visibility. The `accountActivity` object contains `{ totalUsers, totalAdmins, dailyOnlineUsers, day }`. The daily count covers distinct authenticated accounts that made an API request on `day`, a `YYYY-MM-DD` date in `Asia/Yangon`.
+The dashboard requires `admin:read`. Its `approved` count covers visible questions ready to publish for users with `question.publish` and is zero otherwise. The `awaitingReview` count and recent questions follow the caller’s question-bank visibility. Operational counts (`pendingPayments`, `openTickets`, and `unavailableDailyExams` for today in `Asia/Yangon`) are returned when the caller holds the corresponding permission (`payment.read`, `support.manage`, `competition.manage`) and `null` otherwise. The `accountActivity` object contains `{ totalUsers, totalAdmins, dailyOnlineUsers, day }`. The daily count covers distinct authenticated accounts that made an API request on `day`, a `YYYY-MM-DD` date in `Asia/Yangon`.
 
-The directory requires `admin.manage` and returns `{ items, next }` with up to 50 accounts sorted by UUID. Each item has `id`, `createdAt`, `roles`, and nullable `displayName` and `email`. Omit `admins` to include all accounts, or pass `admins=true` for accounts with staff roles. Use `next` as `after` to continue with the same filter. Assignee endpoints continue to return account IDs, creation dates and roles.
+The directory requires `admin.manage` and returns `{ items, next }` with up to 50 accounts sorted by UUID. Each item has `id`, `createdAt`, `roles`, and nullable `displayName` and `email`. Omit `admins` to include all accounts, or pass `admins=true` for accounts with staff roles. Use `next` as `after` to continue with the same filter. Assignee, support ticket, report, payment, entitlement, and audit endpoints include nullable `displayName` and `email` summary fields where available.
 
 ## Questions
 
@@ -278,6 +278,7 @@ When `CURRICULUM_REQUIRED=true` (the default), `GET /v1/me` includes nullable `s
 | `GET /v1/daily-exam/result?day=YYYY-MM-DD` | Detailed result and review for caller's Daily Exam entry |
 | `GET /v1/daily-exam/leaderboard?day=YYYY-MM-DD&grade=G10..G12` | Grade-separated Daily Exam standings (`PROVISIONAL` / `FINAL`) with BIO+ECO combined |
 | `GET /v1/daily-exam/history` | Paginated own Daily Exam attempt history |
+| `GET /v1/admin/daily-exam/overview` | Consolidated Daily Exam dashboard payload (`config`, `readiness`, `occurrences`, `runs`) |
 | `GET, PUT /v1/admin/daily-exam/config` | Read and update versioned Daily Exam config with optimistic `version` and audit log |
 | `GET /v1/admin/daily-exam/readiness`, `/preview` | Per-grade/subject ranked MCQ readiness counts and schedule preview |
 | `GET /v1/admin/daily-exam/occurrences`, `/results` | List scheduled/unprepared occurrences and per-grade participant results |

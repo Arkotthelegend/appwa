@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { api, ApiError, message, paymentEvidence, query, type Subject } from './api';
+import { api, ApiError, message, paymentEvidence, personLabel, query, type PersonSummary, type Subject } from './api';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
 import type { QueueLocation } from './adminLocation';
 
 import { PremiumPackages, type Product } from './PremiumPackages';
 
-type Grant = { id: string; userId: string; name: string; scope: string; scopeKey: string | null; expiresAt: string | null; status: string };
-type Payment = { id: string; userId: string; productId: string; productSnapshot: Product; status: string; assignedReviewerId: string | null;
+type Grant = { id: string; userId: string; user?: PersonSummary | null; name: string; scope: string; scopeKey: string | null; expiresAt: string | null; status: string };
+type Payment = { id: string; userId: string; user?: PersonSummary | null; productId: string; productSnapshot: Product; status: string; assignedReviewerId: string | null;
+  reviewer?: PersonSummary | null;
   source: 'SCREENSHOT' | 'ANDROID_REFERENCE'; amountExpectedMmk: number; amountClaimedMmk: number | null;
   claimedReference: string | null; verifiedReference: string | null;
   notes: string | null; customerFeedback: string | null; senderName: string | null; senderPhoneLast4: string | null;
@@ -34,15 +35,14 @@ const grantScopeLabels: Record<string, string> = {
 const mmk = (value: number, lang: 'my' | 'en') =>
   new Intl.NumberFormat(lang === 'my' ? 'my-MM' : 'en-US').format(value) + (lang === 'my' ? ' ကျပ်' : ' MMK');
 const timestamp = (text: string, seconds = ':00') => new Date(text + (text.length === 16 ? seconds : '') + '+06:30').toISOString();
+const yangonInputValue = (iso?: string | null) => {
+  const parsed = iso ? Date.parse(iso) : Number.NaN;
+  const ms = Number.isFinite(parsed) ? parsed : Date.now();
+  return new Date(ms + 390 * 60_000).toISOString().slice(0, 19);
+};
 const value = (data: FormData, key: string) => String(data.get(key) ?? '').trim();
 const perm = (action: string) => ({ approve: 'payment.approve', reject: 'payment.reject', 'request-info': 'payment.review', hold: 'payment.review' })[action];
-const checklist = {
-  recipientHistory: 'လက်ခံသူ၏ တရားဝင် KBZPay မှတ်တမ်းတွင် ငွေဝင်ထားသည်။',
-  amountMatches: 'လက်ခံရရှိသည့် ငွေပမာဏနှင့် သတ်မှတ်ငွေပမာဏ တူညီသည်။',
-  submissionMatches: 'ငွေလွှဲချိန်နှင့် အချက်အလက်များသည် ဤတောင်းဆိုမှုနှင့် ကိုက်ညီသည်။',
-  priorUseChecked: 'ဤငွေလွှဲကို ယခင်က အသုံးပြုထားခြင်း ရှိမရှိ စစ်ဆေးပြီးပါပြီ။',
-  discrepanciesResolved: 'ကွဲလွဲချက်များကို ဖြေရှင်းပြီးပါပြီ။',
-};
+const checklistKeys = ['recipientHistory', 'amountMatches', 'submissionMatches', 'priorUseChecked', 'discrepanciesResolved'] as const;
 
 const paymentSourceCopy = {
   en: { queue: 'Payment queue', status: 'Status', anyStatus: 'All statuses', search: 'Search', searchHint: 'Package or reference',
@@ -131,10 +131,12 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
         setError(isReference ? paymentSourceCopy.my.required : 'ငွေလွှဲအမှတ်စဉ် သို့မဟုတ် ထပ်တူငွေလွှဲ ရှိမရှိ စစ်ဆေးချက် လိုအပ်သည်။'); return;
       }
       if (!window.confirm(localize("ငွေလက်ခံရရှိကြောင်း အတည်ပြုပြီး အသုံးပြုခွင့် ပေးမည်လား။"))) return;
+      const confirmed = fields.has('verifiedAll');
       void act(action, {
         verifiedAmountMmk: Number(fields.get('amount')), receivedAt: timestamp(value(fields, 'receivedAt')),
         verifiedReference: reference || undefined, referenceUnavailableReviewed: !reference ? true : undefined,
-        notes: value(fields, 'notes'), checklist: Object.fromEntries(Object.keys(checklist).map((key) => [key, fields.has(key)])),
+        notes: value(fields, 'notes') || 'Verified against official KBZPay receiving history',
+        checklist: Object.fromEntries(checklistKeys.map((key) => [key, confirmed])),
       });
     } else void act(action, { feedback: value(fields, 'feedback') || undefined, notes: value(fields, 'notes') || undefined });
   }
@@ -174,16 +176,18 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
     {reviewing && action && <form className="inline-box stack" key={action} onSubmit={submit}>
       {action === 'approve' ? <>
         <p className="notice">{isReference ? copy.verify : localize("တရားဝင် လက်ခံသူ အကောင့်၏ ငွေဝင်မှတ်တမ်းကို ဖွင့်ပြီး စစ်ဆေးပါ။ ဖန်သားပြင်ပုံ တစ်ခုတည်းဖြင့် အတည်မပြုပါနှင့်။")}</p>
-        <label>{localize("အတည်ပြု ငွေပမာဏ")}<input type="number" name="amount" required min="1" max="100000000" /></label>
-        <label>{localize("လက်ခံချိန် (မြန်မာစံတော်ချိန်)")}<input type="datetime-local" name="receivedAt" step="1" required /></label>
-        <label>{localize("လက်ခံမှတ်တမ်း ငွေလွှဲအမှတ်စဉ်")}<input name="reference" maxLength={80} required={isReference} /></label>
+        <label>{localize("အတည်ပြု ငွေပမာဏ")}<input type="number" name="amount" defaultValue={row.amountExpectedMmk} required min="1" max="100000000" /></label>
+        <label>{localize("လက်ခံချိန် (မြန်မာစံတော်ချိန်)")}<input type="datetime-local" name="receivedAt" defaultValue={yangonInputValue(row.paymentDate ?? row.submittedAt)} step="1" required /></label>
+        <label>{localize("လက်ခံမှတ်တမ်း ငွေလွှဲအမှတ်စဉ်")}<input name="reference" defaultValue={row.claimedReference ?? ''} maxLength={80} required={isReference} /></label>
         {!isReference && <label className="check"><input type="checkbox" name="noReference" />{localize("အမှတ်စဉ် မရရှိပါ။ ပမာဏ၊ ရက်စွဲနှင့် အချိန်တူ အခြားမှတ်တမ်းများကို ထပ်မံတိုက်စစ်ပြီးပါပြီ။")}</label>}
-        {Object.entries(checklist).map(([key, text]) => <label className="check" key={key}><input type="checkbox" name={key} required />{localize(text)}</label>)}
+        <label className="check"><input type="checkbox" name="verifiedAll" required />{lang === 'en'
+          ? 'I verified the exact amount, reference, transfer time, and non-duplication in the official KBZPay receiving history.'
+          : 'လက်ခံသူ၏ တရားဝင် KBZPay မှတ်တမ်းတွင် ငွေပမာဏ၊ ငွေလွှဲအမှတ်၊ အချိန်နှင့် ထပ်တူမရှိကြောင်း စစ်ဆေးအတည်ပြုပြီးပါပြီ။'}</label>
       </> : action === 'hold' ? <>
         <p className="notice">{copy.holdNotice}</p>
         <label>{copy.holdFeedback}<textarea name="feedback" maxLength={500} /></label>
       </> : <label>{localize("အသုံးပြုသူ မြင်ရမည့် အကြောင်းပြချက်")}<textarea name="feedback" maxLength={500} required /></label>}
-      <label>{localize("စစ်ဆေးသူ မှတ်ချက်")}<textarea name="notes" maxLength={1500} required={action === 'approve'} /></label>
+      <label>{localize("စစ်ဆေးသူ မှတ်ချက်")}{action === 'approve' ? (lang === 'en' ? ' (optional)' : ' (ဖြည့်ရန် မလိုအပ်ပါ)') : ''}<textarea name="notes" maxLength={1500} /></label>
       <Button type="submit" disabled={busy}>{action === 'approve'
         ? (isReference ? copy.approve : localize("ငွေလက်ခံမှု အတည်ပြုပြီး အသုံးပြုခွင့်ပေးရန်")) : localize("စစ်ဆေးမှုရလဒ် သိမ်းရန်")}</Button>
     </form>}
@@ -191,8 +195,8 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
     <details className="payment-disclosure">
       <summary>{copy.details}</summary>
       <dl className="payment-facts">
-        <div><dt>{lang === 'en' ? 'Learner account' : 'အကောင့်'}</dt><dd><code>{row.userId}</code></dd></div>
-        {row.assignedReviewerId && <div><dt>{lang === 'en' ? 'Assigned reviewer' : 'စစ်ဆေးသူ'}</dt><dd><code>{row.assignedReviewerId}</code></dd></div>}
+        <div><dt>{lang === 'en' ? 'Learner account' : 'အကောင့်'}</dt><dd>{personLabel(row.user, row.userId)} <code className="muted text-xs">{row.userId}</code></dd></div>
+        {row.assignedReviewerId && <div><dt>{lang === 'en' ? 'Assigned reviewer' : 'စစ်ဆေးသူ'}</dt><dd>{personLabel(row.reviewer, row.assignedReviewerId)}</dd></div>}
         {!isReference && (row.senderName || row.senderPhoneLast4) && <div><dt>{lang === 'en' ? 'Sender' : 'ငွေလွှဲသူ'}</dt><dd>{row.senderName} {row.senderPhoneLast4 && '••••' + row.senderPhoneLast4}</dd></div>}
       </dl>
       {open && canAssign && can('admin.manage') && <form className="actions" onSubmit={(event) => {
@@ -293,7 +297,7 @@ function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { ca
       {data?.items.length === 0 && <p>{copy.empty}</p>}
       {data?.items.map((row) => <button key={row.id} className="question-row payment-queue-row" onClick={() => updateSearch({ record: row.id })}>
         <span><strong>{row.productSnapshot.name}</strong>
-          <span className="muted">{row.source === 'ANDROID_REFERENCE' ? copy.reference : copy.screenshot}{row.claimedReference && <> · <code>{row.claimedReference}</code></>}</span></span>
+          <span className="muted">{row.user ? personLabel(row.user) + ' · ' : ''}{row.source === 'ANDROID_REFERENCE' ? copy.reference : copy.screenshot}{row.claimedReference && <> · <code>{row.claimedReference}</code></>}</span></span>
         <span><strong>{mmk(row.amountClaimedMmk ?? row.amountExpectedMmk, lang)}</strong>
           <span className="muted">{row.submittedAt && displayDate(row.submittedAt)}</span></span>
         <span className="payment-queue-status">{labels[row.status]}</span>
@@ -362,11 +366,14 @@ function Products({ subjects }: { subjects: Subject[] }) {
   </div>;
 }
 
-function AccessDesk({ can }: { can: (code: string) => boolean }) {
+function AccessDesk({ can, search, updateSearch }: { can: (code: string) => boolean; search: URLSearchParams; updateSearch: QueueLocation['updateSearch'] }) {
   const { localize, formatDate: displayDate } = useI18n();
   const [data, setData] = useState<Page<Grant>>();
   const [offset, setOffset] = useState(0);
-  const [user, setUser] = useState('');
+  const urlUserId = search.get('userId') ?? '';
+  const [user, setUser] = useState(urlUserId);
+  const [draftUser, setDraftUser] = useState(urlUserId);
+  useEffect(() => { setUser(urlUserId); setDraftUser(urlUserId); }, [urlUserId]);
   const [revision, setRevision] = useState(0);
   const [action, setAction] = useState<{ id: string; type: 'revoke' | 'extend'; requestId: string }>();
   const [error, setError] = useState('');
@@ -391,13 +398,20 @@ function AccessDesk({ can }: { can: (code: string) => boolean }) {
   }
   return <section className="register stack"><h3>{localize("Premium အသုံးပြုခွင့်များ")}</h3>
     <form className="actions" onSubmit={(event) => {
-      event.preventDefault(); setOffset(0); setUser(value(new FormData(event.currentTarget), 'user')); setRevision((key) => key + 1);
-    }}><label>{localize("အသုံးပြုသူ UUID")}<input name="user" /></label><Button type="submit">{localize("ရှာရန်")}</Button></form>
+      event.preventDefault();
+      const next = draftUser.trim();
+      setOffset(0); setUser(next); updateSearch({ userId: next || undefined }); setRevision((key) => key + 1);
+    }}><label>{localize("အသုံးပြုသူ UUID")}<input name="user" value={draftUser} onChange={(event) => setDraftUser(event.target.value)} /></label>
+      <Button type="submit">{localize("ရှာရန်")}</Button>
+      {user && <Button type="button" variant="outline" onClick={() => {
+        setDraftUser(''); setUser(''); setOffset(0); updateSearch({ userId: undefined });
+      }}>{localize("အားလုံးပြရန်")}</Button>}
+    </form>
     {error && <p role="alert" className="error">{localize(error)}</p>}
     {data?.items.map((row) => <article className="inline-box stack" key={row.id}>
       <strong>{row.name} · {localize(grantStatusLabels[row.status] ?? row.status)}</strong>
       <p>{localize(grantScopeLabels[row.scope] ?? row.scope)} {row.scopeKey} · {row.expiresAt ? displayDate(row.expiresAt) : localize("သက်တမ်းအကန့်အသတ်မရှိ")}</p>
-      <p>{row.userId}</p>
+      <p>{personLabel(row.user, row.userId)} <code className="muted text-xs">{row.userId}</code></p>
       {row.status !== 'REVOKED' && <div className="actions">
         {row.expiresAt && can('entitlement.extend') && <Button variant="outline" onClick={() => setAction({ id: row.id, type: 'extend', requestId: crypto.randomUUID() })}>{localize("သက်တမ်းတိုးရန်")}</Button>}
         {can('entitlement.revoke') && <Button variant="outline" onClick={() => setAction({ id: row.id, type: 'revoke', requestId: crypto.randomUUID() })}>{localize("အသုံးပြုခွင့် ရုပ်သိမ်းရန်")}</Button>}
@@ -476,7 +490,7 @@ export function PaymentDesk({ can, actor, subjects, search, updateSearch }: Queu
     </div>}
     {tab === 'queue' && can('payment.read') && <PaymentQueue can={can} actor={actor} search={search} updateSearch={updateSearch} />}
     {tab === 'products' && can('product.manage') && <Products subjects={subjects} />}
-    {tab === 'entitlements' && can('entitlement.read') && can('admin.manage') && <AccessDesk can={can} />}
+    {tab === 'entitlements' && can('entitlement.read') && can('admin.manage') && <AccessDesk can={can} search={search} updateSearch={updateSearch} />}
     {tab === 'audit' && can('payment.audit.read') && can('admin.manage') && <PaymentAuditDesk />}
   </section>;
 }

@@ -63,7 +63,7 @@ export const transitionInput = z.strictObject({
 });
 export const decisionInput = z.strictObject({ version, note: note.optional() });
 export const batchInput = z.strictObject({
-  items: z.array(z.strictObject({ questionId: id, version })).min(1).max(20)
+  items: z.array(z.strictObject({ questionId: id, version })).min(1).max(200)
     .refine((items) => new Set(items.map((item) => item.questionId)).size === items.length, 'Select each question only once'),
 });
 export const questionQuery = z.strictObject({

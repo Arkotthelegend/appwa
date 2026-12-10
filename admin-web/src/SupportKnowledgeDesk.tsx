@@ -115,7 +115,7 @@ export function SupportKnowledgeDesk() {
     }
   }
 
-  const draft = !editor?.faq || editor.faq.status === 'DRAFT';
+  const editable = !editor?.faq || ['DRAFT', 'PUBLISHED'].includes(editor.faq.status);
   function change<K extends keyof Fields>(key: K, value: Fields[K]) {
     setEditor((current) => current && { ...current, values: { ...current.values, [key]: value } });
   }
@@ -167,7 +167,7 @@ export function SupportKnowledgeDesk() {
         {editor && (
           <form className="stack rounded-lg bg-slate-50 p-4" onSubmit={(event) => { event.preventDefault(); void save(); }}>
             <h3>{editor.faq ? labels.editor : labels.newFaq}</h3>
-            <fieldset disabled={pending || !draft} className="stack">
+            <fieldset disabled={pending || !editable} className="stack">
               <div className="grid gap-3 sm:grid-cols-3">
                 <label>{t('supportFaqCategory')} <select value={editor.values.category} onChange={(event) => change('category', event.target.value)}>
                   {categories.map((category) => <option key={category}>{category}</option>)}
@@ -187,12 +187,31 @@ export function SupportKnowledgeDesk() {
             </fieldset>
             <p className="muted">{t('supportFaqHelp')}</p>
             <div className="actions">
-              {draft && <Button type="submit" disabled={pending}>{labels.save}</Button>}
-              {editor.faq && transitions[editor.faq.status].map((status) => (
-                <Button key={status} type="button" disabled={pending} variant="outline" onClick={() => void save(status)}>
-                  {labels.states[status]}
+              {editable && (
+                <Button type="submit" disabled={pending}>
+                  {editor.faq?.status === 'PUBLISHED' ? t('saveBtn') : labels.save}
                 </Button>
-              ))}
+              )}
+              {editor.faq && editor.faq.status !== 'PUBLISHED' && editor.faq.status !== 'ARCHIVED' && (
+                <Button type="button" disabled={pending} variant="outline" onClick={() => void save('PUBLISHED')}>
+                  {labels.states.PUBLISHED}
+                </Button>
+              )}
+              {editor.faq?.status === 'PUBLISHED' && (
+                <Button type="button" disabled={pending} variant="outline" onClick={() => void save('DRAFT')}>
+                  {lang === 'en' ? 'Unpublish' : 'မူကြမ်းသို့ ပြန်ထားရန်'}
+                </Button>
+              )}
+              {editor.faq && editor.faq.status !== 'ARCHIVED' && (
+                <Button type="button" disabled={pending} variant="outline" onClick={() => void save('ARCHIVED')}>
+                  {labels.states.ARCHIVED}
+                </Button>
+              )}
+              {editor.faq?.status === 'ARCHIVED' && (
+                <Button type="button" disabled={pending} variant="outline" onClick={() => void save('DRAFT')}>
+                  {lang === 'en' ? 'Restore draft' : 'မူကြမ်းအဖြစ် ပြန်ဖွင့်ရန်'}
+                </Button>
+              )}
               <Button type="button" disabled={pending} variant="ghost" onClick={() => setEditor(undefined)}>{t('cancelBtn')}</Button>
             </div>
           </form>

@@ -27,7 +27,7 @@ Admin uses Reed’s gold accents, slate dark surfaces, and light palette. It fol
 
 Use **မြန်မာ** or **English** in the language selector. In Myanmar, question history shows each revision as **မူ** followed by its number. Use **စစ်ဆေးရန် ပို့ရန်** to submit a draft for review and **ထုတ်ဝေရန်** to publish an approved revision.
 
-**Work queues** (**လုပ်ဆောင်ရန်**) links to questions awaiting review, approved questions ready to publish, and your assigned explanation work and reports. The sidebar groups desks under **Content**, **Operations**, and **Administration** and shows the destinations available to your role. On a narrow screen, open the administration menu to see those groups.
+**Work queues** (**လုပ်ဆောင်ရန်**) links to pending KPay payment reviews (Superadmin), open support tickets, unavailable Daily Exam grade alerts, questions awaiting review, approved questions ready to publish, and your assigned reports. The sidebar organizes the CMS into six focused workspaces (**Dashboard**, **Questions**, **Competitions**, **Payments**, **Support & Reports**, and **Accounts & Audit**) and shows the destinations available to your role. On a narrow screen, open the administration menu to see those groups.
 
 The selector updates the sign-in screen and the labels, statuses, dates and buttons in the open workspace. Reed keeps the selection in this browser. You can switch languages while reviewing a payment or editing a competition draft and keep the current form values. User-entered questions, names, notes and FAQ content appear in their original language.
 
@@ -37,14 +37,14 @@ Copy the browser URL to reopen a desk later or share it with another authorized 
 
 On **Dashboard**, **Account activity** shows three counts. **Total accounts** includes all accounts registered with the Reed API. **Total administrators** counts each account with at least one staff role once. **Online today** counts each learner or staff account that made an authenticated request to Reed today, using Myanmar time. The count starts again at local midnight. Offline activity contributes when the app next connects and makes an authenticated request.
 
-Both staff roles can use **View accounts** or **Accounts** in the sidebar. **All accounts** lists registered learners and staff with their display names, email addresses, registration dates and roles. Search by any part of a name or email. Choose **Administrators only** to narrow the list or **Load More** to continue through the results. Reed records accounts when they first connect to its API and shows the name and email supplied by Firebase when available. A Firebase-only account appears after it connects to Reed. **Manage role** opens the actions available for that account.
+Both staff roles can use **View accounts** or **Accounts & Audit** in the sidebar. **All accounts** lists registered learners and staff with their display names, email addresses, registration dates and roles. Search by any part of a name or email. Choose **Administrators only** to narrow the list or **Load More** to continue through the results. Reed records accounts when they first connect to its API and shows the name and email supplied by Firebase when available. A Firebase-only account appears after it connects to Reed. **Manage role** opens the actions available for that account, and Superadmins can open **Premium access** directly on any account card to inspect, extend, or revoke entitlements. The **Audit Log** tab supports filtering by entity category and displays actor names and emails.
 
 ## Questions and approvals
 
 1. Pick a subject and topic, question type and difficulty. Add the Myanmar Unicode stem and answer choices. True/false choices are **မှန်** and **မှား**. Multiple-answer questions require at least two correct options.
 2. Add an explanation, optional tags, HTTPS references and diagrams. Markdown and KaTeX math can be previewed in the browser. Use `$x^2$` for inline math and `$$…$$` for display math. Provide a short alt description for each PNG, JPEG or WebP diagram.
-3. Check for duplicate stems, preview, and save. A draft can omit the explanation. Submit requires one. The register supports search, filters and batch submission of up to 20 current drafts with version checks.
-4. A reviewer can request changes with a note or approve. A regular Admin needs another reviewer for a revision they authored, edited, or explained. A Superadmin can approve their own submitted revision and choose **Approve and publish** (**အတည်ပြုပြီး ထုတ်ဝေရန်**) to complete both actions together. To correct a live question, open a new draft. The current publication stays available until the replacement goes live. Use the revision history to compare the snapshots.
+3. Check for duplicate stems, preview, and save. A draft can omit the explanation. Submit requires one. The register supports search, filters and batch submission of up to 200 current drafts with version checks.
+4. A reviewer can request changes with a note or approve and publish in one step (**Approve and publish** / **အတည်ပြုပြီး ထုတ်ဝေရန်**). A regular Admin needs another reviewer for a revision they authored, edited, or explained, and can approve and publish peers' revisions directly. A Superadmin can also save and publish their own draft directly in one click. To correct a live question, open a new draft. The current publication stays available until the replacement goes live. Use the revision history to compare the snapshots.
 5. Archive to remove the question from new practice. Existing attempts and reports keep their exact revision.
 
 On narrow screens, use the **Question queues** dropdown to switch queues. Open **More filters** for subject, topic, type, difficulty, and tags. The queue can load while subject and topic choices are still being fetched.
@@ -55,10 +55,10 @@ On narrow screens, use the **Question queues** dropdown to switch queues. Open *
 | --- | --- | --- |
 | **Draft** | **Submit for Review** (**စစ်ဆေးရန် ပို့ရန်**) | Sends ready drafts to review |
 | **In Review** | **Allow selected** (**ရွေးထားသည်များ အတည်ပြုရန်**) | Approves the selected revisions for publication |
-| **In Review** | **Approve and publish selected** (**ရွေးထားသည်များ အတည်ပြုပြီး ထုတ်ဝေရန်**) | A Superadmin approves and publishes the selected revisions together |
+| **In Review** | **Approve and publish selected** (**ရွေးထားသည်များ အတည်ပြုပြီး ထုတ်ဝေရန်**) | Approves and publishes the selected revisions together (`ADMIN` for peer revisions, `SUPER_ADMIN` for any revision) |
 | **Approved** | **Publish selected** (**ရွေးထားသည်များ ထုတ်ဝေရန်**) | Publishes the approved revisions to their respective question banks |
 
-Select individual rows or use **Select** to fill the selection from loaded eligible rows. Each batch can contain up to 20 questions. Check the count and confirm before approving or publishing. These actions require the respective approval and publication permissions. One stale or blocked revision rolls back the whole batch. After a version conflict, use **Refresh questions**, review the updated rows, and select again. Each successful transition adds its own audit entry, including a self-approval marker when applicable.
+Select individual rows or use **Select** to fill the selection from loaded eligible rows. Each batch can contain up to 200 questions. Check the count and confirm before approving or publishing. These actions require the respective approval and publication permissions. One stale or blocked revision rolls back the whole batch. After a version conflict, use **Refresh questions**, review the updated rows, and select again. Each successful transition adds its own audit entry, including a self-approval marker when applicable.
 
 ## Import from GitHub
 
@@ -77,24 +77,19 @@ Open a draft and assign its revision to a user with the explanation permission. 
 
 ## Reports
 
-The learner can report the displayed question from Android using a reason and optional detail. The admin inbox shows assignment and status filters. Open **More filters** for reason, priority, subject and dates. Open the exact reported revision or the working editor. To see all reports for a question, use its related reports action. A manager can assign an open report to someone with resolution permission and adjust priority. The reviewer can resolve, reject, or mark it as a duplicate of a primary report for the same question, with a reason. The learner sees the outcome and resolution text in **My reports** (**သင့်တိုင်ကြားချက်များ**).
+The learner can report the displayed question from Android using a reason and optional detail. The report inbox is integrated under **Support & Reports → Question reports** (`?desk=support&view=reports` or `?desk=reports`), showing assignment and status filters. Open **More filters** for reason, priority, subject and dates. Open the exact reported revision or the working editor. To see all reports for a question, use its related reports action. A manager can claim an open report or assign it by staff name/email and adjust priority. The reviewer can resolve, reject, or mark it as a duplicate of a primary report for the same question, with a reason. The learner sees the outcome and resolution text in **My reports** (**သင့်တိုင်ကြားချက်များ**).
 
 ## Competition management
 
-The `ADMIN` and `SUPER_ADMIN` roles can manage seasons and events and create protected drafts. The Competition desk supports multiple same-day **Scheduled competition** drafts, an optional Myanmar **Last entry at** cutoff time (`entryCloses`), participant capacity up to 1,000, prompt search across existing ranked questions, direct JSON upload, and a shortcut to **Import from GitHub repository** in ranked mode (`?ranked=true`). Expand the Elo or audit section for calculations, the event checksum, and past actions. [Competition administration](COMPETITIONS.md#administration)
+The **Competitions** desk opens directly into **Daily Exam Automation** (`DailyExamAutomation.tsx`), with a secondary **Special Events & Seasons** tab (`?desk=competitions&view=events`) for managing Elo seasons and custom scheduled competition windows.
 
-### Daily ranked competition maker
-
-1. From **Dashboard** or **Competitions**, click **Create daily ranked competition**. Enter a title, Myanmar date and opening time, duration per competitor, and maximum participants. The maker picks the Elo season covering the date. Create a season if needed. Expand **Scoring and entry rules** to change the defaults.
-2. Choose a **Subject** and optionally a **Chapter or article** to filter ranked questions. Use **Add subject** or **Add chapter or article** to create a catalog entry if you have catalog write permission. Chapters and articles use the same topic catalog.
-3. Use **Import from GitHub repository** to find files in a public repository, select a source chapter, and preview questions. Check one question, check several, or use **Select up to 250**. **Import drafts** saves the selected items to the displayed subject and chapter. **Back to competition** returns to the schedule you entered. For a local file, select a chapter or article and use **Upload JSON file**. [JSON formats and limits](COMPETITIONS.md#import-questions-from-github-or-json)
-4. Submit the question drafts. If you are a Superadmin, choose **Approve and publish** for your own submitted questions. If you are an Admin, ask a separate reviewer to approve them and publish the approved questions. Return to the maker, use **Refresh ranked questions**, select and arrange the published questions, then choose **Save draft**. Use **Publish** when the saved event is ready.
+The `ADMIN` and `SUPER_ADMIN` roles can manage seasons and events and create protected drafts. Scheduled competition drafts support multiple same-day windows, an optional Myanmar **Last entry at** cutoff time (`entryCloses`), participant capacity up to 1,000, prompt search across existing ranked questions, and links to create or GitHub-import ranked questions in the Question Bank. Expand the Elo or audit section for calculations, the event checksum, and past actions. [Competition administration](COMPETITIONS.md#administration)
 
 ## Support Desk
 
-Open **Ticket inbox** to triage learner requests. Filter by ticket status and assignment, including **Assigned to me** and **Unassigned**. Each row shows the request preview, status, date and assignment. Open a row to read the complete request, see the learner context and review or send the staff reply. Payment-review (`REVIEW`) and Premium-access (`ACCESS`) tickets and learner payment context are restricted to Superadmin, while Admin handles non-payment tickets. Changing a filter replaces the results and announces loading and the displayed ticket count.
+Open **Support & Reports → Ticket inbox** to triage learner requests. Filter by ticket status and assignment, including **Assigned to me** and **Unassigned**. Each row shows the request preview, learner name/email, status, date and assignment. Open a row to read the complete request, claim it in one click, see the learner context and review or send the staff reply. Payment-review (`REVIEW`) and Premium-access (`ACCESS`) tickets and learner payment context are restricted to Superadmin, while Admin handles non-payment tickets. Changing a filter replaces the results and announces loading and the displayed ticket count.
 
-Use **Knowledge base** to manage published guidance and **AI settings** to inspect usage or change routing. [Customer support guidance](CUSTOMER_SUPPORT_AI.md)
+Use **Knowledge base** to create, edit in place (draft or published), and publish or unpublish FAQs directly, and **AI settings** to inspect usage or change routing. [Customer support guidance](CUSTOMER_SUPPORT_AI.md)
 
 ## Premium packages
 
@@ -113,11 +108,11 @@ Open **Payments → Reviews**. Use **Status**, **Search**, and **Submission meth
 
 Open an Android KPay submission to see its expected amount, reference, and recipient. **Take ownership** appears when the payment is unassigned and you can review it. An explanation appears for your own submission or one assigned to someone else. A Superadmin can assign a different reviewer under **Submission details**. Expand **Review history** for prior decisions.
 
-Compare the reference, amount and recipient with the receiving account’s official KPay history. If the transfer cannot be matched, choose **Put payment on hold**. When the transfer is verified, use **Verify transfer and grant Premium**. [Reviewer guide](PAYMENT_VERIFICATION.md)
+Compare the reference, amount and recipient with the receiving account’s official KPay history. If the transfer cannot be matched, choose **Put payment on hold**. When the transfer is verified, confirm the pre-filled amount, timestamp, and reference with the single verification checkbox (notes are optional on clean matches) and use **Verify transfer and grant Premium**. [Reviewer guide](PAYMENT_VERIFICATION.md)
 
 ## Curriculum mapping and filters
 
-- **Catalog (`Catalog.tsx`):** Create and edit subjects with `schoolGrade` (`G10`, `G11`, `G12`), `curriculumSubject`, and derived `applicability` (`COMMON`, `BIO_ONLY`, `ECO_ONLY`). A grade-by-subject slot summary (`GET /v1/admin/catalog/summary`) highlights unmapped subjects and missing grade slots.
+- **Catalog & Curriculum Matrix (`Questions → Catalog` / `Catalog.tsx`):** Integrated as a tab inside the Questions workspace (removing separate Catalog and Explanations sidebar items). Displays a 3×7 Grade × Subject coverage matrix with published public and ranked MCQ counts (`GET /v1/admin/catalog`) and 1-click subject filtering, alongside subject/topic CRUD and unmapped slot warnings.
 - **Question Register (`QuestionRegister.tsx`) & GitHub Import (`GitHubQuestionImport.tsx`):** Filter the question register by Grade, Combination, and Bank (`public` vs `ranked`), and optionally tag newly created subjects during GitHub import confirmation.
 
 ## Daily Exam automation

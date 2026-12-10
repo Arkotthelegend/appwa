@@ -10,10 +10,22 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import { ENV, firebaseUid, type Environment } from './config';
 import { Database } from './database';
-import type { PermissionCode } from './permissions';
+import { rolePermissions, type PermissionCode, type RoleCode } from './permissions';
 import { yangonDay } from './yangon-day';
 
-export type Identity = { id: string; displayName?: string };
+export type Identity = { id: string; displayName?: string; permissions?: string[]; superadmin?: boolean };
+
+function resolveBuiltInRoles(roles: { roleCode: string }[]): { permissions: string[]; superadmin: boolean } | null {
+  if (!roles.length) return { permissions: [], superadmin: false };
+  const perms = new Set<string>();
+  let superadmin = false;
+  for (const { roleCode } of roles) {
+    if (!(roleCode in rolePermissions)) return null;
+    if (roleCode === 'SUPER_ADMIN') superadmin = true;
+    for (const code of rolePermissions[roleCode as RoleCode]) perms.add(code);
+  }
+  return { permissions: [...perms], superadmin };
+}
 type AuthenticatedRequest = Request & { identity?: Identity };
 const firebaseClockSkewSeconds = 5;
 const tokenClaims = z.object({
@@ -125,7 +137,8 @@ export class AuthGuard implements CanActivate {
     const header = request.headers.authorization;
     const match = header && header.length <= 8192 && /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i.exec(header);
     if (!match || !match[1]) throw new UnauthorizedException('Sign in to continue');
-    const allowCache = /^\/v1\/(?:exams|competitions|daily-exam)\//.test(request.path);
+    const allowCache = /^\/v1\/(?:exams|competitions|daily-exam)\//.test(request.path) ||
+      ((request.method === 'GET' || request.method === 'HEAD') && /^\/v1\/admin\//.test(request.path));
     const { uid, displayName, email } = await this.auth.verify(match[1], allowCache);
     const firebaseAccount = { firebaseProjectId: this.environment.FIREBASE_PROJECT_ID, firebaseUid: uid };
     // Prisma represents a PostgreSQL DATE as midnight UTC on the named calendar day.
@@ -134,7 +147,7 @@ export class AuthGuard implements CanActivate {
     const data = { ...profile, lastActiveDay };
     const lookup = {
       where: { firebaseProjectId_firebaseUid: firebaseAccount },
-      select: { id: true, displayName: true, email: true, lastActiveDay: true },
+      select: { id: true, displayName: true, email: true, lastActiveDay: true, roles: { select: { roleCode: true } } },
     } as const;
     let user = await this.db.appUser.findUnique(lookup);
     if (!user) {
@@ -152,7 +165,8 @@ export class AuthGuard implements CanActivate {
         data,
       });
     }
-    request.identity = { id: user.id, displayName };
+    const staff = resolveBuiltInRoles(user.roles);
+    request.identity = { id: user.id, displayName, ...(staff ?? {}) };
     return true;
   }
 }
@@ -204,7 +218,7 @@ export class PermissionGuard implements CanActivate {
     const any = this.reflector.getAllAndOverride<PermissionCode[]>(ANY_REQUIRED, scopes);
     const identity = context.switchToHttp().getRequest<AuthenticatedRequest>().identity;
     if (!identity || (!required?.length && !any?.length)) throw new ForbiddenException('Permission required');
-    const assigned = await this.access.codes(identity.id);
+    const assigned = identity.permissions ?? await this.access.codes(identity.id);
     if (required?.some((code) => !assigned.includes(code)) || (any?.length && !any.some((code) => assigned.includes(code)))) {
       throw new ForbiddenException('Permission required');
     }

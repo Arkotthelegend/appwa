@@ -26,7 +26,7 @@ import { pickSearch, type QueueLocation } from './adminLocation';
 
 const queues = ['DRAFT', 'IN_REVIEW', 'CHANGES_REQUESTED', 'APPROVED', 'PUBLISHED', 'ARCHIVED'] as const;
 const filterKeys = ['q', 'status', 'subjectId', 'topicId', 'type', 'difficulty', 'tag', 'readiness', 'schoolGrade', 'combination', 'bank'] as const;
-const batchLimit = 20;
+const batchLimit = 200;
 const batchActions = {
   submit: { label: 'batchSubmitBtn', complete: 'batchSubmittedNotice', confirm: null, icon: Send },
   approve: { label: 'batchAllowBtn', complete: 'batchAllowedNotice', confirm: 'batchAllowConfirm', icon: Check },
@@ -187,7 +187,7 @@ export function QuestionRegister({
   const action = filters.status === 'IN_REVIEW' ? 'approve' : filters.status === 'APPROVED' ? 'publish' : 'submit';
   const batch = batchActions[action];
   const BatchIcon = batch.icon;
-  const canApprovePublish = action === 'approve' && superadmin && can('question.review') && can('question.publish');
+  const canApprovePublish = action === 'approve' && can('question.review') && can('question.publish');
   const number = new Intl.NumberFormat(lang === 'my' ? 'my-MM' : 'en-US');
   const eligibleIds = new Set(list.items.filter((item) => action === 'submit'
     ? item.status === 'DRAFT' && !item.submissionBlocker &&

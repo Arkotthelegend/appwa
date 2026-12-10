@@ -29,9 +29,11 @@ export class PaymentRateLimit implements CanActivate {
     }
     const write = request.method !== 'GET';
     const support = /^\/v1\/(?:admin\/)?support\//.test(request.path);
+    const staff = Boolean(request.identity.permissions?.includes(p.read));
     const key = request.identity.id + ':' + write + (support ? ':support' : '');
     const previous = this.count.get(key) ?? 0;
-    if (previous >= (write ? 12 : 90) || (!previous && this.count.size >= 4096)) {
+    const limit = staff ? (write ? 120 : 300) : (write ? 12 : 90);
+    if (previous >= limit || (!previous && this.count.size >= 4096)) {
       throw new HttpException(support ? 'Too many support requests. Try again shortly.' : 'Too many payment requests. Try again shortly.', 429);
     }
     this.count.set(key, previous + 1);

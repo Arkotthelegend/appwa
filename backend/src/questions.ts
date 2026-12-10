@@ -76,8 +76,26 @@ export class Questions {
     `;
   }
 
-  catalog() {
-    return this.db.subject.findMany({ orderBy: { name: 'asc' }, include: { topics: { orderBy: { name: 'asc' } } } });
+  async catalog() {
+    const [subjects, counts] = await Promise.all([
+      this.db.subject.findMany({ orderBy: { name: 'asc' }, include: { topics: { orderBy: { name: 'asc' } } } }),
+      this.db.$queryRaw<{ subjectId: string; publishedPublicCount: number; publishedRankedCount: number }[]>`
+        SELECT t."subjectId",
+          count(*) FILTER (WHERE NOT q."rankedOnly")::int AS "publishedPublicCount",
+          count(*) FILTER (WHERE q."rankedOnly")::int AS "publishedRankedCount"
+        FROM "Question" q
+        JOIN "QuestionRevision" r ON r.id = q."publishedRevisionId"
+        JOIN "Topic" t ON t.id = r."topicId"
+        WHERE r.status = 'PUBLISHED'
+        GROUP BY t."subjectId"
+      `,
+    ]);
+    const bySubject = new Map(counts.map((row) => [row.subjectId, row]));
+    return subjects.map((subject) => ({
+      ...subject,
+      publishedPublicCount: bySubject.get(subject.id)?.publishedPublicCount ?? 0,
+      publishedRankedCount: bySubject.get(subject.id)?.publishedRankedCount ?? 0,
+    }));
   }
 
   async catalogSummary() {
@@ -276,11 +294,206 @@ export class Questions {
   batchTransition(items: { questionId: string; version: number }[],
     action: 'submit' | 'approve' | 'approve-publish' | 'publish', actorId: string) {
     return this.db.serializable(async (tx) => {
-      for (const item of [...items].sort((a, b) => a.questionId.localeCompare(b.questionId))) {
-        const latest = await this.head(tx, item.questionId, item.version);
-        await this.transitionIn(tx, latest, action, actorId);
+      const staff = await staffAccessFor(tx, actorId);
+      const { permissions: codes, superadmin } = staff;
+      if (action === 'approve-publish') {
+        requireCode(codes, p.review);
+        requireCode(codes, p.publish);
+      } else if (action === 'approve') {
+        requireCode(codes, p.review);
+      } else if (action === 'publish') {
+        requireCode(codes, p.publish);
       }
-      return items.length;
+
+      const sorted = [...items].sort((a, b) => a.questionId.localeCompare(b.questionId));
+      const questionIds = sorted.map((item) => item.questionId);
+      const rows = await tx.question.findMany({
+        where: { id: { in: questionIds } },
+        select: {
+          id: true, creatorId: true, rankedOnly: true, publishedRevisionId: true,
+          headRevision: {
+            select: {
+              id: true, questionId: true, version: true, status: true, prompt: true, explanation: true,
+              authorId: true, editorId: true, explanationAuthorId: true, approvedAt: true, reviewerId: true,
+            },
+          },
+          assignments: {
+            where: { status: { in: activeAssignmentStates } },
+            select: { id: true, workingRevisionId: true },
+            take: 1,
+          },
+        },
+      });
+      const byId = new Map(rows.map((item) => [item.id, item]));
+      const expectedStatus = action === 'submit' ? 'DRAFT' : action === 'publish' ? 'APPROVED' : 'IN_REVIEW';
+
+      const validated: {
+        questionId: string;
+        revisionId: string;
+        rankedOnly: boolean;
+        prompt: string;
+        previousPublishedRevisionId: string | null;
+        assignmentId?: string;
+        selfApproval: boolean;
+      }[] = [];
+
+      for (const item of sorted) {
+        const question = byId.get(item.questionId);
+        const latest = question?.headRevision;
+        if (!question || !latest) throw new NotFoundException('Question not found');
+        if (latest.version !== item.version) {
+          throw new ConflictException('This question changed. Reopen it before editing.');
+        }
+        if (question.rankedOnly) this.requireBank(codes);
+        const assignment = question.assignments[0];
+
+        if (action === 'submit') {
+          if (!editable(codes, question.creatorId, actorId)) throw new ForbiddenException('Editing permission required');
+          if (assignment) throw new ConflictException('This draft is assigned to an explanation writer');
+          if (latest.status !== expectedStatus) throw new ConflictException('This action is unavailable for the current revision');
+          if (!latest.explanation) throw new BadRequestException('Add an explanation before submitting for review');
+        } else {
+          if (latest.status !== expectedStatus) throw new ConflictException('This action is unavailable for the current revision');
+          if (assignment && assignment.workingRevisionId !== latest.id) throw new ConflictException('The assignment is stale');
+        }
+
+        const selfApproval = (action === 'approve' || action === 'approve-publish') && !independentReviewer(latest, actorId);
+        if (selfApproval && !superadmin) {
+          throw new ForbiddenException('A different reviewer must approve this revision');
+        }
+        if (action === 'publish' && (!latest.approvedAt || !latest.reviewerId)) {
+          throw new ConflictException('Approve this revision before publishing');
+        }
+
+        validated.push({
+          questionId: question.id,
+          revisionId: latest.id,
+          rankedOnly: question.rankedOnly,
+          prompt: latest.prompt,
+          previousPublishedRevisionId: question.publishedRevisionId,
+          assignmentId: assignment?.id,
+          selfApproval,
+        });
+      }
+
+      if (action === 'publish' || action === 'approve-publish') {
+        const normalizePrompt = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+        const publicPrompts = validated.filter((v) => !v.rankedOnly).map((v) => v.prompt);
+        const rankedPrompts = validated.filter((v) => v.rankedOnly).map((v) => v.prompt);
+        if (publicPrompts.length && rankedPrompts.length) {
+          const rankedNormalized = new Set(rankedPrompts.map(normalizePrompt));
+          if (publicPrompts.some((prompt) => rankedNormalized.has(normalizePrompt(prompt)))) {
+            throw new ConflictException('A historically published question in the other bank has the same prompt');
+          }
+        }
+        for (const [oppositeBank, prompts] of [[true, publicPrompts], [false, rankedPrompts]] as const) {
+          if (!prompts.length) continue;
+          const duplicate = await tx.$queryRaw<{ id: string }[]>`
+            SELECT r.id FROM "QuestionRevision" r JOIN "Question" q ON q.id = r."questionId"
+            WHERE q."rankedOnly" = ${oppositeBank} AND r."publishedAt" IS NOT NULL
+              AND lower(regexp_replace(trim(r.prompt), '[[:space:]]+', ' ', 'g')) IN (
+                SELECT lower(regexp_replace(trim(p), '[[:space:]]+', ' ', 'g')) FROM unnest(${prompts}::text[]) AS p
+              )
+            LIMIT 1
+          `;
+          if (duplicate.length) throw new ConflictException('A historically published question in the other bank has the same prompt');
+        }
+      }
+
+      const now = new Date();
+      const revisionIds = validated.map((v) => v.revisionId);
+      const previousPublishedIds = validated
+        .map((v) => v.previousPublishedRevisionId)
+        .filter((value): value is string => Boolean(value));
+
+      if ((action === 'publish' || action === 'approve-publish') && previousPublishedIds.length) {
+        await tx.questionRevision.updateMany({
+          where: { id: { in: previousPublishedIds } },
+          data: { status: 'ARCHIVED' },
+        });
+      }
+
+      if (action === 'submit') {
+        await tx.questionRevision.updateMany({
+          where: { id: { in: revisionIds } },
+          data: { status: 'IN_REVIEW', version: { increment: 1 } },
+        });
+      } else if (action === 'approve') {
+        await tx.questionRevision.updateMany({
+          where: { id: { in: revisionIds } },
+          data: { status: 'APPROVED', version: { increment: 1 }, approvedAt: now, reviewerId: actorId },
+        });
+      } else if (action === 'publish') {
+        await tx.questionRevision.updateMany({
+          where: { id: { in: revisionIds } },
+          data: { status: 'PUBLISHED', version: { increment: 1 }, publisherId: actorId, publishedAt: now },
+        });
+        await tx.$executeRaw`
+          UPDATE "Question" SET "publishedRevisionId" = "headRevisionId"
+          WHERE id = ANY(${questionIds}::uuid[])
+        `;
+      } else {
+        await tx.questionRevision.updateMany({
+          where: { id: { in: revisionIds } },
+          data: {
+            status: 'PUBLISHED', version: { increment: 2 },
+            approvedAt: now, reviewerId: actorId, publisherId: actorId, publishedAt: now,
+          },
+        });
+        await tx.$executeRaw`
+          UPDATE "Question" SET "publishedRevisionId" = "headRevisionId"
+          WHERE id = ANY(${questionIds}::uuid[])
+        `;
+      }
+
+      if (action === 'submit' || action === 'approve' || action === 'approve-publish') {
+        const decisionAction = action === 'submit' ? 'SUBMITTED' : 'APPROVED';
+        await tx.reviewDecision.createMany({
+          data: validated.map((v) => ({
+            revisionId: v.revisionId,
+            actorId,
+            action: decisionAction,
+            note: '',
+            assignmentId: v.assignmentId,
+          })),
+        });
+        const assignmentIds = validated
+          .map((v) => v.assignmentId)
+          .filter((value): value is string => Boolean(value));
+        if (assignmentIds.length) {
+          await tx.explanationAssignment.updateMany({
+            where: { id: { in: assignmentIds } },
+            data: { status: decisionAction, version: { increment: 1 } },
+          });
+        }
+      }
+
+      const auditRows: Prisma.AdminAuditLogCreateManyInput[] = [];
+      for (const v of validated) {
+        if (action === 'approve-publish') {
+          if (v.assignmentId) {
+            auditRows.push({ actorId, action: 'explanation.approve', entity: 'assignment', entityId: v.assignmentId, data: { revisionId: v.revisionId } });
+          }
+          auditRows.push({
+            actorId, action: 'question.approve', entity: 'question', entityId: v.questionId,
+            data: { revisionId: v.revisionId, ...(v.selfApproval && { selfApproval: true }) },
+          });
+          auditRows.push({
+            actorId, action: 'question.publish', entity: 'question', entityId: v.questionId,
+            data: { revisionId: v.revisionId },
+          });
+        } else {
+          if (v.assignmentId && action === 'approve') {
+            auditRows.push({ actorId, action: 'explanation.approve', entity: 'assignment', entityId: v.assignmentId, data: { revisionId: v.revisionId } });
+          }
+          auditRows.push({
+            actorId, action: 'question.' + action, entity: 'question', entityId: v.questionId,
+            data: { revisionId: v.revisionId, ...(v.selfApproval && { selfApproval: true }) },
+          });
+        }
+      }
+      await tx.adminAuditLog.createMany({ data: auditRows });
+      return validated.length;
     });
   }
 
@@ -312,7 +525,7 @@ export class Questions {
     note?: string, assignmentId?: string): Promise<Revision> {
     const staff = await staffAccessFor(tx, actorId);
     if (action !== 'approve-publish') return this.applyTransition(tx, latest, action, actorId, staff, note, assignmentId);
-    if (!staff.superadmin) throw new ForbiddenException('Superadmin required');
+    requireCode(staff.permissions, p.review);
     requireCode(staff.permissions, p.publish);
     const approved = await this.applyTransition(tx, latest, 'approve', actorId, staff, note);
     return this.applyTransition(tx, approved, 'publish', actorId, staff);

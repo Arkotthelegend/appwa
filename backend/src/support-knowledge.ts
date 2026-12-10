@@ -79,8 +79,11 @@ export const faqAdminQuery = pages.extend({
 export const faqPublicQuery = pages.extend({ language: faqLanguage.default('my'), q: z.string().trim().max(200).optional() });
 
 const transitions: Record<string, string[]> = {
-  DRAFT: ['IN_REVIEW', 'ARCHIVED'], IN_REVIEW: ['DRAFT', 'APPROVED', 'ARCHIVED'],
-  APPROVED: ['DRAFT', 'PUBLISHED', 'ARCHIVED'], PUBLISHED: ['ARCHIVED'], ARCHIVED: ['DRAFT'],
+  DRAFT: ['PUBLISHED', 'IN_REVIEW', 'ARCHIVED'],
+  IN_REVIEW: ['DRAFT', 'APPROVED', 'PUBLISHED', 'ARCHIVED'],
+  APPROVED: ['DRAFT', 'PUBLISHED', 'ARCHIVED'],
+  PUBLISHED: ['DRAFT', 'ARCHIVED'],
+  ARCHIVED: ['DRAFT'],
 };
 
 const publicView = { id: true, category: true, language: true, question: true, answer: true, priority: true, updatedAt: true } as const;
@@ -291,7 +294,7 @@ export class SupportKnowledge {
       if (old.version !== input.version) throw new ConflictException('FAQ changed. Reload before saving.');
       if ('status' in input && !transitions[old.status]?.includes(input.status)) throw new ConflictException('Invalid FAQ status transition');
       if ('status' in input && input.status === 'PUBLISHED' && !isPublic(old)) throw new ConflictException('Update the FAQ before publishing');
-      if (!('status' in input) && old.status !== 'DRAFT') throw new ConflictException('Move the FAQ to draft before editing');
+      if (!('status' in input) && !['DRAFT', 'PUBLISHED'].includes(old.status)) throw new ConflictException('Move the FAQ to draft before editing');
       const { version: _, ...changes } = input;
       const data = 'status' in changes ? changes : { ...changes, keywords: normalizedKeywords(changes.keywords),
         legacyKey: changes.category === old.category && changes.language === old.language ? old.legacyKey : null };
@@ -299,7 +302,7 @@ export class SupportKnowledge {
       await audit(tx, actor, 'support.faq.change', 'support.faq', id, { status: faq.status, version: faq.version });
       return faq;
     });
-    if ('status' in input && (input.status === 'PUBLISHED' || input.status === 'ARCHIVED')) {
+    if (saved.status === 'PUBLISHED' || ('status' in input && ['PUBLISHED', 'ARCHIVED', 'DRAFT'].includes(input.status))) {
       this.publicationVersion++;
       this.frontPages.clear();
     }

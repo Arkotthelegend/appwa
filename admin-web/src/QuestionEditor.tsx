@@ -15,19 +15,15 @@ import {
   Archive,
   Globe,
   FileQuestion,
-  HelpCircle,
-  ExternalLink
 } from 'lucide-react';
 import {
   api,
   message,
   type FormData,
   type ImageAsset,
-  type Page,
   type QuestionType,
   type Revision,
   type Subject,
-  type UserRow
 } from './api';
 import { AssetPreview, RichText, UploadField } from './ContentPreview';
 import { Button } from './components/ui/button';
@@ -95,10 +91,7 @@ export function QuestionEditor({
   const [preview, setPreview] = useState(revision?.status === 'IN_REVIEW' || revision?.status === 'APPROVED');
   const [history, setHistory] = useState(false);
   const [reviewNote, setReviewNote] = useState('');
-  const [assigned, setAssigned] = useState(false);
   const [rankedOnly, setRankedOnly] = useState(initialRanked);
-  const [premium, setPremium] = useState(revision?.question.isPremium ?? false);
-  const [packCode, setPackCode] = useState(revision?.question.premiumPackCode ?? '');
   const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -122,16 +115,17 @@ export function QuestionEditor({
 
   const ownerCanEdit = can('question.edit_any') || (revision?.question.creatorId === userId && can('question.edit_own'));
   const draft = revision && ['DRAFT', 'CHANGES_REQUESTED'].includes(revision.status);
-  const hasAssignment = assigned || Boolean(revision?.question.assignments?.length);
+  const hasAssignment = Boolean(revision?.question.assignments?.length);
   const editable = revision ? Boolean(draft && ownerCanEdit && !hasAssignment) : can('question.create');
   const canApprove =
     revision &&
     can('question.review') &&
     (superadmin || ![revision.authorId, revision.editorId, revision.explanationAuthorId].includes(userId));
-  const canApprovePublish = superadmin && canApprove && can('question.publish');
+  const canApprovePublish = Boolean(canApprove && can('question.publish'));
   const path = revision ? '/admin/questions/' + revision.questionId : '/admin/questions';
   const canSaveAndSubmit = editable && (revision ? dirty : can('question.edit_any') || can('question.edit_own')) &&
     Boolean(form.explanation.trim());
+  const canDirectPublish = Boolean(superadmin && canSaveAndSubmit && can('question.review') && can('question.publish'));
   const reviewMode = revision?.status === 'IN_REVIEW' || revision?.status === 'APPROVED';
   const Details = reviewMode ? 'details' : 'div';
   const returnedNote = revision?.status === 'CHANGES_REQUESTED'
@@ -190,7 +184,9 @@ export function QuestionEditor({
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editable || busy) return;
-    const submitForReview = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'submit-review';
+    const submitter = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
+    const submitForReview = submitter === 'submit-review' || submitter === 'direct-publish';
+    const publishDirectly = submitter === 'direct-publish';
     if (submitForReview && !form.explanation.trim()) return;
     const normalized = form.options.map((option) => option.text.trim().normalize().toLowerCase());
     const correct = form.options.filter((option) => option.isCorrect).length;
@@ -226,8 +222,12 @@ export function QuestionEditor({
       });
       if (!submitForReview) return saved;
       try {
-        return await api<Revision>('/admin/questions/' + saved.questionId + '/submit-review', {
+        const submitted = await api<Revision>('/admin/questions/' + saved.questionId + '/submit-review', {
           method: 'POST', body: { version: saved.version },
+        });
+        if (!publishDirectly) return submitted;
+        return await api<Revision>('/admin/questions/' + submitted.questionId + '/approve-publish', {
+          method: 'POST', body: { version: submitted.version },
         });
       } catch (failure) {
         onSaved(saved, message(failure));
@@ -669,20 +669,48 @@ export function QuestionEditor({
               <span>{t('saveDraftBtn')}</span>
             </Button>
           )}
-          {canSaveAndSubmit && <Button type="submit" value="submit-review" disabled={busy} className="gap-1.5">
+          {canSaveAndSubmit && <Button type="submit" value="submit-review" variant={canDirectPublish ? 'outline' : 'default'} disabled={busy} className="gap-1.5">
             <Send className="w-3.5 h-3.5" /><span>{t('saveAndSubmit')}</span>
+          </Button>}
+          {canDirectPublish && <Button type="submit" value="direct-publish" disabled={busy} className="gap-1.5">
+            <Globe className="w-4 h-4" aria-hidden="true" />
+            <span>{lang === 'en' ? 'Save & publish' : 'သိမ်းပြီး ထုတ်ဝေရန်'}</span>
           </Button>}
 
           {revision?.status === 'DRAFT' && ownerCanEdit && !hasAssignment && !dirty && (
-            <Button
-              type="button"
-              disabled={busy || !revision.explanation}
-              onClick={() => transition('submit-review')}
-              className="gap-1.5"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>{t('submitReviewBtn')}</span>
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant={superadmin && can('question.review') && can('question.publish') ? 'outline' : 'default'}
+                disabled={busy || !revision.explanation}
+                onClick={() => transition('submit-review')}
+                className="gap-1.5"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{t('submitReviewBtn')}</span>
+              </Button>
+              {superadmin && can('question.review') && can('question.publish') && (
+                <Button
+                  type="button"
+                  disabled={busy || !revision.explanation}
+                  onClick={() => {
+                    if (!revision || busy || dirty) return;
+                    void perform(async () => {
+                      const submitted = await api<Revision>(path + '/submit-review', {
+                        method: 'POST', body: { version: revision.version },
+                      });
+                      return api<Revision>(path + '/approve-publish', {
+                        method: 'POST', body: { version: submitted.version },
+                      });
+                    });
+                  }}
+                  className="gap-1.5"
+                >
+                  <Globe className="w-4 h-4" aria-hidden="true" />
+                  <span>{t('publishBtn')}</span>
+                </Button>
+              )}
+            </>
           )}
 
           {revision?.status === 'IN_REVIEW' && can('question.review') && (
@@ -761,88 +789,6 @@ export function QuestionEditor({
           )}
         </div>
       </form>
-
-      {revision && draft && can('question.explanation.assign') && !dirty && !hasAssignment && (
-        <AssignExplanation revision={revision} onAssigned={() => setAssigned(true)} />
-      )}
     </section>
-  );
-}
-
-function AssignExplanation({ revision, onAssigned }: { revision: Revision; onAssigned: () => void }) {
-  const { t, localize } = useI18n();
-  const [users, setUsers] = useState<UserRow[]>([]);
-  const [assignee, setAssignee] = useState('');
-  const [note, setNote] = useState('');
-  const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    const request = new AbortController();
-    api<Page<UserRow>>('/admin/assignees?kind=explanation', { signal: request.signal })
-      .then(({ items }) => setUsers(items))
-      .catch((failure) => {
-        if (!request.signal.aborted) setNotice(message(failure));
-      });
-    return () => request.abort();
-  }, []);
-
-  async function assign(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    try {
-      await api('/admin/explanation-assignments', {
-        method: 'POST',
-        body: {
-          questionId: revision.questionId,
-          revisionId: revision.id,
-          assigneeId: assignee.trim(),
-          note: note.trim(),
-        },
-      });
-      onAssigned();
-    } catch (failure) {
-      setNotice(message(failure));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <details className="inline-box">
-      <summary className="font-semibold text-slate-800 cursor-pointer">{t('assignWriterTitle')}</summary>
-      <form className="stack mt-3" onSubmit={assign}>
-        <label>
-          <span>{t('assignWriterIdLabel')}</span>
-          <input
-            required
-            list="explanation-writers"
-            placeholder={t('assignWriterIdPlaceholder')}
-            value={assignee}
-            onChange={(event) => setAssignee(event.target.value)}
-          />
-        </label>
-        <datalist id="explanation-writers">
-          {users.map((user) => (
-            <option key={user.id} value={user.id} />
-          ))}
-        </datalist>
-        <label>
-          <span>{t('assignWriterNoteLabel')}</span>
-          <textarea
-            required
-            rows={2}
-            maxLength={1000}
-            placeholder={t('assignWriterNotePlaceholder')}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-          />
-        </label>
-        <Button type="submit" size="sm" disabled={busy || !note.trim() || !assignee.trim()} className="justify-self-start">
-          {t('assignWriterBtn')}
-        </Button>
-        {notice && <p role="status" className="text-xs text-blue-600">{localize(notice)}</p>}
-      </form>
-    </details>
   );
 }

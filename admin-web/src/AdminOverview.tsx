@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarPlus, ChevronRight, Clock, FileText, ListTodo, Upload } from 'lucide-react';
+import { AlertTriangle, CalendarPlus, ChevronRight, Clock, CreditCard, FileText, LifeBuoy, ListTodo, Upload } from 'lucide-react';
 import type { Dashboard } from './api';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
@@ -11,8 +11,9 @@ export function AdminOverview({
   onQuestion,
   onExplanations,
   onReports,
+  onPayments,
+  onSupport,
   onAccounts,
-  onDailyCompetition,
   onDailyExamAutomation,
 }: {
   dashboard: Dashboard;
@@ -22,16 +23,38 @@ export function AdminOverview({
   onQuestion?: (id: string) => void;
   onExplanations?: () => void;
   onReports?: () => void;
+  onPayments?: () => void;
+  onSupport?: () => void;
   onAccounts?: () => void;
-  onDailyCompetition?: () => void;
   onDailyExamAutomation?: () => void;
 }) {
   const { t, lang, statusText, formatDate, localize } = useI18n();
   const number = new Intl.NumberFormat(lang === 'my' ? 'my-MM' : 'en-US');
   const queues = [
+    ...(dashboard.pendingPayments != null && onPayments ? [{
+      key: 'payments',
+      label: lang === 'en' ? 'Pending KPay reviews' : 'စစ်ဆေးရန်ကျန် ငွေပေးချေမှုများ',
+      icon: CreditCard,
+      count: dashboard.pendingPayments,
+      open: onPayments,
+    }] : []),
+    ...(dashboard.openTickets != null && onSupport ? [{
+      key: 'support',
+      label: lang === 'en' ? 'Open support tickets' : 'ဖွင့်ထားသော အကူအညီ တောင်းဆိုမှုများ',
+      icon: LifeBuoy,
+      count: dashboard.openTickets,
+      open: onSupport,
+    }] : []),
+    ...(dashboard.unavailableDailyExams ? [{
+      key: 'daily-exam-alert',
+      label: lang === 'en' ? 'Daily Exam grades unavailable today' : 'ယနေ့ မေးခွန်းမပြည့်စုံသော နေ့စဉ်စာမေးပွဲ အတန်းများ',
+      icon: AlertTriangle,
+      count: dashboard.unavailableDailyExams,
+      open: onDailyExamAutomation,
+    }] : []),
     { key: 'review', label: t('metricReviewAction'), icon: Clock, count: dashboard.awaitingReview, open: onReview },
-    { key: 'publish', label: t('readyToPublish'), icon: Upload, count: dashboard.approved, open: onPublish },
-    { key: 'explain', label: t('taskExplanations'), icon: FileText, count: dashboard.assigned.explanations, open: onExplanations },
+    ...(dashboard.approved ? [{ key: 'publish', label: t('readyToPublish'), icon: Upload, count: dashboard.approved, open: onPublish }] : []),
+    ...(dashboard.assigned.explanations > 0 ? [{ key: 'explain', label: t('taskExplanations'), icon: FileText, count: dashboard.assigned.explanations, open: onExplanations }] : []),
     { key: 'report', label: t('taskReports'), icon: AlertTriangle, count: dashboard.assigned.reports, open: onReports },
   ].filter(queue => queue.open);
   const summary = dashboard.accountActivity;
@@ -40,11 +63,9 @@ export function AdminOverview({
 
   return (
     <div className="overview">
-      {(onDailyCompetition || onDailyExamAutomation) && <div className="actions">
-        {onDailyExamAutomation && <Button onClick={onDailyExamAutomation}><CalendarPlus size={18} aria-hidden="true" />
-          {localize('နေ့စဉ် စာမေးပွဲ အလိုအလျောက် စနစ်')}</Button>}
-        {onDailyCompetition && <Button variant="outline" onClick={onDailyCompetition}><CalendarPlus size={18} aria-hidden="true" />
-          {localize('နေ့စဉ် အဆင့်သတ်မှတ်ပြိုင်ပွဲ ဖန်တီးရန်')}</Button>}
+      {onDailyExamAutomation && <div className="actions">
+        <Button onClick={onDailyExamAutomation}><CalendarPlus size={18} aria-hidden="true" />
+          {localize('နေ့စဉ် စာမေးပွဲ အလိုအလျောက် စနစ်')}</Button>
       </div>}
       {queues.length > 0 && (
         <section className="overview-panel overview-work" aria-labelledby="task-heading">

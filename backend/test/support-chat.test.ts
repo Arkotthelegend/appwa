@@ -74,16 +74,14 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     expect(await visiblePage()).not.toContainEqual(currentFaq);
     expect((await api().get(shortcut).set(...auth('owner')).expect(200)).body.items).toEqual([]);
     const endpoint = url + '/' + created.body.id;
-    await api().patch(endpoint).set(...auth('staff')).send({ version: 1, status: 'PUBLISHED' }).expect(409);
-    await api().patch(endpoint).set(...auth('staff')).send({ version: 1, status: 'IN_REVIEW' }).expect(200);
-    await api().patch(endpoint).set(...auth('staff')).send({ version: 2, status: 'APPROVED' }).expect(200);
-    await api().patch(endpoint).set(...auth('staff')).send({ version: 3, status: 'PUBLISHED' }).expect(200);
+    await api().patch(endpoint).set(...auth('staff')).send({ version: 1, status: 'PUBLISHED' }).expect(200);
+    await api().patch(endpoint).set(...auth('staff')).send({ version: 2, status: 'APPROVED' }).expect(409);
     expect((await api().get(shortcut).set(...auth('owner')).expect(200)).body.items).toContainEqual(expect.objectContaining({ answer: draft.answer }));
     expect(await visiblePage()).toContainEqual(currentFaq);
     const direct = await send('owner', draft.question, privateConversation).expect(201);
     expect(direct.body).toMatchObject({ source: 'FAQ', answer: draft.answer });
     expect(choose).not.toHaveBeenCalled();
-    await api().patch(endpoint).set(...auth('staff')).send({ version: 4, status: 'ARCHIVED' }).expect(200);
+    await api().patch(endpoint).set(...auth('staff')).send({ version: 2, status: 'ARCHIVED' }).expect(200);
     expect(await visiblePage()).not.toContainEqual(currentFaq);
     expect((await api().get(shortcut).set(...auth('owner')).expect(200)).body.items).toEqual([]);
   });
@@ -309,8 +307,8 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
   });
 
   const scenarios = [
-    ['en', 'Where do I start a quiz?', /Today.*Start practice/s],
-    ['my', 'Quiz ကို ဘယ်နေရာက စဖြေရမလဲ။', /ယနေ့.*ပုံမှန် လေ့ကျင့်ရန်/s],
+    ['en', 'Where do I start a quiz?', /Today.*Choose a subject/s],
+    ['my', 'Quiz ကို ဘယ်နေရာက စဖြေရမလဲ။', /ယနေ့.*ဘာသာရပ် ရွေးပါ/s],
     ['en', 'Where do I start a timed exam?', /Today.*Timed exam.*Start exam/s],
     ['my', 'Timed exam ကို ဘယ်မှာ စရမလဲ', /ယနေ့.*အချိန်ကန့်သတ် စာမေးပွဲ/s],
     ['en', 'How do I downlod offine questions?', /Study.*Find packs/s],
@@ -458,7 +456,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     ['my', 'အမှတ်တိုးချင်တယ်', 'GUIDE', /အဖြေမှားများ ပြန်လေ့ကျင့်ရန်/],
     ['en', 'What are the questions?', 'CATALOG', /available to your account/],
     ['my', 'မေးခွန်းတွေ', 'CATALOG', /မေးခွန်းများ/],
-    ['en', 'quiz', 'GUIDE', /Today.*Start practice/s],
+    ['en', 'quiz', 'GUIDE', /Today.*Choose a subject/s],
     ['my', 'timed exam', 'GUIDE', /အချိန်ကန့်သတ် စာမေးပွဲ/],
     ['en', 'offline', 'GUIDE', /Find packs/],
     ['en', 'sign up', 'GUIDE', /Create account/],

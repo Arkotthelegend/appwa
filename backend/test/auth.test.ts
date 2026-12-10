@@ -139,4 +139,16 @@ describe('backend permissions', () => {
     await expect(guard.canActivate(context(routes.publish))).resolves.toBe(true);
     await expect(guard.canActivate(context(routes.unmarked))).rejects.toBeInstanceOf(ForbiddenException);
   });
+
+  it('uses pre-resolved built-in permissions on identity without querying access.codes', async () => {
+    const codes = vi.fn(async () => []);
+    const guard = new PermissionGuard(new Reflector(), { codes });
+    const ctx = {
+      getHandler: () => routes.publish,
+      getClass: () => Object,
+      switchToHttp: () => ({ getRequest: () => ({ identity: { id: 'user', permissions: [permissions.publish], superadmin: false } }) }),
+    } as unknown as ExecutionContext;
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+    expect(codes).not.toHaveBeenCalled();
+  });
 });

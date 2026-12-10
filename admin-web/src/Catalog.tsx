@@ -168,12 +168,14 @@ export function Catalog({
   catalog,
   writable,
   reload,
+  onOpenSubject,
 }: {
   catalog: Subject[];
   writable: boolean;
   reload: () => Promise<void>;
+  onOpenSubject?: (subjectId: string) => void;
 }) {
-  const { t, localize } = useI18n();
+  const { t, lang, localize } = useI18n();
 
   async function saveTopic(path: string, method: string, name: string) {
     await api(path, { method, body: { name } });
@@ -190,12 +192,79 @@ export function Catalog({
   }
 
   const unmappedCount = catalog.filter((s) => !s.schoolGrade || !s.curriculumSubject).length;
-  const mappedSlots = new Set(catalog.filter((s) => s.schoolGrade && s.curriculumSubject).map((s) => `${s.schoolGrade}:${s.curriculumSubject}`));
-  const missingSlots = GRADES.flatMap((g) => CURRICULUM_SUBJECTS.filter((sub) => !mappedSlots.has(`${g}:${sub}`)).map((sub) => `${g.replace('G', 'Grade ')} ${sub}`));
+  const slotMap = new Map<string, Subject>();
+  for (const subject of catalog) {
+    if (subject.schoolGrade && subject.curriculumSubject) {
+      slotMap.set(`${subject.schoolGrade}:${subject.curriculumSubject}`, subject);
+    }
+  }
+  const missingSlots = GRADES.flatMap((g) => CURRICULUM_SUBJECTS.filter((sub) => !slotMap.has(`${g}:${sub}`)).map((sub) => `${g.replace('G', 'Grade ')} ${sub}`));
 
   return (
     <section className="stack" aria-labelledby="catalog-title">
       <h2 id="catalog-title" className="sr-only">{t('catalogTitle')}</h2>
+
+      <div className="register stack">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <h3 className="text-sm font-semibold text-slate-800">
+            {lang === 'en' ? 'Curriculum coverage (Grade 10–12 × 7 subjects)' : 'သင်ရိုး လွှမ်းခြုံမှု ဇယား (Grade 10–12 × ဘာသာ ၇ ခု)'}
+          </h3>
+          <span className="text-xs muted">
+            {lang === 'en' ? 'Public / Ranked published questions (≥3 Ranked needed for Daily Exam)' : 'ပုံမှန် / ပြိုင်ပွဲ ထုတ်ဝေပြီး မေးခွန်းများ (Daily Exam အတွက် ပြိုင်ပွဲ ≥ ၃ ခု လိုအပ်သည်)'}
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 text-left">
+                <th className="py-1.5 pr-3 font-semibold">{lang === 'en' ? 'Subject' : 'ဘာသာရပ်'}</th>
+                {GRADES.map((grade) => (
+                  <th key={grade} className="py-1.5 px-2 font-semibold">{grade.replace('G', 'Grade ')}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {CURRICULUM_SUBJECTS.map((sub) => (
+                <tr key={sub} className="border-b border-slate-100">
+                  <td className="py-2 pr-3 font-medium text-slate-700">{sub}</td>
+                  {GRADES.map((grade) => {
+                    const matched = slotMap.get(`${grade}:${sub}`);
+                    if (!matched) {
+                      return (
+                        <td key={grade} className="py-2 px-2">
+                          <span className="inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-700">
+                            {lang === 'en' ? 'Unmapped' : 'မရှိသေး'}
+                          </span>
+                        </td>
+                      );
+                    }
+                    const pub = matched.publishedPublicCount ?? 0;
+                    const ranked = matched.publishedRankedCount ?? 0;
+                    const ready = ranked >= 3;
+                    return (
+                      <td key={grade} className="py-2 px-2">
+                        {onOpenSubject ? (
+                          <button
+                            type="button"
+                            className={`text-left px-2 py-1 rounded border transition-colors ${ready ? 'border-emerald-200 bg-emerald-50/60 text-emerald-900 hover:bg-emerald-100/70' : 'border-amber-200 bg-amber-50/60 text-amber-900 hover:bg-amber-100/70'}`}
+                            onClick={() => onOpenSubject(matched.id)}
+                          >
+                            <span className="font-semibold">{pub}</span>
+                            <span className="muted"> / </span>
+                            <span className="font-semibold">{ranked} R</span>
+                          </button>
+                        ) : (
+                          <span>{pub} / {ranked} R</span>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       {(unmappedCount > 0 || missingSlots.length > 0) && (
         <div className="draft-guidance flex items-start gap-2.5" role="status">

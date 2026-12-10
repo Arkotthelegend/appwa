@@ -1,5 +1,5 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, type DailyExamOccurrenceStatus } from '@prisma/client';
 import { audit } from './audit';
 import { codesFor, requireCode } from './auth';
 import { DailyExamGenerator } from './daily-exam-generator';
@@ -29,17 +29,11 @@ export class DailyExamAdmin {
     @Inject(DailyExamScheduler) private readonly scheduler: DailyExamScheduler,
   ) {}
 
-  async getConfig() {
-    const now = await this.clock.now(this.db);
-    const today = yangonDay(now);
-    const [config, todayOccurrences] = await Promise.all([
-      this.scheduler.ensureDefaultConfig(this.db),
-      this.db.dailyExamOccurrence.findMany({
-        where: { eventDate: today },
-        select: { schoolGrade: true, status: true, startsAt: true, entryClosesAt: true, endsAt: true },
-      }),
-    ]);
-
+  private buildConfigResponse(
+    now: Date,
+    config: Awaited<ReturnType<DailyExamScheduler['ensureDefaultConfig']>>,
+    todayOccurrences: { schoolGrade: string; status: DailyExamOccurrenceStatus }[],
+  ) {
     const todayBlockingStatus =
       todayOccurrences.find((o) => o.status !== 'UNAVAILABLE' && o.status !== 'PREPARING')?.status ?? null;
     const effectiveDate = resolveEffectiveConfigDate(now, todayBlockingStatus, config.startMinuteOfDay);
@@ -76,6 +70,50 @@ export class DailyExamAdmin {
       requiredPerSubject: requiredPerCurriculumSubject(allocation),
       serverNow: now,
     };
+  }
+
+  async getOverview(limit = 21) {
+    const now = await this.clock.now(this.db);
+    const today = yangonDay(now);
+    const [configRow, todayOccurrences, occurrenceRows, runs] = await Promise.all([
+      this.scheduler.ensureDefaultConfig(this.db),
+      this.db.dailyExamOccurrence.findMany({
+        where: { eventDate: today },
+        select: { schoolGrade: true, status: true },
+      }),
+      this.db.dailyExamOccurrence.findMany({
+        orderBy: [{ eventDate: 'desc' }, { schoolGrade: 'asc' }],
+        take: limit + 1,
+        include: {
+          _count: { select: { entries: true } },
+          papers: { select: { id: true, subjectCombination: true, checksum: true, generatedAt: true } },
+        },
+      }),
+      this.listRuns(),
+    ]);
+
+    const config = this.buildConfigResponse(now, configRow, todayOccurrences);
+    const readiness = await this.generator.checkReadiness(this.db, configRow.questionCount, today);
+    const occurrences = occurrenceRows.slice(0, limit).map((row) => ({
+      ...row,
+      effectiveStatus: effectiveOccurrenceStatus(row, now),
+      entryCount: row._count.entries,
+    }));
+
+    return { config, readiness, occurrences, runs };
+  }
+
+  async getConfig() {
+    const now = await this.clock.now(this.db);
+    const today = yangonDay(now);
+    const [config, todayOccurrences] = await Promise.all([
+      this.scheduler.ensureDefaultConfig(this.db),
+      this.db.dailyExamOccurrence.findMany({
+        where: { eventDate: today },
+        select: { schoolGrade: true, status: true },
+      }),
+    ]);
+    return this.buildConfigResponse(now, config, todayOccurrences);
   }
 
   async updateConfig(actorId: string, input: DailyExamConfigInput) {

@@ -55,13 +55,13 @@ export function DailyExamAutomation({ onBack }: { onBack?: () => void }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([
-      api<DailyExamConfig>(`${base}/config`, { signal: controller.signal }),
-      api<DailyExamReadiness>(`${base}/readiness`, { signal: controller.signal }),
-      api<{ items: DailyExamOccurrence[] }>(`${base}/occurrences?limit=21`, { signal: controller.signal }),
-      api<DailyExamRun[]>(`${base}/runs`, { signal: controller.signal }),
-    ])
-      .then(([cfg, ready, occs, runList]) => {
+    api<{
+      config: DailyExamConfig;
+      readiness: DailyExamReadiness;
+      occurrences: DailyExamOccurrence[];
+      runs: DailyExamRun[];
+    }>(`${base}/overview?limit=21`, { signal: controller.signal })
+      .then(({ config: cfg, readiness: ready, occurrences: occs, runs: runList }) => {
         if (controller.signal.aborted) return;
         setConfig(cfg);
         setEnabled(cfg.enabled);
@@ -73,7 +73,7 @@ export function DailyExamAutomation({ onBack }: { onBack?: () => void }) {
         setIncorrectPoints(cfg.incorrectPoints);
         setUnansweredPoints(cfg.unansweredPoints);
         setReadiness(ready);
-        setOccurrences(occs.items);
+        setOccurrences(occs);
         setRuns(runList);
       })
       .catch((failure) => {

@@ -10,7 +10,8 @@ import { permissions as p } from './permissions';
 
 const DAY = 86_400_000;
 const view = { id: true, userId: true, productId: true, sourceSubmissionId: true, name: true, scope: true, scopeKey: true,
-  startsAt: true, expiresAt: true, status: true, grantedBy: true, revokedBy: true, revocationReason: true } as const;
+  startsAt: true, expiresAt: true, status: true, grantedBy: true, revokedBy: true, revocationReason: true,
+  user: { select: { displayName: true, email: true } } } as const;
 
 function state(row: Pick<UserEntitlement, 'status' | 'startsAt' | 'expiresAt'>, now: Date) {
   if (row.status === 'REVOKED') return 'REVOKED';

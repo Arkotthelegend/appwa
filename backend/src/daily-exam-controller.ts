@@ -97,6 +97,13 @@ export class DailyExamController {
 export class DailyExamAdminController {
   constructor(@Inject(DailyExamAdmin) private readonly admin: DailyExamAdmin) {}
 
+  @Get('overview')
+  @Requires(permissions.competition)
+  overview(@Query() query: unknown) {
+    const { limit } = read(pageQuery, query);
+    return this.admin.getOverview(limit);
+  }
+
   @Get('config')
   @Requires(permissions.competition)
   config() {

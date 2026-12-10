@@ -11,6 +11,7 @@ const link = {
   revision: { select: {
     questionId: true, prompt: true, number: true, topic: { select: { name: true, subject: { select: { id: true, name: true } } } },
   } },
+  assignee: { select: { displayName: true, email: true } },
 } satisfies Prisma.QuestionReportInclude;
 const learnerSelect = {
   id: true, revisionId: true, reasonCode: true, reason: true, status: true,
@@ -80,7 +81,8 @@ export class Reports {
   async get(reportId: string) {
     const report = await this.db.questionReport.findUnique({
       where: { id: reportId }, include: {
-        ...link, events: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
+        ...link,
+        events: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], include: { actor: { select: { displayName: true, email: true } } } },
         duplicateOf: { select: { id: true, status: true } },
       },
     });

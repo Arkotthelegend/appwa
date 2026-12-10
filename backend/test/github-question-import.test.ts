@@ -220,7 +220,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
     expect((await confirm(again.previewId, false).expect(201)).body.counts.created).toBe(0);
   }, 45_000);
 
-  it('keeps drafts hidden, submits batches of at most 20, and publishes a sample for online and offline learners', async () => {
+  it('keeps drafts hidden, submits batches of at most 200, and publishes a sample for online and offline learners', async () => {
     const learner = headers('learner');
     const reviewer = headers('reviewer');
     const manager = headers('manager');
@@ -236,11 +236,12 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
     expect(sample.every(Boolean)).toBe(true);
     const all = drafts.map(({ questionId, version }) => ({ questionId, version }));
     const batch = '/v1/admin/questions/batch-submit';
-    await api.post(batch).set(...manager).send({ items: all.slice(0, 21) }).expect(400);
-    for (let offset = 0; offset < all.length; offset += 20) {
-      const items = all.slice(offset, offset + 20);
-      await api.post(batch).set(...manager).send({ items }).expect(201, { submitted: items.length });
-    }
+    const oversized = Array.from({ length: 201 }, (_, idx) => ({
+      questionId: `00000000-0000-4000-8000-${String(idx + 1).padStart(12, '0')}`,
+      version: 1,
+    }));
+    await api.post(batch).set(...manager).send({ items: oversized }).expect(400);
+    await api.post(batch).set(...manager).send({ items: all }).expect(201, { submitted: all.length });
     for (const [index, item] of sample.entries()) {
       const base = '/v1/admin/questions/' + item.questionId;
       if (index === 0) await api.post(base + '/approve').set(...manager).send({ version: item.version + 1 }).expect(403);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { api, message, query, type DirectoryUser, type ExplanationTask, type ImageAsset,
-  type Page, type ReportRow, type Revision, type Subject, type UserRow } from './api';
+import { api, message, personLabel, query, type DirectoryUser, type ExplanationTask, type ImageAsset,
+  type Page, type PersonSummary, type ReportRow, type Revision, type Subject, type UserRow } from './api';
 import { AssetPreview, RichText, UploadField } from './ContentPreview';
 import { RevisionSnapshot } from './RevisionHistory';
 import { Button } from './components/ui/button';
@@ -65,8 +65,8 @@ function Filter({ label, options, value, onChange }: {
   </select></label>;
 }
 
-export function ReportInbox({ can, catalog, search, updateSearch, onEdit }: QueueLocation & {
-  can: Can; catalog: Subject[]; onEdit: (questionId: string) => void;
+export function ReportInbox({ can, catalog, search, updateSearch, onEdit, userId }: QueueLocation & {
+  can: Can; catalog: Subject[]; onEdit: (questionId: string) => void; userId?: string;
 }) {
   const labels = useSupportLabels();
   const { t, reportReason, reportStatus, priorityText, localize } = useI18n();
@@ -132,17 +132,17 @@ export function ReportInbox({ can, catalog, search, updateSearch, onEdit }: Queu
         {error && <p role="alert" className="error">{localize(error)}</p>}
         <PageControls page={page} />
       </div>
-      {selected && <ReportDetail key={selected.id + ':' + selected.version} report={selected} can={can}
+      {selected && <ReportDetail key={selected.id + ':' + selected.version} report={selected} can={can} userId={userId}
         onEdit={onEdit} onClose={() => updateSearch({ record: undefined })}
         onSaved={() => { page.refresh(); setDetailVersion(value => value + 1); }} />}
     </div>
   </section>;
 }
 
-function ReportDetail({ report, can, onEdit, onClose, onSaved }: {
-  report: ReportRow; can: Can; onEdit: (id: string) => void; onClose: () => void; onSaved: () => void;
+function ReportDetail({ report, can, userId, onEdit, onClose, onSaved }: {
+  report: ReportRow; can: Can; userId?: string; onEdit: (id: string) => void; onClose: () => void; onSaved: () => void;
 }) {
-  const { localize, formatDate: displayDate, reportReason, reportStatus, priorityText } = useI18n();
+  const { lang, localize, formatDate: displayDate, reportReason, reportStatus, priorityText } = useI18n();
   const [snapshot, setSnapshot] = useState<Revision>();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [assignee, setAssignee] = useState(report.assigneeId ?? '');
@@ -187,12 +187,31 @@ function ReportDetail({ report, can, onEdit, onClose, onSaved }: {
       event.preventDefault();
       void run(() => api(path, { method: 'PATCH', body: { version: report.version, assigneeId: assignee.trim() || null, priority } }));
     }}>
-      <label>{localize("တာဝန်ခံ ID")}<input list="report-assignees" value={assignee} onChange={(event) => setAssignee(event.target.value)} /></label>
-      <datalist id="report-assignees">{users.map((user) => <option key={user.id} value={user.id} />)}</datalist>
+      <label>{localize("တာဝန်ပေးထားသူ")}
+        <select value={assignee} onChange={(event) => setAssignee(event.target.value)}>
+          <option value="">{localize("တာဝန် မပေးရသေးပါ")}</option>
+          {assignee && !users.some((user) => user.id === assignee) && (
+            <option value={assignee}>{personLabel(report.assignee, assignee)}</option>
+          )}
+          {users.map((user) => (
+            <option key={user.id} value={user.id}>
+              {user.id === userId ? localize("မိမိ") : personLabel(user, user.id)}
+            </option>
+          ))}
+        </select>
+      </label>
       <label>{localize("ဦးစားပေး")}<select value={priority} onChange={(event) => setPriority(event.target.value)}>
         {Object.entries(priorityText).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>
-      <Button type="submit" variant="outline" disabled={busy}>{localize("တာဝန်နှင့် ဦးစားပေး သိမ်းရန်")}</Button>
+      <div className="actions">
+        <Button type="submit" variant="outline" disabled={busy}>{localize("တာဝန်နှင့် ဦးစားပေး သိမ်းရန်")}</Button>
+        {userId && report.assigneeId !== userId && (
+          <Button type="button" variant="ghost" disabled={busy}
+            onClick={() => void run(() => api(path, { method: 'PATCH', body: { version: report.version, assigneeId: userId, priority } }))}>
+            {lang === 'en' ? 'Assign to me' : 'မိမိတာဝန်ယူရန်'}
+          </Button>
+        )}
+      </div>
     </form>}
     {report.status === 'OPEN' && can('report.resolve') && <form className="inline-box stack" onSubmit={(event) => {
       event.preventDefault();
@@ -210,7 +229,8 @@ function ReportDetail({ report, can, onEdit, onClose, onSaved }: {
     </form>}
     {error && <p role="alert" className="error">{localize(error)}</p>}
     {report.events?.length ? <ol className="timeline">{report.events.map((event) => <li key={event.id}>
-      <strong>{event.action}</strong> · {displayDate(event.createdAt)}<br /><code>{event.actorId}</code>
+      <strong>{event.action}</strong> · {displayDate(event.createdAt)}<br />
+      <span>{personLabel(event.actor, event.actorId)}</span>
     </li>)}</ol> : null}
   </section>;
 }
@@ -300,7 +320,9 @@ function TaskCard({ task, userId, can, onEdit, onSaved }: {
   </article>;
 }
 
-export function People({ userId, search, updateSearch, superadmin }: QueueLocation & { userId: string; superadmin: boolean }) {
+export function People({ userId, search, updateSearch, superadmin, onEntitlements }: QueueLocation & {
+  userId: string; superadmin: boolean; onEntitlements?: (userId: string) => void;
+}) {
   const { t } = useI18n();
   const adminsOnly = search.get('admins') === 'true';
   const [draft, setDraft] = useState('');
@@ -321,26 +343,26 @@ export function People({ userId, search, updateSearch, superadmin }: QueueLocati
         onClick={() => updateSearch({ admins: 'true' })}>{t('adminsOnly')}</Button>
     </div>
     <AccountDirectory key={JSON.stringify([adminsOnly, term])} adminsOnly={adminsOnly} term={term}
-      userId={userId} superadmin={superadmin} />
+      userId={userId} superadmin={superadmin} onEntitlements={onEntitlements} />
   </section>;
 }
 
-function AccountDirectory({ adminsOnly, term, userId, superadmin }: {
-  adminsOnly: boolean; term: string; userId: string; superadmin: boolean;
+function AccountDirectory({ adminsOnly, term, userId, superadmin, onEntitlements }: {
+  adminsOnly: boolean; term: string; userId: string; superadmin: boolean; onEntitlements?: (userId: string) => void;
 }) {
   const { t } = useI18n();
   const page = usePage<DirectoryUser>(query('/admin/users', { admins: adminsOnly ? 'true' : undefined, q: term || undefined }));
   return <>
     {page.data?.items.map((user) => <UserRoles key={user.id} user={user} self={user.id === userId} superadmin={superadmin}
-      onRemoved={adminsOnly ? page.refresh : undefined} />)}
+      onEntitlements={onEntitlements} onRemoved={adminsOnly ? page.refresh : undefined} />)}
     <PageControls page={page} emptyText={t('noAccounts')} />
   </>;
 }
 
-function UserRoles({ user, self, superadmin, onRemoved }: {
-  user: DirectoryUser; self: boolean; superadmin: boolean; onRemoved?: () => void;
+function UserRoles({ user, self, superadmin, onRemoved, onEntitlements }: {
+  user: DirectoryUser; self: boolean; superadmin: boolean; onRemoved?: () => void; onEntitlements?: (userId: string) => void;
 }) {
-  const { t, formatDate, localize } = useI18n();
+  const { t, lang, formatDate, localize } = useI18n();
   const [assigned, setAssigned] = useState(user.roles[0]?.roleCode);
   const [role, setRole] = useState('');
   const [busy, setBusy] = useState(false);
@@ -368,7 +390,14 @@ function UserRoles({ user, self, superadmin, onRemoved }: {
       <p>{user.email ?? <span className="muted">{t('noAccountEmail')}</span>}</p>
       <p className="muted"><code>{user.id}</code> · <time dateTime={user.createdAt}>{formatDate(user.createdAt)}</time></p>
     </div>
-    <div className="actions"><span className="status">{assigned ? roleName(assigned) : t('learnerRole')}</span></div>
+    <div className="actions">
+      <span className="status">{assigned ? roleName(assigned) : t('learnerRole')}</span>
+      {superadmin && onEntitlements && (
+        <Button type="button" size="sm" variant="outline" onClick={() => onEntitlements(user.id)}>
+          {lang === 'en' ? 'Premium access' : 'Premium အသုံးပြုခွင့်'}
+        </Button>
+      )}
+    </div>
     {canEdit && <details className="inline-box">
       <summary>{t('manageAccountRole')}</summary>
       <form className="actions" onSubmit={(event: FormEvent) => {
@@ -390,14 +419,35 @@ function UserRoles({ user, self, superadmin, onRemoved }: {
   </article>;
 }
 
-type Audit = { id: string; actorId: string; action: string; entity: string; entityId: string; createdAt: string };
+type Audit = { id: string; actorId: string; actor?: PersonSummary | null; action: string; entity: string; entityId: string; createdAt: string };
+const auditEntities = [
+  ['', 'All / အားလုံး'],
+  ['question', 'Questions / မေးခွန်း'],
+  ['subject', 'Subjects / ဘာသာရပ်'],
+  ['topic', 'Topics / အခန်း'],
+  ['report', 'Reports / တိုင်ကြားချက်'],
+  ['competition', 'Competitions / ပြိုင်ပွဲ'],
+  ['daily_exam_config', 'Daily Exam Config'],
+  ['support.ticket', 'Support Tickets'],
+  ['support.faq', 'Support FAQs'],
+  ['user', 'Accounts / အကောင့်'],
+] as const;
 export function AuditLog() {
-  const { formatDate: displayDate } = useI18n();
-  const page = usePage<Audit>('/admin/audit-logs');
+  const { lang, formatDate: displayDate } = useI18n();
+  const [entity, setEntity] = useState('');
+  const page = usePage<Audit>(query('/admin/audit-logs', { entity: entity || undefined }));
   return <section className="stack">
+    <div className="actions">
+      <label>{lang === 'en' ? 'Category' : 'အမျိုးအစား'}
+        <select value={entity} onChange={(event) => setEntity(event.target.value)}>
+          {auditEntities.map(([value, label]) => <option key={value || 'all'} value={value}>{label}</option>)}
+        </select>
+      </label>
+    </div>
     <ol className="register timeline">{page.data?.items.map((entry) => <li key={entry.id}>
       <strong>{entry.action}</strong> · {displayDate(entry.createdAt)}
-      <p><code>{entry.entity} {entry.entityId}</code></p><p className="muted"><code>{entry.actorId}</code></p>
+      <p><code>{entry.entity} {entry.entityId}</code></p>
+      <p className="muted">{personLabel(entry.actor, entry.actorId)}</p>
     </li>)}</ol>
     <PageControls page={page} />
   </section>;

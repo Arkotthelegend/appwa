@@ -158,3 +158,7 @@ Free curriculum access now follows chapter membership. The API enforces the same
 The December 10 hosted readiness check found the previous Render catalog bundle and an unsigned local beta build. Hosted chapter mappings and signed beta access remain unverified. [Hosted readiness results](PHASE_PROGRESS.md#hosted-catalog-and-signed-beta-readiness)
 
 The production database migration and mapped curriculum inventory were verified on December 10. The signed beta installed and launched at API 37. End-to-end Free and Premium checks await production content publication and service activation. [Production chapter mapping and signed candidate](PHASE_PROGRESS.md#production-chapter-mapping-and-signed-candidate)
+
+## December 10, 2026 chapter access production acceptance
+
+Render API and both Admin hosts served `20164bb`. The hosted Free profile verified Chapter 1 for 21 grade and subject combinations and a later chapter lock. Signed beta `0.1.37-beta` (38) on the API 37 Medium Phone emulator started 20 Free Chapter 1 questions and reached the hosted KPay transaction-reference form through the Chapter 2.1 upgrade prompt. Live KPay payment approval and subsequent Premium access in the signed beta remain open. The earlier local database tests used a simulated transfer. [Production and emulator evidence](PHASE_PROGRESS.md#december-10-2026-chapter-access-production-rollout)

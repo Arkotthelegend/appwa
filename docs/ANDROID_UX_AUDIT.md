@@ -1,5 +1,11 @@
 # Reed Android usability and performance audit
 
+## Today tab, December 9, 2026
+
+The Daily Exam card refresh uses a gold header with a larger stopwatch. The schedule and action sit below on the theme’s reading surface. An English fixture on the API 37 Medium Phone emulator showed the card in both themes. [Updated light preview](images/today-2026-12-09/daily-exam-light.png) · [Updated dark preview](images/today-2026-12-09/daily-exam-dark.png)
+
+The API 37 Medium Phone emulator displayed the Daily Exam card and practice controls in both themes. The preview used an English fixture with six of ten daily questions answered. [Light preview](images/today-2026-12-09/light.png) · [Dark preview](images/today-2026-12-09/dark.png)
+
 ## Interactive image previews
 
 The profile photo and Premium cover open fitted to their preview. Learners can use pinch, double-tap or the labeled zoom buttons and drag an enlarged image. Reopening a preview restores its initial fit. [Verification](PHASE_PROGRESS.md#android-chat-language-and-image-zoom)

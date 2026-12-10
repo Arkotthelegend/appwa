@@ -84,12 +84,12 @@ internal fun LearnerProfile(state: PracticeState, vm: PracticeViewModel) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun LearningProfileCard(state: PracticeState, vm: PracticeViewModel) {
+internal fun LearningProfileCard(state: PracticeState, vm: PracticeViewModel, editFromToday: Boolean = false) {
     val account = state.account ?: return
     val currentGrade = account.parsedGrade
     val currentCombination = account.parsedCombination
     val hasProfile = currentGrade != null && currentCombination != null
-    var editing by rememberSaveable(account.id, hasProfile) { mutableStateOf(!hasProfile) }
+    var editing by rememberSaveable(account.id, hasProfile) { mutableStateOf(editFromToday || !hasProfile) }
     var selectedGrade by rememberSaveable(account.id, currentGrade?.wire) { mutableStateOf(currentGrade) }
     var selectedCombination by rememberSaveable(account.id, currentCombination?.wire) { mutableStateOf(currentCombination) }
     var confirmChange by rememberSaveable { mutableStateOf(false) }
@@ -129,6 +129,7 @@ internal fun LearningProfileCard(state: PracticeState, vm: PracticeViewModel) {
                 enabled = enabled,
                 showCancel = hasProfile,
                 onCancel = {
+                    if (editFromToday) vm.cancelCurriculumSetup()
                     selectedGrade = currentGrade
                     selectedCombination = currentCombination
                     validationError = false
@@ -177,6 +178,10 @@ internal fun LearningProfileCard(state: PracticeState, vm: PracticeViewModel) {
 
 @Composable
 internal fun CurriculumSetupScreen(state: PracticeState, vm: PracticeViewModel) {
+    if (state.account?.hasCurriculum == true) {
+        LearningProfileCard(state, vm, editFromToday = true)
+        return
+    }
     val account = state.account
     var selectedGrade by rememberSaveable(account?.id) { mutableStateOf(account?.parsedGrade) }
     var selectedCombination by rememberSaveable(account?.id) { mutableStateOf(account?.parsedCombination) }

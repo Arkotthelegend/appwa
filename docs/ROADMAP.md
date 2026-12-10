@@ -1,5 +1,11 @@
 # Reed development roadmap
 
+## Today tab
+
+The built-in support chat now covers the revised Today tab and the Daily Leaderboard in English and Myanmar. Local verification passed on December 9, 2026. Hosted API rollout is pending. [Chat verification](PHASE_PROGRESS.md#december-9-2026-today-chatbot-guidance)
+
+The Android Today redesign and Daily Exam card refresh were verified on December 9, 2026. Hosted debug build `0.1.35` (36) installed and launched on the Infinix X678B. [Verification and screen previews](PHASE_PROGRESS.md#december-9-2026-today-tab)
+
 ## Grade, subject combination, and autonomous Daily Exam
 
 Working tree changes based on `63d1c29` deliver the app-wide Grade (`G10`, `G11`, `G12`) and Subject Combination (`BIO`, `ECO`) curriculum system alongside the Autonomous Daily Ranked Exam system (**Daily Exam** / **နေ့စဉ် စာမေးပွဲ**):

@@ -7,9 +7,9 @@ Under **Study → Ranked competitions**, open a scheduled event to see the Myanm
 
 | Tab | What you can open |
 | --- | --- |
-| **Today** (ယနေ့) | Start or resume practice, open offline practice when disconnected, start or resume a timed exam while connected, and open recent practice or the full history. |
+| **Today** (ယနေ့) | Start or resume practice, open offline practice when disconnected, start or resume a timed exam while connected, and choose your grade and subject. |
 | **Study** (လေ့လာရန်) | A compact menu for wrong-answer review, bookmarks, progress, history, the offline library, and ranked competitions. |
-| **Account** (အကောင့်) | **Profile** shows your photo and opens Account access and Leaderboard. **Settings** contains practice sounds and sign-out. **Support** opens Help, Support chat and My reports. |
+| **Account** (အကောင့်) | **Profile** shows your photo and opens Account access, Daily Leaderboard and Leaderboard. **Settings** contains practice sounds and sign-out. **Support** opens Help, Support chat and My reports. |
 
 ## Free and Premium
 
@@ -19,7 +19,7 @@ Download Chapter 1 packs for unlimited offline practice. Later chapters require 
 
 ## Normal practice
 
-Set your grade and subject combination under **Account → Profile → Learning Profile**. Then tap **Choose a subject** on Today to start setting up practice. On **Choose chapters**, tap one or more chapters or leave the list unchecked to include every available chapter. The bottom bar shows **All available chapters**, **All chapters**, or the selected count and keeps **Continue** visible as you scroll. Choose a question count on the next screen. The app shows availability for your subject and selected chapters. If fewer questions match, setup shows the number that can be served.
+Under **Today → Today’s practice**, use **Choose your grade** to set your grade and subject combination. Tap **Choose a subject** to start setting up practice. On **Choose chapters**, tap one or more chapters or leave the list unchecked to include every available chapter. The bottom bar shows **All available chapters**, **All chapters**, or the selected count and keeps **Continue** visible as you scroll. Choose a question count on the next screen. The app shows availability for your subject and selected chapters. If fewer questions match, setup shows the number that can be served.
 
 Select an answer, then tap **Save answer** at the bottom. The question reveals its feedback and explanation, and the bottom button changes to **Next question** or **View result**. The progress strip shows how much of the session you have answered. Select all applicable answers for multiple-choice questions. Bookmark or report a question from its screen. You can finish early and see which items were unanswered. If you leave a session active, **Today** offers a shortcut to resume it. History also opens active sessions or detailed completed results. In Myanmar, results use **ရမှတ်** for the score and **အဖြေမှန်နှုန်း** for accuracy.
 
@@ -36,7 +36,7 @@ The timer continues through interruptions. Android resynchronizes on foreground 
 - **Study → Bookmarked questions** follows the stable question across revisions. Archived questions remain removable and become available again if republished.
 - **Study → Review wrong answers** keeps questions answered incorrectly in the past. One subsequent correct grade marks the question mastered. A later incorrect grade returns it to the review queue. The list supports subject and topic filters, single retries and a batch of unresolved questions for a selected subject.
 - Tap **Retry missed questions** on the **Summary** tab of a completed practice result to start a fresh session with the available incorrect and unanswered questions. Offline results use eligible downloaded questions. The button appears when at least one question can be retried.
-- In **Today**, tap **View all** under recent practice, or open **Study → History**. Use the **All**, **Practice**, or **Timed exam** tab to narrow the list by session type. Swipe the time filters sideways to choose **All time**, **Today**, **Last 7 days**, **Last 30 days**, or **Last 90 days**. Time filters use Myanmar calendar dates and include today. Tap **Load older sessions** when available to look farther back within the selected range. Offline practice history offers the same time filters for sessions saved on the device. Online history shows sessions with at least one question. Open a result to see its **Summary** or use **Questions** to review one answer at a time.
+- Open **Study → History** to review recent practice. Use the **All**, **Practice**, or **Timed exam** tab to narrow the list by session type. Swipe the time filters sideways to choose **All time**, **Today**, **Last 7 days**, **Last 30 days**, or **Last 90 days**. Time filters use Myanmar calendar dates and include today. Tap **Load older sessions** when available to look farther back within the selected range. Offline practice history offers the same time filters for sessions saved on the device. Online history shows sessions with at least one question. Open a result to see its **Summary** or use **Questions** to review one answer at a time.
 
 ## Connectivity and display
 
@@ -46,7 +46,7 @@ The app follows the system theme until you choose light or dark mode with the he
 
 Reed requests a 90 Hz refresh rate on displays with a 90 Hz mode at the current resolution. Other displays use Android's default refresh-rate selection. Android and the phone's display and battery settings determine the active rate.
 
-Reed uses a Binance-inspired yellow and charcoal palette across its Android screens. Dark mode uses neutral charcoal reading surfaces and translucent featured panels and navigation. Primary actions use bright yellow with dark text in both themes. The theme toggle has a subtly recessed icon. Today groups your primary practice action with your daily goal and puts other session actions below it. A selected answer has a gold outline. After grading, symbols and text identify correct answers and incorrect selections. The timed exam keeps its countdown, answered count, and question list above the scrolling question on taller displays at standard text sizes. On shorter displays and at larger text sizes, those controls scroll with the question. The timer highlights the final minute in orange. The light theme uses white and neutral-gray surfaces, with a darker gold for text links and outlined controls.
+Reed uses a Binance-inspired yellow and charcoal palette across its Android screens. Dark mode uses neutral charcoal reading surfaces and translucent featured panels and navigation. Primary actions use bright yellow with dark text in both themes. The theme toggle has a subtly recessed icon. The Daily Exam card on Today has a gold header with a stopwatch. The schedule and exam action sit on a surface that follows your light or dark theme. The practice card groups your daily goal, grade and subject choices, and timed exam. A selected answer has a gold outline. After grading, symbols and text identify correct answers and incorrect selections. The timed exam keeps its countdown, answered count, and question list above the scrolling question on taller displays at standard text sizes. On shorter displays and at larger text sizes, those controls scroll with the question. The timer highlights the final minute in orange. The light theme uses white and neutral-gray surfaces, with a darker gold for text links and outlined controls.
 
 **Account → Settings → Practice sounds** (လေ့ကျင့်မှု အသံများ) is off by default. Turn it on to hear a short cue when you start regular practice from setup, add or remove a bookmark on a practice question, save a graded answer, or finish practice. Downloaded practice uses the same cues. The phone must be in normal sound mode. Feedback also appears on screen. Timed exams use the on-screen timer and palette.
 
@@ -110,6 +110,8 @@ After two seconds of continuous app-wide loading, Reed opens a full-screen study
 Under **Account → Profile**, configure **Learning Profile** by selecting one school grade (**Grade 10**, **Grade 11**, or **Grade 12**) and one subject combination (**Biology Combination** or **Economics Combination**). Saving persists to your authenticated account across reinstalls and devices. Changing an existing selection asks for confirmation and is blocked while an active timed exam or Daily Exam sitting is in progress. Learners without a configured profile are prompted once when starting Practice, Timed Exam, Daily Exam, Ranked Competitions, or Offline Library and automatically continue to the selected destination after saving.
 
 ## Daily Exam
+
+Open **Account → Profile → Daily Leaderboard** (**နေ့စဉ် အဆင့်ဇယား**) using the yellow and charcoal calendar icon to see your grade’s Daily Exam standings. The gold trophy opens **Leaderboard** (**အဆင့်စာရင်း**).
 
 From **Today** or **Study → Ranked competitions**, open the autonomous **Daily Exam** card (**နေ့စဉ် စာမေးပွဲ**):
 

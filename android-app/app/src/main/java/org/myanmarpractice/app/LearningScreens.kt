@@ -156,7 +156,7 @@ internal fun LearningHome(
                     LearnerProfile(state, vm)
                     HomeLinks(!state.busy, listOf(
                         HomeLink(R.string.account_access, R.drawable.reed_3d_key, vm::accountAccess),
-                        HomeLink(R.string.daily_leaderboard_title, R.drawable.reed_3d_trophy) { vm.openDailyExamLeaderboard() },
+                        HomeLink(R.string.daily_leaderboard_title, R.drawable.reed_3d_daily_leaderboard) { vm.openDailyExamLeaderboard() },
                         HomeLink(R.string.leaderboard, R.drawable.reed_3d_trophy) { vm.competitionBoard(fromAccount = true) },
                     ))
                 }
@@ -327,10 +327,8 @@ private fun TodayScreen(state: PracticeState, vm: PracticeViewModel) {
     if (state.offline) StudyPanel(tone = StudyTone.Warning) {
         Text(stringResource(R.string.home_offline_message))
     }
-    DailyExamTodayCard(state, vm)
-    TodayPracticeActions(state, vm::subjects, vm::resume, vm::resumeOffline, vm::offlineLibrary)
-    RecentPractice(state.history.take(1), enabled = !state.busy, showEmpty = !state.busy && state.error == null,
-        openRecord = vm::openRecord, openHistory = { vm.history() })
+    DailyExamTodayCard(state, vm::openDailyExamDetails, vm::joinDailyExam, vm::openDailyExamLeaderboard)
+    TodayPracticeActions(state, vm::subjects, vm::resume, vm::resumeOffline, vm::offlineLibrary, vm::openCurriculumSetup)
 }
 
 @Composable
@@ -340,9 +338,10 @@ internal fun TodayPracticeActions(
     resumeSession: (Mode) -> Unit,
     resumeOffline: () -> Unit,
     openOfflineLibrary: () -> Unit,
+    chooseGrade: () -> Unit,
 ) {
     val online = !state.offline
-    val start = TodayAction(stringResource(R.string.start_regular_practice), PracticeIcon.Play) { startSession(Mode.PRACTICE) }
+    val start = TodayAction(stringResource(R.string.choose_subject), PracticeIcon.Play) { startSession(Mode.PRACTICE) }
     val exam = state.activeExam?.let {
         val title = stringResource(if (it.result == null) R.string.resume_exam else R.string.latest_exam_result)
         val label = if (online) title else stringResource(R.string.today_connection_required, title)
@@ -365,8 +364,25 @@ internal fun TodayPracticeActions(
         else -> practice ?: start
     }
     StudyPanel(featured = true) {
-        state.summary?.let { DailyPractice(it) }
-        Action(primary.label, !state.busy && primary.enabled, primary = true, icon = primary.icon, click = primary.open)
+        state.summary?.let { DailyPractice(it) } ?: Section(stringResource(R.string.todays_practice))
+        if (primary !== start) {
+            Action(primary.label, !state.busy && primary.enabled, primary = true, icon = primary.icon, click = primary.open)
+        }
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap),
+            verticalArrangement = Arrangement.spacedBy(ReedLayout.gap),
+        ) {
+            SecondaryButton(onClick = chooseGrade, enabled = online && !state.busy, modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
+                Text(stringResource(R.string.choose_your_grade))
+            }
+            SecondaryButton(onClick = start.open, enabled = online && !state.busy, modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
+                Text(start.label)
+            }
+        }
+        Action(timed.label, !state.busy && online, icon = timed.icon, click = timed.open)
     }
     state.competitive.profile?.rating?.let { rating ->
         Row(
@@ -378,27 +394,26 @@ internal fun TodayPracticeActions(
             Text(stringResource(R.string.current_elo, rating), style = MaterialTheme.typography.titleMedium)
         }
     }
-    DividedList {
-        listOfNotNull(exam, practice, offline, start.takeIf { online }, timed)
-            .filter { it !== primary }
-            .forEachIndexed { index, action ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = ReedLayout.actionHeight)
-                        .clickable(enabled = !state.busy && action.enabled, role = Role.Button, onClick = action.open)
-                        .padding(horizontal = ReedLayout.cardPadding, vertical = ReedLayout.groupGap),
-                    horizontalArrangement = Arrangement.spacedBy(ReedLayout.groupGap),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val colors = MaterialTheme.colorScheme
-                    val ink = if (action.enabled && !state.busy) colors.onSurface else colors.onSurfaceVariant
-                    CompositionLocalProvider(LocalContentColor provides ink) {
-                        PracticeSymbol(action.icon)
-                        Text(action.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        NavigationChevron()
-                    }
+    val otherActions = listOfNotNull(exam, practice, offline).filter { it !== primary }
+    if (otherActions.isNotEmpty()) DividedList {
+        otherActions.forEachIndexed { index, action ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = ReedLayout.actionHeight)
+                    .clickable(enabled = !state.busy && action.enabled, role = Role.Button, onClick = action.open)
+                    .padding(horizontal = ReedLayout.cardPadding, vertical = ReedLayout.groupGap),
+                horizontalArrangement = Arrangement.spacedBy(ReedLayout.groupGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val colors = MaterialTheme.colorScheme
+                val ink = if (action.enabled && !state.busy) colors.onSurface else colors.onSurfaceVariant
+                CompositionLocalProvider(LocalContentColor provides ink) {
+                    PracticeSymbol(action.icon)
+                    Text(action.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    NavigationChevron()
                 }
             }
+        }
     }
 }
 

@@ -1,5 +1,9 @@
 # Reed chatbot implementation report
 
+## December 9, 2026 Today and rankings
+
+English and Myanmar support replies now describe the Today controls and the two leaderboard icons in Android 0.1.35. Local service tests exercise exam entry, daily standings, grade selection, subject selection and the update summary with optional AI help both on and off. [Verification](PHASE_PROGRESS.md#december-9-2026-today-chatbot-guidance)
+
 ## November 29, 2026 feature refresh
 
 The audit found that the bot already explained basic KPay submission and profile photo controls. Payment navigation could still read the latest account status instead of showing where to tap, and an Android-specific status request could return a portal review. The refresh distinguishes those requests and adds bilingual guides for missing or rejected references, ranking photo visibility, the current results screen and question setup, the theme toggle, and the loading study tip. These guides use Reed’s local routing, including when AI Assist is enabled. [Verification](PHASE_PROGRESS.md#support-chat-current-feature-verification) · [Current guidance](CUSTOMER_SUPPORT_AI.md#verified-application-knowledge)

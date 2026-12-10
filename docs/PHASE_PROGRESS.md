@@ -1,5 +1,22 @@
 # Phase progress
 
+## December 11, 2026 Today navigation integration
+
+The Today navigation and bilingual support changes were integrated on top of the chapter-access production records at `02c4c98`. The backend build and 91 local support tests passed. Android debug unit tests and the instrumentation APK build passed on Windows. The instrumentation suite was not run for this integration. [Today milestone](ROADMAP.md#today-tab)
+
+
+## December 9, 2026 Today chatbot guidance
+
+On Windows, the working tree based on `20bf756` passed the backend TypeScript check, build and all 91 local support tests. The new navigation cases checked the returned guide and verified that neither FAQ lookup nor a model call was needed. The answers follow Android 0.1.35 (36). Hosted API rollout is pending. [Support audit](chatbot-implementation-report.md#december-9-2026-today-and-rankings)
+
+## December 9, 2026 Today tab
+
+The Daily Exam card refresh passed Android unit tests and the Today theme-switching Compose test on the API 37 Medium Phone emulator. Hosted debug APK `0.1.35` (36), built from the Windows working tree based on `20bf756`, installed and opened on an Infinix X678B. APK SHA-256 `6f0f0cbf4c378bb601fde1917d3176210b72d63e82e767da1b7fffd93ba68e8c`. [Light and dark previews](ANDROID_UX_AUDIT.md#today-tab-december-9-2026)
+
+Hosted debug APK `0.1.34` (35), built from the Windows working tree based on `20bf756`, updated the previous debug install on an Infinix X678B. ADB confirmed version 35 and a successful cold launch. The build points to the hosted Render API. APK SHA-256 `76ef928e563096c47260badd5ab54911faf14d764f56189dddaecfc90b18c7a1`.
+
+The Windows debug build based on `20bf756` passed Android unit tests. Two API 37 Medium Phone Compose tests passed for theme switching, subject selection and offline resume priority. Backend TypeScript checks and all 83 local support tests passed. [Screen previews](ANDROID_UX_AUDIT.md#today-tab-december-9-2026)
+
 ## December 8, 2026 Grade, subject combination, and autonomous Daily Exam
 
 Working tree changes based on `63d1c29` implement end-to-end Grade (`G10`, `G11`, `G12`) and Subject Combination (`BIO`, `ECO`) filtering and the Autonomous Daily Ranked Exam system across Prisma/PostgreSQL, NestJS, Jetpack Compose Android (Room schema v6), and React Admin CMS.

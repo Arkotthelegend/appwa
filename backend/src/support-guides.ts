@@ -18,20 +18,20 @@ export const supportGuides = {
     title: { en: 'About Reed', my: 'Reed အကြောင်း' },
     feature: /\b(?:about reed|reed app|reed features)\b|reed\s*(?:အကြောင်း|ဆိုတာ)/u,
     answer: {
-      en: 'Reed is an Android study app for learners in Myanmar. You can practise objective questions by subject and topic, take timed exams, download question packs for offline use, and review your mistakes. Open Today → Start practice to begin, or ask “What questions are available?” to see what you can practise.',
-      my: 'Reed ဟာ မြန်မာနိုင်ငံက သင်ယူသူတွေအတွက် Android လေ့ကျင့်ရေးအက်ပ်ပါ။ ဘာသာရပ်နဲ့ အခန်းအလိုက် မေးခွန်းတွေကို လေ့ကျင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်သလို အင်တာနက်မရှိချိန် လေ့ကျင့်ဖို့ မေးခွန်းအစုတွေကို ဒေါင်းလုဒ်လုပ်ထားနိုင်ပါတယ်။ ဖြေမှားခဲ့တဲ့ မေးခွန်းတွေကိုလည်း ပြန်လေ့ကျင့်နိုင်ပါတယ်။ စလေ့ကျင့်ဖို့ ယနေ့ → ပုံမှန် လေ့ကျင့်ရန်ကို နှိပ်ပါ။ ဘာတွေ လေ့ကျင့်လို့ရလဲ သိချင်ရင် «ဘယ်လို မေးခွန်းအမျိုးအစားတွေ ရှိလဲ» လို့ မေးပါ။',
+      en: 'Reed is an Android study app for learners in Myanmar. You can practise objective questions by subject and topic, take timed exams, download question packs for offline use, and review your mistakes. Open Today → Choose a subject to begin, or ask “What questions are available?” to see what you can practise.',
+      my: 'Reed ဟာ မြန်မာနိုင်ငံက သင်ယူသူတွေအတွက် Android လေ့ကျင့်ရေးအက်ပ်ပါ။ ဘာသာရပ်နဲ့ အခန်းအလိုက် မေးခွန်းတွေကို လေ့ကျင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်သလို အင်တာနက်မရှိချိန် လေ့ကျင့်ဖို့ မေးခွန်းအစုတွေကို ဒေါင်းလုဒ်လုပ်ထားနိုင်ပါတယ်။ ဖြေမှားခဲ့တဲ့ မေးခွန်းတွေကိုလည်း ပြန်လေ့ကျင့်နိုင်ပါတယ်။ စလေ့ကျင့်ဖို့ ယနေ့ → ဘာသာရပ် ရွေးပါကို နှိပ်ပါ။ ဘာတွေ လေ့ကျင့်လို့ရလဲ သိချင်ရင် «ဘယ်လို မေးခွန်းအမျိုးအစားတွေ ရှိလဲ» လို့ မေးပါ။',
     },
     related: ['practice', 'improve', 'offline'],
   },
   updates: {
     screen: 'Today / Study / Account',
     title: { en: 'What’s new in Reed', my: 'Reed ရဲ့ လုပ်ဆောင်ချက်အသစ်များ' },
-    feature: /^(?:what s new|what is new|new features|recent changes)$|\b(?:what(?: s| is) new in (?:reed|the (?:reed )?app)|reed (?:new features|recent changes)|new reed features|what changed in (?:reed|the (?:reed )?app))\b|reed.{0,16}(?:ဘာအသစ်|ဘာတွေ\s*ပြောင်း|လုပ်ဆောင်ချက်\s*အသစ်)/u,
+    feature: /^(?:what s new|what is new|new features|recent changes)$|\b(?:what(?: s| is) new in (?:reed|the (?:reed )?app)|reed (?:new features|recent changes)|new reed features|what changed (?:in|on) (?:reed|the (?:reed )?app|(?:the )?today tab)|what(?: s| is) on (?:the )?today tab)\b|reed.{0,16}(?:ဘာအသစ်|ဘာတွေ\s*ပြောင်း|လုပ်ဆောင်ချက်\s*အသစ်)/u,
     answer: {
-      en: 'Online Recent practice and History now hide sessions whose question details were removed. Reopen Reed while online to refresh. Newer Android builds also offer History filters, question-by-question result review, and optional profile photos in rankings. Free accounts share 10 questions a day when the allowance is enabled. In the private Android beta, open Account access to submit a completed KPay transfer reference.',
-      my: 'အွန်လိုင်း မကြာသေးမီ လေ့ကျင့်မှုများနဲ့ မှတ်တမ်းမှာ မေးခွန်းအသေးစိတ် ဖယ်ထားတဲ့ လေ့ကျင့်မှုတွေ မပေါ်တော့ပါ။ စာရင်းအသစ်ကြည့်ဖို့ အင်တာနက်ချိတ်ပြီး Reed ကို ပြန်ဖွင့်ပါ။ Android ဗားရှင်းအသစ်တွေမှာ မှတ်တမ်း စစ်ထုတ်နိုင်သလို အဖြေတစ်ခုချင်း ပြန်ကြည့်နိုင်ပြီး အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ပြမပြ ရွေးနိုင်ပါတယ်။ နေ့စဉ် မေးခွန်းကန့်သတ်ချက် ဖွင့်ထားရင် အခမဲ့အကောင့်က တစ်နေ့ ၁၀ ခု ဖြေနိုင်ပါတယ်။ သီးသန့် Android beta မှာ KPay ငွေလွှဲအမှတ်ကို အကောင့် အသုံးပြုခွင့်မှာ တင်နိုင်ပါတယ်။',
+      en: 'On Today, the gold Daily Exam card shows the schedule and the action available now. Under Today’s practice, choose your grade and subject combination, choose a subject to practise, or open Timed exam. Find recent sessions in Study → History. In Account → Profile, the calendar opens Daily Leaderboard and the trophy opens Leaderboard.',
+      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အချိန်ဇယားနဲ့ လက်ရှိ သုံးနိုင်တဲ့ ခလုတ်ကို ပြပါတယ်။ ယနေ့ လေ့ကျင့်မှုမှာ အတန်းနဲ့ ဘာသာတွဲ သတ်မှတ်နိုင်ပြီး ဘာသာရပ်ရွေးလေ့ကျင့်တာ၊ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေတာတွေ လုပ်နိုင်ပါတယ်။ အရင်လေ့ကျင့်မှုတွေကို လေ့လာရန် → မှတ်တမ်းမှာ ကြည့်ပါ။ အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ပြက္ခဒိန်ပုံက နေ့စဉ် အဆင့်ဇယားကို ဖွင့်ပြီး ဖလားပုံက အဆင့်စာရင်းကို ဖွင့်ပါတယ်။',
     },
-    related: ['profilePhoto', 'resultReview', 'payment'],
+    related: ['dailyExam', 'learningProfile', 'practiceHistory'],
   },
   improve: {
     screen: 'Study → Your progress / Review wrong answers',
@@ -58,8 +58,8 @@ export const supportGuides = {
     title: { en: 'Start a practice quiz', my: 'လေ့ကျင့်မှု စတင်ရန်' },
     feature: /\b(?:quiz|normal practice|regular practice|practice|practise)\b|ပုံမှန်\s*လေ့ကျင့်|စ\s*ဖြေ/u,
     answer: {
-      en: '1. On Today, tap Choose a subject.\n2. Choose a grade or subject. On Choose chapters, select the chapters you want or leave them unchecked to include all available chapters.\n3. Tap Continue, set up the session, then tap Start practice.',
-      my: '၁။ ယနေ့မှာ «ဘာသာရပ် ရွေးပါ» ကို နှိပ်ပါ။\n၂။ အတန်း ဒါမှမဟုတ် ဘာသာရပ်ကို ရွေးပါ။ «အခန်းများ ရွေးပါ» မျက်နှာပြင်မှာ ဖြေချင်တဲ့ အခန်းတွေကို ရွေးပါ။ တစ်ခန်းမှ မရွေးရင် အသုံးပြုနိုင်သော အခန်းအားလုံး ပါဝင်ပါမယ်။\n၃။ «ဆက်ရန်» ကို နှိပ်ပြီး လေ့ကျင့်မှုအတွက် သတ်မှတ်ချက်တွေ ရွေးပါ။ ပြီးရင် «လေ့ကျင့်မှု စတင်ရန်» ကို နှိပ်ပါ။',
+      en: '1. On Today, tap Choose a subject.\n2. Select your subject. On Choose chapters, select the chapters you want or leave them unchecked to include them all.\n3. Tap Continue, set up the session, then tap Start practice.',
+      my: '၁။ ယနေ့မှာ «ဘာသာရပ် ရွေးပါ» ကို နှိပ်ပါ။\n၂။ ဘာသာရပ်ကို ရွေးပါ။ «အခန်းများ ရွေးပါ» မျက်နှာပြင်မှာ ဖြေချင်တဲ့ အခန်းတွေကို ရွေးပါ။ တစ်ခန်းမှ မရွေးရင် အခန်းအားလုံး ပါဝင်ပါမယ်။\n၃။ «ဆက်ရန်» ကို နှိပ်ပြီး လေ့ကျင့်မှုအတွက် သတ်မှတ်ချက်တွေ ရွေးပါ။ ပြီးရင် «လေ့ကျင့်မှု စတင်ရန်» ကို နှိပ်ပါ။',
     },
     related: ['exam', 'offline', 'progress'],
   },
@@ -88,18 +88,18 @@ export const supportGuides = {
     title: { en: 'Your progress', my: 'လေ့ကျင့်မှု တိုးတက်ချက်' },
     feature: /\b(?:progress|practice history|past results)\b|တိုးတက်(?:မှု|ချက်)|လေ့ကျင့်မှု\s*မှတ်တမ်း/u,
     answer: {
-      en: 'Open Study → Your progress for your overall progress. To open an individual result, use Study → History or tap View all under Recent practice on Today. Choose the session, then open Questions to review your answers.',
-      my: 'လေ့ကျင့်မှု တိုးတက်ချက်ကို ကြည့်ဖို့ လေ့လာရန် → လေ့ကျင့်မှု တိုးတက်ချက်ကို ဖွင့်ပါ။ ရလဒ်တစ်ခုကို ကြည့်ဖို့ လေ့လာရန် → မှတ်တမ်းကို ဖွင့်ပါ။ ယနေ့မှာ မကြာသေးမီ လေ့ကျင့်မှုများအောက်က အားလုံးကြည့်ရန်ကိုလည်း နှိပ်နိုင်ပါတယ်။ လေ့ကျင့်မှုတစ်ခု ရွေးပြီး မေးခွန်းများမှာ ကိုယ်ဖြေထားတာကို ပြန်ကြည့်ပါ။',
+      en: 'Open Study → Your progress for your overall progress. To open an individual result, use Study → History. Choose the session, then open Questions to review your answers.',
+      my: 'လေ့ကျင့်မှု တိုးတက်ချက်ကို ကြည့်ဖို့ လေ့လာရန် → လေ့ကျင့်မှု တိုးတက်ချက်ကို ဖွင့်ပါ။ ရလဒ်တစ်ခုကို ကြည့်ဖို့ လေ့လာရန် → မှတ်တမ်းကို ဖွင့်ပါ။ လေ့ကျင့်မှုတစ်ခု ရွေးပြီး မေးခွန်းများမှာ ကိုယ်ဖြေထားတာကို ပြန်ကြည့်ပါ။',
     },
     related: ['practice', 'exam'],
   },
   practiceHistory: {
-    screen: 'Today → Recent practice / Study → History',
+    screen: 'Study → History',
     title: { en: 'Recent practice and History', my: 'မကြာသေးမီ လေ့ကျင့်မှုများနှင့် မှတ်တမ်း' },
     feature: /\b(?:recent practice|history filters?|filter (?:my |the )?(?:practice )?history)\b|\b(?:history|practice (?:logs?|sessions?)|old results)\b.{0,48}\b(?:missing|disappear\w*|reset|deleted|still show\w*)\b|\b(?:missing|deleted|reset)\b.{0,48}\b(?:practice history|practice logs?|practice sessions?)\b|မကြာသေးမီ\s*လေ့ကျင့်မှု|မှတ်တမ်း.{0,24}(?:စစ်ထုတ်|ပျောက်|မပေါ်)/u,
     answer: {
-      en: 'Open Study → History or Today → Recent practice → View all. Online history hides sessions whose question details were removed. Reopen Reed while connected to refresh the list. On builds with History filters, use All, Practice or Timed exam and swipe the date filters to change the time range. Sessions saved only on this phone are under Offline library → History.',
-      my: 'လေ့လာရန် → မှတ်တမ်း သို့မဟုတ် ယနေ့ → မကြာသေးမီ လေ့ကျင့်မှုများ → အားလုံးကြည့်ရန်ကို ဖွင့်ပါ။ မေးခွန်းအသေးစိတ် ဖယ်ထားတဲ့ လေ့ကျင့်မှုတွေကို အွန်လိုင်း မှတ်တမ်းမှာ မပြတော့ပါ။ စာရင်းအသစ်ကြည့်ဖို့ အင်တာနက်ချိတ်ပြီး Reed ကို ပြန်ဖွင့်ပါ။ စစ်ထုတ်ခလုတ်တွေ ပါတဲ့ ဗားရှင်းမှာ အားလုံး၊ ပုံမှန် လေ့ကျင့်မှု သို့မဟုတ် အချိန်ကန့်သတ် စာမေးပွဲကို ရွေးပါ။ ရက်အပိုင်းအခြား ရွေးဖို့ ရက်စွဲခလုတ်တွေကို ဘေးတိုက်ဆွဲပါ။ ဒီဖုန်းထဲမှာပဲ သိမ်းထားတဲ့ လေ့ကျင့်မှုတွေကို အော့ဖ်လိုင်း မေးခွန်းများ → မှတ်တမ်းမှာ ကြည့်နိုင်ပါတယ်။',
+      en: 'Open Study → History. Online history hides sessions whose question details were removed. Reopen Reed while connected to refresh the list. On builds with History filters, use All, Practice or Timed exam and swipe the date filters to change the time range. Sessions saved only on this phone are under Offline library → History.',
+      my: 'လေ့လာရန် → မှတ်တမ်းကို ဖွင့်ပါ။ မေးခွန်းအသေးစိတ် ဖယ်ထားတဲ့ လေ့ကျင့်မှုတွေကို အွန်လိုင်း မှတ်တမ်းမှာ မပြတော့ပါ။ စာရင်းအသစ်ကြည့်ဖို့ အင်တာနက်ချိတ်ပြီး Reed ကို ပြန်ဖွင့်ပါ။ စစ်ထုတ်ခလုတ်တွေ ပါတဲ့ ဗားရှင်းမှာ အားလုံး၊ ပုံမှန် လေ့ကျင့်မှု သို့မဟုတ် အချိန်ကန့်သတ် စာမေးပွဲကို ရွေးပါ။ ရက်အပိုင်းအခြား ရွေးဖို့ ရက်စွဲခလုတ်တွေကို ဘေးတိုက်ဆွဲပါ။ ဒီဖုန်းထဲမှာပဲ သိမ်းထားတဲ့ လေ့ကျင့်မှုတွေကို အော့ဖ်လိုင်း မေးခွန်းများ → မှတ်တမ်းမှာ ကြည့်နိုင်ပါတယ်။',
     },
     related: ['progress', 'resultReview', 'offline'],
   },
@@ -133,13 +133,23 @@ export const supportGuides = {
     },
     related: ['adminBatch', 'adminImport'],
   },
+  dailyLeaderboard: {
+    screen: 'Account → Profile → Daily Leaderboard',
+    title: { en: 'Daily Leaderboard', my: 'နေ့စဉ် အဆင့်ဇယား' },
+    feature: /\b(?:daily (?:exam )?(?:leaderboards?|standings|rankings?|rank|results?)|calendar (?:leaderboard|ranking) icon)\b|နေ့စဉ်\s*(?:စာမေးပွဲ\s*)?(?:အဆင့်ဇယား|အဆင့်စာရင်း|ရလဒ်)/u,
+    answer: {
+      en: 'Open Account → Profile → Daily Leaderboard using the calendar with a gold podium. It shows Daily Exam standings for the selected grade and exam date. Biology and Economics learners rank together within their grade. For weekly or Elo rankings, open Leaderboard using the trophy.',
+      my: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → နေ့စဉ် အဆင့်ဇယားကို နှိပ်ပါ။ ရွှေရောင် ဆုစင်ပါတဲ့ ပြက္ခဒိန်ပုံကို ရှာပါ။ ရွေးထားတဲ့ ရက်နဲ့ အတန်းအတွက် နေ့စဉ် စာမေးပွဲရလဒ်ကို ပြပါတယ်။ အတန်းတူရင် Bio တွဲနဲ့ Eco တွဲကို အတူ အဆင့်သတ်မှတ်ပါတယ်။ အပတ်စဉ် ဒါမှမဟုတ် Elo အဆင့်တွေကို ဖလားပုံပါတဲ့ အဆင့်စာရင်းမှာ ကြည့်ပါ။',
+    },
+    related: ['dailyExam', 'leaderboard'],
+  },
   leaderboard: {
     screen: 'Leaderboard',
     title: { en: 'Leaderboard', my: 'အဆင့်စာရင်း' },
     feature: /\b(?:leaderboard|standings)\b|အဆင့်စာရင်း|အဆင့်ဇယား/u,
     answer: {
-      en: 'Open Account → Profile → Leaderboard. You can also find it under Study → Ranked competitions → Rankings.',
-      my: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → အဆင့်စာရင်းကို ဖွင့်ပါ။ လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများ → အဆင့်များထဲကနေလည်း ဖွင့်နိုင်ပါတယ်။',
+      en: 'Open Account → Profile → Leaderboard using the trophy for weekly and Elo rankings. You can also find it under Study → Ranked competitions → Rankings.',
+      my: 'အပတ်စဉ်နဲ့ Elo အဆင့်တွေကို အကောင့် → ကိုယ်ရေးအချက်အလက် → အဆင့်စာရင်းမှာ ဖလားပုံကို နှိပ်ပြီး ကြည့်ပါ။ လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများ → အဆင့်များထဲကနေလည်း ဖွင့်နိုင်ပါတယ်။',
     },
     related: ['ranked'],
   },
@@ -156,17 +166,17 @@ export const supportGuides = {
   learningProfile: {
     screen: 'Account → Profile → Learning Profile',
     title: { en: 'Grade and Subject Combination', my: 'အတန်းနှင့် ဘာသာတွဲ' },
-    feature: /\b(?:learning profile|subject combination|bio|eco|biology combination|economics combination|change (?:my )?grade)\b|အတန်း|ဘာသာတွဲ|သင်ယူမှု\s*အချက်အလက်/u,
+    feature: /\b(?:learning profile|subject combination|biology combination|economics combination|(?:choose|set|switch|change|select) (?:my |your |a )?grade)\b|အတန်း.{0,14}(?:ရွေး|ပြောင်း|သတ်မှတ်)|ဘာသာတွဲ|သင်ယူမှု\s*အချက်အလက်/u,
     answer: {
-      en: 'Open Account → Profile → Learning Profile to select your grade (Grade 10, Grade 11, or Grade 12) and subject combination (Biology Combination or Economics Combination). Your selection syncs to your account across devices and filters subjects, practice, timed exams, Daily Exam, and offline packs. You cannot change your profile during an active exam.',
-      my: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → သင်ယူမှု အချက်အလက်ကို ဖွင့်ပြီး သင်၏အတန်း (Grade 10, Grade 11, Grade 12) နှင့် ဘာသာတွဲ (Bio တွဲ သို့မဟုတ် Eco တွဲ) ကို ရွေးချယ်ပါ။ ရွေးချယ်မှုသည် စက်အားလုံးတွင် သင့်အကောင့်နှင့် ချိတ်ဆက်သိမ်းဆည်းပေးပြီး ဘာသာရပ်များ၊ လေ့ကျင့်မှု၊ အချိန်ကန့်သတ် စာမေးပွဲ၊ နေ့စဉ် စာမေးပွဲနှင့် အော့ဖ်လိုင်း မေးခွန်းများကို စစ်ထုတ်ပေးပါသည်။ စာမေးပွဲ ဖြေဆိုနေစဉ်အတွင်း ပြောင်းလဲ၍ မရပါ။',
+      en: 'On Today, tap Choose your grade, or open Account → Profile → Learning Profile. Select your grade (Grade 10, Grade 11, or Grade 12) and subject combination (Biology Combination or Economics Combination). Your selection syncs to your account across devices and filters subjects, practice, timed exams, Daily Exam, and offline packs. You cannot change your profile during an active exam.',
+      my: 'ယနေ့မှာ «သင်၏အတန်းကို ရွေးချယ်ပါ» ကို နှိပ်ပါ။ အကောင့် → ကိုယ်ရေးအချက်အလက် → သင်ယူမှု အချက်အလက်ကနေလည်း သင်၏အတန်း (Grade 10, Grade 11, Grade 12) နှင့် ဘာသာတွဲ (Bio တွဲ သို့မဟုတ် Eco တွဲ) ကို ရွေးချယ်ပါ။ ရွေးချယ်မှုသည် စက်အားလုံးတွင် သင့်အကောင့်နှင့် ချိတ်ဆက်သိမ်းဆည်းပေးပြီး ဘာသာရပ်များ၊ လေ့ကျင့်မှု၊ အချိန်ကန့်သတ် စာမေးပွဲ၊ နေ့စဉ် စာမေးပွဲနှင့် အော့ဖ်လိုင်း မေးခွန်းများကို စစ်ထုတ်ပေးပါသည်။ စာမေးပွဲ ဖြေဆိုနေစဉ်အတွင်း ပြောင်းလဲ၍ မရပါ။',
     },
     related: ['dailyExam', 'practice', 'offline'],
   },
   dailyExam: {
     screen: 'Today / Study → Ranked competitions → Daily Exam',
     title: { en: 'Daily Exam', my: 'နေ့စဉ် စာမေးပွဲ' },
-    feature: /\b(?:daily exam|6\s*pm|18:00|daily leaderboard)\b|နေ့စဉ်\s*စာမေးပွဲ|နေ့စဉ်\s*အဆင့်ဇယား/u,
+    feature: /\b(?:daily exam|gold exam card)\b|နေ့စဉ်\s*စာမေးပွဲ/u,
     answer: {
       en: 'On Today, open the gold Daily Exam card. View Details shows the schedule and rules. Use Join Daily Exam during entry or Resume exam for an active sitting. By default, entry opens at 6:00 PM Myanmar time and closes at 6:05 PM. The default paper has 18 questions across six subjects in 60 seconds. Every admitted learner receives the full configured exam duration. Both Free and Premium learners get one attempt per Myanmar date, with grade-separated Daily Leaderboards.',
       my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အသေးစိတ်ကြည့်ရန်ကို နှိပ်ပြီး အချိန်ဇယားနဲ့ စည်းမျဉ်းတွေကို ကြည့်ပါ။ ဝင်ခွင့်ဖွင့်ချိန်မှာ ဝင်ဖြေနိုင်ပြီး မပြီးသေးတဲ့ စာမေးပွဲကို ဆက်ဖြေနိုင်ပါတယ်။ ပုံမှန်အားဖြင့် နေ့စဉ် မြန်မာစံတော်ချိန် ညနေ ၆:၀၀ နာရီတွင် စတင်ဖွင့်လှစ်ပြီး ၆:၀၅ နာရီအထိ ဝင်ရောက်ဖြေဆိုနိုင်ပါသည် (ပုံသေ ၆ ဘာသာစလုံးမှ မေးခွန်း ၁၈ ပုဒ်၊ ဖြေဆိုချိန် စက္ကန့် ၆၀)။ ဝင်ရောက်ခွင့်ရသူတိုင်း သတ်မှတ်ထားတဲ့ ဖြေဆိုချိန်အပြည့် ရရှိပါမည်။ Free နှင့် Premium နှစ်မျိုးလုံး မြန်မာရက်စွဲတစ်ရက်လျှင် ၁ ကြိမ် ဖြေဆိုနိုင်ပြီး အတန်းအလိုက် နေ့စဉ် အဆင့်ဇယား ပြသပေးပါသည်။',
@@ -214,7 +224,7 @@ export const supportGuides = {
     related: ['signin', 'access'],
   },
   chapters: {
-    screen: 'Today → Start practice / Timed exam → Choose chapters',
+    screen: 'Today → Choose a subject / Timed exam → Choose chapters',
     title: { en: 'Choosing chapters', my: 'အခန်းများ ရွေးချယ်ခြင်း' },
     feature: /\b(?:choose chapters|all chapters|leave (?:the )?chapters (?:unchecked|blank)|(?:chapter|chapters) (?:checkboxes|unchecked|selected))\b|အခန်း(?:များ)?\s*အားလုံး|အခန်း.{0,20}(?:မရွေး|မခြစ်)/u,
     answer: {
@@ -375,11 +385,13 @@ export function matchingGuides(text: string): GuideId[] {
 }
 
 export function detailedGuide(text: string) {
-  return (['updates', 'difficulty', 'chapters', 'missed', 'syncReview', 'resultReview', 'sounds', 'profilePhoto', 'theme', 'loading'] as const)
+  return (['updates', 'difficulty', 'chapters', 'missed', 'syncReview', 'resultReview', 'sounds', 'profilePhoto', 'theme', 'loading', 'dailyLeaderboard', 'dailyExam', 'learningProfile'] as const)
     .find((id) => supportGuides[id].feature.test(text));
 }
 
 export function currentWorkflowGuide(text: string) {
+  if (/\b(?:choose|set|switch|change|select) (?:my |your |a )?grade\b|အတန်း.{0,14}(?:ရွေး|ပြောင်း|သတ်မှတ်)/u.test(text)) return 'learningProfile';
+  if (/\b(?:choose|pick|select) (?:my |a |another )?subject\b(?! combination)|ဘာသာရပ်\s*ရွေး/u.test(text)) return 'practice';
   return (['adminBatch', 'adminImport', 'adminDashboard', 'practiceHistory'] as const)
     .find((id) => supportGuides[id].feature.test(text));
 }

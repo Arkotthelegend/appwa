@@ -137,7 +137,8 @@ class LearningScreensTest {
                             }
                             ScreenColumn(Modifier.weight(1f)) {
                                 TodayGreeting("Su")
-                                TodayPracticeActions(state, { starts++ }, {}, {}, {})
+                                DailyExamTodayCard(state, {}, {}, {})
+                                TodayPracticeActions(state, { starts++ }, {}, {}, {}, {})
                             }
                             HomeNavigation(HomeTab.Today) {}
                         }
@@ -147,12 +148,13 @@ class LearningScreensTest {
         }
 
         val toggle = compose.onNodeWithContentDescription("Dark mode").assertIsOn()
-        val start = compose.onNodeWithText("Start practice").assertIsDisplayed()
+        compose.onNodeWithText("Daily Exam").assertIsDisplayed()
+        val start = compose.onNodeWithText("Choose a subject")
         capturePreview("dark-today.png")
-        start.performClick()
+        start.performScrollTo().performClick()
         toggle.performClick().assertIsOff()
         capturePreview("light-today.png")
-        start.assertIsDisplayed().performClick()
+        start.performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(2, starts) }
     }
 

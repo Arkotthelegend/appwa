@@ -46,6 +46,7 @@ class HomeNavigationTest {
                         resumeSession = { actions.add("resume $it") },
                         resumeOffline = { actions.add("resume offline") },
                         openOfflineLibrary = { actions.add("offline library") },
+                        chooseGrade = {},
                     )
                 }
             }

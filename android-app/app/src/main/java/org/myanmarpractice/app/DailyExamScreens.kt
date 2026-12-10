@@ -2,11 +2,15 @@
 
 package org.myanmarpractice.app
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +21,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -85,37 +92,87 @@ private fun curriculumSubtitle(gradeWire: String?, combinationWire: String?): St
 }
 
 @Composable
-internal fun DailyExamTodayCard(state: PracticeState, vm: PracticeViewModel) {
+private fun DailyExamCard(
+    badge: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val header = Brush.horizontalGradient(listOf(colors.primaryFixed, colors.primaryFixedDim))
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, border = panelEdge()) {
+        Column {
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().background(header)
+                    .padding(horizontal = ReedLayout.inset, vertical = ReedLayout.cardPadding),
+            ) {
+                val showArtwork = maxWidth >= 220.dp * LocalDensity.current.fontScale
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReedLayout.gap)) {
+                        Text(
+                            stringResource(R.string.daily_exam_title),
+                            Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onPrimaryFixed,
+                        )
+                        badge?.invoke()
+                    }
+                    if (showArtwork) {
+                        Image(painterResource(R.drawable.reed_3d_stopwatch), contentDescription = null,
+                            modifier = Modifier.size(88.dp))
+                    }
+                }
+            }
+            Column(
+                Modifier.fillMaxWidth().padding(ReedLayout.inset),
+                verticalArrangement = Arrangement.spacedBy(ReedLayout.gap),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DailyExamSchedule(text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap), verticalAlignment = Alignment.CenterVertically) {
+        PracticeSymbol(PracticeIcon.Calendar)
+        Text(text, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+internal fun DailyExamTodayCard(
+    state: PracticeState,
+    openDetails: () -> Unit,
+    resumeExam: () -> Unit,
+    openLeaderboard: (DailyExamLeaderboardRequest) -> Unit,
+) {
     val summary = state.dailyExam.today
     val account = state.account
     val online = !state.offline
     val enabled = !state.busy && online
 
     if (account != null && !account.hasCurriculum && account.curriculumRequired) {
-        StudyPanel(tone = StudyTone.Brand) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PracticeSymbol(PracticeIcon.Trophy)
-                Text(stringResource(R.string.daily_exam_title), style = MaterialTheme.typography.titleMedium)
-            }
+        DailyExamCard {
             Text(stringResource(R.string.daily_exam_setup_needed), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Action(stringResource(R.string.choose_grade_and_combination), !state.busy, primary = false) {
-                vm.openDailyExamDetails()
+                openDetails()
             }
         }
         return
     }
 
     if (summary == null) {
-        StudyPanel {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PracticeSymbol(PracticeIcon.Trophy)
-                Text(stringResource(R.string.daily_exam_title), style = MaterialTheme.typography.titleMedium)
+        DailyExamCard {
+            if (state.offline) {
+                Text(stringResource(R.string.competition_online_required))
+            } else {
+                DailyExamSchedule(stringResource(R.string.daily_exam_default_schedule))
             }
-            Text(
-                stringResource(if (state.offline) R.string.competition_online_required else R.string.daily_exam_default_schedule),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Action(stringResource(R.string.view_details), enabled, primary = false, click = vm::openDailyExamDetails)
+            Action(stringResource(R.string.view_details), enabled, icon = PracticeIcon.Calendar, click = openDetails)
         }
         return
     }
@@ -129,25 +186,13 @@ internal fun DailyExamTodayCard(state: PracticeState, vm: PracticeViewModel) {
         rememberTargetCountdown(target, summary.serverNow, state.dailyExam.todayAnchorElapsedMs)
     } else null
 
-    val tone = when {
-        summary.canEnter || summary.canResume -> StudyTone.Brand
-        summary.hasParticipated && summary.score != null -> StudyTone.Slate
-        else -> StudyTone.Neutral
-    }
-
-    StudyPanel(tone = tone, featured = summary.canEnter || summary.canResume) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PracticeSymbol(PracticeIcon.Trophy)
-                Text(stringResource(R.string.daily_exam_title), style = MaterialTheme.typography.titleMedium)
-            }
-            if (summary.canEnter || summary.canResume) {
-                StudyTag(stringResource(R.string.daily_exam_live_badge), StudyTone.Warning)
-            } else if (summary.hasParticipated && summary.score != null) {
-                StudyTag(stringResource(R.string.daily_exam_completed_badge), StudyTone.Success)
-            }
+    DailyExamCard(badge = {
+        if (summary.canEnter || summary.canResume) {
+            StudyTag(stringResource(R.string.daily_exam_live_badge), StudyTone.Warning)
+        } else if (summary.hasParticipated && summary.score != null) {
+            StudyTag(stringResource(R.string.daily_exam_completed_badge), StudyTone.Success)
         }
-
+    }) {
         if (subtitle != null) {
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -165,7 +210,7 @@ internal fun DailyExamTodayCard(state: PracticeState, vm: PracticeViewModel) {
                         style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                     )
                 }
-                Action(stringResource(R.string.resume_exam), enabled, primary = true, click = vm::joinDailyExam)
+                Action(stringResource(R.string.resume_exam), enabled, primary = true, click = resumeExam)
             }
             summary.canEnter -> {
                 closeCountdown?.let {
@@ -174,7 +219,7 @@ internal fun DailyExamTodayCard(state: PracticeState, vm: PracticeViewModel) {
                         style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                     )
                 }
-                Action(stringResource(R.string.join_daily_exam), enabled, primary = true, click = vm::openDailyExamDetails)
+                Action(stringResource(R.string.join_daily_exam), enabled, primary = true, click = openDetails)
             }
             summary.hasParticipated && summary.score != null -> {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -192,41 +237,37 @@ internal fun DailyExamTodayCard(state: PracticeState, vm: PracticeViewModel) {
                     }
                 }
                 Action(stringResource(R.string.view_leaderboard), enabled, primary = false) {
-                    vm.openDailyExamLeaderboard(DailyExamLeaderboardRequest(grade = summary.grade, day = summary.eventDate))
+                    openLeaderboard(DailyExamLeaderboardRequest(grade = summary.grade, day = summary.eventDate))
                 }
             }
             summary.status == "SCHEDULED" -> {
-                Text(
-                    stringResource(
-                        R.string.daily_exam_window_today,
-                        formatYangonTime(summary.startsAt),
-                        formatYangonTime(summary.entryClosesAt),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                DailyExamSchedule(stringResource(
+                    R.string.daily_exam_window_today,
+                    formatYangonTime(summary.startsAt),
+                    formatYangonTime(summary.entryClosesAt),
+                ))
                 startCountdown?.let {
                     Text(
                         stringResource(R.string.daily_exam_starts_in, formatDurationClock(it)),
                         style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                     )
                 }
-                Action(stringResource(R.string.view_details), enabled, primary = false, click = vm::openDailyExamDetails)
+                Action(stringResource(R.string.view_details), enabled, icon = PracticeIcon.Calendar, click = openDetails)
             }
             summary.status == "CANCELLED" -> {
                 Text(summary.unavailableReason ?: stringResource(R.string.daily_exam_cancelled),
                     color = MaterialTheme.colorScheme.error)
-                Action(stringResource(R.string.view_details), enabled, primary = false, click = vm::openDailyExamDetails)
+                Action(stringResource(R.string.view_details), enabled, icon = PracticeIcon.Calendar, click = openDetails)
             }
             summary.status == "UNAVAILABLE" -> {
                 Text(summary.unavailableReason ?: stringResource(R.string.daily_exam_unavailable),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Action(stringResource(R.string.view_details), enabled, primary = false, click = vm::openDailyExamDetails)
+                Action(stringResource(R.string.view_details), enabled, icon = PracticeIcon.Calendar, click = openDetails)
             }
             else -> {
                 Text(stringResource(R.string.daily_exam_entry_closed), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Action(stringResource(R.string.view_leaderboard), enabled, primary = false) {
-                    vm.openDailyExamLeaderboard(DailyExamLeaderboardRequest(grade = summary.grade, day = summary.eventDate))
+                    openLeaderboard(DailyExamLeaderboardRequest(grade = summary.grade, day = summary.eventDate))
                 }
             }
         }

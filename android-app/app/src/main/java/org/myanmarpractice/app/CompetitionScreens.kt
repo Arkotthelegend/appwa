@@ -117,7 +117,7 @@ private fun CompetitionHub(state: PracticeState, vm: PracticeViewModel, section:
     }
     val enabled = !state.busy && !state.offline
     if (section == R.string.section_events) {
-        DailyExamTodayCard(state, vm)
+        DailyExamTodayCard(state, vm::openDailyExamDetails, vm::joinDailyExam, vm::openDailyExamLeaderboard)
         val today = ui.active
         StudyPanel {
             Section(stringResource(R.string.todays_competition))

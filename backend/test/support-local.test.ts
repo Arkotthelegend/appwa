@@ -129,8 +129,16 @@ describe('default chat without provider access', () => {
     ['ပိုမိုတိုးတက်ဖို့ ခဏတာ ဆိုတာဘာလဲ', 'my', /နှစ်စက္ကန့်.*မျက်နှာပြင်သို့ ပြန်သွားမည်/],
     ['How do I change dark mode?', 'en', /theme toggle in the app header/],
     ['အမှောင်မုဒ် ဘယ်လိုပြောင်းရမလဲ', 'my', /အက်ပ်အပေါ်ဘက်က မုဒ်ပြောင်းခလုတ်/],
-    ['What’s new in Reed?', 'en', /Recent practice.*History filters.*profile photos.*KPay/],
-    ['Reed မှာ ဘာတွေ ပြောင်းသွားလဲ', 'my', /မှတ်တမ်း.*စစ်ထုတ်.*ကိုယ်ရေးပုံ.*KPay/],
+    ['Where do I join the daily exam?', 'en', /gold Daily Exam card.*Join Daily Exam.*6:05 PM/],
+    ['နေ့စဉ် စာမေးပွဲ ဘယ်လို ဝင်ဖြေရမလဲ', 'my', /ယနေ့.*အသေးစိတ်ကြည့်ရန်.*၆:၀၅/],
+    ['Where are my daily exam results?', 'en', /calendar with a gold podium.*selected grade and exam date.*trophy/],
+    ['နေ့စဉ် အဆင့်ဇယား ဘယ်မှာလဲ', 'my', /ပြက္ခဒိန်ပုံ.*ဖလားပုံ/],
+    ['Where can I choose a subject?', 'en', /On Today, tap Choose a subject/],
+    ['How do I choose a subject combination?', 'en', /Choose your grade.*Economics Combination/],
+    ['How do I choose my grade?', 'en', /On Today, tap Choose your grade.*Biology Combination/],
+    ['အတန်း ဘယ်လိုပြောင်းရမလဲ', 'my', /ယနေ့.*သင်၏အတန်းကို ရွေးချယ်ပါ/],
+    ['What’s new in Reed?', 'en', /gold Daily Exam card.*Study → History.*calendar.*trophy/],
+    ['Reed မှာ ဘာတွေ ပြောင်းသွားလဲ', 'my', /ရွှေရောင်.*မှတ်တမ်း.*ပြက္ခဒိန်ပုံ.*ဖလားပုံ/],
     ['Why are old Recent Practice logs still showing after the reset?', 'en', /question details were removed.*Reopen Reed.*Offline library/],
     ['လေ့ကျင့်မှု မှတ်တမ်း မပေါ်တော့ဘူး', 'my', /မေးခွန်းအသေးစိတ် ဖယ်ထား.*အင်တာနက်ချိတ်/],
     ['How do I use the History filters?', 'en', /All, Practice or Timed exam.*date filters/],
@@ -169,7 +177,7 @@ describe('default chat without provider access', () => {
   });
 
   it('does not mistake an unrelated Burmese practice question for app navigation', async () => {
-    expect((await fixture()('ဂစ်တာ ဘယ်လိုလေ့ကျင့်ရမလဲ', 'my'))?.answer).not.toContain('ပုံမှန် လေ့ကျင့်ရန်');
+    expect((await fixture()('ဂစ်တာ ဘယ်လိုလေ့ကျင့်ရမလဲ', 'my'))?.answer).not.toContain('ဘာသာရပ် ရွေးပါ');
   });
 
   it.each(['My payment code is Q7X4.', 'Voucher code: A1B2', 'ငွေလွှဲအမှတ်: A1B2'])(

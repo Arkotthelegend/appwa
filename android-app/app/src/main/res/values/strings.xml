@@ -631,4 +631,10 @@
     <string name="time_used">အသုံးပြုချိန်</string>
     <string name="daily_rank">နေ့စဉ် အဆင့်</string>
     <string name="exam_date">စာမေးပွဲ ရက်စွဲ</string>
+    <string name="premium_all_chapters">Premium ဖြင့် တန်း ၁၀၊ ၁၁ နှင့် ၁၂ ရှိ ဘာသာရပ်အားလုံး၏ အခန်းအားလုံးကို အသုံးပြုနိုင်ပါသည်။</string>
+    <string name="upgrade_premium">Premium သို့ အဆင့်မြှင့်ရန်</string>
+    <string name="premium_chapter_locked">🔒 Premium</string>
+    <string name="all_available_chapters">အသုံးပြုနိုင်သော အခန်းအားလုံး</string>
+    <string name="free_chapter_access">တန်း ၁၀၊ ၁၁ နှင့် ၁၂ ရှိ ဘာသာရပ်တိုင်း၏ အခန်း ၁ ကို နေ့စဉ် ကန့်သတ်ချက်မရှိ လေ့ကျင့်နိုင်ပါသည်။</string>
+    <string name="download_chapter_pack_again">ရနိုင်သော အစုများမှ ဤအစုကို ပြန်ဒေါင်းပါ။</string>
 </resources>

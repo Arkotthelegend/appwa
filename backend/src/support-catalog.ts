@@ -82,7 +82,7 @@ function readableCatalog(
     JOIN "Topic" t ON r."topicId" = t.id
     JOIN "Subject" s ON t."subjectId" = s.id
     WHERE r.status = 'PUBLISHED' AND NOT q."rankedOnly"
-      AND ${readableSql(userId, Prisma.sql`q`, Prisma.sql`s.id`)}
+      AND ${readableSql(userId, Prisma.sql`q`, Prisma.sql`t`)}
       ${profile ? Prisma.sql`AND s."schoolGrade" = ${profile.schoolGrade}::"SchoolGrade" AND s."applicability" IN (${Prisma.join(allowed.map((a) => Prisma.sql`${a}::"CurriculumApplicability"`))})` : Prisma.empty}
       ${subject ? Prisma.sql`AND s.name = ${subject}` : Prisma.empty}
   `;

@@ -74,7 +74,11 @@ export class Assets {
 
   async practiceRead(actorId: string, sessionId: string, itemId: string, assetId: string) {
     const item = await this.db.practiceItem.findFirst({
-      where: { id: itemId, sessionId, session: { userId: actorId }, revision: await readableRevision(this.db, actorId),
+      where: { id: itemId, sessionId, session: { userId: actorId }, AND: [{ OR: [
+          { session: { competitionEventId: { not: null } } },
+          { session: { dailyExamPaperId: { not: null } } },
+          { revision: await readableRevision(this.db, actorId) },
+        ] }],
         OR: [
           { revision: { imageId: assetId } },
           { session: { mode: 'PRACTICE' }, answer: { isNot: null }, revision: { explanationImageId: assetId } },

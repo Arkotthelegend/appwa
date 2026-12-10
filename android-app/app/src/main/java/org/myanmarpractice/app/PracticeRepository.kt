@@ -78,8 +78,6 @@ class PracticeRepository @Inject constructor(
     suspend fun paymentOptions(owner: String) = sessions.authorized(owner) { api.paymentOptions(it) }
     suspend fun paymentNotices(owner: String) = sessions.authorized(owner) { api.paymentNotices(it) }
     suspend fun paymentNoticeSeen(owner: String, id: String) = sessions.authorized(owner) { api.paymentNoticeSeen(it, id) }
-    suspend fun reserveOfflineQuestions(owner: String, requestId: String) =
-        sessions.authorized(owner) { api.reserveOfflineQuestions(it, OfflineQuestionRequest(requestId)) }
     suspend fun paymentReferences(owner: String, offset: Int = 0) = sessions.authorized(owner) { api.paymentReferences(it, offset) }
     suspend fun submitPaymentReference(owner: String, input: PaymentReferenceInput) = sessions.authorized(owner) {
         api.submitPaymentReference(it, input)

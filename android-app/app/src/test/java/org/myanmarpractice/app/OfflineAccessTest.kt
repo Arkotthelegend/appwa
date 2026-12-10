@@ -4,8 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class OfflineAccessTest {
-    private val base = OfflinePack("owner", "s.subject.0", "subject", "Math", null, "v1", "cursor", 1, 10, 0)
-    private val paid = base.copy(id = "ps.subject.0", authorizationIssued = 12345L, authorizationElapsed = 1000,
+    private val base = OfflinePack("owner", "s.subject.0.v2", "subject", "Math", null, "v1", "cursor", 1, 10, 0)
+    private val paid = base.copy(id = "ps.subject.0.v2", authorizationIssued = 12345L, authorizationElapsed = 1000,
         authorizationDuration = 3600, authorizationBoot = 42, authorizationToken = "token")
 
     @Test fun freePacksStayAvailableAcrossReboots() {

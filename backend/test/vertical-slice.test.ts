@@ -229,7 +229,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     await api.post('/v1/admin/subjects').set(...learner).send({ name: subjectName }).expect(403);
     const subject = (await api.post('/v1/admin/subjects').set(...admin).send({ name: subjectName }).expect(201)).body;
     const topic = (await api.post('/v1/admin/subjects/' + subject.id + '/topics').set(...admin)
-      .send({ name: 'အခြေခံ' }).expect(201)).body;
+      .send({ chapterNumber: 1, name: 'အခြေခံ' }).expect(201)).body;
 
     const input = {
       topicId: topic.id, prompt: '၅ နှင့် ၃ ပေါင်းလျှင် ဘယ်လောက် ရသနည်း။', explanation: '၅ + ၃ = ၈ ဖြစ်သည်။',
@@ -294,7 +294,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     const subject = (await api.post('/v1/admin/subjects').set(...reviewer)
       .send({ name: 'Bulk publication ' + randomUUID() }).expect(201)).body;
     const topic = (await api.post('/v1/admin/subjects/' + subject.id + '/topics').set(...reviewer)
-      .send({ name: 'Bulk review' }).expect(201)).body;
+      .send({ chapterNumber: 1, name: 'Bulk review' }).expect(201)).body;
 
     async function draft(actor: typeof reviewer, title: string): Promise<{ questionId: string; version: number }> {
       const { body } = await api.post(questions).set(...actor).send({
@@ -358,7 +358,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     const { body: subject } = await api.post('/v1/admin/subjects').set(...root)
       .send({ name: 'Superadmin question workflow ' + randomUUID() }).expect(201);
     const { body: topic } = await api.post('/v1/admin/subjects/' + subject.id + '/topics').set(...root)
-      .send({ name: 'Review and publish' }).expect(201);
+      .send({ chapterNumber: 1, name: 'Review and publish' }).expect(201);
     const commonPrompt = 'Bank conflict ' + randomUUID();
     async function submitted(actor: typeof root, prompt: string, ranked = true) {
       const { body: draft } = await api.post(questions + (ranked ? '/ranked' : '')).set(...actor).send({
@@ -442,7 +442,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     const learner = authHeaders('learner');
     const subject = (await api.post('/v1/admin/subjects').set(...manager).send({ name: 'အဖြေများရွေး ' + randomUUID() }).expect(201)).body;
     const topic = (await api.post('/v1/admin/subjects/' + subject.id + '/topics').set(...manager)
-      .send({ name: 'ကိန်းဂဏန်းများ' }).expect(201)).body;
+      .send({ chapterNumber: 1, name: 'ကိန်းဂဏန်းများ' }).expect(201)).body;
     const image = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#166758' } }).png().toBuffer();
     await api.post('/v1/admin/assets').set(...writer).field('alt', 'ပုံ').attach('image', Buffer.from('fake'), {
       filename: 'unsafe.png', contentType: 'image/png',
@@ -592,7 +592,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     const subject = (await api.post('/v1/admin/subjects').set(...admin)
       .send({ name: 'Phase 3 ' + randomUUID() }).expect(201)).body;
     const topic = (await api.post('/v1/admin/subjects/' + subject.id + '/topics').set(...admin)
-      .send({ name: 'အခြေခံ' }).expect(201)).body;
+      .send({ chapterNumber: 1, name: 'အခြေခံ' }).expect(201)).body;
     const choices = (correct: boolean, text: string) => ({ text, isCorrect: correct });
     const inputs = [
       { type: 'SINGLE_CHOICE', prompt: 'Which option is right?', difficulty: 'EASY', options: [choices(true, 'A'), choices(false, 'B')] },
@@ -611,7 +611,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
         .send({ ...input, topicId: topic.id, explanation: 'Original explanation' }).expect(201)).body;
       publications.push(await publish('/v1/admin/questions/' + draft.questionId, draft.version));
     }
-    await api.get('/v1/subjects/' + subject.id + '/topics').set(...candidate).expect(200, [{ id: topic.id, name: topic.name }]);
+    await api.get('/v1/subjects/' + subject.id + '/topics').set(...candidate).expect(200, [{ id: topic.id, name: topic.name, chapterNumber: 1, locked: false }]);
     await api.get('/v1/questions/available-count').set(...candidate)
       .query({ subjectId: subject.id, topicIds: topic.id, difficulties: 'EASY,HARD' }).expect(200, { count: 2 });
     await api.get('/v1/questions/available-count').set(...candidate)
@@ -738,7 +738,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     const name = 'Offline ' + randomUUID();
     const subject = (await api.post('/v1/admin/subjects').set(...admin).send({ name }).expect(201)).body;
     const topic = (await api.post('/v1/admin/subjects/' + subject.id + '/topics')
-      .set(...admin).send({ name: 'မြန်မာ' }).expect(201)).body;
+      .set(...admin).send({ chapterNumber: 1, name: 'မြန်မာ' }).expect(201)).body;
     const png = await sharp({ create: { width: 32, height: 32, channels: 3, background: 'white' } }).png().toBuffer();
     const asset = (await api.post('/v1/admin/assets').set(...writer).field('alt', 'Offline diagram')
       .attach('image', png, { filename: 'diagram.png', contentType: 'image/png' }).expect(201)).body;
@@ -756,10 +756,10 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     const original = await publish(draft.version);
     const packs = (await api.get('/v1/offline/packs').set(...learner).query({ q: name }).expect(200)).body.items;
     expect(packs).toHaveLength(2);
-    const id = 't.' + topic.id + '.0';
+    const id = 't.' + topic.id + '.0.v2';
     expect(packs).toContainEqual(expect.objectContaining({ id, count: 1 }));
     const filtered = (await api.get('/v1/offline/packs').set(...learner).query({ q: name, difficulty: 'MEDIUM' }).expect(200)).body;
-    expect(filtered.items).toContainEqual(expect.objectContaining({ id: id + '.MEDIUM', count: 1 }));
+    expect(filtered.items).toContainEqual(expect.objectContaining({ id: id.replace('.v2', '.MEDIUM.v2'), count: 1 }));
     await api.get('/v1/offline/packs').set(...learner).query({ q: name, difficulty: 'EASY' }).expect(200, { items: [], next: null });
     const pack = '/v1/offline/packs/' + id;
     const manifest = (await api.get(pack + '/manifest').set(...learner).expect(200)).body;
@@ -844,7 +844,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     const mocked = vi.spyOn(clock, 'now').mockImplementation(async () => now);
     try {
       const subject = (await api.post('/v1/admin/subjects').set(...admin).send({ name: 'Ranked ' + randomUUID() }).expect(201)).body;
-      const topic = (await api.post('/v1/admin/subjects/' + subject.id + '/topics').set(...admin).send({ name: 'အဆင့်သတ်မှတ်' }).expect(201)).body;
+      const topic = (await api.post('/v1/admin/subjects/' + subject.id + '/topics').set(...admin).send({ chapterNumber: 1, name: 'အဆင့်သတ်မှတ်' }).expect(201)).body;
       const question = { topicId: topic.id, prompt: 'Ranked နမူနာ ' + randomUUID(), explanation: 'Protected answer key',
         options: [{ text: 'မှန်', isCorrect: true }, { text: 'မှား', isCorrect: false }] };
       await api.post('/v1/admin/questions/ranked').set(...authHeaders('learner')).send(question).expect(403);
@@ -904,9 +904,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       config.MEMBERSHIP_POLICY_ENABLED = true;
       const [first, replay] = await (async () => {
         try {
-          await db.dailyQuestionAllowance.create({ data: { userId: accounts.rankedLate, day: new Date(day), used: 10 } });
-          const blocked = await api.post(url + '/enter').set(...authHeaders('rankedLate')).expect(409);
-          expect(blocked.body.code).toBe('DAILY_QUESTION_LIMIT');
+          await db.dailyQuestionAllowance.create({ data: { userId: accounts[ranked[0]], day: new Date(day), used: 10 } });
           return await Promise.all([
             api.post(url + '/enter').set(...learner).expect(201),
             api.post(url + '/enter').set(...learner).expect(201),
@@ -918,7 +916,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       const spent = await db.dailyQuestionAllowance.findUniqueOrThrow({
         where: { userId_day: { userId: accounts[ranked[0]], day: new Date(day) } },
       });
-      expect(spent.used).toBe(1);
+      expect(spent.used).toBe(10);
       expect(replay.body.id).toBe(first.body.id);
       expect(first.body).toMatchObject({ competitionEventId: event.id, deadline: '2026-09-12T17:31:00.000Z' });
       const sessions = [first.body];

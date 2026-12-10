@@ -136,3 +136,5 @@ In Android 0.1.26, guide learners to **Choose a Premium package** (Premium အ�
 If **Copy** (ကူးယူရန်) appears next to the recipient number, learners can tap it and paste the number into KPay. Ask them to check the recipient and amount before transferring.
 
 When the membership policy is enabled, Everyday AI is available to learners with an active full Premium grant. The API rejects a Free account’s explicit Everyday AI request while regular Reed chat remains available. Use bilingual guidance for the 10-question daily allowance, Myanmar midnight reset, and Premium eligibility. For KPay questions direct learners to **Account → Profile → Account access → KPay payments** (KPay ငွေပေးချေမှု). Explain what **Payment not received** (ငွေပေးချေမှု မရရှိသေးပါ) means and direct learners to payment history for staff instructions.
+
+The English and Myanmar plan guidance explains unlimited Chapter 1 practice for Free accounts, locked later chapters, and the Premium upgrade from **Choose chapters**.

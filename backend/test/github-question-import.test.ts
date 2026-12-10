@@ -248,7 +248,11 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
       const approved = (await api.post(base + '/approve').set(...reviewer).send({ version: item.version + 1 }).expect(201)).body;
       await api.post(base + '/publish').set(...reviewer).send({ version: approved.version }).expect(201);
     }
-    await api.get('/v1/subjects/' + subjectId + '/topics').set(...learner).expect(200, [{ id: topicId, name: 'Chapter 3.1' }]);
+    await api.get('/v1/subjects/' + subjectId + '/topics').set(...learner).expect(200, [{ id: topicId, name: 'Chapter 3.1', chapterNumber: 3, locked: true }]);
+    await api.post('/v1/practice/sessions').set(...learner)
+      .send({ subjectId, topicIds: [topicId], requestId: randomUUID() }).expect(404);
+    await api.patch('/v1/admin/topics/' + topicId).set(...manager)
+      .send({ name: 'Chapter 3.1', chapterNumber: 1 }).expect(200);
     const started = (await api.post('/v1/practice/sessions').set(...learner)
       .send({ subjectId, topicIds: [topicId], requestId: randomUUID() }).expect(201)).body;
     expect(started.items).toHaveLength(3);
@@ -261,7 +265,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
         .set(...learner).send({ optionId }).expect(200)).body;
       expect(grade).toMatchObject({ isCorrect: true, explanation: source.explanation });
     }
-    const pack = '/v1/offline/packs/t.' + topicId + '.0';
+    const pack = '/v1/offline/packs/t.' + topicId + '.0.v2';
     const manifest = (await api.get(pack + '/manifest').set(...learner).expect(200)).body;
     expect(manifest.items).toHaveLength(3);
     const content = (await api.get(pack + '/content').set(...learner).query({

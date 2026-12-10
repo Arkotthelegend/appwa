@@ -47,32 +47,30 @@ class OfflineRoomTest {
         }
     }
 
-    @Test fun offlineQuestionPermitChargesEachNewSessionOnceInRoom() = runBlocking {
+    @Test fun chapterOnePracticeHasNoOfflineQuotaAndLegacyPacksAreLocked() = runBlocking {
         Room.inMemoryDatabaseBuilder(context, LocalDatabase::class.java).build().useTestDatabase { db ->
             val clock = OfflineAccess(context)
             val practice = OfflinePractice(db, gson, clock)
-            val pack = OfflinePack(owner, "s.subject.0", "subject", "Math", null, "v1", "cursor", 1, 10, 1)
+            val pack = OfflinePack(owner, "s.subject.0.v2", "subject", "Math", null, "v1", "cursor", 1, 10, 1)
             val option = OfflineOption("option", "4", true)
             val question = OfflineQuestion("revision", "question", "2 + 2", "4", "SINGLE_CHOICE",
-                Subject("topic", "Math"), null, null, listOf(option))
+                Subject("topic", "Math", chapterNumber = 1), null, null, listOf(option))
             db.offline().savePack(pack)
             db.offline().addQuestions(listOf(OfflinePackQuestion(owner, pack.id, question.id, question.questionId,
                 question.topic.id, 0, "checksum", gson.toJson(question))))
-            practice.updateMembership(owner, MembershipStatus(true, false, 2, null))
-            val blocked = runCatching { practice.start(owner, pack.id, emptySet(), 1) }.exceptionOrNull()
-            assertEquals("OFFLINE_QUESTION_ALLOWANCE_INVALID", (blocked as OfflineDataError).reason)
-            practice.reserveQuestions(owner) {
-                OfflineQuestionPermit(true, 2, System.currentTimeMillis(), 60_000, "fixture.signature")
+            val legacy = pack.copy(id = "s.subject.0")
+            db.offline().savePack(legacy)
+            val row = db.offline().questions(owner, pack.id).single()
+            db.offline().addQuestions(listOf(row.copy(packId = legacy.id)))
+            val blocked = runCatching { practice.start(owner, legacy.id, emptySet(), 1) }.exceptionOrNull()
+            assertEquals("PREMIUM_OFFLINE_LOCKED", (blocked as OfflineDataError).reason)
+            repeat(11) {
+                val run = practice.start(owner, pack.id, emptySet(), 1)
+                assertEquals(1, practice.run(owner, run.session.id).session.items.size)
             }
-            val first = practice.start(owner, pack.id, emptySet(), 1)
-            practice.run(owner, first.session.id)
-            assertEquals(1, practice.questionBalance(owner).remaining)
-            practice.start(owner, pack.id, emptySet(), 1)
-            val spent = runCatching { practice.start(owner, pack.id, emptySet(), 1) }.exceptionOrNull()
-            assertEquals("DAILY_QUESTION_LIMIT", (spent as OfflineDataError).reason)
-            val pending = db.outbox().pending(owner, 10)
-            assertEquals(2, pending.size)
-            assertTrue(pending.all { it.payloadJson.contains("fixture.signature") })
+            val pending = db.outbox().pending(owner, 20)
+            assertEquals(11, pending.size)
+            assertTrue(pending.none { it.payloadJson.contains("questionPermit") })
         }
     }
 
@@ -81,13 +79,13 @@ class OfflineRoomTest {
             val access = OfflineAccess(context)
             val practice = OfflinePractice(db, gson, access)
             val dao = db.offline()
-            val free = OfflinePack(owner, "s.subject.0", "subject", "သင်္ချာ", null, "v1", "cursor", 1, 10, 1)
-            val premium = access.attach(free.copy(id = "ps.subject.0"),
+            val free = OfflinePack(owner, "s.subject.0.v2", "subject", "သင်္ချာ", null, "v1", "cursor", 1, 10, 1)
+            val premium = access.attach(free.copy(id = "ps.subject.0.v2"),
                 PackAuthorization(1_700_000_000_000, 60_000, "header.signature"), access.elapsed())
             val options = listOf(OfflineOption("a", "4", true), OfflineOption("b", "5", false))
             suspend fun install(pack: OfflinePack, isPremium: Boolean) {
                 val item = OfflineQuestion(pack.id, pack.id, "၂ + ၂", "၄ ဖြစ်သည်။", "SINGLE_CHOICE",
-                    Subject("topic", "အခြေခံ"), null, null, options, isPremium)
+                    Subject("topic", "အခြေခံ", chapterNumber = 1), null, null, options, isPremium)
                 dao.savePack(pack)
                 dao.addQuestions(listOf(OfflinePackQuestion(owner, pack.id, item.id, item.questionId, "topic",
                     0, "checksum", gson.toJson(item))))
@@ -127,9 +125,9 @@ class OfflineRoomTest {
             v1.execSQL("INSERT INTO OutboxEntry VALUES (?, 'legacy', 'legacy', '{}', 1)", arrayOf(owner))
             v1.version = 1
         }
-        val pack = OfflinePack(owner, "pack", "subject", "သင်္ချာ", "အခြေခံ", "v1", "cursor", 1, 20, 1)
+        val pack = OfflinePack(owner, "pack.v2", "subject", "သင်္ချာ", "အခြေခံ", "v1", "cursor", 1, 20, 1)
         val revision = OfflineQuestion("rev", "question", "၂ + ၂", "၄ ဖြစ်သည်။", "SINGLE_CHOICE",
-            Subject("topic", "အခြေခံ"), null, null, listOf(OfflineOption("a", "၄", true), OfflineOption("b", "၅", false)))
+            Subject("topic", "အခြေခံ", chapterNumber = 1), null, null, listOf(OfflineOption("a", "၄", true), OfflineOption("b", "၅", false)))
         val legacyPayload = gson.toJsonTree(revision).asJsonObject.apply { addProperty("difficulty", "EASY") }.toString()
         val initial = Room.databaseBuilder(context, LocalDatabase::class.java, name).build()
         var sessionId = ""
@@ -151,9 +149,12 @@ class OfflineRoomTest {
                 assertNull(practice.active(other))
                 assertTrue(dao.packs(other).isEmpty())
             }
-            // Restore the v3 column and schema marker on the populated fixture before upgrading again.
+            // Restore the v3 columns and schema marker on the populated fixture before upgrading again.
             SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READWRITE).use { v3 ->
                 v3.execSQL("ALTER TABLE OfflinePackQuestion ADD COLUMN difficulty TEXT NOT NULL DEFAULT 'EASY'")
+                v3.execSQL("ALTER TABLE OfflinePack DROP COLUMN schoolGrade")
+                v3.execSQL("ALTER TABLE OfflinePack DROP COLUMN applicability")
+                v3.execSQL("DROP TABLE OfflineQuestionAllowance")
                 v3.execSQL("UPDATE room_master_table SET identity_hash = '09dadfdbe937b93883bc29b2981c15e1' WHERE id = 42")
                 v3.version = 3
             }

@@ -134,10 +134,10 @@ export class LearningProgress {
       questionId: string; prompt: string | null; subjectId: string; subjectName: string; topicId: string;
       topicName: string; mastered: boolean | null; updatedAt: Date; available: boolean;
     }[]>`
-      SELECT q.id AS "questionId", CASE WHEN ${readableSql(userId, Prisma.sql`q`, Prisma.sql`s.id`)} THEN r.prompt END AS prompt,
+      SELECT q.id AS "questionId", CASE WHEN ${readableSql(userId, Prisma.sql`q`, Prisma.sql`t`)} THEN r.prompt END AS prompt,
         s.id AS "subjectId", s.name AS "subjectName", t.id AS "topicId", t.name AS "topicName",
         source.mastered, source."answeredAt" AS "updatedAt",
-        r.id IS NOT NULL AND ${readableSql(userId, Prisma.sql`q`, Prisma.sql`s.id`)} AS available
+        r.id IS NOT NULL AND ${readableSql(userId, Prisma.sql`q`, Prisma.sql`t`)} AS available
       FROM ${source}
       JOIN "Question" q ON q.id = source."questionId"
       LEFT JOIN "QuestionRevision" r ON r.id = q."publishedRevisionId" AND r.status = 'PUBLISHED'

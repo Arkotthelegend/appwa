@@ -103,10 +103,9 @@ Verify the production quiz backup and Prisma status. Apply the Android KPay migr
 
 ## Membership policy rollout
 
-1. Back up production and apply `20261129030000_membership_policy` before deploying the updated API. Keep `MEMBERSHIP_POLICY_ENABLED=false` for rollout and compatibility checks.
-2. Deploy the matching Admin CMS and distribute the updated private Android APK. Confirm a full-access product and authorized KPay recipient are configured. Ask beta learners to sync queued offline starts on older builds before activation.
-3. Enable `MEMBERSHIP_POLICY_ENABLED=true` on the API after testing the updated APK. Verify an account-wide 10-question cap, an offline reservation, a KPay hold and approval, and Free versus Premium Everyday AI. Everyday AI also requires the existing provider configuration and opt-in.
-4. To suspend enforcement while diagnosing a release, set `MEMBERSHIP_POLICY_ENABLED=false` and redeploy the current API build. Keep the additive migration and the CMS support for existing held payments.
+1. Back up the private database. Apply `20261210000000_chapter_access` and inspect the topic chapter numbers. In Admin Catalog, confirm Chapter 1 for every subject in Grades 10, 11, and 12, including both electives. Resolve mismatches and blank mappings against the curriculum before activating the release.
+2. Ask beta learners to sync old offline activity. Coordinate the API, Admin CMS, and matching Android APK rollout. Direct learners to download new packs. Old APKs can still read legacy copies already stored on the device.
+3. Verify Free Chapter 1 access past ten attempts, locked later chapters, fresh downloads, Premium approval and expiry, and Daily Exam and ranked entry. Confirm the active full-access product and KPay recipient. The membership flag remains relevant to KPay and Everyday AI configuration.
 
 ## Profile photo rollout
 

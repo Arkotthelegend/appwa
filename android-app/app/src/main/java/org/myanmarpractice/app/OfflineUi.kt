@@ -21,5 +21,4 @@ data class OfflineUi(
     val selectedPack: OfflinePack? = null,
     val collection: List<OfflineCollectionItem> = emptyList(),
     val next: Int? = null,
-    val questionBalance: OfflineQuestionBalance = OfflineQuestionBalance(false, true, null),
 )

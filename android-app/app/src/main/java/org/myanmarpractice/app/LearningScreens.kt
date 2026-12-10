@@ -20,6 +20,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -482,7 +483,7 @@ internal fun SubjectSelection(state: PracticeState, vm: PracticeViewModel) {
     state.subjects.forEach { subject ->
         StudyLink(subject.name, !state.busy, icon = PracticeIcon.Notebook) { vm.topics(subject) }
     }
-    state.premiumSubjects.filter { it.lockedCount > 0 }.forEach { subject ->
+    state.premiumSubjects.filter { access -> access.lockedCount > 0 && state.subjects.any { it.id == access.id } }.forEach { subject ->
         StudyPanel(tone = StudyTone.Warning) {
             Text(stringResource(R.string.locked_subject_questions, subject.name, subject.lockedCount))
             TextButton(enabled = !state.busy, onClick = vm::accountAccess) { Text(stringResource(R.string.account_access)) }
@@ -491,7 +492,28 @@ internal fun SubjectSelection(state: PracticeState, vm: PracticeViewModel) {
 }
 
 @Composable
-internal fun TopicSelection(state: PracticeState, toggleTopic: (String) -> Unit) {
+internal fun TopicSelection(
+    state: PracticeState,
+    upgradeChapter: (String) -> Unit = {},
+    toggleTopic: (String) -> Unit,
+) {
+    var lockedTopic by remember { mutableStateOf<Subject?>(null) }
+    lockedTopic?.let { topic ->
+        AlertDialog(
+            onDismissRequest = { lockedTopic = null },
+            title = { Text(topic.name) },
+            text = { Text(stringResource(R.string.premium_all_chapters)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    lockedTopic = null
+                    upgradeChapter(topic.id)
+                }) {
+                    Text(stringResource(R.string.upgrade_premium))
+                }
+            },
+            dismissButton = { TextButton(onClick = { lockedTopic = null }) { Text(stringResource(android.R.string.cancel)) } },
+        )
+    }
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -515,10 +537,19 @@ internal fun TopicSelection(state: PracticeState, toggleTopic: (String) -> Unit)
                 state.topics.forEachIndexed { index, topic ->
                     if (index > 0) HorizontalDivider(color = divider)
                     val selected = topic.id in state.setup.topicIds
+                    val interaction = if (topic.locked) {
+                        Modifier.clickable(enabled = !state.busy, role = Role.Button) { lockedTopic = topic }
+                    } else {
+                        Modifier.toggleable(selected, enabled = !state.busy, role = Role.Checkbox) { toggleTopic(topic.id) }
+                    }
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                            .background(if (selected) colors.primaryContainer else colors.surface)
-                            .toggleable(selected, enabled = !state.busy, role = Role.Checkbox) { toggleTopic(topic.id) }
+                            .background(when {
+                                topic.locked -> colors.surfaceVariant
+                                selected -> colors.primaryContainer
+                                else -> colors.surface
+                            })
+                            .then(interaction)
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -526,7 +557,12 @@ internal fun TopicSelection(state: PracticeState, toggleTopic: (String) -> Unit)
                         Text(topic.name, Modifier.weight(1f),
                             color = if (selected) colors.onPrimaryContainer else colors.onSurface,
                             style = MaterialTheme.typography.titleSmall)
-                        Checkbox(selected, onCheckedChange = null, enabled = !state.busy)
+                        if (topic.locked) {
+                            Text(stringResource(R.string.premium_chapter_locked), color = colors.onSurfaceVariant,
+                                style = typography.labelMedium)
+                        } else {
+                            Checkbox(selected, onCheckedChange = null, enabled = !state.busy)
+                        }
                     }
                 }
             }
@@ -535,7 +571,12 @@ internal fun TopicSelection(state: PracticeState, toggleTopic: (String) -> Unit)
 }
 
 @Composable
-internal fun ChapterSelectionFooter(selectedCount: Int, enabled: Boolean, onNext: () -> Unit) {
+internal fun ChapterSelectionFooter(
+    selectedCount: Int,
+    enabled: Boolean,
+    hasLockedChapters: Boolean = false,
+    onNext: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     Surface(modifier = Modifier.fillMaxWidth(), color = colors.surface) {
         Column {
@@ -544,7 +585,7 @@ internal fun ChapterSelectionFooter(selectedCount: Int, enabled: Boolean, onNext
                 val gutter = if (maxWidth >= 560.dp) 28.dp else 16.dp
                 Column(Modifier.padding(horizontal = gutter, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val summary = if (selectedCount == 0) stringResource(R.string.all_chapters)
+                    val summary = if (selectedCount == 0) stringResource(if (hasLockedChapters) R.string.all_available_chapters else R.string.all_chapters)
                         else pluralStringResource(R.plurals.chapters_selected, selectedCount, selectedCount)
                     Text(summary, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                     StudyPrimaryButton(stringResource(R.string.next), enabled, onClick = onNext)
@@ -557,8 +598,7 @@ internal fun ChapterSelectionFooter(selectedCount: Int, enabled: Boolean, onNext
 @Composable
 internal fun SessionSetup(state: PracticeState, vm: PracticeViewModel) {
     val setup = state.setup
-    val remaining = state.access?.membership?.remaining
-    val counts = remaining?.takeIf { it > 0 }?.let { (1..it).toList() } ?: PracticeQuestionCounts
+    val counts = PracticeQuestionCounts
     StudyBanner(primary = setup.mode == Mode.PRACTICE,
         illustration = setup.mode.studyArtwork) {
         Title(if (setup.mode == Mode.EXAM) stringResource(R.string.set_up_exam) else stringResource(R.string.set_up_practice))
@@ -568,9 +608,8 @@ internal fun SessionSetup(state: PracticeState, vm: PracticeViewModel) {
         Chips(Mode.entries, { it == setup.mode }, { it.label() }, !state.busy, choose = vm::changeMode)
     }
     StudyPanel {
-        remaining?.let { StudyTag(stringResource(R.string.question_allowance_remaining, it), StudyTone.Brand) }
         NumberWheelPicker(stringResource(R.string.question_count), counts, minOf(setup.count, counts.last()),
-            modifier = Modifier.testTag("question-count-picker"), enabled = !state.busy && remaining != 0) { vm.changeLimits(count = it) }
+            modifier = Modifier.testTag("question-count-picker"), enabled = !state.busy) { vm.changeLimits(count = it) }
         if (setup.mode == Mode.EXAM) {
             NumberWheelPicker(stringResource(R.string.exam_minutes), PracticeExamMinutes, setup.minutes,
                 modifier = Modifier.testTag("exam-duration-picker"), enabled = !state.busy) { vm.changeLimits(minutes = it) }
@@ -580,7 +619,6 @@ internal fun SessionSetup(state: PracticeState, vm: PracticeViewModel) {
     setup.available?.let {
         StudyPanel(tone = if (it < setup.count) StudyTone.Warning else StudyTone.Success) {
             Text(when {
-                remaining == 0 -> stringResource(R.string.daily_question_limit)
                 it == 0 -> stringResource(R.string.no_matching_questions)
                 else -> stringResource(R.string.available_questions, it)
             })
@@ -588,7 +626,7 @@ internal fun SessionSetup(state: PracticeState, vm: PracticeViewModel) {
         }
     }
     Action(if (setup.mode == Mode.EXAM) stringResource(R.string.start_exam) else stringResource(R.string.start_practice_session),
-        !state.busy && (setup.available ?: 0) > 0 && remaining != 0, primary = true, click = vm::start)
+        !state.busy && (setup.available ?: 0) > 0, primary = true, click = vm::start)
 }
 
 @Composable

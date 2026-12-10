@@ -45,7 +45,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('curriculum grade and combinat
     const topicRes = await api()
       .post(`/v1/admin/subjects/${subRes.body.id}/topics`)
       .set(...auth(adminId))
-      .send({ name: `${name} Topic` })
+      .send({ name: `${name} Topic`, chapterNumber: 1 })
       .expect(201);
     topicIds[key] = topicRes.body.id;
 
@@ -110,7 +110,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('curriculum grade and combinat
     const existingG10Math = await db.subject.findFirst({ where: { schoolGrade: 'G10', curriculumSubject: 'MATHEMATICS' }, include: { topics: true } });
     if (existingG10Math) {
       subjectIds['G10_MATH'] = existingG10Math.id;
-      const t = existingG10Math.topics[0] ?? await db.topic.create({ data: { subjectId: existingG10Math.id, name: `T-${suffix}` } });
+      const t = existingG10Math.topics.find((topic) => topic.chapterNumber === 1) ?? await db.topic.create({ data: { subjectId: existingG10Math.id, name: `T-${suffix}`, chapterNumber: 1 } });
       topicIds['G10_MATH'] = t.id;
       const q = await api().post('/v1/admin/questions').set(...auth(adminId)).send({
         topicId: t.id, prompt: `G10 Math ${suffix}`, explanation: 'Exp',
@@ -136,7 +136,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('curriculum grade and combinat
       const existing = await db.subject.findFirst({ where: { schoolGrade: grade, curriculumSubject: sub }, include: { topics: true } });
       if (existing) {
         subjectIds[key] = existing.id;
-        const t = existing.topics[0] ?? await db.topic.create({ data: { subjectId: existing.id, name: `T-${suffix}` } });
+        const t = existing.topics.find((topic) => topic.chapterNumber === 1) ?? await db.topic.create({ data: { subjectId: existing.id, name: `T-${suffix}`, chapterNumber: 1 } });
         topicIds[key] = t.id;
         const q = await api().post('/v1/admin/questions').set(...auth(adminId)).send({
           topicId: t.id, prompt: `${label} Q ${suffix}`, explanation: 'Exp',
@@ -214,7 +214,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('curriculum grade and combinat
         questionCount: 1,
         durationMinutes: 5,
       }).expect(403);
-      await api().get(`/v1/offline/packs/s.${subId}.0/manifest`).set(...auth(learnerEco11)).expect(403);
+      await api().get(`/v1/offline/packs/s.${subId}.0.v2/manifest`).set(...auth(learnerEco11)).expect(403);
     }
 
     // Eligible G11 ECO offline packs are visible, ineligible packs are excluded

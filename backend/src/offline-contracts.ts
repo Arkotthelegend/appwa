@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { id } from './workflow-contracts';
 
 export const packSize = 60;
-export const packId = z.string().max(56).regex(/^p?[st]\.[0-9a-f-]{36}\.\d{1,7}(?:\.(?:EASY|MEDIUM|HARD))?$/)
+export const packId = z.string().max(57).regex(/^p?[st]\.[0-9a-f-]{36}\.\d{1,7}(?:\.(?:EASY|MEDIUM|HARD))?\.v2$/)
   .refine((value) => id.safeParse(value.split('.')[1]).success);
 export const cursorInput = z.string().min(1).max(5600);
 export const catalogQuery = z.strictObject({

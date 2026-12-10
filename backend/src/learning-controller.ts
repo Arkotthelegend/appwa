@@ -41,10 +41,7 @@ export class LearningController {
   @ApiQuery({ name: 'topicIds', type: String, required: false, description: 'Comma-separated topic UUIDs' })
   @ApiQuery({ name: 'difficulties', type: String, required: false, description: 'Comma-separated EASY, MEDIUM, HARD' })
   async available(@CurrentUser() user: Identity, @Query() query: unknown) {
-    const [count, { remaining, resetsAt }] = await Promise.all([
-      available(this.db, user.id, read(countQuery, query), this.curriculum), this.membership.status(user.id),
-    ]);
-    return remaining === null ? { count } : { count: Math.min(count, remaining), remaining, resetsAt };
+    return { count: await available(this.db, user.id, read(countQuery, query), this.curriculum) };
   }
 
   @Get('membership')
@@ -54,7 +51,8 @@ export class LearningController {
   @BodyContract(cancellation)
   reserveOffline(@CurrentUser() user: Identity, @Body() body: unknown) {
     this.rate.check(user.id, 'write');
-    return this.membership.reserveOffline(user.id, read(cancellation, body).requestId);
+    read(cancellation, body);
+    return this.membership.reserveOffline();
   }
 
   @Get('learning/active')

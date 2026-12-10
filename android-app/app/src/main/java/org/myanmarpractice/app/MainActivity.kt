@@ -385,7 +385,7 @@ private fun PracticeApp(
                                         val sections = learnerSectionLabels(route)
                                         val initial = when {
                                             route == Screen.Support -> state.supportSection
-                                            route == Screen.AccountAccess && state.accountAccessFromSupportChat -> R.string.section_kpay_payments
+                                            route == Screen.AccountAccess && (state.accountAccessFromSupportChat || state.upgradeTopicId != null) -> R.string.section_kpay_payments
                                             else -> sections.firstOrNull() ?: 0
                                         }
                                         val destinationBody: @Composable () -> Unit = {
@@ -396,7 +396,7 @@ private fun PracticeApp(
                                                     Screen.Login, Screen.Home -> Unit
                                                     Screen.CurriculumSetup -> CurriculumSetupScreen(state, viewModel)
                                                     Screen.Subjects -> SubjectSelection(state, viewModel)
-                                                    Screen.Topics -> TopicSelection(state, viewModel::toggleTopic)
+                                                    Screen.Topics -> TopicSelection(state, viewModel::upgradeChapter, viewModel::toggleTopic)
                                                     Screen.Setup -> SessionSetup(state, viewModel)
                                                     Screen.Question -> Unit
                                                     Screen.Results -> state.run?.session?.let { session ->
@@ -452,7 +452,8 @@ private fun PracticeApp(
                                         }
                                     }
                                     if (route == Screen.Topics && state.topics.isNotEmpty()) {
-                                        ChapterSelectionFooter(state.setup.topicIds.size, !state.busy, viewModel::configure)
+                                        ChapterSelectionFooter(state.setup.topicIds.size, !state.busy,
+                                            hasLockedChapters = state.topics.any { it.locked }, onNext = viewModel::configure)
                                     }
                                     if (route == Screen.Question) {
                                         state.run?.takeIf { it.session.mode == Mode.PRACTICE && it.session.items.isNotEmpty() }?.let {

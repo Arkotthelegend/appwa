@@ -5,7 +5,7 @@ import { Database } from './database';
 import { catalogLabel, publicPublication } from './learning-catalog';
 import { OfflineCursors, sha256 } from './offline-cursors';
 import { packSize } from './offline-contracts';
-import { activeGrant, readableRevision, readableSql } from './entitlements';
+import { activeGrant, freeChapterSql, readableRevision, readableSql } from './entitlements';
 import { LearningClock } from './learning-clock';
 
 type AssetMeta = { id: string; bytes: number; checksum: string };
@@ -28,21 +28,21 @@ export class OfflinePacks {
     const profile = await this.curriculum.requireProfile(this.db, owner);
     const rows = await this.db.$queryRaw<CatalogRow[]>`
       WITH live AS (
-        SELECT t.id AS topic, t."subjectId" AS subject, q."isPremium" AS premium, count(*)::int AS count
+        SELECT t.id AS topic, t."subjectId" AS subject, NOT ${freeChapterSql(Prisma.sql`t`)} AS premium, count(*)::int AS count
         FROM "Question" q JOIN "QuestionRevision" r ON q."publishedRevisionId" = r.id
         JOIN "Topic" t ON r."topicId" = t.id
         JOIN "Subject" s ON s.id = t."subjectId"
         WHERE r.status = 'PUBLISHED' AND NOT q."rankedOnly"
           AND ${this.curriculum.subjectSqlFor(Prisma.sql`s`, profile)}
-          AND ${readableSql(owner, Prisma.sql`q`, Prisma.sql`t."subjectId"`)}
+          AND ${readableSql(owner, Prisma.sql`q`, Prisma.sql`t`)}
           ${difficulty ? Prisma.sql`AND r.difficulty = ${difficulty}::"Difficulty"` : Prisma.empty}
-        GROUP BY t.id, t."subjectId", q."isPremium"
+        GROUP BY t.id, t."subjectId"
       ), grouped AS (
         SELECT subject, topic, premium, count FROM live
         UNION ALL SELECT subject, NULL, premium, sum(count)::int FROM live GROUP BY subject, premium
       ), packs AS (
         SELECT (CASE WHEN g.premium THEN 'p' ELSE '' END) || (CASE WHEN g.topic IS NULL THEN 's.' || g.subject ELSE 't.' || g.topic END)
-          || '.' || p.part || ${difficulty ? '.' + difficulty : ''} AS id, g.subject AS "subjectId", s.name AS "subjectName",
+          || '.' || p.part || ${difficulty ? '.' + difficulty : ''} || '.v2' AS id, g.subject AS "subjectId", s.name AS "subjectName",
           s."schoolGrade", s."curriculumSubject", s."applicability",
           g.topic AS "topicId", t.name AS "topicName", least(g.count - p.part * ${packSize}, ${packSize})::int AS count,
           p.part + 1 AS part, ((g.count - 1) / ${packSize})::int + 1 AS parts
@@ -102,7 +102,7 @@ export class OfflinePacks {
   }
 
   private async scope(owner: string, id: string) {
-    const [kind, entity, part, difficulty] = id.split('.') as [string, string, string, Difficulty | undefined];
+    const [kind, entity, part, difficulty] = id.slice(0, -3).split('.') as [string, string, string, Difficulty | undefined];
     const premium = kind.startsWith('p');
     const subjectSelect = { id: true, name: true, schoolGrade: true, curriculumSubject: true, applicability: true } as const;
     const topic = kind.endsWith('t') ? await this.db.topic.findUnique({
@@ -111,8 +111,8 @@ export class OfflinePacks {
     const subject = kind.endsWith('s') ? await this.db.subject.findUnique({ where: { id: entity }, select: subjectSelect }) : topic?.subject;
     if (!subject) throw new NotFoundException('Offline pack not found');
     await this.curriculum.assertSubjectEligible(this.db, owner, subject.id);
-    const where = { ...publicPublication, question: { rankedOnly: false, isPremium: premium },
-      ...(premium && { AND: await readableRevision(this.db, owner) }),
+    const where = { ...publicPublication, AND: [premium ? { OR: [{ topic: { chapterNumber: null } }, { topic: { chapterNumber: { gt: 1 } } }] } : { topic: { chapterNumber: 1 } },
+        await readableRevision(this.db, owner)],
       topic: { subjectId: subject.id }, ...(topic && { topicId: topic.id }), ...(difficulty && { difficulty }) } satisfies Prisma.QuestionRevisionWhereInput;
     return { where, subject, topic: topic ? { id: topic.id, name: topic.name } : null, skip: Number(part) * packSize };
   }
@@ -123,7 +123,7 @@ export class OfflinePacks {
       where, skip, take: packSize, orderBy: { questionId: 'asc' },
       select: {
         id: true, questionId: true, prompt: true, explanation: true, type: true, difficulty: true, updatedAt: true,
-        topic: { select: catalogLabel },
+        topic: { select: { ...catalogLabel, chapterNumber: true } },
         question: { select: { premiumPackCode: true } },
         image: { select: { id: true, alt: true } },
         explanationImage: { select: { id: true, alt: true } },

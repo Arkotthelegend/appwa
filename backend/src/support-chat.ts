@@ -34,7 +34,7 @@ const copy = {
     premium: 'Premium access is active on your account. Open Account access for the current details.',
     free: 'Your account currently has free access. Open Account access for the current details.',
     premiumAi: 'Everyday AI is included with Premium. You can still use regular Reed chat.',
-    plans: 'Free accounts have 10 questions total per day across all categories. The allowance resets at midnight Myanmar time. Premium removes the question cap and includes Everyday AI when it is available. Regular Reed chat works on both plans.',
+    plans: 'Free learners can practise Chapter 1 of every subject in Grades 10, 11, and 12 with no daily question limit. Premium unlocks all chapters and includes Everyday AI when available. Regular Reed chat is available on both plans.',
   },
   my: {
     greeting: 'မင်္ဂလာပါ။ Reed အက်ပ် ထည့်သွင်းနည်း၊ အပ်ဒိတ်လုပ်နည်း၊ လေ့ကျင့်မှုနဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။ ဘာကူညီပေးရမလဲ။',
@@ -55,7 +55,7 @@ const copy = {
     premium: 'သင့်အကောင့်မှာ Premium အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «အကောင့် အသုံးပြုခွင့်» မှာ ကြည့်နိုင်ပါတယ်။',
     free: 'သင့်အကောင့်မှာ လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «အကောင့် အသုံးပြုခွင့်» မှာ ကြည့်နိုင်ပါတယ်။',
     premiumAi: 'နေ့စဉ် AI ကို ပရီမီယံဖြင့် အသုံးပြုနိုင်ပါတယ်။ ပုံမှန် Reed စကားပြောစနစ်ကို အသုံးပြုနိုင်ပါတယ်။',
-    plans: 'အခမဲ့ အကောင့်ဖြင့် အမျိုးအစားအားလုံးအတွက် တစ်နေ့ မေးခွန်း စုစုပေါင်း ၁၀ ခု ဖြေနိုင်ပါတယ်။ မြန်မာစံတော်ချိန် ညသန်းခေါင်မှာ ပြန်စပါတယ်။ ပရီမီယံမှာ မေးခွန်း အကန့်အသတ် မရှိဘဲ ရရှိနိုင်ချိန်တွင် နေ့စဉ် AI ကို သုံးနိုင်ပါတယ်။ ပုံမှန် Reed စကားပြောစနစ်ကို အကောင့်နှစ်မျိုးလုံး သုံးနိုင်ပါတယ်။',
+    plans: 'အခမဲ့ အကောင့်ဖြင့် တန်း ၁၀၊ ၁၁ နှင့် ၁၂ ရှိ ဘာသာရပ်တိုင်း၏ အခန်း ၁ ကို နေ့စဉ် ကန့်သတ်ချက်မရှိ လေ့ကျင့်နိုင်ပါတယ်။ Premium ဖြင့် အခန်းအားလုံးကို ဖွင့်နိုင်ပြီး ရရှိနိုင်ချိန်တွင် နေ့စဉ် AI ကို သုံးနိုင်ပါတယ်။ ပုံမှန် Reed စကားပြောစနစ်ကို အကောင့်နှစ်မျိုးလုံး သုံးနိုင်ပါတယ်။',
   },
 } as const;
 

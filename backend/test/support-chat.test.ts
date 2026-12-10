@@ -240,8 +240,8 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
   it('describes current formats, difficulties and topics from only readable practice questions', async () => {
     const tag = randomUUID().replace(/[^a-f]/g, '');
     const subject = await db.subject.create({ data: { name: 'Grade 11 · Support catalog fixture (စမ်းသပ်ဘာသာရပ်) ' + tag } });
-    const topic = await db.topic.create({ data: { name: 'Visible sample topic', subjectId: subject.id } });
-    const restricted = await db.topic.create({ data: { name: 'Restricted sample topic', subjectId: subject.id } });
+    const topic = await db.topic.create({ data: { name: 'Visible sample topic', subjectId: subject.id, chapterNumber: 1 } });
+    const restricted = await db.topic.create({ data: { name: 'Restricted sample topic', subjectId: subject.id, chapterNumber: 2 } });
     try {
       for (const sample of [
         { type: 'SINGLE_CHOICE', difficulty: 'EASY', topicId: topic.id },
@@ -467,7 +467,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     ['my', 'language', 'FAQ', /English|ဘာသာစကား/],
     ['en', 'not working', 'CLARIFY', /What stopped working/],
     ['en', 'tell me about bookmarks in Reed', 'FAQ', /bookmark/i],
-    ['en', 'What does it mean when I leave the chapters unchecked?', 'GUIDE', /All chapters.*Continue/s],
+    ['en', 'What does it mean when I leave the chapters unchecked?', 'GUIDE', /All available chapters.*Continue/s],
     ['my', 'လွတ်သွားသည့် မေးခွန်းတွေ ပြန်ဖြေချင်တယ်', 'GUIDE', /အနှစ်ချုပ်.*ပြန်ဖြေရန်/],
     ['my', 'ဖုန်းထဲတွင် သိမ်းထားပြီး • အကောင့်သို့ ပို့ရာတွင် စစ်ဆေးရန် လိုသည်', 'GUIDE', /ရလဒ်ပေါ်က အကူအညီ/],
     ['en', 'what is Reed API key', 'ESCALATE', /couldn’t match/],

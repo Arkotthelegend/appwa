@@ -76,6 +76,7 @@ data class PracticeState(
     val paymentReferenceUi: PaymentReferenceUi = PaymentReferenceUi(),
     val paymentNotices: List<PaymentNotice> = emptyList(),
     val accountAccessFromSupportChat: Boolean = false,
+    val upgradeTopicId: String? = null,
     val premiumSubjects: List<PremiumSubject> = emptyList(),
     val support: SupportContext? = null,
     val supportFromOfflineResult: Boolean = false,
@@ -198,7 +199,6 @@ class PracticeViewModel @Inject constructor(
         mutable.update { it.copy(account = account, screen = Screen.Home, offline = !offlineSettings.connected(),
             local = it.local.copy(active = false)) }
         updateActive(account.id)
-        updateQuestionBalance(account.id)
         observeOffline(account.id)
         offlineWork.enable(account.id)
         if (offlineSettings.connected()) refreshAccess(account.id)
@@ -491,7 +491,7 @@ class PracticeViewModel @Inject constructor(
     }
 
     fun toggleTopic(id: String) {
-        if (mutable.value.busy) return
+        if (mutable.value.busy || mutable.value.topics.any { it.id == id && it.locked }) return
         mutable.update { it.copy(setup = it.setup.copy(topicIds = it.setup.topicIds.toggle(id), available = null)) }
         if (mutable.value.screen == Screen.OfflineSetup) perform { refreshOfflineCount() }
     }
@@ -516,19 +516,13 @@ class PracticeViewModel @Inject constructor(
 
     private suspend fun checkAvailability() {
         val availability = repository.count(mutable.value.setup)
-        mutable.update { state ->
-            val membership = availability.remaining?.let { MembershipStatus(true, false, it, availability.resetsAt) }
-            state.copy(setup = state.setup.copy(available = availability.count), access = state.access?.let {
-                if (membership == null) it else it.copy(membership = membership)
-            })
-        }
+        mutable.update { it.copy(setup = it.setup.copy(available = availability.count)) }
     }
 
     fun start() = perform {
         val setup = mutable.value.setup
         val subject = requireNotNull(setup.subject)
-        val remaining = mutable.value.access?.membership?.remaining ?: setup.count
-        val count = minOf(setup.count, setup.available ?: setup.count, remaining).coerceAtLeast(1)
+        val count = minOf(setup.count, setup.available ?: setup.count).coerceAtLeast(1)
         val input = LearningInput(subject.id, "", count, setup.topicIds.toList(),
             setup.minutes.takeIf { setup.mode == Mode.EXAM })
         startSession(input, Screen.Setup)
@@ -539,8 +533,7 @@ class PracticeViewModel @Inject constructor(
         val screen = mutable.value.screen
         val subjectId = question?.subjectId ?: mutable.value.collectionSubject?.id ?: return@perform
         val topics = if (question == null) listOfNotNull(mutable.value.collectionTopic?.id) else emptyList()
-        val remaining = mutable.value.access?.membership?.remaining
-        startSession(LearningInput(subjectId, "", if (question == null) (remaining ?: 10).coerceIn(1, 10) else 1, topics,
+        startSession(LearningInput(subjectId, "", if (question == null) 10 else 1, topics,
             questionId = question?.questionId), screen)
     }
 
@@ -1193,8 +1186,6 @@ class PracticeViewModel @Inject constructor(
     private suspend fun updateAccess(owner: String) {
         val access = repository.access(owner)
         if (access.access != "PREMIUM") downloads.clearAuthorizations(owner)
-        offlinePractice.updateMembership(owner, access.membership)
-        updateQuestionBalance(owner)
         mutable.update { if (it.account?.id == owner) it.copy(access = access) else it }
     }
 
@@ -1237,6 +1228,9 @@ class PracticeViewModel @Inject constructor(
 
     fun accountAccess() = openAccountAccess(fromSupportChat = false)
 
+    fun upgradeChapter(topicId: String) = openAccountAccess(fromSupportChat = false, upgradeTopicId = topicId)
+
+
     internal fun openPaymentsFromSupportChat() {
         val current = mutable.value
         if (current.screen == Screen.SupportChat && current.supportChat.openPayments) {
@@ -1245,6 +1239,21 @@ class PracticeViewModel @Inject constructor(
     }
 
     internal fun backFromAccountAccess() {
+        if (mutable.value.upgradeTopicId != null) {
+            perform {
+                val current = mutable.value
+                val subject = requireNotNull(current.setup.subject)
+                val topics = if (offlineSettings.connected()) repository.topics(subject.id) else current.topics
+                val selected = topics.firstOrNull { it.id == current.upgradeTopicId && !it.locked }
+                val available = topics.filterNot { it.locked }.map { it.id }.toSet()
+                mutable.update {
+                    it.copy(screen = Screen.Topics, upgradeTopicId = null, topics = topics,
+                        setup = it.setup.copy(topicIds = selected?.let { topic -> setOf(topic.id) }
+                            ?: it.setup.topicIds.intersect(available), available = null))
+                }
+            }
+            return
+        }
         if (!mutable.value.accountAccessFromSupportChat) {
             home()
             return
@@ -1253,12 +1262,13 @@ class PracticeViewModel @Inject constructor(
         mutable.update { it.copy(screen = Screen.SupportChat, accountAccessFromSupportChat = false, error = null, canRetry = false) }
     }
 
-    private fun openAccountAccess(fromSupportChat: Boolean) = perform {
+    private fun openAccountAccess(fromSupportChat: Boolean, upgradeTopicId: String? = null) = perform {
         if (mutable.value.screen != Screen.AccountAccess) telemetry.event(ReedTelemetry.Event.PREMIUM_ACCESS_VIEWED)
         val owner = owner()
         mutable.update {
             it.copy(
                 screen = Screen.AccountAccess,
+                upgradeTopicId = upgradeTopicId ?: it.upgradeTopicId,
                 accountAccessFromSupportChat = fromSupportChat || it.screen == Screen.AccountAccess && it.accountAccessFromSupportChat,
                 supportChat = it.supportChat.copy(openPayments = false),
             )
@@ -1516,24 +1526,10 @@ class PracticeViewModel @Inject constructor(
         mutable.update { it.copy(screen = Screen.OfflineLibrary, run = null, offlineRun = false,
             local = it.local.copy(preview = null, catalogLoading = false)) }
         val owner = owner()
-        updateQuestionBalance(owner)
         updateActive(owner)
         val bytes = downloads.bytes(owner)
         updateLocal(owner) { it.copy(bytes = bytes) }
         if (offlineSettings.connected()) loadCatalog(mutable.value.local.catalogQuery)
-    }
-
-    private suspend fun updateQuestionBalance(owner: String) {
-        val balance = offlinePractice.questionBalance(owner)
-        updateLocal(owner) { it.copy(questionBalance = balance) }
-    }
-
-    fun reserveOfflineQuestions() = perform {
-        val owner = owner()
-        updateAccess(owner)
-        offlinePractice.reserveQuestions(owner) { requestId -> repository.reserveOfflineQuestions(owner, requestId) }
-        updateAccess(owner)
-        if (mutable.value.screen == Screen.OfflineSetup) refreshOfflineCount()
     }
 
     fun loadCatalog(query: String, more: Boolean = false) {
@@ -1663,7 +1659,6 @@ class PracticeViewModel @Inject constructor(
     private suspend fun localWrite(write: suspend (String) -> OfflineRun) {
         val owner = owner()
         showOffline(write(owner))
-        updateQuestionBalance(owner)
         offlineWork.enqueueSync(owner)
         updateActive(owner)
     }

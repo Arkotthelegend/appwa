@@ -80,6 +80,12 @@ export function activeGrant(now: Date): Prisma.UserEntitlementWhereInput {
   return { status: 'ACTIVE', startsAt: { lte: now }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] };
 }
 
+export const freeChapter = { topic: { chapterNumber: 1 } } as const;
+
+export function freeChapterSql(topic: Prisma.Sql) {
+  return Prisma.sql`(${topic}."chapterNumber" IS NOT DISTINCT FROM 1)`;
+}
+
 // The same policy is used for catalog queries, stored sessions, and protected images.
 export async function readableRevision(tx: Prisma.TransactionClient, userId: string): Promise<Prisma.QuestionRevisionWhereInput> {
   const scopes = await tx.userEntitlement.findMany({ where: { userId, ...activeGrant(new Date()) }, distinct: ['scope', 'scopeKey'],
@@ -88,16 +94,16 @@ export async function readableRevision(tx: Prisma.TransactionClient, userId: str
   const keys = (scope: 'SUBJECT' | 'PACK') => scopes.filter((row) => row.scope === scope && row.scopeKey).map((row) => row.scopeKey!);
   const subjects = keys('SUBJECT');
   const packs = keys('PACK');
-  return { OR: [{ question: { isPremium: false } }, ...(subjects.length ? [{ topic: { subjectId: { in: subjects } } }] : []),
+  return { OR: [freeChapter, ...(subjects.length ? [{ topic: { subjectId: { in: subjects } } }] : []),
     ...(packs.length ? [{ question: { premiumPackCode: { in: packs } } }] : [])] };
 }
 
-export function readableSql(userId: string, question: Prisma.Sql, subject: Prisma.Sql) {
-  return Prisma.sql`(NOT ${question}."isPremium" OR EXISTS (
+export function readableSql(userId: string, question: Prisma.Sql, topic: Prisma.Sql) {
+  return Prisma.sql`(${freeChapterSql(topic)} OR EXISTS (
     SELECT 1 FROM "UserEntitlement" e WHERE e."userId" = ${userId}::uuid AND e.status = 'ACTIVE'
     AND e."startsAt" <= (statement_timestamp() AT TIME ZONE 'UTC')
     AND (e."expiresAt" IS NULL OR e."expiresAt" > (statement_timestamp() AT TIME ZONE 'UTC'))
-    AND (e.scope = 'ALL' OR (e.scope = 'SUBJECT' AND e."scopeKey" = ${subject}::text)
+    AND (e.scope = 'ALL' OR (e.scope = 'SUBJECT' AND e."scopeKey" = ${topic}."subjectId"::text)
       OR (e.scope = 'PACK' AND e."scopeKey" = ${question}."premiumPackCode"))
   ))`;
 }

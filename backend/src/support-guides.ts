@@ -58,8 +58,8 @@ export const supportGuides = {
     title: { en: 'Start a practice quiz', my: 'လေ့ကျင့်မှု စတင်ရန်' },
     feature: /\b(?:quiz|normal practice|regular practice|practice|practise)\b|ပုံမှန်\s*လေ့ကျင့်|စ\s*ဖြေ/u,
     answer: {
-      en: '1. On Today, tap Start practice.\n2. Choose a grade or subject. On Choose chapters, select the chapters you want or leave them unchecked to include them all.\n3. Tap Continue, set up the session, then tap Start practice.',
-      my: '၁။ ယနေ့မှာ «ပုံမှန် လေ့ကျင့်ရန်» ကို နှိပ်ပါ။\n၂။ အတန်း ဒါမှမဟုတ် ဘာသာရပ်ကို ရွေးပါ။ «အခန်းများ ရွေးပါ» မျက်နှာပြင်မှာ ဖြေချင်တဲ့ အခန်းတွေကို ရွေးပါ။ တစ်ခန်းမှ မရွေးရင် အခန်းအားလုံး ပါဝင်ပါမယ်။\n၃။ «ဆက်ရန်» ကို နှိပ်ပြီး လေ့ကျင့်မှုအတွက် သတ်မှတ်ချက်တွေ ရွေးပါ။ ပြီးရင် «လေ့ကျင့်မှု စတင်ရန်» ကို နှိပ်ပါ။',
+      en: '1. On Today, tap Choose a subject.\n2. Choose a grade or subject. On Choose chapters, select the chapters you want or leave them unchecked to include all available chapters.\n3. Tap Continue, set up the session, then tap Start practice.',
+      my: '၁။ ယနေ့မှာ «ဘာသာရပ် ရွေးပါ» ကို နှိပ်ပါ။\n၂။ အတန်း ဒါမှမဟုတ် ဘာသာရပ်ကို ရွေးပါ။ «အခန်းများ ရွေးပါ» မျက်နှာပြင်မှာ ဖြေချင်တဲ့ အခန်းတွေကို ရွေးပါ။ တစ်ခန်းမှ မရွေးရင် အသုံးပြုနိုင်သော အခန်းအားလုံး ပါဝင်ပါမယ်။\n၃။ «ဆက်ရန်» ကို နှိပ်ပြီး လေ့ကျင့်မှုအတွက် သတ်မှတ်ချက်တွေ ရွေးပါ။ ပြီးရင် «လေ့ကျင့်မှု စတင်ရန်» ကို နှိပ်ပါ။',
     },
     related: ['exam', 'offline', 'progress'],
   },
@@ -148,8 +148,8 @@ export const supportGuides = {
     title: { en: 'Ranked competitions', my: 'အဆင့်သတ်မှတ် ပြိုင်ပွဲများ' },
     feature: /\b(?:ranked|competition|competitions)\b|ပြိုင်ပွဲ/u,
     answer: {
-      en: 'Open Study → Ranked competitions while online. Choose an event to see the Myanmar opening and closing times and entry rules. Scheduled competitions are open to Free and Premium learners without using the daily question allowance. A late start gives you only the remaining time.',
-      my: 'အင်တာနက် ချိတ်ပြီး လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများကို ဖွင့်ပါ။ ပြိုင်ပွဲတစ်ခုကို ရွေးပြီး မြန်မာစံတော်ချိန်ဖြင့် ဖွင့်ချိန်၊ ပိတ်ချိန်နှင့် ပါဝင်ရန် သတ်မှတ်ချက်များကို ကြည့်ပါ။ သတ်မှတ်ချိန်ပြိုင်ပွဲများကို Free နှင့် Premium နှစ်မျိုးလုံး နေ့စဉ်မေးခွန်းခွဲတမ်း မသုံးဘဲ ပါဝင်နိုင်ပါသည်။ နောက်ကျမှ စပါက ကျန်သည့်အချိန်အတွင်း ဖြေဆိုရပါမည်။',
+      en: 'Open Study → Ranked competitions while online. Choose an event to see the Myanmar opening and closing times and entry rules. Scheduled competitions are open to Free and Premium learners. A late start gives you only the remaining time.',
+      my: 'အင်တာနက် ချိတ်ပြီး လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများကို ဖွင့်ပါ။ ပြိုင်ပွဲတစ်ခုကို ရွေးပြီး မြန်မာစံတော်ချိန်ဖြင့် ဖွင့်ချိန်၊ ပိတ်ချိန်နှင့် ပါဝင်ရန် သတ်မှတ်ချက်များကို ကြည့်ပါ။ သတ်မှတ်ချိန်ပြိုင်ပွဲများကို Free နှင့် Premium နှစ်မျိုးလုံး ပါဝင်နိုင်ပါသည်။ နောက်ကျမှ စပါက ကျန်သည့်အချိန်အတွင်း ဖြေဆိုရပါမည်။',
     },
     related: ['dailyExam', 'leaderboard', 'exam'],
   },
@@ -168,8 +168,8 @@ export const supportGuides = {
     title: { en: 'Daily Exam', my: 'နေ့စဉ် စာမေးပွဲ' },
     feature: /\b(?:daily exam|6\s*pm|18:00|daily leaderboard)\b|နေ့စဉ်\s*စာမေးပွဲ|နေ့စဉ်\s*အဆင့်ဇယား/u,
     answer: {
-      en: 'Daily Exam runs automatically every day at 6:00 PM Myanmar time with entry open until 6:05 PM (default 18 MCQs across all 6 subjects in 60 seconds). Every admitted learner receives their full 60-second duration without spending daily practice quota. Both Free and Premium learners get one attempt per Myanmar date, with grade-separated Daily Leaderboards.',
-      my: 'နေ့စဉ် စာမေးပွဲသည် နေ့စဉ် မြန်မာစံတော်ချိန် ညနေ ၆:၀၀ နာရီတွင် စတင်ဖွင့်လှစ်ပြီး ၆:၀၅ နာရီအထိ ဝင်ရောက်ဖြေဆိုနိုင်ပါသည် (ပုံသေ ၆ ဘာသာစလုံးမှ မေးခွန်း ၁၈ ပုဒ်၊ ဖြေဆိုချိန် စက္ကန့် ၆၀)။ ဝင်ရောက်ခွင့်ရသူတိုင်း နေ့စဉ်မေးခွန်းခွဲတမ်း မသုံးဘဲ စက္ကန့် ၆၀ အပြည့် ရရှိပါမည်။ Free နှင့် Premium နှစ်မျိုးလုံး မြန်မာရက်စွဲတစ်ရက်လျှင် ၁ ကြိမ် ဖြေဆိုနိုင်ပြီး အတန်းအလိုက် နေ့စဉ် အဆင့်ဇယား ပြသပေးပါသည်။',
+      en: 'On Today, open the gold Daily Exam card. View Details shows the schedule and rules. Use Join Daily Exam during entry or Resume exam for an active sitting. By default, entry opens at 6:00 PM Myanmar time and closes at 6:05 PM. The default paper has 18 questions across six subjects in 60 seconds. Every admitted learner receives the full configured exam duration. Both Free and Premium learners get one attempt per Myanmar date, with grade-separated Daily Leaderboards.',
+      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အသေးစိတ်ကြည့်ရန်ကို နှိပ်ပြီး အချိန်ဇယားနဲ့ စည်းမျဉ်းတွေကို ကြည့်ပါ။ ဝင်ခွင့်ဖွင့်ချိန်မှာ ဝင်ဖြေနိုင်ပြီး မပြီးသေးတဲ့ စာမေးပွဲကို ဆက်ဖြေနိုင်ပါတယ်။ ပုံမှန်အားဖြင့် နေ့စဉ် မြန်မာစံတော်ချိန် ညနေ ၆:၀၀ နာရီတွင် စတင်ဖွင့်လှစ်ပြီး ၆:၀၅ နာရီအထိ ဝင်ရောက်ဖြေဆိုနိုင်ပါသည် (ပုံသေ ၆ ဘာသာစလုံးမှ မေးခွန်း ၁၈ ပုဒ်၊ ဖြေဆိုချိန် စက္ကန့် ၆၀)။ ဝင်ရောက်ခွင့်ရသူတိုင်း သတ်မှတ်ထားတဲ့ ဖြေဆိုချိန်အပြည့် ရရှိပါမည်။ Free နှင့် Premium နှစ်မျိုးလုံး မြန်မာရက်စွဲတစ်ရက်လျှင် ၁ ကြိမ် ဖြေဆိုနိုင်ပြီး အတန်းအလိုက် နေ့စဉ် အဆင့်ဇယား ပြသပေးပါသည်။',
     },
     related: ['learningProfile', 'leaderboard', 'ranked'],
   },
@@ -218,8 +218,8 @@ export const supportGuides = {
     title: { en: 'Choosing chapters', my: 'အခန်းများ ရွေးချယ်ခြင်း' },
     feature: /\b(?:choose chapters|all chapters|leave (?:the )?chapters (?:unchecked|blank)|(?:chapter|chapters) (?:checkboxes|unchecked|selected))\b|အခန်း(?:များ)?\s*အားလုံး|အခန်း.{0,20}(?:မရွေး|မခြစ်)/u,
     answer: {
-      en: 'On Choose chapters, select the chapters you want, or leave all boxes clear to include All chapters. Tap Continue in the bottom bar. The next screen shows how many questions are available in those chapters. If the count is too low, choose more chapters or reduce your requested count.',
-      my: 'အခန်းများ ရွေးပါ စာမျက်နှာမှာ လေ့ကျင့်ချင်တဲ့ အခန်းတွေကို ရွေးပါ။ အခန်းအားလုံး ပါစေချင်ရင် ဘာတစ်ခုမှ မခြစ်ဘဲ အောက်က ဆက်ရန်ကို နှိပ်ပါ။ နောက်စာမျက်နှာမှာ ရွေးထားတဲ့ အခန်းတွေအတွက် ရနိုင်တဲ့ မေးခွန်းအရေအတွက်ကို တွေ့ရပါမယ်။ မေးခွန်းနည်းနေရင် အခန်း ပိုရွေးပါ၊ ဒါမှမဟုတ် ဖြေမယ့်အရေအတွက်ကို လျှော့ပါ။',
+      en: 'On Choose chapters, select the chapters you want, or leave all boxes clear to include All available chapters. Tap a locked chapter to see the Premium upgrade. Tap Continue in the bottom bar. The next screen shows how many questions are available in those chapters. If the count is too low, choose more chapters or reduce your requested count.',
+      my: 'အခန်းများ ရွေးပါ စာမျက်နှာမှာ လေ့ကျင့်ချင်တဲ့ အခန်းတွေကို ရွေးပါ။ အသုံးပြုနိုင်သော အခန်းအားလုံး ပါစေချင်ရင် ဘာတစ်ခုမှ မခြစ်ဘဲ အောက်က ဆက်ရန်ကို နှိပ်ပါ။ နောက်စာမျက်နှာမှာ ရွေးထားတဲ့ အခန်းတွေအတွက် ရနိုင်တဲ့ မေးခွန်းအရေအတွက်ကို တွေ့ရပါမယ်။ ပိတ်ထားသော အခန်းကို နှိပ်ပြီး Premium သို့ အဆင့်မြှင့်နိုင်ပါတယ်။ မေးခွန်းနည်းနေရင် အခန်း ပိုရွေးပါ၊ ဒါမှမဟုတ် ဖြေမယ့်အရေအတွက်ကို လျှော့ပါ။',
     },
     related: ['practice', 'exam'],
   },
@@ -248,8 +248,8 @@ export const supportGuides = {
     title: { en: 'Question selection in the current app', my: 'လက်ရှိအက်ပ်မှာ မေးခွန်း ရွေးချယ်ရန်' },
     feature: /\b(?:difficulty (?:filter|level|setting)|(?:question|practice|quiz|exam) difficulty|(?:choose|change|select|set|find).{0,20}difficulty|(?:easy|medium|hard) (?:mode|level|filter))\b|အခက်အခဲ\s*အဆင့်|အခက်အခဲ.{0,16}(?:ဘယ်မှာ|ရွေး|ပျောက်)/u,
     answer: {
-      en: 'The current Reed setup uses a grade or subject, chapters and a question count. The difficulty filter was removed in newer builds. If your version still shows difficulty, select it in Setup. On Choose chapters, leave every chapter unchecked to include All chapters. If too few questions are available, choose more chapters or lower the question count.',
-      my: 'လက်ရှိ Reed မှာ အတန်း သို့မဟုတ် ဘာသာရပ်၊ အခန်းနဲ့ မေးခွန်းအရေအတွက်ကို ရွေးနိုင်ပါတယ်။ ဗားရှင်းအသစ်မှာ အခက်အခဲအဆင့် ရွေးချယ်မှုကို ဖယ်ထားပါတယ်။ သင့်ဗားရှင်းမှာ ရှိသေးရင် ပြင်ဆင်ရန်မှာ ရွေးပါ။ အခန်းအားလုံး ပါစေချင်ရင် အခန်းများ ရွေးပါ မှာ ဘာမှ မခြစ်ပါနဲ့။ မေးခွန်းနည်းရင် အခန်း ပိုရွေးပါ သို့မဟုတ် ဖြေမယ့် အရေအတွက်ကို လျှော့ပါ။',
+      en: 'The current Reed setup uses a grade or subject, chapters and a question count. The difficulty filter was removed in newer builds. If your version still shows difficulty, select it in Setup. On Choose chapters, leave every chapter unchecked to include All available chapters. Tap a locked chapter to see the Premium upgrade. If too few questions are available, choose more chapters or lower the question count.',
+      my: 'လက်ရှိ Reed မှာ အတန်း သို့မဟုတ် ဘာသာရပ်၊ အခန်းနဲ့ မေးခွန်းအရေအတွက်ကို ရွေးနိုင်ပါတယ်။ ဗားရှင်းအသစ်မှာ အခက်အခဲအဆင့် ရွေးချယ်မှုကို ဖယ်ထားပါတယ်။ သင့်ဗားရှင်းမှာ ရှိသေးရင် ပြင်ဆင်ရန်မှာ ရွေးပါ။ အသုံးပြုနိုင်သော အခန်းအားလုံး ပါစေချင်ရင် အခန်းများ ရွေးပါ မှာ ဘာမှ မခြစ်ပါနဲ့။ မေးခွန်းနည်းရင် အခန်း ပိုရွေးပါ သို့မဟုတ် ဖြေမယ့် အရေအတွက်ကို လျှော့ပါ။',
     },
     related: ['chapters', 'practice', 'exam'],
   },
@@ -426,8 +426,8 @@ export function isFollowUp(text: string) {
 
 export function guideAnswer(id: GuideId, language: FaqLanguage, message: string, entry?: SupportEntry) {
   if (id === 'access' && /^(?:(?:reed )?premium|is reed free|ပရီမီယံ)$/u.test(supportTopicText(message))) return language === 'my'
-    ? 'Reed မှာ အခမဲ့ လေ့ကျင့်နိုင်တဲ့ မေးခွန်းတွေနဲ့ ပရီမီယံ အသုံးပြုခွင့် လိုတဲ့ အကြောင်းအရာတွေ ရှိပါတယ်။ သင့်အကောင့်နဲ့ ဘာတွေသုံးနိုင်လဲ သိဖို့ အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်ကို ကြည့်ပါ။'
-    : 'Reed offers free practice questions. Some content requires Premium access. Open Account → Profile → Account access to see what your account can use.';
+    ? 'အခမဲ့ အကောင့်ဖြင့် ဘာသာရပ်တိုင်း၏ အခန်း ၁ ကို နေ့စဉ် ကန့်သတ်ချက်မရှိ လေ့ကျင့်နိုင်ပါတယ်။ Premium ဖြင့် အခန်းအားလုံးကို ဖွင့်နိုင်ပါတယ်။ သင့်အကောင့်နဲ့ ဘာတွေသုံးနိုင်လဲ သိဖို့ အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်ကို ကြည့်ပါ။'
+    : 'Free learners can practise Chapter 1 in every subject without a daily question limit. Premium unlocks every chapter. Tap a locked chapter to upgrade. Open Account → Profile → Account access to see what your account can use.';
   if (id === 'access' && blockedAccess.test(message)) return language === 'my'
     ? 'အင်တာနက် ပြန်ချိတ်ပြီး ငွေပေးချေမှု တင်ခဲ့တဲ့ Reed အကောင့်နဲ့ ဝင်ပါ။ အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်မှာ အသုံးပြုခွင့် ပြန်စစ်ရန်ကို နှိပ်ပါ။ ဖွင့်ချင်တဲ့ ဘာသာရပ် သို့မဟုတ် မေးခွန်းအစု အကျုံးဝင်လား၊ သက်တမ်းရှိသေးလား ကြည့်ပါ။ မရသေးရင် ပိတ်နေတဲ့ အကြောင်းအရာကို ဖော်ပြပြီး အကူအညီ တောင်းပါ။'
     : 'Reconnect and sign in with the same Reed account you used to submit the payment. Open Account → Profile → Account access and tap Check access again. Check that the grant covers the subject or pack and is still active. If it is still locked, use Request support and name the content.';

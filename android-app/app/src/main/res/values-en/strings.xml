@@ -633,4 +633,10 @@
     <string name="time_used">Time Used</string>
     <string name="daily_rank">Daily Rank</string>
     <string name="exam_date">Exam Date</string>
+    <string name="premium_all_chapters">Premium unlocks all chapters in every subject across Grades 10, 11, and 12.</string>
+    <string name="upgrade_premium">Upgrade to Premium</string>
+    <string name="premium_chapter_locked">🔒 Premium</string>
+    <string name="all_available_chapters">All available chapters</string>
+    <string name="free_chapter_access">Practise Chapter 1 of every subject in Grades 10, 11, and 12 without a daily limit.</string>
+    <string name="download_chapter_pack_again">Download this pack again from Available packs.</string>
 </resources>

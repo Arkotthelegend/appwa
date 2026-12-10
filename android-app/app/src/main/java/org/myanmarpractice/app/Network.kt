@@ -63,6 +63,8 @@ data class Subject(
     val schoolGrade: String? = null,
     val curriculumSubject: String? = null,
     val applicability: String? = null,
+    val chapterNumber: Int? = null,
+    val locked: Boolean = false,
 )
 data class Choice(val id: String, val text: String)
 data class Question(
@@ -147,8 +149,6 @@ interface PracticeApi {
     @POST("v1/payments/references/notices/{id}/seen")
     suspend fun paymentNoticeSeen(@Header("Authorization") bearer: String, @Path("id") id: String)
 
-    @POST("v1/membership/offline")
-    suspend fun reserveOfflineQuestions(@Header("Authorization") bearer: String, @Body request: OfflineQuestionRequest): OfflineQuestionPermit
 
     @GET("v1/payments/references")
     suspend fun paymentReferences(@Header("Authorization") bearer: String, @Query("offset") offset: Int): PaymentReferencePage

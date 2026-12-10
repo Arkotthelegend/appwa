@@ -10,7 +10,7 @@ import { Administration } from './administration';
 import { Assets, imageUploadLimits, type UploadedImage } from './assets';
 import { audit } from './audit';
 import { Access, AuthGuard, codesFor, CurrentUser, type Identity, PermissionGuard, requireCode, Requires, RequiresAny } from './auth';
-import { BodyContract, nameInput, practiceSubjectQuery, read, startInput, subjectInput, subjectPatchInput } from './contracts';
+import { BodyContract, topicInput, practiceSubjectQuery, read, startInput, subjectInput, subjectPatchInput } from './contracts';
 import { applicabilityFor, Curriculum, curriculumInput } from './curriculum';
 import { Database } from './database';
 import { Explanations } from './explanations';
@@ -221,18 +221,18 @@ export class AdminController {
 
   @Post('subjects/:subjectId/topics')
   @Requires(p.catalog)
-  @BodyContract(nameInput)
+  @BodyContract(topicInput)
   createTopic(@CurrentUser() user: Identity, @Param('subjectId') subjectId: string, @Body() body: unknown) {
-    const data = { subjectId: read(id, subjectId), ...read(nameInput, body) };
+    const data = { subjectId: read(id, subjectId), ...read(topicInput, body) };
     return this.catalogChange(user.id, 'topic', 'create', (tx) => tx.topic.create({ data }));
   }
 
   @Patch('topics/:topicId')
   @Requires(p.catalog)
-  @BodyContract(nameInput)
+  @BodyContract(topicInput)
   renameTopic(@CurrentUser() user: Identity, @Param('topicId') topicId: string, @Body() body: unknown) {
     const where = { id: read(id, topicId) };
-    const data = read(nameInput, body);
+    const data = read(topicInput, body);
     return this.catalogChange(user.id, 'topic', 'rename', (tx) => tx.topic.update({ where, data }));
   }
 

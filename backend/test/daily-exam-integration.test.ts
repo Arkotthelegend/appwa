@@ -55,7 +55,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily ranked exam 
         });
       }
       const topic = await db.topic.create({
-        data: { subjectId: subject.id, name: `${grade} ${sub} Daily Topic ${randomUUID().slice(0, 4)}` },
+        data: { subjectId: subject.id, chapterNumber: 1, name: `${grade} ${sub} Daily Topic ${randomUUID().slice(0, 4)}` },
       });
 
       for (let i = 0; i < countPerSubject; i++) {

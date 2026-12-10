@@ -6,6 +6,7 @@ export { id, questionInput, draftInput, transitionInput, answerInput, type Quest
 import { id, contentText } from './workflow-contracts';
 
 export const nameInput = z.strictObject({ name: contentText(120) });
+export const topicInput = nameInput.extend({ chapterNumber: z.number().int().min(1).max(999).nullable().optional() });
 export const subjectInput = z.strictObject({
   name: contentText(120),
   schoolGrade: z.enum(SchoolGrade).nullable().optional(),

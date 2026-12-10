@@ -21,9 +21,11 @@ Authenticated requests to `/v1/leaderboards/daily`, `/weekly`, and `/elo` with `
 
 ## Membership policy
 
-`GET /v1/membership` returns rollout status, full-plan eligibility, remaining Free questions and the next Myanmar midnight. `GET /v1/entitlements/me/status` includes the same membership fields when the policy is enabled. `GET /v1/questions/available-count` caps the result at the Free balance and includes `remaining` and `resetsAt` for Free learners. New practice, exam, collection and ranked starts enforce the same balance and return HTTP 409 with `DAILY_QUESTION_LIMIT` when the requested session exceeds it.
+`GET /v1/membership` and the optional membership object on `GET /v1/entitlements/me/status` retain `remaining` and `resetsAt` as null for compatibility. `GET /v1/questions/available-count` returns the accessible question count for the filters.
 
-`POST /v1/membership/offline` accepts a UUID `requestId` and returns a signed, account-bound permit with its validity window and reserved amount. A retry with the same request ID returns the same permit. Include the token as `questionPermit` in the offline `PRACTICE_START` event. Expired or exhausted permits and starts without a permit under the enabled policy return the event error `OFFLINE_QUESTION_ALLOWANCE_INVALID`.
+`GET /v1/subjects/:id/topics` returns published topics with `id`, `name`, nullable `chapterNumber`, and `locked`. A topic is locked when the learner can read none of its published practice questions. Free reads Chapter 1 and any content covered by existing scoped grants. An active full-access grant reads all published chapters. The curriculum profile still determines which subjects are browsable in a single session.
+
+`POST /v1/membership/offline` returns `{ "enabled": false }` for older clients. Sync accepts the legacy `questionPermit` field for compatibility. Locked offline revisions require a signed revision permit. New pack identifiers end in `.v2`. Topic create and patch endpoints accept optional `chapterNumber` (1–999, or null to clear it).
 
 `GET /v1/payments/references/options` returns the active KPay recipient and full Premium packages. Each payable option carries a signed quote bound to the learner, package version, original price and recipient for 24 hours. Pass it as `quote` when posting the transaction reference. `POST /v1/admin/payments/:id/hold` accepts `requestId` and optional `feedback` and `notes` from the assigned reviewer. `GET /v1/payments/references/notices` returns the learner’s pending hold and approval notices. `POST /v1/payments/references/notices/:id/seen` acknowledges a notice, idempotently and within the caller’s account.
 
@@ -273,7 +275,7 @@ When `CURRICULUM_REQUIRED=true` (the default), `GET /v1/me` includes nullable `s
 | `PUT /v1/me/curriculum` | Set or update `{ schoolGrade, subjectCombination }` unless an active exam exists |
 | `GET /v1/admin/catalog/summary` | Admin grade-by-subject slot matrix and incomplete mapping warnings |
 | `GET /v1/daily-exam/today` | Current Myanmar-day Daily Exam schedule, readiness, paper metadata, and own entry |
-| `POST /v1/daily-exam/enter` | Enter within the active entry window (returns or resumes the owned `PracticeSession` without debiting daily practice quota) |
+| `POST /v1/daily-exam/enter` | Enter within the active entry window (returns or resumes the owned `PracticeSession`) |
 | `POST /v1/daily-exam/submit` | Grade and verify own Daily Exam entry early or at expiry |
 | `GET /v1/daily-exam/result?day=YYYY-MM-DD` | Detailed result and review for caller's Daily Exam entry |
 | `GET /v1/daily-exam/leaderboard?day=YYYY-MM-DD&grade=G10..G12` | Grade-separated Daily Exam standings (`PROVISIONAL` / `FINAL`) with BIO+ECO combined |

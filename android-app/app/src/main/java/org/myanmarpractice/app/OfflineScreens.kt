@@ -68,7 +68,6 @@ internal fun OfflineLibrary(state: PracticeState, vm: PracticeViewModel, section
     when (section) {
         R.string.section_downloaded -> {
             if (state.offline) Text(stringResource(R.string.offline_library_description))
-            OfflineQuestionAllowancePanel(state, vm)
             if (local.active) StudyLink(stringResource(R.string.resume_saved_practice), !state.busy, StudyTone.Slate, onClick = vm::resumeOffline)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SecondaryButton(enabled = !state.busy, onClick = { vm.offlineHistory() }) { Text(stringResource(R.string.history)) }
@@ -178,9 +177,13 @@ private fun DownloadedPackCard(pack: OfflinePack, enabled: Boolean, transferring
         Text(stringResource(R.string.pack_count_and_size, pack.count, size(pack.bytes)), color = colors.onSurfaceVariant)
         Text(stringResource(R.string.last_downloaded, date(pack.downloadedAt)), color = colors.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall)
-        if (pack.count > 0) StudyLink(stringResource(R.string.practice_action), enabled, StudyTone.Slate, onClick = practice)
+        if (!pack.id.isChapterPack()) {
+            Text(stringResource(R.string.download_chapter_pack_again), color = colors.onSurfaceVariant)
+        } else if (pack.count > 0) {
+            StudyLink(stringResource(R.string.practice_action), enabled, StudyTone.Slate, onClick = practice)
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TextButton(enabled = enabled && !transferring, onClick = preview) {
+            TextButton(enabled = enabled && !transferring && pack.id.isChapterPack(), onClick = preview) {
                 Text(stringResource(if (pack.id.isPremiumPack()) R.string.check_access_and_updates else R.string.check_for_updates))
             }
             TextButton(enabled = enabled, onClick = remove) {
@@ -292,32 +295,16 @@ internal fun OfflineSetup(state: PracticeState, vm: PracticeViewModel) {
         Text(stringResource(R.string.offline_keep_all_topics), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     StudyPanel {
-        val remaining = state.local.questionBalance.remaining
-        val counts = remaining?.takeIf { it > 0 }?.let { (1..it).toList() } ?: PracticeQuestionCounts
+        val counts = PracticeQuestionCounts
         NumberWheelPicker(stringResource(R.string.question_count), counts, minOf(state.setup.count, counts.last()),
             modifier = Modifier.testTag("question-count-picker"), enabled = !state.busy) { vm.changeLimits(count = it) }
         state.setup.available?.let {
             StudyTag(stringResource(R.string.downloaded_question_count, it), if (it > 0) StudyTone.Slate else StudyTone.Warning)
         }
     }
-    OfflineQuestionAllowancePanel(state, vm)
     Action(stringResource(R.string.start_offline_practice),
-        !state.busy && (state.setup.available ?: 0) > 0 && state.local.questionBalance.remaining != 0,
+        !state.busy && (state.setup.available ?: 0) > 0,
         primary = true, click = vm::startOffline)
-}
-
-@Composable
-private fun OfflineQuestionAllowancePanel(state: PracticeState, vm: PracticeViewModel) {
-    val balance = state.local.questionBalance
-    if (!balance.enabled || (balance.ready && balance.remaining == null)) return
-    StudyPanel {
-        if (balance.ready) {
-            balance.remaining?.let { Text(stringResource(R.string.offline_question_balance, it)) }
-        } else {
-            Text(stringResource(R.string.offline_question_reserve_details))
-            Action(stringResource(R.string.offline_question_reserve), !state.busy && !state.offline, click = vm::reserveOfflineQuestions)
-        }
-    }
 }
 
 @Composable

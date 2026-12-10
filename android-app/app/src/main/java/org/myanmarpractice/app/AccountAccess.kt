@@ -48,7 +48,9 @@ data class MembershipStatus(val enabled: Boolean, val premium: Boolean, val rema
 data class AccountAccess(
     val access: String, val checkedAt: String, val hadPremium: Boolean, val active: List<AccessGrant>,
     val membership: MembershipStatus? = null,
-)
+) {
+    val fullPremium: Boolean get() = active.any { it.scope == "ALL" }
+}
 data class PremiumSubject(val id: String, val name: String, val lockedCount: Int, val availableCount: Int)
 data class ReviewStatus(val id: String, val status: String, val updatedAt: String)
 data class SupportFaq(val category: String, val language: String, val answer: String)
@@ -62,7 +64,7 @@ data class TicketPage(val items: List<SupportTicket>, val next: Int?)
 @Composable
 internal fun accessLabel(access: AccountAccess?): String = when {
     access == null -> stringResource(R.string.access_check_needed)
-    access.membership?.premium == false && access.access == "PREMIUM" -> stringResource(R.string.access_scoped_premium)
+    !access.fullPremium && access.access == "PREMIUM" -> stringResource(R.string.access_scoped_premium)
     access.access == "PREMIUM" -> stringResource(R.string.access_premium_active)
     access.hadPremium -> stringResource(R.string.access_premium_inactive)
     else -> stringResource(R.string.access_free)
@@ -77,11 +79,11 @@ internal fun AccountAccessScreen(state: PracticeState, vm: PracticeViewModel, se
         return
     }
     val access = state.access
-    val premium = access?.membership?.premium ?: (access?.access == "PREMIUM")
+    val premium = access?.fullPremium == true
     if (section == 0) Title(stringResource(R.string.account_access))
     StudyPanel(featured = true) {
         StudyTag(accessLabel(access), if (premium) StudyTone.Gold else StudyTone.Neutral)
-        access?.membership?.remaining?.let { Text(stringResource(R.string.question_allowance_remaining, it)) }
+        Text(stringResource(if (premium) R.string.premium_all_chapters else R.string.free_chapter_access))
         val name = state.account?.displayName ?: state.account?.id
         if (!name.isNullOrBlank()) Text(name, style = MaterialTheme.typography.titleMedium)
         access?.let { Text(stringResource(R.string.access_last_checked, displayDate(it.checkedAt)),

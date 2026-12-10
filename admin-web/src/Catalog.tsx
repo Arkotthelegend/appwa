@@ -104,17 +104,20 @@ function SubjectForm({
   );
 }
 
-function NameForm({
+function TopicForm({
   label,
   name = '',
+  chapterNumber = null,
   save,
 }: {
   label: string;
   name?: string;
-  save: (name: string) => Promise<void>;
+  chapterNumber?: number | null;
+  save: (name: string, chapterNumber: number | null) => Promise<void>;
 }) {
-  const { t, localize } = useI18n();
+  const { t, lang, localize } = useI18n();
   const [value, setValue] = useState(name);
+  const [chapter, setChapter] = useState(chapterNumber?.toString() ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -123,8 +126,11 @@ function NameForm({
     setBusy(true);
     setError('');
     try {
-      await save(value.trim());
-      if (!name) setValue('');
+      await save(value.trim(), chapter ? Number(chapter) : null);
+      if (!name) {
+        setValue('');
+        setChapter('');
+      }
     } catch (failure) {
       setError(message(failure));
     } finally {
@@ -144,11 +150,16 @@ function NameForm({
           onChange={(event) => setValue(event.target.value)}
         />
       </label>
+      <label>
+        <span>{lang === 'my' ? 'အခန်းနံပါတ်' : 'Chapter number'}</span>
+        <input type="number" min={1} max={999} value={chapter}
+          onChange={(event) => setChapter(event.target.value)} />
+      </label>
       <Button
         variant="outline"
         size="sm"
         type="submit"
-        disabled={busy || !value.trim() || value.trim() === name}
+        disabled={busy || !value.trim() || (value.trim() === name && chapter === (chapterNumber?.toString() ?? ''))}
         className="gap-1.5 min-h-[2.6rem]"
       >
         <Save className="w-3.5 h-3.5" />
@@ -177,8 +188,8 @@ export function Catalog({
 }) {
   const { t, lang, localize } = useI18n();
 
-  async function saveTopic(path: string, method: string, name: string) {
-    await api(path, { method, body: { name } });
+  async function saveTopic(path: string, method: string, name: string, chapterNumber: number | null) {
+    await api(path, { method, body: { name, chapterNumber } });
     await reload();
   }
 
@@ -347,9 +358,9 @@ export function Catalog({
                     curriculumSubject={subject.curriculumSubject ?? ''}
                     save={(payload) => saveSubject('/admin/subjects/' + subject.id, 'PATCH', payload)}
                   />
-                  <NameForm
+                  <TopicForm
                     label={t('newTopicLabel')}
-                    save={(name) => saveTopic('/admin/subjects/' + subject.id + '/topics', 'POST', name)}
+                    save={(name, chapter) => saveTopic('/admin/subjects/' + subject.id + '/topics', 'POST', name, chapter)}
                   />
                 </div>
               )}
@@ -363,11 +374,12 @@ export function Catalog({
                 ) : (
                   subject.topics.map((topic) =>
                     writable ? (
-                      <div key={topic.id + topic.name} className="p-2.5 bg-card rounded-lg border border-slate-200/70">
-                        <NameForm
+                      <div key={`${topic.id}:${topic.name}:${topic.chapterNumber ?? ''}`} className="p-2.5 bg-card rounded-lg border border-slate-200/70">
+                        <TopicForm
                           label={t('topicNameLabel')}
                           name={topic.name}
-                          save={(name) => saveTopic('/admin/topics/' + topic.id, 'PATCH', name)}
+                          chapterNumber={topic.chapterNumber}
+                          save={(name, chapter) => saveTopic('/admin/topics/' + topic.id, 'PATCH', name, chapter)}
                         />
                       </div>
                     ) : (

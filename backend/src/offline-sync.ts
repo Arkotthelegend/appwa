@@ -6,8 +6,7 @@ import { LearningClock } from './learning-sessions';
 import { OfflineCursors, sha256 } from './offline-cursors';
 import { eventInput, type SyncEvent } from './offline-contracts';
 import { gradeChoices, updateProgress } from './practice';
-import { readableRevision } from './entitlements';
-import { Membership } from './membership';
+import { freeChapter, readableRevision } from './entitlements';
 
 class EventConflict extends Error {
   constructor(readonly code: string, readonly retryable = false) { super(code); }
@@ -24,7 +23,6 @@ export class OfflineSync {
     @Inject(LearningClock) private readonly clock: LearningClock,
     @Inject(OfflineCursors) private readonly cursors: OfflineCursors,
     @Inject(LearningProgress) private readonly progress: LearningProgress,
-    @Inject(Membership) private readonly membership: Membership,
   ) {}
 
   async ingest(owner: string, input: Record<string, unknown>[]) {
@@ -110,16 +108,13 @@ export class OfflineSync {
       const revisions = await tx.questionRevision.findMany({ where: {
         id: { in: event.items.map(({ revisionId }) => revisionId) }, publishedAt: { not: null },
         status: { in: ['PUBLISHED', 'ARCHIVED'] }, topic: { subjectId: event.subjectId }, question: { rankedOnly: false },
-        OR: [{ question: { isPremium: false } }, { id: { in: granted } }],
+        OR: [freeChapter, { id: { in: granted } }],
       }, select: { id: true, questionId: true } });
       if (revisions.length !== event.items.length || new Set(revisions.map(({ questionId }) => questionId)).size !== revisions.length) {
         throw new EventConflict('REVISION_UNAVAILABLE');
       }
       if (await tx.practiceItem.count({ where: { id: { in: event.items.map(({ itemId }) => itemId) } } })) {
         throw new EventConflict('ITEM_ID_IN_USE');
-      }
-      if (!await this.membership.consumeOffline(tx, owner, event.questionPermit, Date.parse(event.startedAt), now, event.items.length)) {
-        throw new EventConflict('OFFLINE_QUESTION_ALLOWANCE_INVALID');
       }
       await tx.practiceSession.create({ data: {
         id: event.sessionId, userId: owner, subjectId: event.subjectId, source: 'OFFLINE',

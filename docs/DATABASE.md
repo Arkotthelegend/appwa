@@ -122,3 +122,7 @@ Migration `20261208000000_curriculum_and_daily_exam` adds:
 
 Run `npm run db:backfill-curriculum` from `backend/` to inspect (`dry-run`) or apply (`--apply`) heuristic curriculum classification across legacy subjects (`already_mapped`, `mappable`, `ambiguous`, `conflict`, `unmapped`) before enforcing `CURRICULUM_REQUIRED=true`. [Backfill script](../backend/prisma/backfill-curriculum.ts) · [Migration](../backend/prisma/migrations/20261208000000_curriculum_and_daily_exam/migration.sql)
 
+
+## Chapter access
+
+Migration `20261210000000_chapter_access` adds nullable `Topic.chapterNumber` with a 1–999 check constraint. The backfill uses unambiguous numeric import receipts and explicitly numbered catalog names. Null topics require an entitlement. Historical daily allowance and reservation tables are retained for rollback and data history.

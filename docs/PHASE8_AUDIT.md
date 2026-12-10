@@ -150,3 +150,11 @@ November 20, 2026. Debug 0.1.9 (10), SHA-256 `921e1295338c4def6eaf3fa022c4c801d6
 ## December 3, 2026 source integration gates
 
 The integration checks used local fixtures and the API 37 emulator. Signed beta installation, the seeded Android end-to-end flows, and authenticated acceptance with the intended hosted services still need results for this release. The production dependency audit reported three high findings and one critical finding in the existing backend dependency tree. Dependency remediation and verification remain open. [Integration results](PHASE_PROGRESS.md#december-3-2026-source-integration) · [Private beta checklist](BETA_TESTING.md#release-checklist)
+
+## December 10, 2026 chapter access follow-up
+
+Free curriculum access now follows chapter membership. The API enforces the same rule for question selection, protected content reads, offline packs, and offline sync. Full Premium follows the existing KPay entitlement flow. The chapter migration and full backend suite ran against disposable PostgreSQL from the Windows working tree based on `4e87dd7`. Hosted catalog and signed beta checks are pending. [Verification](PHASE_PROGRESS.md#chapter-access-verification)
+
+The December 10 hosted readiness check found the previous Render catalog bundle and an unsigned local beta build. Hosted chapter mappings and signed beta access remain unverified. [Hosted readiness results](PHASE_PROGRESS.md#hosted-catalog-and-signed-beta-readiness)
+
+The production database migration and mapped curriculum inventory were verified on December 10. The signed beta installed and launched at API 37. End-to-end Free and Premium checks await production content publication and service activation. [Production chapter mapping and signed candidate](PHASE_PROGRESS.md#production-chapter-mapping-and-signed-candidate)

@@ -186,7 +186,11 @@ export class GitHubQuestionImports {
         destination.subject.schoolGrade,
         destination.subject.curriculumSubject,
       );
-      const topicId = current.topic.id ?? await this.createCatalog(tx, actorId, 'topic', current.topic.name, subjectId);
+      const chapterLabel = sourceLabel(mapping.chapter);
+      const chapterNumber = /^[1-9][0-9]{0,2}$/.test(chapterLabel) ? Number(chapterLabel) : undefined;
+      const topicId = current.topic.id ?? await this.createCatalog(
+        tx, actorId, 'topic', current.topic.name, subjectId, undefined, undefined, chapterNumber,
+      );
       const createdItems: Result['createdItems'] = [];
       for (const { path, number, input } of eligible) {
         const questionId = await this.questions.createDraftIn(tx, { ...input, topicId }, actorId, rankedOnly);
@@ -373,6 +377,7 @@ export class GitHubQuestionImports {
     subjectId?: string,
     schoolGrade?: SchoolGrade,
     curriculumSubject?: CurriculumSubject,
+    chapterNumber?: number,
   ) {
     const row = kind === 'subject'
       ? await tx.subject.create({
@@ -385,7 +390,7 @@ export class GitHubQuestionImports {
           } : {}),
         },
       })
-      : await tx.topic.create({ data: { name, subjectId: subjectId! } });
+      : await tx.topic.create({ data: { name, subjectId: subjectId!, chapterNumber } });
     await audit(tx, actorId, kind + '.create', kind, row.id);
     return row.id;
   }

@@ -38,7 +38,7 @@ async function seed() {
   const topicName = 'အခြေခံ တွက်ချက်မှု';
   const topic = await db.topic.upsert({
     where: { subjectId_name: { subjectId: subject.id, name: topicName } },
-    create: { name: topicName, subjectId: subject.id }, update: {},
+    create: { name: topicName, subjectId: subject.id, chapterNumber: 1 }, update: { chapterNumber: 1 },
   });
   for (const sample of samples) {
     await db.$transaction(async (tx) => {

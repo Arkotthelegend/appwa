@@ -122,3 +122,7 @@ Open **Daily Exam** in the Competition workspace (`DailyExamAutomation.tsx`) to:
 - Update the global Daily Exam schedule configuration (enabled switch, Myanmar `startTime`, `entryWindowMinutes`, `examDurationSeconds`, `questionsPerSubject`, scoring/Elo weights) with optimistic `version` locking and confirmation notes recorded in `AdminAuditLog`.
 - Inspect per-grade/subject ranked MCQ readiness (`GET /v1/admin/daily-exam/readiness`), preview upcoming papers, view `SCHEDULED` / `UNAVAILABLE` / `CANCELLED` / `FINAL` occurrences, inspect participant results, retry `UNAVAILABLE` grade generation, cancel problematic occurrences, invalidate entries, view `DailyExamSchedulerRun` history, or trigger an immediate scheduler tick.
 
+
+## Chapter numbers
+
+In **Catalog**, set the **Chapter number** on each topic. Use the same number for all topics in a single chapter. Free accounts can use Chapter 1, while other chapters require an active grant. Review unmatched topics after migration. Imports of newly created topics use the numeric chapter in the source mapping.

@@ -9,9 +9,11 @@ import javax.inject.Inject
 data class PackAuthorization(val issuedAtMs: Long, val validForMs: Long, val token: String)
 
 internal const val maxOfflineAuthorizationMs = 86_400_000L
+internal fun String.isChapterPack() = endsWith(".v2")
 internal fun String.isPremiumPack() = startsWith("ps.") || startsWith("pt.")
 
 internal fun OfflinePack.authorizationRemaining(boot: Int, elapsed: Long): Long {
+    if (!id.isChapterPack()) return 0
     if (!id.isPremiumPack()) return Long.MAX_VALUE
     val anchor = authorizationElapsed ?: return 0
     val duration = authorizationDuration ?: return 0

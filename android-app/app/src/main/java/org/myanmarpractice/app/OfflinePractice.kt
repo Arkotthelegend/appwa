@@ -20,54 +20,9 @@ class OfflinePractice @Inject constructor(
 
     fun answered(owner: String) = dao.answered(owner)
 
-    suspend fun updateMembership(owner: String, membership: MembershipStatus?) = db.withTransaction {
-        if (membership?.enabled != true) {
-            dao.deleteQuestionAllowance(owner)
-        } else if (dao.questionAllowance(owner)?.premium != membership.premium) {
-            dao.saveQuestionAllowance(OfflineQuestionAllowance(owner, membership.premium))
-        }
-    }
-
-    suspend fun questionBalance(owner: String): OfflineQuestionBalance {
-        val permit = dao.questionAllowance(owner) ?: return OfflineQuestionBalance(false, true, null)
-        val ready = permit.valid(access.boot(), access.elapsed())
-        return OfflineQuestionBalance(true, ready, if (ready) permit.remaining else 0)
-    }
-
-    suspend fun reserveQuestions(owner: String, request: suspend (String) -> OfflineQuestionPermit) {
-        for (attempt in 0..1) {
-            val current = db.withTransaction {
-                val row = dao.questionAllowance(owner) ?: return@withTransaction null
-                if (row.requestId != null) row else row.copy(requestId = uuid()).also { dao.saveQuestionAllowance(it) }
-            } ?: return
-            if (current.valid(access.boot(), access.elapsed())) return
-            val requestId = requireNotNull(current.requestId)
-            val anchor = access.elapsed()
-            val boot = access.boot()
-            val response = request(requestId)
-            if (!response.enabled) {
-                updateMembership(owner, null)
-                return
-            }
-            db.withTransaction {
-                val latest = dao.questionAllowance(owner) ?: return@withTransaction
-                if (latest.requestId != requestId) return@withTransaction
-                val remaining = response.remaining?.let { minOf(it, latest.remaining ?: it) }
-                if (response.validForMs > 0 && response.token != null) {
-                    dao.saveQuestionAllowance(latest.copy(token = response.token, remaining = remaining,
-                        issuedAt = response.issuedAtMs, duration = response.validForMs, elapsed = anchor, boot = boot))
-                } else {
-                    dao.saveQuestionAllowance(OfflineQuestionAllowance(owner, latest.premium))
-                }
-            }
-            if (response.validForMs > 0) return
-        }
-    }
-
     suspend fun count(owner: String, pack: String, setup: Setup): Int {
         access.require(requireNotNull(dao.pack(owner, pack)))
-        val count = dao.countQuestions(owner, pack, setup.topicIds.toList(), setup.topicIds.isEmpty())
-        return minOf(count, questionBalance(owner).remaining ?: count)
+        return dao.countQuestions(owner, pack, setup.topicIds.toList(), setup.topicIds.isEmpty())
     }
 
     suspend fun topics(owner: String, pack: String): List<Subject> {
@@ -113,7 +68,7 @@ class OfflinePractice @Inject constructor(
         val owner = session.ownerId
         val premiumPack = session.premiumPackId?.let { coveringPack(session, items) ?: return null }
         val candidates = dao.downloadedQuestions(owner, session.subjectId, missedIds).filter {
-            if (premiumPack == null) !it.packId.isPremiumPack() else it.packId == premiumPack.id
+            if (premiumPack == null) it.packId.isChapterPack() && !it.packId.isPremiumPack() else it.packId == premiumPack.id
         }
         val byQuestion = candidates.distinctBy { it.questionId }.associateBy { it.questionId }
         val rows = missedIds.mapNotNull(byQuestion::get)
@@ -230,19 +185,7 @@ class OfflinePractice @Inject constructor(
     private suspend fun create(owner: String, pack: OfflinePack, rows: List<OfflinePackQuestion>): OfflineRun {
         if (rows.isEmpty()) throw OfflineDataError("QUESTION_UNAVAILABLE")
         access.require(pack)
-        val permit = dao.questionAllowance(owner)
-        val elapsed = access.elapsed()
-        val packStarted = access.startedAt(pack)
-        if (permit != null) {
-            if (!permit.valid(access.boot(), elapsed)) throw OfflineDataError("OFFLINE_QUESTION_ALLOWANCE_INVALID")
-            permit.remaining?.let { remaining ->
-                if (rows.size > remaining) throw OfflineDataError("DAILY_QUESTION_LIMIT")
-                dao.saveQuestionAllowance(permit.copy(remaining = remaining - rows.size))
-            }
-        }
-        val started = permit?.let { it.issuedAt + elapsed - it.elapsed } ?: packStarted
-        val session = OfflineSession(owner, uuid(), pack.subjectId, pack.subjectName,
-            if (pack.id.isPremiumPack()) maxOf(started, packStarted) else started,
+        val session = OfflineSession(owner, uuid(), pack.subjectId, pack.subjectName, access.startedAt(pack),
             premiumPackId = pack.id.takeIf { it.isPremiumPack() })
         val items = rows.mapIndexed { position, row ->
             val content = question(row.payload)
@@ -253,7 +196,6 @@ class OfflinePractice @Inject constructor(
         dao.addSessionItems(items)
         val authorization = buildList {
             pack.authorizationToken?.let { add("accessToken" to it) }
-            permit?.token?.let { add("questionPermit" to it) }
         }
         event(owner, session.id, "PRACTICE_START", "sessionId" to session.id, "subjectId" to session.subjectId,
             "startedAt" to iso(session.startedAt), "items" to items.map { mapOf("itemId" to it.id, "revisionId" to it.revisionId) },
@@ -298,7 +240,7 @@ class OfflinePractice @Inject constructor(
     suspend fun currentAccess(owner: String, sessionId: String): Long {
         val session = owned(owner, sessionId)
         val rows = dao.items(owner, sessionId)
-        if (session.premiumPackId == null) return Long.MAX_VALUE
+        if (session.premiumPackId == null) return if (freeChapterRows(rows)) Long.MAX_VALUE else 0
         return coveringPack(session, rows)?.let(access::remaining) ?: 0
     }
 
@@ -316,10 +258,16 @@ class OfflinePractice @Inject constructor(
     }
 
     private suspend fun readable(session: OfflineSession, rows: List<OfflineSessionItem>) =
-        session.premiumPackId == null || coveringPack(session, rows) != null
+        if (session.premiumPackId == null) freeChapterRows(rows) else coveringPack(session, rows) != null
+
+    private fun freeChapterRows(rows: List<OfflineSessionItem>) =
+        rows.all { question(it.payload).topic.chapterNumber == 1 }
 
     private suspend fun ensureReadable(session: OfflineSession, rows: List<OfflineSessionItem>): OfflinePack? {
-        if (session.premiumPackId == null) return null
+        if (session.premiumPackId == null) {
+            if (!freeChapterRows(rows)) throw OfflineDataError("PREMIUM_OFFLINE_LOCKED")
+            return null
+        }
         return coveringPack(session, rows) ?: throw OfflineDataError("PREMIUM_OFFLINE_LOCKED")
     }
 

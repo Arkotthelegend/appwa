@@ -9,11 +9,16 @@ export const publicPublication = { status: 'PUBLISHED', publishedFor: { isNot: n
 
 export async function topics(tx: Prisma.TransactionClient, userId: string, subjectId: string, curriculum?: Curriculum) {
   if (curriculum) await curriculum.assertSubjectEligible(tx, userId, subjectId);
-  return tx.topic.findMany({
-    where: { subjectId, revisions: { some: { ...publicPublication, AND: await readableRevision(tx, userId) } } },
-    orderBy: { name: 'asc' },
-    select: catalogLabel,
+  const readable = await readableRevision(tx, userId);
+  const rows = await tx.topic.findMany({
+    where: { subjectId, revisions: { some: publicPublication } },
+    orderBy: [{ chapterNumber: 'asc' }, { name: 'asc' }],
+    select: {
+      ...catalogLabel, chapterNumber: true,
+      revisions: { where: { ...publicPublication, AND: readable }, select: { id: true }, take: 1 },
+    },
   });
+  return rows.map(({ revisions, ...topic }) => ({ ...topic, locked: revisions.length === 0 }));
 }
 
 async function validateTopics(tx: Prisma.TransactionClient, { subjectId, topicIds }: LearningFilters) {
@@ -99,7 +104,7 @@ export async function chooseRevisions(
     LEFT JOIN seen ON seen."questionId" = q.id
     WHERE r.status = 'PUBLISHED' AND NOT q."rankedOnly" AND t."subjectId" = ${filters.subjectId}::uuid
       AND ${curriculum ? curriculum.subjectSqlFor(Prisma.sql`s`, profile) : Prisma.sql`TRUE`}
-      AND ${readableSql(userId, Prisma.sql`q`, Prisma.sql`t."subjectId"`)}
+      AND ${readableSql(userId, Prisma.sql`q`, Prisma.sql`t`)}
       ${filters.topicIds?.length ? Prisma.sql`AND t.id IN (${Prisma.join(filters.topicIds.map((id) => Prisma.sql`${id}::uuid`))})` : Prisma.empty}
       ${filters.difficulties?.length ? Prisma.sql`AND r.difficulty IN (${Prisma.join(filters.difficulties.map((d) => Prisma.sql`${d}::"Difficulty"`))})` : Prisma.empty}
       ${questionId ? Prisma.sql`AND q.id = ${questionId}::uuid` : Prisma.empty}

@@ -121,17 +121,19 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
       { userId: ids.planReviewer, roleCode: 'SUPER_ADMIN' },
       { userId: ids.content, roleCode: 'ADMIN' },
     ] });
-    const topic = await db.topic.create({ data: { name: 'Chapter', subject: { create: { name: 'ငွေပေးချေမှု ' + prefix } } } });
+    const topic = await db.topic.create({ data: { name: 'Chapter 1', chapterNumber: 1, subject: { create: { name: 'ငွေပေးချေမှု ' + prefix } } } });
     subject = topic.subjectId;
+    const later = await db.topic.create({ data: { name: 'Chapter 2', chapterNumber: 2, subjectId: subject } });
     png = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#183e32' } }).png().toBuffer();
     const bytes = await sharp(png).webp().toBuffer();
     premiumAsset = (await db.questionAsset.create({ data: { ownerId: ids.root, mime: 'image/webp', alt: 'private', bytes: new Uint8Array(bytes) } })).id;
     async function publish(isPremium: boolean) {
-      const question = await db.question.create({ data: { topicId: topic.id } });
+      const topicId = isPremium ? later.id : topic.id;
+      const question = await db.question.create({ data: { topicId } });
       if (isPremium) await api().patch('/v1/admin/questions/' + question.id + '/access').set(...auth('content'))
         .send({ isPremium, premiumPackCode: sku }).expect(200);
       const rev = await db.questionRevision.create({ data: {
-        questionId: question.id, topicId: topic.id, number: 1, prompt: isPremium ? 'Protected Burmese မြန်မာ' : 'Free practice',
+        questionId: question.id, topicId, number: 1, prompt: isPremium ? 'Protected Burmese မြန်မာ' : 'Free practice',
         explanation: 'Answer explanation', status: 'PUBLISHED', publishedAt: new Date(), approvedAt: new Date(),
         publisherId: ids.root, reviewerId: ids.content, type: 'SINGLE_CHOICE',
         ...(isPremium && { imageId: premiumAsset }), options: { create: [
@@ -294,8 +296,8 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
   });
 
   it('protects practice, exam, private pack content and assets after expiration or revocation', async () => {
-    const packPath = '/v1/offline/packs/ps.' + subject + '.0';
-    const freePath = '/v1/offline/packs/s.' + subject + '.0';
+    const packPath = '/v1/offline/packs/ps.' + subject + '.0.v2';
+    const freePath = '/v1/offline/packs/s.' + subject + '.0.v2';
     const config = { subjectId: subject, questionCount: 2 };
     const start = (actor: keyof typeof ids, requestId = randomUUID()) =>
       api().post('/v1/practice/sessions').set(...auth(actor)).send({ ...config, requestId });
@@ -305,7 +307,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     const freePack = await api().get(freePath + '/manifest').set(...auth('stranger')).expect(200);
     expect(freePack.body.items.map((item: { revisionId: string }) => item.revisionId)).toEqual([freeRevision]);
     const count = await api().get('/v1/subjects/premium-access').set(...auth('stranger')).expect(200);
-    expect(count.body.find((item: { id: string }) => item.id === subject)).toMatchObject({ lockedCount: 1, availableCount: 0 });
+    expect(count.body.find((item: { id: string }) => item.id === subject)).toMatchObject({ lockedCount: 1, availableCount: 1 });
     const requestId = randomUUID();
     const premium = await start('learner', requestId).expect(201);
     const item = premium.body.items.find((x: { revision: { id: string } }) => x.revision.id === premiumRevision);
@@ -481,15 +483,14 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     }
   });
 
-  it('shares the Free allowance across sessions and offline devices, then unlocks Premium after verified KPay approval', async () => {
+  it('allows unlimited Chapter 1 practice and unlocks later chapters after verified KPay approval', async () => {
     const env = app.get<ReturnType<typeof loadEnvironment>>(ENV);
     const original = env.MEMBERSHIP_POLICY_ENABLED;
     env.MEMBERSHIP_POLICY_ENABLED = true;
-    let now = new Date('2026-10-11T17:29:59.000Z');
+    let now = new Date();
     const clock = vi.spyOn(app.get(LearningClock), 'now').mockImplementation(async () => now);
     const learner = auth('membershipLearner');
     const reviewer = auth('membershipReviewer');
-    const owner = ids.membershipLearner;
     const status = () => api().get('/v1/membership').set(...learner).expect(200);
     const start = (requestId = randomUUID()) => api().post('/v1/practice/sessions').set(...learner)
       .send({ subjectId: subject, questionCount: 1, requestId });
@@ -500,33 +501,30 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
       const firstId = randomUUID();
       await start(firstId).expect(201);
       await start(firstId).expect(201);
-      expect((await status()).body).toMatchObject({ premium: false, remaining: 9, resetsAt: '2026-10-11T17:30:00.000Z' });
+      expect((await status()).body).toMatchObject({ premium: false, remaining: null, resetsAt: null });
+      const chapterPath = '/v1/subjects/' + subject + '/topics';
+      const topics = () => api().get(chapterPath).set(...learner).expect(200);
+      expect((await topics()).body).toMatchObject([
+        { chapterNumber: 1, locked: false }, { chapterNumber: 2, locked: true },
+      ]);
       const exam = await api().post('/v1/exams').set(...learner)
         .send({ subjectId: subject, questionCount: 1, durationMinutes: 1, requestId: randomUUID() }).expect(201);
       await api().get('/v1/exams/' + exam.body.id).set(...learner).expect(200);
-      for (let i = 0; i < 7; i++) await start().expect(201);
-      const last = await Promise.all([start(), start()]);
-      expect(last.map((response) => response.status).sort()).toEqual([201, 409]);
-      expect(last.find((response) => response.status === 409)?.body.code).toBe('DAILY_QUESTION_LIMIT');
-      expect((await status()).body.remaining).toBe(0);
-      expect((await api().get('/v1/questions/available-count').set(...learner).query({ subjectId: subject }).expect(200)).body.count).toBe(0);
-
-      now = new Date('2026-10-11T17:30:01.000Z');
-      expect((await status()).body.remaining).toBe(10);
-      const offlineRequest = randomUUID();
-      const reserve = (requestId: string) => api().post('/v1/membership/offline').set(...learner).send({ requestId });
-      const permit = (await reserve(offlineRequest).expect(201)).body;
-      expect(permit.remaining).toBe(10);
-      expect((await reserve(offlineRequest).expect(201)).body.token).toBe(permit.token);
-      await reserve(randomUUID()).expect(409);
-      await start().expect(409);
+      for (let i = 0; i < 11; i++) {
+        const result = await start().expect(201);
+        expect(result.body.items[0].revision.id).toBe(freeRevision);
+      }
+      expect((await api().get('/v1/questions/available-count').set(...learner).query({ subjectId: subject }).expect(200)).body)
+        .toEqual({ count: 1 });
+      await api().post('/v1/membership/offline').set(...learner)
+        .send({ requestId: randomUUID() }).expect(201, { enabled: false });
       const event = { type: 'PRACTICE_START', eventId: randomUUID(), sessionId: randomUUID(), subjectId: subject,
-        startedAt: now.toISOString(), items: [{ itemId: randomUUID(), revisionId: freeRevision }], questionPermit: permit.token };
-      const sync = (actor: keyof typeof ids, input: object) => api().post('/v1/sync/events').set(...auth(actor)).send({ events: [input] }).expect(201);
-      expect((await sync('stranger', event)).body.results[0].code).toBe('OFFLINE_QUESTION_ALLOWANCE_INVALID');
-      expect((await sync('membershipLearner', event)).body.results[0].status).toBe('ACCEPTED');
-      expect((await sync('membershipLearner', event)).body.results[0].status).toBe('ACCEPTED');
-      expect((await db.offlineQuestionPermit.findUniqueOrThrow({ where: { userId_requestId: { userId: owner, requestId: offlineRequest } } })).remaining).toBe(9);
+        startedAt: now.toISOString(), items: [{ itemId: randomUUID(), revisionId: freeRevision }] };
+      const sync = (input: object) => api().post('/v1/sync/events').set(...learner).send({ events: [input] }).expect(201);
+      expect((await sync(event)).body.results[0].status).toBe('ACCEPTED');
+      const locked = { ...event, eventId: randomUUID(), sessionId: randomUUID(),
+        items: [{ itemId: randomUUID(), revisionId: premiumRevision }] };
+      expect((await sync(locked)).body.results[0].code).toBe('REVISION_UNAVAILABLE');
 
       const help = (everydayChat: boolean) => api().post('/v1/support/chat').set(...learner).send({
         conversationId: randomUUID(), requestId: randomUUID(), message: 'Hello', language: 'en', everydayChat,
@@ -572,6 +570,9 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
       await Promise.all([verify(), verify()]);
       expect(await db.userEntitlement.count({ where: { sourceSubmissionId: id } })).toBe(1);
       expect((await status()).body).toMatchObject({ premium: true, remaining: null });
+      expect((await topics()).body).toMatchObject([
+        { chapterNumber: 1, locked: false }, { chapterNumber: 2, locked: false },
+      ]);
       const monthlyOption = async () => (await api().get(route + '/options').set(...learner).expect(200))
         .body.products.find((item: { id: string }) => item.id === product.id);
       expect(await monthlyOption()).toMatchObject({ alreadyPurchased: true, quote: null });
@@ -588,7 +589,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
       await api().post(route + '/notices/' + approved[0].id + '/seen').set(...learner).expect(201);
       expect((await notices()).body).toEqual([]);
       now = new Date(now.getTime() + 31 * 86_400_000);
-      expect((await status()).body).toMatchObject({ premium: false, remaining: 10 });
+      expect((await status()).body).toMatchObject({ premium: false, remaining: null });
       expect((await usage()).body.conversationEnabled).toBe(false);
       const renewedOption = await monthlyOption();
       expect(renewedOption).toMatchObject({ alreadyPurchased: false, quote: expect.any(String) });

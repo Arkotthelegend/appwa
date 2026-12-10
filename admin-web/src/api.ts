@@ -39,7 +39,7 @@ export type Subject = {
   applicability?: CurriculumApplicability | null;
   publishedPublicCount?: number;
   publishedRankedCount?: number;
-  topics: { id: string; name: string }[];
+  topics: { id: string; name: string; chapterNumber?: number | null }[];
 };
 export type DailyExamSlot = 'MYANMAR' | 'ENGLISH' | 'MATHEMATICS' | 'PHYSICS' | 'CHEMISTRY' | 'ELECTIVE';
 export type DailyExamConfig = {

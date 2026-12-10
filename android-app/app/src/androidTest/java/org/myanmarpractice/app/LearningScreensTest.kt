@@ -189,6 +189,30 @@ class LearningScreensTest {
         compose.runOnIdle { assertEquals(setOf("0", "7"), continuedWith) }
     }
 
+    @Test fun lockedChapterOffersUpgradeWithoutSelectingIt() {
+        var upgrade: String? = null
+        var selected: String? = null
+        compose.setContent {
+            PracticeTheme(AppLanguage.English, dark = false) {
+                Column {
+                    val state = PracticeState(topics = listOf(
+                        Subject("first", "Chapter 1", chapterNumber = 1),
+                        Subject("second", "Chapter 2", chapterNumber = 2, locked = true),
+                    ))
+                    TopicSelection(state, upgradeChapter = { upgrade = it }) { selected = it }
+                }
+            }
+        }
+        compose.onNodeWithText("Chapter 2").performClick()
+        compose.onNodeWithText("Upgrade to Premium").assertIsDisplayed().performClick()
+        compose.runOnIdle {
+            assertEquals("second", upgrade)
+            assertEquals(null, selected)
+        }
+        compose.onNodeWithText("Chapter 1").performClick()
+        compose.runOnIdle { assertEquals("first", selected) }
+    }
+
     @Test fun multipleChoiceRowsAreAccessibleAndToggleIndependently() {
         compose.setContent {
             var selected by remember { mutableStateOf(emptySet<String>()) }

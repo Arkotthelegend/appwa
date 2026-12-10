@@ -20,7 +20,7 @@ The Firebase Web API key and project identifiers are client settings. Database l
 
 ## Membership and payment permissions
 
-The API checks the authenticated learner’s full active entitlement and shared daily question balance when starting new sessions. Only an active full-plan grant enables Everyday AI under the membership policy. A signed checkout quote and offline permit are bound to the authenticated account. Learners see the configured KPay receiving number in signed-in payment options and their own decisions in payment notices. The assigned reviewer uses the existing payment review permission to place an Android reference on hold. Approval still requires the separate approval permission and verified transfer details.
+The API checks the authenticated learner’s chapter access when selecting questions and serving session content or downloads. Chapter 1 is available with Free access. Later chapters require an active full or applicable scoped grant. Only an active full-plan grant enables Everyday AI under the membership policy. A signed checkout quote and offline permit are bound to the authenticated account. Learners see the configured KPay receiving number in signed-in payment options and their own decisions in payment notices. The assigned reviewer uses the existing payment review permission to place an Android reference on hold. Approval still requires the separate approval permission and verified transfer details.
 
 ## Profile photo access
 

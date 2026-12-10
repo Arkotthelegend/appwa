@@ -67,11 +67,11 @@ export class Questions {
   async accessCatalog(userId: string) {
     return this.db.$queryRaw<{ id: string; name: string; lockedCount: number; availableCount: number }[]>`
       SELECT s.id, s.name,
-        count(*) FILTER (WHERE NOT ${readableSql(userId, Prisma.sql`q`, Prisma.sql`s.id`)})::int AS "lockedCount",
-        count(*) FILTER (WHERE ${readableSql(userId, Prisma.sql`q`, Prisma.sql`s.id`)})::int AS "availableCount"
+        count(*) FILTER (WHERE NOT ${readableSql(userId, Prisma.sql`q`, Prisma.sql`t`)})::int AS "lockedCount",
+        count(*) FILTER (WHERE ${readableSql(userId, Prisma.sql`q`, Prisma.sql`t`)})::int AS "availableCount"
       FROM "Question" q JOIN "QuestionRevision" r ON r.id = q."publishedRevisionId"
       JOIN "Topic" t ON t.id = r."topicId" JOIN "Subject" s ON s.id = t."subjectId"
-      WHERE q."isPremium" AND NOT q."rankedOnly" AND r.status = 'PUBLISHED'
+      WHERE NOT q."rankedOnly" AND r.status = 'PUBLISHED'
       GROUP BY s.id, s.name ORDER BY s.name
     `;
   }

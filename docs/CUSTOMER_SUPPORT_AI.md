@@ -42,9 +42,9 @@ The guide IDs, localized labels, workflow copy and related entries live in [supp
 
 | Feature | Verified screen and workflow | Related knowledge and limits |
 | --- | --- | --- |
-| `practice` | Today → Choose a subject → Subjects → Choose chapters → Continue → Setup | **Choose chapters** (အခန်းများ ရွေးပါ) includes all chapters when every checkbox is clear. Subject lists and counts follow the learner's **Learning Profile** grade and combination. |
+| `practice` | Today → G10, G11 or G12 → Subject grid → Choose chapters → Continue → Setup | **Choose chapters** (အခန်းများ ရွေးပါ) includes all chapters when every checkbox is clear. Subject lists and counts follow the learner's **Learning Profile** grade and combination. |
 | `exam` | Today → Timed exam → Subjects → Choose chapters → Continue → Setup → Start exam | Requires a connection to start. The result is available after submission or expiry. See the exam timer and resume FAQs. |
-| `learningProfile` | Today → Choose your grade or Account → Profile → Learning Profile | Select one grade (**Grade 10–12**) and combination (**Biology** or **Economics**). Blocked during active exams (`ACTIVE_EXAM_EXISTS`); existing history stays readable. |
+| `learningProfile` | Today → G10, G11 or G12, or Account → Profile → Learning Profile | Select one grade (**Grade 10–12**) and combination (**Biology** or **Economics**). Blocked during active exams (`ACTIVE_EXAM_EXISTS`); existing history stays readable. |
 | `dailyExam` | Today / Study → Ranked competitions → Daily Exam. Account → Profile → Daily Leaderboard (နေ့စဉ် အဆင့်ဇယား, calendar icon) opens the standings. | Autonomous daily Myanmar-time exam with 5-minute entry cutoff, full 60s sitting, 18 grade MCQs across all 6 subjects, zero practice quota cost, and grade-separated rankings. |
 | `offline` | Study → Offline library → Available packs → Download | While offline, Today opens Offline library or resumes active offline practice. See the pack storage, offline entitlement renewal and sync FAQs for restrictions. |
 | `progress` | Study → Your progress or Study → History | Individual results open from practice history. Bookmarks and wrong-answer review are in Study. |
@@ -62,7 +62,7 @@ The `20261120000000_support_myanmar_ui_copy` migration aligns the stock Myanmar 
 
 ## Current app workflows
 
-Ask “What’s new in Reed?” or “Reed မှာ ဘာတွေ ပြောင်းသွားလဲ” for the recent feature summary. The summary covers the gold Daily Exam card, Today’s grade and subject controls, Study → History, and the two leaderboard icons. Questions about Daily Exam standings open the calendar-icon guide. Questions about joining the exam explain the entry window and the action shown on its card. The built-in answers use the English and Myanmar app labels.
+Ask “What’s new in Reed?” or “Reed မှာ ဘာတွေ ပြောင်းသွားလဲ” for the recent feature summary. The summary covers the gold Daily Exam card, Today’s grade shortcuts and subject grid, Study → History, and the two leaderboard icons. Questions about Daily Exam standings open the calendar-icon guide. Questions about joining the exam explain the entry window and the action shown on its card. The built-in answers use the English and Myanmar app labels.
 
 Ask about **Recent practice** to learn how to refresh the online list after the question-bank reset, use History filters when available, or find sessions saved on the phone. The guide distinguishes current online behavior from controls that vary with the installed APK.
 

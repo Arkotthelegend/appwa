@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
@@ -119,7 +120,7 @@ class LearningScreensTest {
     }
 
     @Test fun todayKeepsThePracticeActionAvailableWhenTheThemeChanges() {
-        var starts = 0
+        val grades = mutableListOf<SchoolGrade>()
         val state = PracticeState(summary = LearningSummary(
             answered = 12, correct = 9, incorrect = 3, uniqueQuestions = 12,
             lastPracticedAt = null, accuracy = .75, completedSessions = 2,
@@ -138,7 +139,7 @@ class LearningScreensTest {
                             ScreenColumn(Modifier.weight(1f)) {
                                 TodayGreeting("Su")
                                 DailyExamTodayCard(state, {}, {}, {})
-                                TodayPracticeActions(state, { starts++ }, {}, {}, {}, {})
+                                TodayPracticeActions(state, {}, {}, {}, {}) { grades.add(it) }
                             }
                             HomeNavigation(HomeTab.Today) {}
                         }
@@ -149,13 +150,32 @@ class LearningScreensTest {
 
         val toggle = compose.onNodeWithContentDescription("Dark mode").assertIsOn()
         compose.onNodeWithText("Daily Exam").assertIsDisplayed()
-        val start = compose.onNodeWithText("Choose a subject")
+        val grade10 = compose.onNodeWithText("G10")
         capturePreview("dark-today.png")
-        start.performScrollTo().performClick()
+        grade10.performScrollTo().performClick()
         toggle.performClick().assertIsOff()
         capturePreview("light-today.png")
-        start.performScrollTo().assertIsDisplayed().performClick()
-        compose.runOnIdle { assertEquals(2, starts) }
+        compose.onNodeWithText("G11").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("G12").performScrollTo().assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(SchoolGrade.entries.toList(), grades) }
+    }
+
+    @Test fun subjectCardsShareRowsAndOpenTheTappedSubject() {
+        val subjects = listOf(Subject("1", "Mathematics"), Subject("2", "Chemistry"), Subject("3", "English"))
+        var opened: Subject? = null
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                SubjectGrid(subjects, enabled = true, onSubject = { opened = it })
+            }
+        }
+        val first = compose.onNodeWithText("Mathematics").fetchSemanticsNode().boundsInRoot
+        val second = compose.onNodeWithText("Chemistry").fetchSemanticsNode().boundsInRoot
+        val third = compose.onNodeWithText("English").fetchSemanticsNode().boundsInRoot
+        assertEquals(first.top, second.top)
+        assertTrue(third.top > first.top)
+        compose.onNodeWithText("Chemistry").performClick()
+        compose.runOnIdle { assertEquals(subjects[1], opened) }
+        capturePreview("subject-grid.png")
     }
 
     @Test fun chapterSelectionSummarizesTheScopeAndKeepsContinueVisibleWhenScrolling() {

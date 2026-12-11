@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +46,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
@@ -328,7 +330,34 @@ private fun TodayScreen(state: PracticeState, vm: PracticeViewModel) {
         Text(stringResource(R.string.home_offline_message))
     }
     DailyExamTodayCard(state, vm::openDailyExamDetails, vm::joinDailyExam, vm::openDailyExamLeaderboard)
-    TodayPracticeActions(state, vm::subjects, vm::resume, vm::resumeOffline, vm::offlineLibrary, vm::openCurriculumSetup)
+    var gradeToConfirm by rememberSaveable { mutableStateOf<SchoolGrade?>(null) }
+    TodayPracticeActions(state, vm::subjects, vm::resume, vm::resumeOffline, vm::offlineLibrary) { grade ->
+        if (state.account?.hasCurriculum == true && state.account.parsedGrade != grade) {
+            gradeToConfirm = grade
+        } else {
+            vm.practiceForGrade(grade)
+        }
+    }
+    val combination = state.account?.parsedCombination
+    gradeToConfirm?.let { grade ->
+        if (combination != null) {
+            StudyDialog(
+                onDismissRequest = { gradeToConfirm = null },
+                title = { Text(stringResource(R.string.curriculum_change_confirm_title)) },
+                text = { Text(stringResource(R.string.curriculum_change_confirm_body,
+                    stringResource(grade.label), stringResource(combination.label))) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        gradeToConfirm = null
+                        vm.practiceForGrade(grade)
+                    }) { Text(stringResource(R.string.save_changes)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { gradeToConfirm = null }) { Text(stringResource(R.string.cancel)) }
+                },
+            )
+        }
+    }
 }
 
 @Composable
@@ -338,10 +367,9 @@ internal fun TodayPracticeActions(
     resumeSession: (Mode) -> Unit,
     resumeOffline: () -> Unit,
     openOfflineLibrary: () -> Unit,
-    chooseGrade: () -> Unit,
+    chooseGrade: (SchoolGrade) -> Unit,
 ) {
     val online = !state.offline
-    val start = TodayAction(stringResource(R.string.choose_subject), PracticeIcon.Play) { startSession(Mode.PRACTICE) }
     val exam = state.activeExam?.let {
         val title = stringResource(if (it.result == null) R.string.resume_exam else R.string.latest_exam_result)
         val label = if (online) title else stringResource(R.string.today_connection_required, title)
@@ -361,25 +389,32 @@ internal fun TodayPracticeActions(
     val primary = when {
         state.offline && offline != null -> offline
         exam != null && state.activeExam?.result == null -> exam
-        else -> practice ?: start
+        else -> practice
     }
     StudyPanel(featured = true) {
         state.summary?.let { DailyPractice(it) } ?: Section(stringResource(R.string.todays_practice))
-        if (primary !== start) {
+        if (primary != null) {
             Action(primary.label, !state.busy && primary.enabled, primary = true, icon = primary.icon, click = primary.open)
         }
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap),
-            verticalArrangement = Arrangement.spacedBy(ReedLayout.gap),
-        ) {
-            SecondaryButton(onClick = chooseGrade, enabled = online && !state.busy, modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
-                Text(stringResource(R.string.choose_your_grade))
-            }
-            SecondaryButton(onClick = start.open, enabled = online && !state.busy, modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
-                Text(start.label)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap)) {
+            SchoolGrade.entries.forEach { grade ->
+                val current = grade == state.account?.parsedGrade
+                val colors = MaterialTheme.colorScheme
+                val label = stringResource(grade.label)
+                Surface(
+                    onClick = { chooseGrade(grade) },
+                    enabled = online && !state.busy && !state.curriculumSaving,
+                    modifier = Modifier.weight(1f).heightIn(min = ReedLayout.actionHeight)
+                        .semantics { contentDescription = label },
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (current) colors.primaryContainer else colors.surface,
+                    contentColor = if (current) colors.onPrimaryContainer else colors.onSurface,
+                    border = panelEdge(),
+                ) {
+                    Box(Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                        Text(grade.wire, style = MaterialTheme.typography.titleMedium)
+                    }
+                }
             }
         }
         Action(timed.label, !state.busy && online, icon = timed.icon, click = timed.open)
@@ -490,18 +525,58 @@ private fun HomeLinkRow(link: HomeLink, enabled: Boolean) {
 internal fun SubjectSelection(state: PracticeState, vm: PracticeViewModel) {
     StudyBanner(primary = state.setup.mode == Mode.PRACTICE, illustration = state.setup.mode.studyArtwork) {
         Title(stringResource(R.string.choose_subject))
+        state.account?.parsedGrade?.let { Text(stringResource(it.label), color = StudyBannerTint) }
         Text(state.setup.mode.label(), color = StudyBannerTint)
     }
     if (state.subjects.isEmpty() && !state.busy && state.error == null) {
         StudyPanel { Text(stringResource(R.string.no_published_questions)) }
     }
-    state.subjects.forEach { subject ->
-        StudyLink(subject.name, !state.busy, icon = PracticeIcon.Notebook) { vm.topics(subject) }
-    }
+    SubjectGrid(state.subjects, enabled = !state.busy, onSubject = vm::topics)
     state.premiumSubjects.filter { access -> access.lockedCount > 0 && state.subjects.any { it.id == access.id } }.forEach { subject ->
         StudyPanel(tone = StudyTone.Warning) {
             Text(stringResource(R.string.locked_subject_questions, subject.name, subject.lockedCount))
             TextButton(enabled = !state.busy, onClick = vm::accountAccess) { Text(stringResource(R.string.account_access)) }
+        }
+    }
+}
+
+@Composable
+internal fun SubjectGrid(subjects: List<Subject>, enabled: Boolean, onSubject: (Subject) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(ReedLayout.gap)) {
+        subjects.chunked(2).forEach { row ->
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap),
+            ) {
+                row.forEach { subject ->
+                    Surface(
+                        onClick = { onSubject(subject) },
+                        enabled = enabled,
+                        modifier = Modifier.weight(1f).heightIn(min = 112.dp)
+                            .fillMaxHeight(),
+                        color = colors.surface,
+                        shape = MaterialTheme.shapes.large,
+                        border = panelEdge(),
+                    ) {
+                        Column(
+                            Modifier.padding(ReedLayout.cardPadding),
+                            verticalArrangement = Arrangement.spacedBy(ReedLayout.gap),
+                        ) {
+                            Box(
+                                Modifier.size(36.dp).background(colors.primaryContainer, MaterialTheme.shapes.small),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CompositionLocalProvider(LocalContentColor provides colors.onPrimaryContainer) {
+                                    PracticeSymbol(PracticeIcon.Notebook, Modifier.size(20.dp))
+                                }
+                            }
+                            Text(subject.name, style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
     }
 }

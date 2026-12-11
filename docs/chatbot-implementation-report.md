@@ -1,5 +1,9 @@
 # Reed chatbot implementation report
 
+## December 11, 2026 hosted verification
+
+In signed beta `0.1.38-beta` (39) on the Infinix X678B, the signed-in Myanmar chat returned the updated Today and leaderboard guidance for “What is new in Reed”. Render was live on `49976e1`. [Rollout record](PHASE_PROGRESS.md#december-11-2026-today-and-chatbot-rollout)
+
 ## December 9, 2026 Today and rankings
 
 English and Myanmar support replies now describe the Today controls and the two leaderboard icons in Android 0.1.35. Local service tests exercise exam entry, daily standings, grade selection, subject selection and the update summary with optional AI help both on and off. [Verification](PHASE_PROGRESS.md#december-9-2026-today-chatbot-guidance)

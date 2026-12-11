@@ -183,7 +183,9 @@ internal fun CurriculumSetupScreen(state: PracticeState, vm: PracticeViewModel) 
         return
     }
     val account = state.account
-    var selectedGrade by rememberSaveable(account?.id) { mutableStateOf(account?.parsedGrade) }
+    var selectedGrade by rememberSaveable(account?.id, state.practiceGradePreset) {
+        mutableStateOf(state.practiceGradePreset ?: account?.parsedGrade)
+    }
     var selectedCombination by rememberSaveable(account?.id) { mutableStateOf(account?.parsedCombination) }
     var validationError by rememberSaveable { mutableStateOf(false) }
     val enabled = !state.busy && !state.curriculumSaving && !state.offline
@@ -209,6 +211,7 @@ internal fun CurriculumSetupScreen(state: PracticeState, vm: PracticeViewModel) 
             saving = state.curriculumSaving,
             enabled = enabled,
             showCancel = true,
+            gradeLocked = state.practiceGradePreset != null,
             onCancel = vm::cancelCurriculumSetup,
             onSave = {
                 val g = selectedGrade
@@ -236,29 +239,34 @@ private fun CurriculumSelectorForm(
     showCancel: Boolean,
     onCancel: () -> Unit,
     onSave: () -> Unit,
+    gradeLocked: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
 
-    Text(stringResource(R.string.choose_your_grade), style = type.titleMedium)
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap),
-        verticalArrangement = Arrangement.spacedBy(ReedLayout.gap),
-    ) {
-        SchoolGrade.entries.forEach { grade ->
-            val selected = selectedGrade == grade
-            FilterChip(
-                selected = selected,
-                onClick = { onSelectGrade(grade) },
-                enabled = enabled,
-                label = { Text(stringResource(grade.label)) },
-                modifier = Modifier.heightIn(min = ReedLayout.touch),
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = colors.primaryContainer,
-                    selectedLabelColor = colors.onPrimaryContainer,
-                ),
-            )
+    if (gradeLocked && selectedGrade != null) {
+        Text(stringResource(selectedGrade.label), style = type.titleMedium)
+    } else {
+        Text(stringResource(R.string.choose_your_grade), style = type.titleMedium)
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap),
+            verticalArrangement = Arrangement.spacedBy(ReedLayout.gap),
+        ) {
+            SchoolGrade.entries.forEach { grade ->
+                val selected = selectedGrade == grade
+                FilterChip(
+                    selected = selected,
+                    onClick = { onSelectGrade(grade) },
+                    enabled = enabled,
+                    label = { Text(stringResource(grade.label)) },
+                    modifier = Modifier.heightIn(min = ReedLayout.touch),
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.primaryContainer,
+                        selectedLabelColor = colors.onPrimaryContainer,
+                    ),
+                )
+            }
         }
     }
 

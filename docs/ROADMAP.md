@@ -2,7 +2,9 @@
 
 ## Today tab
 
-The built-in support chat now covers the revised Today tab and the Daily Leaderboard in English and Myanmar. Local verification passed on December 9, 2026. Hosted API rollout is pending. [Chat verification](PHASE_PROGRESS.md#december-9-2026-today-chatbot-guidance)
+The Today practice card opens a subject grid from G10, G11 or G12. Signed hosted beta `0.1.39-beta` (40) built and launched on the API 37 emulator on December 11, 2026. [Grade shortcut verification](PHASE_PROGRESS.md#december-11-2026-practice-grade-shortcuts)
+
+Signed beta `0.1.38-beta` (39) and the hosted API now include the Today and chatbot updates from `49976e1`. The updated signed beta launched on the Infinix X678B and the Myanmar chatbot summary was verified against the live API on December 11, 2026. [Rollout verification](PHASE_PROGRESS.md#december-11-2026-today-and-chatbot-rollout)
 
 The Android Today redesign and Daily Exam card refresh were verified on December 9, 2026. Hosted debug build `0.1.35` (36) installed and launched on the Infinix X678B. [Verification and screen previews](PHASE_PROGRESS.md#december-9-2026-today-tab)
 

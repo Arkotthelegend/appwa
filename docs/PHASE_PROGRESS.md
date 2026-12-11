@@ -1,5 +1,13 @@
 # Phase progress
 
+## December 11, 2026 Practice grade shortcuts
+
+The Windows working tree based on `49976e1` passed Android unit tests, three targeted Compose tests on the API 37 Medium Phone emulator, the backend TypeScript check, and all 91 local support tests. Signed hosted APK `0.1.39-beta` (40) matched the private beta certificate and cold-launched on the emulator. APK SHA-256 `850d89d4986ad001f9d0b0bfc3e1231c2c29392667f34c82ffbb057d75f1dc74`. The physical phone was disconnected. [Emulator evidence](ANDROID_UX_AUDIT.md#practice-grade-shortcuts-december-11-2026)
+
+## December 11, 2026 Today and chatbot rollout
+
+Render deployed `49976e1` and all three health endpoints returned HTTP 200. The signed hosted APK `0.1.38-beta` (39) from the same commit matched the existing signing certificate, updated the Infinix X678B in place and opened the signed-in Today screen. The phone’s Myanmar support chat returned the new summary after asking “What is new in Reed”. Android unit tests and all 91 local support tests passed. APK SHA-256 `c8ca632bf2c04e31cf78eb0d7dab2501958b804722dd73bb19427f22de65485c`. [Render deployment](https://dashboard.render.com/web/srv-dbtbertckfvc73ec75u0/deploys/dep-dcdef2c9v7es73bdp1i0) · [Support audit](chatbot-implementation-report.md#december-11-2026-hosted-verification)
+
 ## December 11, 2026 Today navigation integration
 
 The Today navigation and bilingual support changes were integrated on top of the chapter-access production records at `02c4c98`. The backend build and 91 local support tests passed. Android debug unit tests and the instrumentation APK build passed on Windows. The instrumentation suite was not run for this integration. [Today milestone](ROADMAP.md#today-tab)

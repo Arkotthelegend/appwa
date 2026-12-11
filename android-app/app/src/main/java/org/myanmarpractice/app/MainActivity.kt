@@ -240,7 +240,8 @@ private fun PracticeApp(
     fun back() {
         if (state.busy) return
         when (state.screen) {
-            Screen.Subjects, Screen.Home, Screen.Login, Screen.CurriculumSetup -> viewModel.home()
+            Screen.CurriculumSetup -> viewModel.cancelCurriculumSetup()
+            Screen.Subjects, Screen.Home, Screen.Login -> viewModel.home()
             Screen.DailyExamDetails -> viewModel.home()
             Screen.DailyExamResult -> viewModel.home()
             Screen.DailyExamLeaderboard -> viewModel.home()

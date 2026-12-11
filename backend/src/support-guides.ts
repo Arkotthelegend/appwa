@@ -18,8 +18,8 @@ export const supportGuides = {
     title: { en: 'About Reed', my: 'Reed အကြောင်း' },
     feature: /\b(?:about reed|reed app|reed features)\b|reed\s*(?:အကြောင်း|ဆိုတာ)/u,
     answer: {
-      en: 'Reed is an Android study app for learners in Myanmar. You can practise objective questions by subject and topic, take timed exams, download question packs for offline use, and review your mistakes. Open Today → Choose a subject to begin, or ask “What questions are available?” to see what you can practise.',
-      my: 'Reed ဟာ မြန်မာနိုင်ငံက သင်ယူသူတွေအတွက် Android လေ့ကျင့်ရေးအက်ပ်ပါ။ ဘာသာရပ်နဲ့ အခန်းအလိုက် မေးခွန်းတွေကို လေ့ကျင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်သလို အင်တာနက်မရှိချိန် လေ့ကျင့်ဖို့ မေးခွန်းအစုတွေကို ဒေါင်းလုဒ်လုပ်ထားနိုင်ပါတယ်။ ဖြေမှားခဲ့တဲ့ မေးခွန်းတွေကိုလည်း ပြန်လေ့ကျင့်နိုင်ပါတယ်။ စလေ့ကျင့်ဖို့ ယနေ့ → ဘာသာရပ် ရွေးပါကို နှိပ်ပါ။ ဘာတွေ လေ့ကျင့်လို့ရလဲ သိချင်ရင် «ဘယ်လို မေးခွန်းအမျိုးအစားတွေ ရှိလဲ» လို့ မေးပါ။',
+      en: 'Reed is an Android study app for learners in Myanmar. You can practise objective questions by subject and topic, take timed exams, download question packs for offline use, and review your mistakes. On Today, tap G10, G11, or G12 to begin, or ask “What questions are available?” to see what you can practise.',
+      my: 'Reed ဟာ မြန်မာနိုင်ငံက သင်ယူသူတွေအတွက် Android လေ့ကျင့်ရေးအက်ပ်ပါ။ ဘာသာရပ်နဲ့ အခန်းအလိုက် မေးခွန်းတွေကို လေ့ကျင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်သလို အင်တာနက်မရှိချိန် လေ့ကျင့်ဖို့ မေးခွန်းအစုတွေကို ဒေါင်းလုဒ်လုပ်ထားနိုင်ပါတယ်။ ဖြေမှားခဲ့တဲ့ မေးခွန်းတွေကိုလည်း ပြန်လေ့ကျင့်နိုင်ပါတယ်။ စလေ့ကျင့်ဖို့ ယနေ့မှာ G10၊ G11 သို့မဟုတ် G12 ကို နှိပ်ပါ။ ဘာတွေ လေ့ကျင့်လို့ရလဲ သိချင်ရင် «ဘယ်လို မေးခွန်းအမျိုးအစားတွေ ရှိလဲ» လို့ မေးပါ။',
     },
     related: ['practice', 'improve', 'offline'],
   },
@@ -28,8 +28,8 @@ export const supportGuides = {
     title: { en: 'What’s new in Reed', my: 'Reed ရဲ့ လုပ်ဆောင်ချက်အသစ်များ' },
     feature: /^(?:what s new|what is new|new features|recent changes)$|\b(?:what(?: s| is) new in (?:reed|the (?:reed )?app)|reed (?:new features|recent changes)|new reed features|what changed (?:in|on) (?:reed|the (?:reed )?app|(?:the )?today tab)|what(?: s| is) on (?:the )?today tab)\b|reed.{0,16}(?:ဘာအသစ်|ဘာတွေ\s*ပြောင်း|လုပ်ဆောင်ချက်\s*အသစ်)/u,
     answer: {
-      en: 'On Today, the gold Daily Exam card shows the schedule and the action available now. Under Today’s practice, choose your grade and subject combination, choose a subject to practise, or open Timed exam. Find recent sessions in Study → History. In Account → Profile, the calendar opens Daily Leaderboard and the trophy opens Leaderboard.',
-      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အချိန်ဇယားနဲ့ လက်ရှိ သုံးနိုင်တဲ့ ခလုတ်ကို ပြပါတယ်။ ယနေ့ လေ့ကျင့်မှုမှာ အတန်းနဲ့ ဘာသာတွဲ သတ်မှတ်နိုင်ပြီး ဘာသာရပ်ရွေးလေ့ကျင့်တာ၊ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေတာတွေ လုပ်နိုင်ပါတယ်။ အရင်လေ့ကျင့်မှုတွေကို လေ့လာရန် → မှတ်တမ်းမှာ ကြည့်ပါ။ အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ပြက္ခဒိန်ပုံက နေ့စဉ် အဆင့်ဇယားကို ဖွင့်ပြီး ဖလားပုံက အဆင့်စာရင်းကို ဖွင့်ပါတယ်။',
+      en: 'On Today, the gold Daily Exam card shows the schedule and the action available now. Under Today’s practice, tap G10, G11, or G12 to open the subject grid, or open Timed exam. Find recent sessions in Study → History. In Account → Profile, the calendar opens Daily Leaderboard and the trophy opens Leaderboard.',
+      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အချိန်ဇယားနဲ့ လက်ရှိ သုံးနိုင်တဲ့ ခလုတ်ကို ပြပါတယ်။ ယနေ့ လေ့ကျင့်မှုမှာ G10၊ G11 သို့မဟုတ် G12 ကို နှိပ်ပြီး ဘာသာရပ်ကတ်တွေကို ဖွင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲကိုလည်း ဖွင့်နိုင်ပါတယ်။ အရင်လေ့ကျင့်မှုတွေကို လေ့လာရန် → မှတ်တမ်းမှာ ကြည့်ပါ။ အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ပြက္ခဒိန်ပုံက နေ့စဉ် အဆင့်ဇယားကို ဖွင့်ပြီး ဖလားပုံက အဆင့်စာရင်းကို ဖွင့်ပါတယ်။',
     },
     related: ['dailyExam', 'learningProfile', 'practiceHistory'],
   },
@@ -58,8 +58,8 @@ export const supportGuides = {
     title: { en: 'Start a practice quiz', my: 'လေ့ကျင့်မှု စတင်ရန်' },
     feature: /\b(?:quiz|normal practice|regular practice|practice|practise)\b|ပုံမှန်\s*လေ့ကျင့်|စ\s*ဖြေ/u,
     answer: {
-      en: '1. On Today, tap Choose a subject.\n2. Select your subject. On Choose chapters, select the chapters you want or leave them unchecked to include them all.\n3. Tap Continue, set up the session, then tap Start practice.',
-      my: '၁။ ယနေ့မှာ «ဘာသာရပ် ရွေးပါ» ကို နှိပ်ပါ။\n၂။ ဘာသာရပ်ကို ရွေးပါ။ «အခန်းများ ရွေးပါ» မျက်နှာပြင်မှာ ဖြေချင်တဲ့ အခန်းတွေကို ရွေးပါ။ တစ်ခန်းမှ မရွေးရင် အခန်းအားလုံး ပါဝင်ပါမယ်။\n၃။ «ဆက်ရန်» ကို နှိပ်ပြီး လေ့ကျင့်မှုအတွက် သတ်မှတ်ချက်တွေ ရွေးပါ။ ပြီးရင် «လေ့ကျင့်မှု စတင်ရန်» ကို နှိပ်ပါ။',
+      en: '1. On Today, tap G10, G11, or G12. Confirm a grade change when prompted.\n2. Tap a card in the subject grid. On Choose chapters, select the chapters you want or leave them unchecked to include them all.\n3. Tap Continue, set up the session, then tap Start practice.',
+      my: '၁။ ယနေ့မှာ G10၊ G11 သို့မဟုတ် G12 ကို နှိပ်ပါ။ အတန်းပြောင်းရင် အတည်ပြုပါ။\n၂။ ဘာသာရပ်ကတ်တစ်ခုကို ရွေးပါ။ «အခန်းများ ရွေးပါ» မျက်နှာပြင်မှာ ဖြေချင်တဲ့ အခန်းတွေကို ရွေးပါ။ တစ်ခန်းမှ မရွေးရင် အခန်းအားလုံး ပါဝင်ပါမယ်။\n၃။ «ဆက်ရန်» ကို နှိပ်ပြီး လေ့ကျင့်မှုအတွက် သတ်မှတ်ချက်တွေ ရွေးပါ။ ပြီးရင် «လေ့ကျင့်မှု စတင်ရန်» ကို နှိပ်ပါ။',
     },
     related: ['exam', 'offline', 'progress'],
   },
@@ -168,8 +168,8 @@ export const supportGuides = {
     title: { en: 'Grade and Subject Combination', my: 'အတန်းနှင့် ဘာသာတွဲ' },
     feature: /\b(?:learning profile|subject combination|biology combination|economics combination|(?:choose|set|switch|change|select) (?:my |your |a )?grade)\b|အတန်း.{0,14}(?:ရွေး|ပြောင်း|သတ်မှတ်)|ဘာသာတွဲ|သင်ယူမှု\s*အချက်အလက်/u,
     answer: {
-      en: 'On Today, tap Choose your grade, or open Account → Profile → Learning Profile. Select your grade (Grade 10, Grade 11, or Grade 12) and subject combination (Biology Combination or Economics Combination). Your selection syncs to your account across devices and filters subjects, practice, timed exams, Daily Exam, and offline packs. You cannot change your profile during an active exam.',
-      my: 'ယနေ့မှာ «သင်၏အတန်းကို ရွေးချယ်ပါ» ကို နှိပ်ပါ။ အကောင့် → ကိုယ်ရေးအချက်အလက် → သင်ယူမှု အချက်အလက်ကနေလည်း သင်၏အတန်း (Grade 10, Grade 11, Grade 12) နှင့် ဘာသာတွဲ (Bio တွဲ သို့မဟုတ် Eco တွဲ) ကို ရွေးချယ်ပါ။ ရွေးချယ်မှုသည် စက်အားလုံးတွင် သင့်အကောင့်နှင့် ချိတ်ဆက်သိမ်းဆည်းပေးပြီး ဘာသာရပ်များ၊ လေ့ကျင့်မှု၊ အချိန်ကန့်သတ် စာမေးပွဲ၊ နေ့စဉ် စာမေးပွဲနှင့် အော့ဖ်လိုင်း မေးခွန်းများကို စစ်ထုတ်ပေးပါသည်။ စာမေးပွဲ ဖြေဆိုနေစဉ်အတွင်း ပြောင်းလဲ၍ မရပါ။',
+      en: 'On Today, tap G10, G11, or G12 to open practice for that grade. To edit your subject combination, open Account → Profile → Learning Profile. Select your grade (Grade 10, Grade 11, or Grade 12) and subject combination (Biology Combination or Economics Combination). Your selection syncs to your account across devices and filters subjects, practice, timed exams, Daily Exam, and offline packs. You cannot change your profile during an active exam.',
+      my: 'ယနေ့မှာ G10၊ G11 သို့မဟုတ် G12 ကို နှိပ်ပါ။ အကောင့် → ကိုယ်ရေးအချက်အလက် → သင်ယူမှု အချက်အလက်ကနေလည်း သင်၏အတန်း (Grade 10, Grade 11, Grade 12) နှင့် ဘာသာတွဲ (Bio တွဲ သို့မဟုတ် Eco တွဲ) ကို ရွေးချယ်ပါ။ ရွေးချယ်မှုသည် စက်အားလုံးတွင် သင့်အကောင့်နှင့် ချိတ်ဆက်သိမ်းဆည်းပေးပြီး ဘာသာရပ်များ၊ လေ့ကျင့်မှု၊ အချိန်ကန့်သတ် စာမေးပွဲ၊ နေ့စဉ် စာမေးပွဲနှင့် အော့ဖ်လိုင်း မေးခွန်းများကို စစ်ထုတ်ပေးပါသည်။ စာမေးပွဲ ဖြေဆိုနေစဉ်အတွင်း ပြောင်းလဲ၍ မရပါ။',
     },
     related: ['dailyExam', 'practice', 'offline'],
   },
@@ -224,7 +224,7 @@ export const supportGuides = {
     related: ['signin', 'access'],
   },
   chapters: {
-    screen: 'Today → Choose a subject / Timed exam → Choose chapters',
+    screen: 'Today → Grade shortcut / Timed exam → Choose chapters',
     title: { en: 'Choosing chapters', my: 'အခန်းများ ရွေးချယ်ခြင်း' },
     feature: /\b(?:choose chapters|all chapters|leave (?:the )?chapters (?:unchecked|blank)|(?:chapter|chapters) (?:checkboxes|unchecked|selected))\b|အခန်း(?:များ)?\s*အားလုံး|အခန်း.{0,20}(?:မရွေး|မခြစ်)/u,
     answer: {

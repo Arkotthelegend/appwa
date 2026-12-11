@@ -1,5 +1,9 @@
 # Reed Android usability and performance audit
 
+## Practice grade shortcuts, December 11, 2026
+
+The API 37 Medium Phone emulator verified the three grade buttons, theme switching, offline resume priority, and that the subject cards share rows and open the tapped subject. [Today preview](images/practice-grid-2026-12-11/today.png) · [Subject cards preview](images/practice-grid-2026-12-11/subjects.png)
+
 ## Today tab, December 9, 2026
 
 The Daily Exam card refresh uses a gold header with a larger stopwatch. The schedule and action sit below on the theme’s reading surface. An English fixture on the API 37 Medium Phone emulator showed the card in both themes. [Updated light preview](images/today-2026-12-09/daily-exam-light.png) · [Updated dark preview](images/today-2026-12-09/daily-exam-dark.png)

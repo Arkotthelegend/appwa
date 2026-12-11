@@ -165,4 +165,6 @@ Render API and both Admin hosts served `20164bb`. The hosted Free profile verifi
 
 ## December 11, 2026 admin sales overview
 
-The Windows working tree based on `14d281c` verified the sales endpoint on PostgreSQL 17.12. The report and drill-down use approved submissions and the recorded approval evidence. Requests from unauthenticated users, learners, and Admin accounts were denied. The local English desktop and Myanmar mobile-sized Edge checks exercised dashboard and purchase navigation with fixtures. Hosted authorization, totals reconciliation, and navigation are pending. [Verification](PHASE_PROGRESS.md#december-11-2026-admin-sales-overview) · [API contract](API.md#admin-sales-report)
+The Windows working tree based on `14d281c` verified the sales endpoint on PostgreSQL 17.12. The report and drill-down use approved submissions and the recorded approval evidence. Requests from unauthenticated users, learners, and Admin accounts were denied. The local English desktop and Myanmar mobile-sized Edge checks exercised dashboard and purchase navigation with fixtures. [Local verification](PHASE_PROGRESS.md#december-11-2026-admin-sales-overview) · [API contract](API.md#admin-sales-report)
+
+Production `36fc602` passed the signed-out API check and the Superadmin sales and review workflow on Render Admin. Both Admin hosts served matching bundles. Firebase Admin displayed sign-in and still needs an authenticated smoke check. [Production verification](PHASE_PROGRESS.md#december-11-2026-admin-sales-overview-production-rollout)

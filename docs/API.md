@@ -46,6 +46,7 @@ Android payment options include `alreadyPurchased`. A package with an active gra
 | GET `/v1/subjects/premium-access` | Subject counts for available and locked premium questions |
 | PATCH `/v1/admin/questions/:id/access` | Publisher sets classification before first publication |
 | GET `/v1/admin/payments`, `/v1/admin/payments/:id` | Visible queue counts, paginated results and review details |
+| GET `/v1/admin/payment-sales` | Superadmin sales totals, trends, and approved purchase records |
 | GET `/v1/admin/payments/:id/review-history`, `/evidence/:evidenceId` | Append-only events or an authorized preview |
 | PATCH `/v1/admin/payments/:id/assign` | Claims a payment or assigns an eligible reviewer |
 | POST `/v1/admin/payments/:id/request-info`, `/approve`, `/reject` | Assigned reviewer actions. Approval validates confirmation and verified amount and returns `DUPLICATE_RECEIPT` for a reused identity. |
@@ -58,6 +59,12 @@ Android payment options include `alreadyPurchased`. A package with an active gra
 | GET `/v1/support/context`; GET, POST `/v1/support/tickets` | Localized FAQ overrides, own structured review status, ticket history and escalation |
 | GET `/v1/admin/support/tickets`, `/v1/admin/support/tickets/:id`; POST `/v1/admin/support/tickets/:id/reply` | Support queue, ticket detail with limited account status, and audited reply. The list supports `status`, `offset`, `assignment=mine`, `assignment=unassigned`, and `summary=true`. |
 | GET, POST `/v1/admin/support/faqs`; PATCH `/v1/admin/support/faqs/:id` | Search and draft FAQ content, then review, approve, publish or archive with optimistic versions. |
+
+### Admin sales report
+
+`GET /v1/admin/payment-sales` requires both `payment.read` and `admin.manage`. Pass `period=month` (default), `previous`, `all`, or `custom`. Custom ranges require inclusive `from` and `to` values in `YYYY-MM-DD` format. Periods and date buckets use the verified transfer date in `Asia/Yangon`. Approvals with no usable verified date appear in all-time results with `date: null`.
+
+The result includes `salesMmk`, `purchases`, `buyers`, and `undated`, plus `granularity` (`day` or `month`), `trend` (`date`, `salesMmk`), and `plans` (`id`, `name`, `salesMmk`, `purchases`). `items` contains up to 20 purchases with `id`, `plan`, `displayName`, `email`, `salesMmk`, and `date`. Use `next` as `offset` to continue. `productId` filters only the purchase list. `summary=1` returns just the four totals.
 
 See [Customer support chat](CUSTOMER_SUPPORT_AI.md) for the learner chat, published FAQ, and staff usage and configuration routes.
 

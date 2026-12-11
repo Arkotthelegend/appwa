@@ -10,6 +10,7 @@ import { activeGrant } from './entitlements';
 import { LearningClock } from './learning-clock';
 import { permissions as p } from './permissions';
 import * as input from './payment-contracts';
+import { paymentSales } from './payment-sales';
 import { checkEvidence, EvidenceStore } from './payment-evidence';
 import { OfflineCursors } from './offline-cursors';
 
@@ -338,6 +339,10 @@ export class Payments {
       this.db.paymentSubmission.groupBy({ by: ['status'], where: visible, _count: { _all: true } }),
     ]);
     return { ...page(rows, offset), counts: Object.fromEntries(counts.map((r) => [r.status, r._count._all])) };
+  }
+
+  sales(query: z.infer<typeof input.salesQuery>) {
+    return paymentSales(this.db, query);
   }
 
   async detail(actor: string, id: string) {

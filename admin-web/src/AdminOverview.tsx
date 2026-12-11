@@ -2,6 +2,7 @@ import { AlertTriangle, CalendarPlus, ChevronRight, Clock, CreditCard, FileText,
 import type { Dashboard } from './api';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
+import { SalesTotalsList, salesCopy, type SalesTotals } from './PaymentSales';
 
 export function AdminOverview({
   dashboard,
@@ -12,6 +13,9 @@ export function AdminOverview({
   onExplanations,
   onReports,
   onPayments,
+  sales,
+  salesFailed,
+  onSales,
   onSupport,
   onAccounts,
   onDailyExamAutomation,
@@ -24,6 +28,9 @@ export function AdminOverview({
   onExplanations?: () => void;
   onReports?: () => void;
   onPayments?: () => void;
+  sales?: SalesTotals;
+  salesFailed: boolean;
+  onSales?: () => void;
   onSupport?: () => void;
   onAccounts?: () => void;
   onDailyExamAutomation?: () => void;
@@ -112,7 +119,16 @@ export function AdminOverview({
           )}
         </section>}
 
-        {(onQuestion || summary) && <div className="stack overview-summary">
+        {(onQuestion || summary || onSales) && <div className="stack overview-summary">
+          {onSales && <section className="overview-panel" aria-labelledby="dashboard-sales-heading">
+            <div className="account-activity-header">
+              <h2 id="dashboard-sales-heading">{salesCopy[lang].monthSummary}</h2>
+              <Button variant="ghost" size="sm" onClick={onSales}>{salesCopy[lang].title}</Button>
+            </div>
+            {sales ? <SalesTotalsList totals={sales} /> : <p className="overview-empty muted" role="status">
+              {salesFailed ? salesCopy[lang].failure : salesCopy[lang].loading}
+            </p>}
+          </section>}
           {onQuestion && <section className="overview-panel" aria-labelledby="content-totals-heading">
             <h2 id="content-totals-heading">{t('contentTotals')}</h2>
             <dl className="overview-totals">

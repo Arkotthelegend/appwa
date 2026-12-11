@@ -54,6 +54,10 @@ The existing Render targets are [Reed API](https://reed-v0z7.onrender.com) and [
 
 For the account activity release, verify a hosted database backup and apply `20261119000000_account_activity` through Prisma before deploying the API and then Render Admin. The current Docker image starts the API directly. Confirm the counts and directory access with designated staff and learner accounts. [Account activity guide](ADMIN_CMS.md#account-activity-and-directory)
 
+## Admin sales overview rollout
+
+The sales report uses the existing payment tables on PostgreSQL 17. Deploy the API commit on Render and verify `/health/ready` returns HTTP 200 and a signed-out request to `/v1/admin/payment-sales?summary=1` returns HTTP 401. Then deploy the same commit to Render Admin and publish only the Firebase `hosting:admin` target. Sign in as a Superadmin on both hosts to check the dashboard summary, the All time report, and return from an existing approved payment review. [CMS sales overview](ADMIN_CMS.md#sales-overview)
+
 ## Bulk question rollout
 
 For bulk question approval and publication, deploy the API before the Admin CMS. This feature uses the existing database schema. Verify both queues with authorized staff and designated test questions on the intended release. [Bulk question actions](ADMIN_CMS.md#bulk-question-actions)

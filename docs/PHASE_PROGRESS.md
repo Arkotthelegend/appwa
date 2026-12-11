@@ -648,3 +648,9 @@ The release worktree based on `4e87dd7` passed 244 PostgreSQL-backed backend tes
 ### December 11, 2026 signed beta Google sign-in
 
 Registered org.myanmarpractice.app.beta with its SHA-1 and SHA-256 signing fingerprints in Firebase project reed-774b9. On a physical Infinix X678B, Google sign-in returned to the login screen before registration. After registration, the same installed signed beta 0.1.37-beta (38) from 20164bb completed Google sign-in and opened Today with the Grade 10 Economics profile.
+
+### December 11, 2026 admin sales overview
+
+The Windows working tree based on `14d281c` passed the API build and type check and the Admin CMS production build (`index-CcCv9CY4.js`). All 13 payment tests passed on fresh PostgreSQL 17.12 after application of all 28 repository migrations. The report test covered Superadmin authorization, both submission methods, repeated buyers, historical names and prices, the Myanmar midnight boundary, undated approvals, an empty period, and pagination.
+
+Local Edge checks used simulated authentication and API responses. The English desktop and Myanmar mobile-sized sessions opened Sales overview from the Dashboard, applied a custom period, selected a plan, advanced to the next page, opened an approved record, and returned to the same filters and page. Hosted verification is pending. [Audit](PHASE8_AUDIT.md#december-11-2026-admin-sales-overview)

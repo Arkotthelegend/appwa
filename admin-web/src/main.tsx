@@ -27,6 +27,7 @@ import { githubImportLabels } from './githubImportLabels';
 import { AdminLoading } from './AdminLoading';
 import { ThemeToggle } from './ThemeToggle';
 import { useWorkspaceResource } from './useWorkspaceResource';
+import type { SalesTotals } from './PaymentSales';
 import { I18nProvider, LanguageToggle, useI18n, type Translations } from './i18n';
 
 const AdminOverview = lazy(() => import('./AdminOverview').then(({ AdminOverview }) => ({ default: AdminOverview })));
@@ -307,6 +308,9 @@ function Workspace({ email }: { email: string | null }) {
   const scope = hasWorkspace && account ? [account.id, ...account.permissions].join() : undefined;
   const needsCatalog = ['catalog', 'questions', 'reports', 'support', 'competitions', 'payments'].includes(activePage);
   const dashboardData = useWorkspaceResource<Dashboard>('/admin/dashboard', scope, hasWorkspace && activePage === 'dashboard', 30_000);
+  const canSeeSales = can('payment.read') && can('admin.manage');
+  const salesData = useWorkspaceResource<SalesTotals>('/admin/payment-sales?summary=1', scope,
+    hasWorkspace && activePage === 'dashboard' && canSeeSales, 30_000);
   const catalogData = useWorkspaceResource<Subject[]>('/admin/catalog', scope, hasWorkspace && needsCatalog, 120_000);
   const catalog = catalogData.data ?? [];
   const deskError = activePage === 'dashboard' ? dashboardData.error : needsCatalog ? catalogData.error : undefined;
@@ -468,6 +472,9 @@ function Workspace({ email }: { email: string | null }) {
                 onExplanations={canOpenExplanations ? () => showPage('explanations', { mine: 'true' }) : undefined}
                 onReports={canReadReports ? () => showPage('support', { view: 'reports', mine: 'true', status: 'OPEN' }) : undefined}
                 onPayments={can('payment.read') ? () => showPage('payments', { status: 'SUBMITTED' }) : undefined}
+                sales={canSeeSales ? salesData.data : undefined}
+                salesFailed={canSeeSales && !!salesData.error}
+                onSales={canSeeSales ? () => showPage('payments', { view: 'sales' }) : undefined}
                 onSupport={can('support.manage') ? () => showPage('support', { status: 'OPEN' }) : undefined}
                 onAccounts={can('admin.manage') ? () => showPage('people') : undefined}
                 onDailyExamAutomation={can('competition.manage') ? () => showPage('competitions') : undefined}

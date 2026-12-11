@@ -194,6 +194,10 @@ export class PaymentAdminController {
   @ApiQuery({ name: 'submittedTo', type: String, required: false })
   queue(@CurrentUser() user: Identity, @Query() query: unknown) { return this.payments.queue(user.id, read(input.queue, query)); }
 
+  @Get('payment-sales')
+  @Requires(p.paymentRead, p.manageAdmin)
+  sales(@Query() query: unknown) { return this.payments.sales(read(input.salesQuery, query)); }
+
   @Get('payments/:id')
   @Requires(p.paymentRead)
   async detail(@CurrentUser() user: Identity, @Param('id') payment: string) {

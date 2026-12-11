@@ -48,7 +48,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
   const ids = { root: randomUUID(), reviewer: randomUUID(), second: randomUUID(), content: randomUUID(),
     learner: randomUUID(), stranger: randomUUID(), support: randomUUID(), referenceLearner: randomUUID(),
     referenceReviewer: randomUUID(), membershipLearner: randomUUID(), membershipReviewer: randomUUID(), productManager: randomUUID(),
-    planBuyer: randomUUID(), planReviewer: randomUUID() };
+    planBuyer: randomUUID(), planReviewer: randomUUID(), salesBuyer: randomUUID(), salesRepeatBuyer: randomUUID() };
   const project = 'payment-integration';
   const auth = (actor: keyof typeof ids) => ['Authorization', 'Bearer fixture.' + prefix + actor + '.signature'] as const;
   const data = { sku, name: 'သင်္ချာ Premium', descriptionMm: 'မေးခွန်းအစုကို လေ့ကျင့်နိုင်ပါသည်။',
@@ -148,6 +148,59 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
   }, 30_000);
 
   afterAll(async () => { await app?.close(); vi.unstubAllEnvs(); });
+
+  it('reconciles Superadmin sales totals, date buckets, and paginated historical purchases', async () => {
+    const recipient = await db.paymentRecipientAccount.create({ data: {
+      displayName: 'Sales fixture', transferIdentifier: randomUUID(), maskedIdentifier: '••••', isActive: false, updatedBy: ids.root,
+    } });
+    const product = await db.premiumProduct.create({ data: {
+      ...data, sku: sku + '_SALES', scope: 'ALL', scopeKey: null, name: 'Current name', priceMmk: 5000, isActive: false,
+    } });
+    const createPurchase = (index: number, transferred: string | null, status: 'APPROVED' | 'ON_HOLD' = 'APPROVED') =>
+      db.paymentSubmission.create({ data: {
+        requestId: randomUUID(), userId: index < 20 ? ids.salesBuyer : ids.salesRepeatBuyer, productId: product.id,
+        recipientId: recipient.id, productSnapshot: { ...data, name: index < 20 ? 'Original plan' : 'Renamed plan' },
+        amountExpectedMmk: index < 20 ? 1000 : 2000, status,
+        submittedAt: new Date(), claimedReference: 'SALES' + index,
+        ...(status === 'APPROVED' && { verificationAt: new Date(), receiptFingerprint: randomUUID().replaceAll('-', '').repeat(2) }),
+        source: index % 2 === 0 ? 'SCREENSHOT' : 'ANDROID_REFERENCE',
+        ...(transferred && { events: { create: {
+          actorId: ids.root, requestId: randomUUID(), previousStatus: 'UNDER_REVIEW', newStatus: status,
+          decision: status === 'APPROVED' ? 'approve' : 'hold', verifiedAmountMmk: index < 20 ? 1000 : 2000,
+          verificationConfirmed: status === 'APPROVED', metadata: { receivedAt: transferred },
+        } } }),
+      } });
+    const recent = await Promise.all(Array.from({ length: 21 }, (_, index) =>
+      createPurchase(index, index < 20 ? '2025-04-30T17:29:59.000Z' : '2025-04-30T17:30:00.000Z')));
+    const undated = await createPurchase(21, null);
+    await createPurchase(22, '2025-04-30T17:30:00.000Z', 'ON_HOLD');
+    const endpoint = '/v1/admin/payment-sales';
+    const range = '?period=custom&from=2025-04-30&to=2025-05-01';
+    const sales = (suffix: string) => api().get(endpoint + suffix).set(...auth('root'));
+    await api().get(endpoint).expect(401);
+    await api().get(endpoint).set(...auth('content')).expect(403);
+    await api().get(endpoint).set(...auth('learner')).expect(403);
+    await sales('?period=custom&from=2025-05-01&to=2025-04-30').expect(400);
+    const { body: report } = await sales(range + '&productId=' + product.id).expect(200);
+    expect(report).toMatchObject({
+      salesMmk: 22_000, purchases: 21, buyers: 2, undated: 0, next: 20,
+      plans: [{ id: product.id, name: 'Renamed plan', salesMmk: 22_000, purchases: 21 }],
+      trend: [{ date: '2025-04-30', salesMmk: 20_000 }, { date: '2025-05-01', salesMmk: 2000 }],
+    });
+    expect(report.items).toHaveLength(20);
+    expect(report.items[0]).toMatchObject({ id: recent[20]!.id, plan: 'Renamed plan', date: '2025-05-01' });
+    const { body: secondPage } = await sales(range + '&productId=' + product.id + '&offset=20').expect(200);
+    expect(secondPage).toMatchObject({ next: null, items: [{ plan: 'Original plan', date: '2025-04-30', salesMmk: 1000 }] });
+    expect(new Set([...report.items, ...secondPage.items].map(item => item.id)).size).toBe(21);
+    await sales(range + '&summary=1').expect(200, { salesMmk: 22_000, purchases: 21, buyers: 2, undated: 0 });
+    await sales('?period=custom&from=2025-05-02&to=2025-05-02').expect(200, {
+      salesMmk: 0, purchases: 0, buyers: 0, undated: 0, granularity: 'day', plans: [], trend: [], items: [], next: null,
+    });
+    const { body: historical } = await sales('?period=all&productId=' + product.id + '&offset=20').expect(200);
+    expect(historical.undated).toBeGreaterThanOrEqual(1);
+    expect(historical.items).toContainEqual(expect.objectContaining({ id: undated.id, date: null, salesMmk: 2000 }));
+    await api().get(review(recent[20]!.id)).set(...auth('root')).expect(200);
+  });
 
   it('stores optional package covers with versioned details and serves only active covers publicly', async () => {
     const products = '/v1/admin/products';

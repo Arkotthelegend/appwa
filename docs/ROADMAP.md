@@ -90,6 +90,12 @@ The chapter access release is live. Production serves Chapter 1 in all 21 grade 
 
 Admin release `1c5670c` simplifies the queue and moves payment decisions into a focused review. Both Admin hosts serve it. [Verification](PHASE_PROGRESS.md#admin-payment-review-simplification) · [Reviewer guide](PAYMENT_VERIFICATION.md)
 
+### Sales overview
+
+Implemented and verified locally on December 11, 2026. Superadmins can open **Sales this month** from the Dashboard or **Payments → Sales overview**. The English and Myanmar CMS shows gross verified KPay sales, purchase and buyer counts, trends and plan totals. The matching purchase list links to each existing review. The report groups both payment methods by verified transfer date in Myanmar time and shows historical approvals with missing dates in **All time**. Hosted verification is pending. [CMS guide](ADMIN_CMS.md#sales-overview) · [Local verification](PHASE_PROGRESS.md#december-11-2026-admin-sales-overview) · [Audit](PHASE8_AUDIT.md#december-11-2026-admin-sales-overview)
+
+First-time versus returning buyers is a follow-up. Classify buyers against their full approved purchase history so a returning buyer who purchases early in the selected period is counted correctly.
+
 ## Admin question review and navigation
 
 Release `9ac54d9` went live on the Render API and both Admin hosts on December 2, 2026. It adds bulk Allow and Publish, grouped navigation, and the liquid-glass theme. Hosted health, bundles, authentication guards, and signed-in selection passed. A designated production batch is still needed to verify the two writes. [Production verification](PHASE_PROGRESS.md#production-bulk-question-rollout) · [Dashboard audit](PHASE8_AUDIT.md#december-2-2026-admin-dashboard-follow-up) · [CMS guide](ADMIN_CMS.md#bulk-question-actions)

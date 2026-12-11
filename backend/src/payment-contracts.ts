@@ -48,6 +48,15 @@ export const entitlementChange = cancellation.extend({ reason: note(500), confir
 export const entitlementExtension = entitlementChange.extend({ days: z.number().int().min(1).max(3650) });
 const offset = z.coerce.number().int().min(0).max(10_000).default(0);
 export const pages = z.strictObject({ offset });
+export const salesQuery = z.strictObject({
+  period: z.enum(['month', 'previous', 'all', 'custom']).default('month'),
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  productId: id.optional(),
+  offset: z.coerce.number().int().min(0).max(2_147_483_620).default(0),
+  summary: z.literal('1').optional(),
+}).refine(({ period, from, to }) => period === 'custom' ? !!from && !!to && from <= to : !from && !to,
+  { path: ['from'], message: 'Choose a valid start and end date for a custom period' });
 export const paymentStatuses = ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'MORE_INFO_REQUIRED', 'ON_HOLD', 'APPROVED', 'REJECTED', 'CANCELLED'] as const;
 export const paymentSources = ['SCREENSHOT', 'ANDROID_REFERENCE'] as const;
 export const queue = pages.extend({

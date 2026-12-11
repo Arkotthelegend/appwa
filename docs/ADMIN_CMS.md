@@ -110,6 +110,14 @@ Open an Android KPay submission to see its expected amount, reference, and recip
 
 Compare the reference, amount and recipient with the receiving account’s official KPay history. If the transfer cannot be matched, choose **Put payment on hold**. When the transfer is verified, confirm the pre-filled amount, timestamp, and reference with the single verification checkbox (notes are optional on clean matches) and use **Verify transfer and grant Premium**. [Reviewer guide](PAYMENT_VERIFICATION.md)
 
+## Sales overview
+
+Superadmins can open **Payments → Sales overview** (**အရောင်းခြုံငုံသုံးသပ်ချက်**) or follow **Sales this month** from the Dashboard. Choose **This month**, **Last month**, **All time**, or enter a custom start and end date. Dates use Myanmar time and include both selected dates.
+
+**Verified sales** shows the gross MMK total for approved KPay payments from both Android references and screenshot submissions. **Purchases** counts individual approved payments. **Unique buyers** counts each account once for the selected period. Sales are grouped by the verified transfer date recorded at approval. Older approvals without a verified transfer date appear as **Undated** in **All time**.
+
+Use **Sales by plan** to see purchase counts and MMK totals. Select a plan to see its purchases, or choose **All purchases** for the full list. Select **Open review** for the original submission and return to the same sales filters and page with **Back to payments**.
+
 ## Curriculum mapping and filters
 
 - **Catalog & Curriculum Matrix (`Questions → Catalog` / `Catalog.tsx`):** Integrated as a tab inside the Questions workspace (removing separate Catalog and Explanations sidebar items). Displays a 3×7 Grade × Subject coverage matrix with published public and ranked MCQ counts (`GET /v1/admin/catalog`) and 1-click subject filtering, alongside subject/topic CRUD and unmapped slot warnings.

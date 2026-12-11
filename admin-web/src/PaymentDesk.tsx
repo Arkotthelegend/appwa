@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError, message, paymentEvidence, personLabel, query, type PersonSummary, type Subject } from './api';
+import { PaymentSales, salesCopy } from './PaymentSales';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
 import type { QueueLocation } from './adminLocation';
@@ -220,7 +221,7 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
   </section>;
 }
 
-function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { can: (code: string) => boolean; actor: string }) {
+function PaymentQueue({ search, updateSearch }: QueueLocation) {
   const { lang, localize, formatDate: displayDate } = useI18n();
   const copy = paymentSourceCopy[lang];
   const labels = lang === 'en' ? englishStatuses : statuses;
@@ -233,10 +234,9 @@ function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { ca
   const [draftStatus, setDraftStatus] = useState(status);
   const [draftProduct, setDraftProduct] = useState(productId);
   useEffect(() => { setDraftStatus(status); setDraftProduct(productId); }, [status, productId]);
-  const [payment, setPayment] = useState<Payment>();
-  const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   useEffect(() => {
+    if (picked) return;
     const controller = new AbortController();
     setError('');
     setData(undefined);
@@ -244,14 +244,7 @@ function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { ca
       .then(value => { if (!controller.signal.aborted) setData(value); })
       .catch((error: unknown) => { if (!controller.signal.aborted) setError(message(error)); });
     return () => controller.abort();
-  }, [filters, status, productId, offset, revision]);
-  useEffect(() => {
-    const controller = new AbortController();
-    if (picked) void api<Payment>('/admin/payments/' + encodeURIComponent(picked), { signal: controller.signal })
-      .then(value => { if (!controller.signal.aborted) setPayment(value); })
-      .catch((error: unknown) => { if (!controller.signal.aborted) { setError(message(error)); setPayment(undefined); } });
-    return () => controller.abort();
-  }, [picked, revision]);
+  }, [filters, status, productId, offset, picked]);
 
   return <div className="stack">
     <div hidden={Boolean(picked)}>
@@ -264,7 +257,7 @@ function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { ca
         if (text && key !== 'status' && key !== 'productId') values[key] = (key.endsWith('From') || key.endsWith('To')) ?
           timestamp(text, key.endsWith('To') ? ':59' : ':00') : text;
       }
-      setPayment(undefined); setFilters(values);
+      setFilters(values);
       updateSearch({ record: undefined, offset: undefined, status: draftStatus, productId: draftProduct.trim() });
     }}>
       <div className="payment-filter-fields">
@@ -288,7 +281,7 @@ function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { ca
       </details>
       <div className="actions"><Button type="submit">{copy.search}</Button>
         <Button type="reset" variant="ghost" onClick={() => {
-          setPayment(undefined); setFilters({}); setDraftStatus(''); setDraftProduct('');
+          setFilters({}); setDraftStatus(''); setDraftProduct('');
           updateSearch({ record: undefined, offset: undefined, status: undefined, productId: undefined });
         }}>{copy.reset}</Button></div>
     </form>
@@ -305,14 +298,30 @@ function PaymentQueue({ can, actor, search, updateSearch }: QueueLocation & { ca
       <Paging offset={offset} next={data?.next} set={value => updateSearch({ offset: String(value), record: undefined })} />
     </section>
     </div>
-    {error && <p role="alert" className="error">{localize(error)}</p>}
-    {picked && payment?.id === picked && <Review key={picked} row={payment} can={can} actor={actor}
-      close={() => { updateSearch({ record: undefined }); setPayment(undefined); }} changed={() => setRevision((key) => key + 1)} />}
-    {picked && payment?.id !== picked && <section className="register stack">
-      <div><Button variant="ghost" onClick={() => updateSearch({ record: undefined })}>{copy.back}</Button></div>
-      {!error && <p role="status">{copy.loading}</p>}
-    </section>}
+    {!picked && error && <p role="alert" className="error">{localize(error)}</p>}
   </div>;
+}
+
+function PaymentRecord({ id, close, can, actor }: { id: string; close: () => void; can: (code: string) => boolean; actor: string }) {
+  const { lang, localize } = useI18n();
+  const copy = paymentSourceCopy[lang];
+  const [payment, setPayment] = useState<Payment>();
+  const [revision, setRevision] = useState(0);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    void api<Payment>('/admin/payments/' + encodeURIComponent(id), { signal: controller.signal })
+      .then(value => { if (!controller.signal.aborted) { setPayment(value); setError(''); } })
+      .catch((error: unknown) => { if (!controller.signal.aborted) setError(message(error)); });
+    return () => controller.abort();
+  }, [id, revision]);
+  if (payment && !error) {
+    return <Review row={payment} can={can} actor={actor} close={close} changed={() => setRevision(key => key + 1)} />;
+  }
+  return <section className="register stack">
+    <div><Button variant="ghost" onClick={close}>{copy.back}</Button></div>
+    {error ? <p role="alert" className="error">{localize(error)}</p> : <p role="status">{copy.loading}</p>}
+  </section>;
 }
 
 type Recipient = { id: string; displayName: string; maskedIdentifier: string; isActive: boolean };
@@ -477,18 +486,22 @@ export function PaymentDesk({ can, actor, subjects, search, updateSearch }: Queu
   const english = lang === 'en';
   const tabs = [
     { key: 'queue', label: english ? 'Reviews' : 'စစ်ဆေးမှုများ', allowed: can('payment.read') },
+    { key: 'sales', label: salesCopy[lang].title, allowed: can('payment.read') && can('admin.manage') },
     { key: 'products', label: english ? 'Packages and recipients' : 'အစီအစဉ်နှင့် လက်ခံသူ', allowed: can('product.manage') },
     { key: 'entitlements', label: english ? 'Access grants' : 'အသုံးပြုခွင့်', allowed: can('entitlement.read') && can('admin.manage') },
     { key: 'audit', label: english ? 'Audit log' : 'စီမံမှု မှတ်တမ်း', allowed: can('payment.audit.read') && can('admin.manage') },
   ].filter((item) => item.allowed);
   const tab = tabs.find(({ key }) => key === search.get('view'))?.key ?? tabs[0]?.key;
+  const record = (tab === 'queue' || tab === 'sales') ? search.get('record') : null;
   return <section className="stack">
     {tabs.length > 1 && <div className="desk-tabs" role="group" aria-label={english ? 'Payment sections' : 'ငွေပေးချေမှု'}>
       {tabs.map(({ key, label }) =>
         <button type="button" key={key} aria-current={tab === key ? 'page' : undefined}
           onClick={() => updateSearch({ view: key, record: undefined })}>{label}</button>)}
     </div>}
-    {tab === 'queue' && can('payment.read') && <PaymentQueue can={can} actor={actor} search={search} updateSearch={updateSearch} />}
+    {record && <PaymentRecord key={record} id={record} can={can} actor={actor} close={() => updateSearch({ record: undefined })} />}
+    {tab === 'queue' && <PaymentQueue search={search} updateSearch={updateSearch} />}
+    {tab === 'sales' && !record && <PaymentSales search={search} updateSearch={updateSearch} />}
     {tab === 'products' && can('product.manage') && <Products subjects={subjects} />}
     {tab === 'entitlements' && can('entitlement.read') && can('admin.manage') && <AccessDesk can={can} search={search} updateSearch={updateSearch} />}
     {tab === 'audit' && can('payment.audit.read') && can('admin.manage') && <PaymentAuditDesk />}

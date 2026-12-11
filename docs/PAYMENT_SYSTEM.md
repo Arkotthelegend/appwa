@@ -23,6 +23,8 @@ Only the backend sets the expected amount, payment state, user ID, and grant. Th
 
 ## Admin setup and accounting
 
+The CMS sales overview counts approved KPay purchases across both submission methods. It uses the independently verified transfer time and amount saved in the approval event. Historical approvals without a recorded verified amount use the original quoted amount, which approval requires the received amount to match. The report shows gross verified sales before any provider-side refunds. [Admin sales overview](ADMIN_CMS.md#sales-overview)
+
 In the CMS **Payments** (ငွေပေးချေမှု) section, configure an authorized KBZPay recipient and activate packages for the intended Premium content. Save the recipient’s display name and transfer phone number. Reviews identify the recipient by name and masked number. Switching recipients leaves existing submissions tied to their original destination. New Android submissions use the recipient active when they are submitted. During a changeover, review transfers sent to the previous recipient through the original portal draft if one exists, or handle them through support. The system stores no bank login credentials.
 
 Example SKUs are `PREMIUM_30D`, `PREMIUM_90D`, and `PREMIUM_LIFETIME`. Create them in the CMS with deliberate prices and Burmese and English descriptions. A blank duration represents permanent access under the published terms. Payment status and entitlement status are tracked separately. A refund or reversal happens with the payment provider, followed by an audited entitlement revocation with a reason referencing the approved submission.

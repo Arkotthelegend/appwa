@@ -92,7 +92,7 @@ Admin release `1c5670c` simplifies the queue and moves payment decisions into a 
 
 ### Sales overview
 
-Release `36fc602` went live on the Render API, Render Admin and Firebase Admin on December 11, 2026. Superadmins can open **Sales this month** from the Dashboard or **Payments → Sales overview**. The report groups verified KPay sales by transfer date in Myanmar time and links to the matching payment reviews. The signed-in workflow passed on Render Admin. Firebase serves the same bundles and its signed-in check awaits a Superadmin session. [CMS guide](ADMIN_CMS.md#sales-overview) · [Production verification](PHASE_PROGRESS.md#december-11-2026-admin-sales-overview-production-rollout) · [Audit](PHASE8_AUDIT.md#december-11-2026-admin-sales-overview)
+Release `36fc602` went live on the Render API, Render Admin and Firebase Admin on December 11, 2026. Superadmins can open **Sales this month** from the Dashboard or **Payments → Sales overview**. The report groups verified KPay sales by transfer date in Myanmar time and links to the matching payment reviews. The signed-in Superadmin workflow passed on both Render Admin and Firebase Admin. [CMS guide](ADMIN_CMS.md#sales-overview) · [Production verification](PHASE_PROGRESS.md#december-11-2026-admin-sales-overview-production-rollout) · [Audit](PHASE8_AUDIT.md#december-11-2026-admin-sales-overview)
 
 First-time versus returning buyers is a follow-up. Classify buyers against their full approved purchase history so a returning buyer who purchases early in the selected period is counted correctly.
 

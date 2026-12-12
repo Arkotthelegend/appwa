@@ -1,5 +1,13 @@
 # Phase progress
 
+## December 13, 2026 Grammar Notes production rollout
+
+Release `3ae61a1` (`3ae61a1ba98a28d6bdffdeb10b836cfe9e770775`) went live across Supabase, Render API, Render Admin, and Firebase Admin Hosting:
+
+- **Supabase (`gfdyftldrsvsqchrucnx`, schema `quiz`).** Applied `20261212000000_grammar_notes` (checksum `b31bf03f3e75f307a39f6890641db156d424ed3c9e67e9ff64411a4118d42eb6`) and recorded it in `quiz."_prisma_migrations"`. Seeded all **86** published Grammar topics (`55` `STANDARD`, `31` `PAST_EXAM`) and **2,527** unique `(prompt, answer)` items (`21` exact within-topic duplicates skipped out of `2,548` raw items; verified locally against `grammar_notes.json` and in Supabase SQL Editor with `topics = 86`, `items = 2527`, `migration_logged = 1`).
+- **Render API (`srv-dbtbertckfvc73ec75u0`).** Manual deploy of `3ae61a1` reached Live. `/health`, `/health/live`, and `/health/ready` each returned HTTP `200` (`{"status":"ok"}`). Unsigned `GET /v1/grammar-notes` and `GET /v1/admin/grammar-notes/topics` returned HTTP `401`. CORS `OPTIONS` preflights for `/v1/admin/grammar-notes/topics` returned HTTP `204` with matching `Access-Control-Allow-Origin` for both `https://reed-774b9.web.app` and `https://reed-admin.onrender.com`. [Render API deploy](https://dashboard.render.com/web/srv-dbtbertckfvc73ec75u0/deploys/dep-dceolm0473hc738lpp50)
+- **Admin hosts.** Render Admin reached Live on `3ae61a1` and `firebase.cmd deploy --only hosting:admin --project reed-774b9` completed. Both `https://reed-admin.onrender.com` and `https://reed-774b9.web.app` returned HTTP `200`, `X-Content-Type-Options: nosniff`, and served identical entry `index-WaG7nEud.js` and lazy `GrammarDesk-DyhEz7TE.js` (HTTP `200`). [Render Admin deploy](https://dashboard.render.com/static/srv-dbtc6jgae00c73aam3jg/deploys/dep-dceomuss728c738tvbgg) · [Firebase Admin Hosting](https://reed-774b9.web.app/)
+
 ## December 12, 2026 Admin Grammar Notes CMS and live sync
 
 Added full **Admin CMS** management and live Android synchronization for **Notes → Grammar** on the Windows working tree based on `c25fdf9`:

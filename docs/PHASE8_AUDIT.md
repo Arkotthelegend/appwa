@@ -1,5 +1,9 @@
 # Phase 8 beta readiness audit
 
+## December 13, 2026 Grammar Notes production rollout
+
+Release `3ae61a1` is live on Supabase (`gfdyftldrsvsqchrucnx`, `quiz` schema), Render API (`dep-dceolm0473hc738lpp50`), Render Admin (`dep-dceomuss728c738tvbgg`), and Firebase Admin Hosting (`https://reed-774b9.web.app`). Migration `20261212000000_grammar_notes` (checksum `b31bf03f3e75f307a39f6890641db156d424ed3c9e67e9ff64411a4118d42eb6`) is recorded in `quiz."_prisma_migrations"`, and `86` topics / `2,527` unique items are seeded. API health checks returned HTTP `200`, unsigned `/v1/grammar-notes` and `/v1/admin/grammar-notes/topics` returned HTTP `401`, Admin CORS preflights returned HTTP `204` for both origins, and both Admin hosts served identical `index-WaG7nEud.js` and `GrammarDesk-DyhEz7TE.js` bundles with `X-Content-Type-Options: nosniff`. Signed-in physical Android sync testing and `connectedDebugAndroidTest` remain open. [Production evidence](PHASE_PROGRESS.md#december-13-2026-grammar-notes-production-rollout)
+
 ## December 12, 2026 Hosted question-bank acceptance
 
 Release `de6caf2` published 30,039 replacement questions to Supabase and passed a hosted repeat import, curriculum reconciliation, API readiness, and signed-in Admin submit, publish, and archive with blank explanation text. Both Admin hosts served the same release bundles. Signed beta `0.1.39-beta` (40) on an Infinix X678B verified grade grids, both elective filters, Free Chapter 1, Premium access to later chapters and past questions, and MCQ and Myanmar true/false scoring. Admin rendered the preview equation with KaTeX. Android displayed raw LaTeX, including the `$` delimiters. Daily Exam requires ranked question content before reopening. [Cutover and device evidence](PHASE_PROGRESS.md#december-12-2026-hosted-question-bank-cutover)

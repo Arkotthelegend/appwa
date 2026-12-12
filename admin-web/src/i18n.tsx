@@ -35,6 +35,7 @@ export interface Translations {
   // Sections
   navDashboard: string;
   navQuestions: string;
+  navGrammar: string;
   navCatalog: string;
   navExplanations: string;
   navReports: string;
@@ -276,6 +277,7 @@ const translations: Record<Language, Translations> = {
     // Sections
     navDashboard: 'လုပ်ငန်း အနှစ်ချုပ်',
     navQuestions: 'မေးခွန်းများ',
+    navGrammar: 'Grammar မှတ်စုများ',
     navCatalog: 'ဘာသာရပ်နှင့် ခေါင်းစဉ်များ',
     navExplanations: 'ရှင်းလင်းချက်များ',
     navReports: 'တိုင်ကြားချက်များ',
@@ -516,6 +518,7 @@ const translations: Record<Language, Translations> = {
     // Sections
     navDashboard: 'Dashboard',
     navQuestions: 'Questions',
+    navGrammar: 'Grammar notes',
     navCatalog: 'Subjects & Topics',
     navExplanations: 'Explanations',
     navReports: 'Reports',

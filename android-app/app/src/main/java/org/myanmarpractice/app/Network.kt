@@ -159,6 +159,9 @@ interface PracticeApi {
     @GET("v1/subjects/premium-access")
     suspend fun premiumSubjects(@Header("Authorization") bearer: String): List<PremiumSubject>
 
+    @GET("v1/grammar-notes")
+    suspend fun grammarNotes(@Header("Authorization") bearer: String): GrammarCatalog
+
     @GET("v1/support/context")
     suspend fun support(@Header("Authorization") bearer: String): SupportContext
 

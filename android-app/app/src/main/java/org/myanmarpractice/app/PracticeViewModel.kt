@@ -39,6 +39,7 @@ enum class Screen {
     CompetitionHub, CompetitionDetails, CompetitionRules, CompetitionBoard, CompetitionProfile,
     CompetitionRatings, CompetitionHistory, CompetitionResult,
     DailyExamDetails, DailyExamResult, DailyExamLeaderboard,
+    GrammarTopics, GrammarDetail,
 }
 
 enum class ReportReason(@get:StringRes val label: Int) {
@@ -110,6 +111,9 @@ data class PracticeState(
     val competitive: CompetitionUi = CompetitionUi(),
     val dailyExam: DailyExamUi = DailyExamUi(),
     val curriculumSaving: Boolean = false,
+    val grammarTopicId: String? = null,
+    val grammarCatalog: GrammarCatalog? = null,
+    val grammarSyncing: Boolean = false,
 )
 
 @HiltViewModel
@@ -348,6 +352,48 @@ class PracticeViewModel @Inject constructor(
         mutable.update { it.copy(screen = Screen.Home, run = null, countdown = null, reportOpen = false, reportNotice = null, offlineRun = false) }
         updateActive(owner())
         if (offlineSettings.connected()) refreshDashboard()
+    }
+
+    private var grammarSyncJob: Job? = null
+
+    fun openGrammarTopics() {
+        mutable.update { it.copy(screen = Screen.GrammarTopics, error = null, canRetry = false) }
+        refreshGrammarNotes(force = false)
+    }
+
+    fun refreshGrammarNotes(force: Boolean = true) {
+        if (!force && grammarSyncJob?.isActive == true) return
+        grammarSyncJob?.cancel()
+        grammarSyncJob = viewModelScope.launch {
+            val local = mutable.value.grammarCatalog ?: GrammarNotesStore.load(context)
+            mutable.update { it.copy(grammarCatalog = local) }
+            val ownerId = mutable.value.account?.id ?: return@launch
+            if (!offlineSettings.connected()) return@launch
+            mutable.update { it.copy(grammarSyncing = true) }
+            try {
+                val remote = repository.grammarNotes(ownerId)
+                val merged = GrammarNotesStore.saveSynced(context, remote)
+                mutable.update { it.copy(grammarCatalog = merged) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep local/bundled Grammar catalog when offline or when the backend has not seeded Grammar notes.
+            } finally {
+                mutable.update { it.copy(grammarSyncing = false) }
+            }
+        }
+    }
+
+    fun openGrammarTopic(topicId: String) {
+        mutable.update { it.copy(screen = Screen.GrammarDetail, grammarTopicId = topicId, error = null, canRetry = false) }
+    }
+
+    fun backFromGrammarDetail() {
+        mutable.update { it.copy(screen = Screen.GrammarTopics, error = null, canRetry = false) }
+    }
+
+    fun backFromGrammarTopics() {
+        mutable.update { it.copy(screen = Screen.Home, error = null, canRetry = false) }
     }
 
     private suspend fun dashboard(resumeExam: Boolean = false) = coroutineScope {

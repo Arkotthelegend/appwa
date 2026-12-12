@@ -45,15 +45,18 @@ import { SupportKnowledge } from './support-knowledge';
 import { GitHubImportController } from './github-import-controller';
 import { GitHubQuestionImports } from './github-question-imports';
 import { GitHubQuestionSource } from './github-question-source';
+import { GrammarNotesAdminController, GrammarNotesController } from './grammar-controller';
+import { GrammarNotes } from './grammar-notes';
 
 @Module({
   controllers: [HealthController, IdentityController, ProfilePhotoController, AdminController, GitHubImportController, WorkflowController, PracticeController, LearningController,
     OfflineController, CompetitionController, CompetitionAdminController,
     DailyExamController, DailyExamAdminController, DailyExamSchedulerController,
-    PaymentController, PaymentAdminController, ProductsController, EntitlementController, SupportController, SupportAdminController],
+    PaymentController, PaymentAdminController, ProductsController, EntitlementController, SupportController, SupportAdminController,
+    GrammarNotesController, GrammarNotesAdminController],
   providers: [
     { provide: ENV, useFactory: loadEnvironment },
-    Database, Questions, GitHubQuestionImports, GitHubQuestionSource, Practice, ProfilePhotoRateLimit, Explanations, Reports, Administration, Assets, FirebaseAuth, FirebaseIdTokens, Access, AuthGuard, PermissionGuard,
+    Database, Questions, GitHubQuestionImports, GitHubQuestionSource, GrammarNotes, Practice, ProfilePhotoRateLimit, Explanations, Reports, Administration, Assets, FirebaseAuth, FirebaseIdTokens, Access, AuthGuard, PermissionGuard,
     Curriculum,
     LearningClock, LearningSessions, LearningProgress,
     OfflineRateLimit, OfflineCursors, OfflinePacks, OfflineSync,

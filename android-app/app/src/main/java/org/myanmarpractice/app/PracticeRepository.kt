@@ -167,6 +167,7 @@ class PracticeRepository @Inject constructor(
         sessions.authorized { api.report(it, questionId, ReportInput(revisionId, reason.name, details)) }
 
     suspend fun reports(after: String?) = sessions.authorized { api.reports(it, after) }
+    suspend fun grammarNotes(owner: String) = sessions.authorized(owner) { api.grammarNotes(it) }
 
     suspend fun image(sessionId: String, itemId: String, assetId: String): Bitmap? =
         withContext(Dispatchers.IO) {

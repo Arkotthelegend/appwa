@@ -255,6 +255,8 @@ private fun PracticeApp(
             Screen.CompetitionBoard -> if (state.competitive.boardFromAccount) viewModel.home() else viewModel.competitionHub()
             Screen.CompetitionDetails, Screen.CompetitionProfile, Screen.CompetitionRatings,
             Screen.CompetitionHistory, Screen.CompetitionResult -> viewModel.competitionHub()
+            Screen.GrammarDetail -> viewModel.backFromGrammarDetail()
+            Screen.GrammarTopics -> viewModel.backFromGrammarTopics()
             Screen.Question -> leavePractice = true
             Screen.Results -> viewModel.backFromResult()
             else -> viewModel.home()
@@ -382,6 +384,23 @@ private fun PracticeApp(
                                                     else viewModel.history(more = true)
                                                 })
                                         }
+                                    } else if (route == Screen.GrammarTopics) {
+                                        val grammarModifier = Modifier.weight(1f)
+                                        tabState.SaveableStateProvider(route.name) {
+                                            GrammarTopicsScreen(
+                                                onOpenTopic = viewModel::openGrammarTopic,
+                                                modifier = grammarModifier,
+                                                catalogOverride = state.grammarCatalog,
+                                                syncing = state.grammarSyncing,
+                                                onRefresh = if (state.offline) null else ({ viewModel.refreshGrammarNotes(force = true) }),
+                                            )
+                                        }
+                                    } else if (route == Screen.GrammarDetail) {
+                                        GrammarDetailScreen(
+                                            topicId = state.grammarTopicId.orEmpty(),
+                                            modifier = Modifier.weight(1f),
+                                            catalogOverride = state.grammarCatalog,
+                                        )
                                     } else {
                                         val sections = learnerSectionLabels(route)
                                         val initial = when {
@@ -443,6 +462,7 @@ private fun PracticeApp(
                                                     Screen.CompetitionProfile, Screen.CompetitionRatings, Screen.CompetitionHistory, Screen.CompetitionResult,
                                                     Screen.DailyExamDetails, Screen.DailyExamResult, Screen.DailyExamLeaderboard ->
                                                         CompetitionScreen(state, viewModel, section)
+                                                    Screen.GrammarTopics, Screen.GrammarDetail -> Unit
                                                 }
                                             }
                                         }

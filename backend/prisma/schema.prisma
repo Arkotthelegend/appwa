@@ -1227,3 +1227,44 @@ model DailyExamSchedulerRun {
 
   @@index([startedAt(sort: Desc)])
 }
+
+enum GrammarGroup {
+  STANDARD
+  PAST_EXAM
+}
+
+enum GrammarTopicStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model GrammarTopic {
+  id         String             @id @default(uuid()) @db.Uuid
+  slug       String             @unique
+  group      GrammarGroup       @default(STANDARD)
+  title      String
+  rule       String?
+  noteBlocks Json               @default("[]")
+  status     GrammarTopicStatus @default(PUBLISHED)
+  sortOrder  Int                @default(0)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  items      GrammarItem[]
+
+  @@index([status, group, sortOrder])
+  @@index([group, sortOrder])
+}
+
+model GrammarItem {
+  id        String       @id @default(uuid()) @db.Uuid
+  topicId   String       @db.Uuid
+  position  Int
+  prompt    String
+  answer    String
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  topic     GrammarTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@index([topicId, position])
+}

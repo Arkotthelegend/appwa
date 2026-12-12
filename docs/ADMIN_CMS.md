@@ -130,6 +130,13 @@ Open **Daily Exam** in the Competition workspace (`DailyExamAutomation.tsx`) to:
 - Update the global Daily Exam schedule configuration (enabled switch, Myanmar `startTime`, `entryWindowMinutes`, `examDurationSeconds`, `questionsPerSubject`, scoring/Elo weights) with optimistic `version` locking and confirmation notes recorded in `AdminAuditLog`.
 - Inspect per-grade/subject ranked MCQ readiness (`GET /v1/admin/daily-exam/readiness`), preview upcoming papers, view `SCHEDULED` / `UNAVAILABLE` / `CANCELLED` / `FINAL` occurrences, inspect participant results, retry `UNAVAILABLE` grade generation, cancel problematic occurrences, invalidate entries, view `DailyExamSchedulerRun` history, or trigger an immediate scheduler tick.
 
+## Grammar notes
+
+Open **Content → Grammar notes** (`GrammarDesk.tsx`) to manage the standalone offline-syncable Grammar categories, structured note blocks, and tap-to-reveal self-check sentences shown in Android's **Notes → Grammar** flow:
+
+- Staff with `question.read` can browse and inspect topics filtered by group (`STANDARD` vs `PAST_EXAM`), status (`PUBLISHED`, `DRAFT`, `ARCHIVED`), or search query.
+- Staff with `question.create` can create new Grammar topics, edit title/rule/group/sort order/publication status, delete topics, edit and preview ordered note blocks (`heading`, `paragraph`, `example`, `bullet` with `**bold**` markers), add/edit/delete individual prompt-and-answer sentences, or bulk-import up to 500 JSON items (`{ q, a }` or `{ prompt, answer }`) with duplicate skipping.
+- Only `PUBLISHED` topics are served by `GET /v1/grammar-notes` for Android synchronization; drafts and archived topics remain hidden from learners.
 
 ## Chapter numbers
 

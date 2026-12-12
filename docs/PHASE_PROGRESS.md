@@ -1,5 +1,24 @@
 # Phase progress
 
+## December 12, 2026 Admin Grammar Notes CMS and live sync
+
+Added full **Admin CMS** management and live Android synchronization for **Notes → Grammar** on the Windows working tree based on `c25fdf9`:
+
+- **Database & seed (`backend/prisma/schema.prisma`, `20261212000000_grammar_notes`, `seed-grammar-notes.ts`).** Added standalone `GrammarTopic` and `GrammarItem` tables (plus `GrammarGroup` and `GrammarTopicStatus` enums) and an idempotent `npm run db:seed-grammar-notes` script to seed the 86 bundled topics and 2,548 items.
+- **API (`grammar-contracts.ts`, `grammar-notes.ts`, `grammar-controller.ts`, `app.ts`).** Added authenticated learner sync `GET /v1/grammar-notes` (`PUBLISHED` topics) and permission-guarded Admin endpoints under `/v1/admin/grammar-notes` (`question.read` / `question.create`) for topic CRUD, ordered note block updates, sentence CRUD, and bulk JSON import with duplicate skipping and `AdminAuditLog` recording.
+- **Admin Dashboard (`admin-web/src/GrammarDesk.tsx`, `main.tsx`, `i18n.tsx`).** Added **Content → Grammar notes** (`Grammar မှတ်စုများ`) with group/status/search filters, topic creation/editing/deletion, ordered `heading`/`paragraph`/`example`/`bullet` block editor with bold preview, single sentence CRUD, and JSON file/paste bulk import.
+- **Android sync (`Network.kt`, `PracticeRepository.kt`, `GrammarNotes.kt`, `GrammarScreens.kt`, `PracticeViewModel.kt`, `MainActivity.kt`).** Added non-blocking `GET /v1/grammar-notes` sync with atomic local caching (`grammar_notes_cache.json`), keeping the bundled `assets/grammar_notes.json` catalog intact whenever offline or when the backend returns empty `topics`.
+- **Verification.** Backend `npx prisma generate`, `npm run lint` (`tsc --noEmit`), `npm run build`, and `vitest run test/grammar-notes.test.ts test/support-local.test.ts` (`2/2` files, `97/97` tests) passed. Admin `npm run build` (`tsc --noEmit && vite build`) succeeded. Android `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest` succeeded (`25/25` JVM unit tests across 8 suites including `GrammarNotesTest`, clean `lintDebug`, and debug + androidTest APKs built). Live database migration apply (`db:migrate`), `db:seed-grammar-notes`, and emulator `connectedDebugAndroidTest` remain pending against a live PostgreSQL instance and Android device/emulator.
+
+## December 12, 2026 Notes tab and offline Grammar notes
+
+Added a **Notes** (`မှတ်စု`) Home tab and an offline, free-for-all **Grammar** notes flow on the Windows working tree based on `c25fdf9` from the pinned `Arkotthelegend/reference` checkout (`7f63e7cd51cbf7ff6e982938bee3b011ed55ccf6`):
+
+- **Source export (`scripts/export-grammar-notes.mjs` → `android-app/app/src/main/assets/grammar_notes.json`).** Exported **86** grammar categories and **2,548** self-check items: **55** `standard` topics (`EN_GRAMMAR_TOPICS`, `53` structured `noteBlocks` from `notes/grammar_*.json` including recovered `grammar_inversion_full_verb.json`, `2,316` rewrite items) and **31** `past_exam` topics (`oldENGrammarTopics`, `232` items).
+- **Android UI (`HomeNavigation.kt`, `GrammarNotes.kt`, `GrammarScreens.kt`, `PracticeViewModel.kt`, `MainActivity.kt`).** Added `HomeTab.Notes` between **Study** and **Account** with a **Grammar** card opening `GrammarTopicsScreen` (Standard vs Past Exam filter chips + search) and `GrammarDetailScreen` (collapsible Grammar Note + line-by-line sentences with answers hidden behind **Tap to view answer** / **အဖြေကြည့်ရန် နှိပ်ပါ** and **Show all / Hide all**). Standalone from practice quota, exams, and leaderboards.
+- **Support & documentation.** Updated `backend/src/support-guides.ts` (`about`, `updates`, `grammarNotes`), `backend/test/support-local.test.ts`, `docs/ANDROID_APP.md`, and `docs/CUSTOMER_SUPPORT_AI.md`.
+- **Verification.** `node scripts/export-grammar-notes.mjs` reconciled `55` standard topics (`53` notes, `2,316` items) and `31` past-exam topics (`232` items). Backend `npm run lint` (`tsc --noEmit`) and `npm test -- test/support-local.test.ts` (`93/93` tests) passed. Android `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest` succeeded (`24/24` JVM unit tests across 8 suites including `GrammarNotesTest`, clean `lintDebug`, and debug + androidTest APKs built; emulator/device `connectedDebugAndroidTest` for `GrammarScreensTest` and `HomeNavigationTest` not yet executed).
+
 ## December 12, 2026 Question-bank replacement rehearsal
 
 Local dry run, code updates, and disposable PostgreSQL 17 rehearsal completed on the Windows working tree based on `8d69130` against the pinned `Arkotthelegend/reference` clone at commit `7f63e7cd51cbf7ff6e982938bee3b011ed55ccf6`. Hosted Supabase project `gfdyftldrsvsqchrucnx` (`quiz` schema) was not modified because authorized hosted database credentials are not present in this shell.

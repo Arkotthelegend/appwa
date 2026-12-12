@@ -139,6 +139,8 @@ describe('default chat without provider access', () => {
     ['အတန်း ဘယ်လိုပြောင်းရမလဲ', 'my', /ယနေ့.*G10/],
     ['What’s new in Reed?', 'en', /gold Daily Exam card.*Study → History.*calendar.*trophy/],
     ['Reed မှာ ဘာတွေ ပြောင်းသွားလဲ', 'my', /ရွှေရောင်.*မှတ်တမ်း.*ပြက္ခဒိန်ပုံ.*ဖလားပုံ/],
+    ['Where are Grammar notes?', 'en', /Notes tab.*Grammar.*Tap to view answer.*offline/],
+    ['Grammar မှတ်စု ဘယ်မှာကြည့်ရမလဲ', 'my', /မှတ်စု.*Grammar.*အဖြေကြည့်ရန် နှိပ်ပါ/],
     ['Why are old Recent Practice logs still showing after the reset?', 'en', /question details were removed.*Reopen Reed.*Offline library/],
     ['လေ့ကျင့်မှု မှတ်တမ်း မပေါ်တော့ဘူး', 'my', /မေးခွန်းအသေးစိတ် ဖယ်ထား.*အင်တာနက်ချိတ်/],
     ['How do I use the History filters?', 'en', /All, Practice or Timed exam.*date filters/],

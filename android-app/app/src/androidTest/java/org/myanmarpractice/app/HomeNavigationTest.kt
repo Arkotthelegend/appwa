@@ -111,7 +111,7 @@ class HomeNavigationTest {
                 HomeNavigation(tab, rail) { tab = it }
             }
         }
-        for (label in listOf("Study", "Account", "Today")) {
+        for (label in listOf("Study", "Notes", "Account", "Today")) {
             compose.onNodeWithText(label).performClick().assertIsSelected()
         }
     }

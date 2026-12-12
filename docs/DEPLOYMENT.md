@@ -226,4 +226,8 @@ Use one API instance for the current process-local rate limits. Persisted deadli
 
 Roll back Hosting to the previous release in Firebase. Re-deploy the last verified API image or commit in Render. Phase 8 adds an independent FAQ table, so the previous app and API can operate with the extra table present. For schema or data failures, follow the restore runbook on a disposable target and inspect writes since the backup before any live recovery decision. Record the Git SHA, Hosting versions, migration name and APK digest in the release log.
 
+## Grammar notes rollout
+
+Apply migration `20261212000000_grammar_notes` (`npm run db:migrate` from `backend/`) before deploying the API and Admin builds that expose `/v1/grammar-notes` and **Content → Grammar notes**. To populate the existing 86 topics and 2,548 sentences so staff can edit them immediately in the CMS, run `npm run db:seed-grammar-notes` from `backend/` (idempotent; safe to re-run). If `GrammarTopic` is not yet seeded, Android automatically retains its bundled `assets/grammar_notes.json` catalog.
+
 The support migration changes the FAQ key and permits multiple entries per category and language. If the support release needs rollback, turn off AI first and keep the new FAQ editing routes behind maintenance until a compatible API/admin pair is available. Rehearse a forward fix or coordinated rollback on a disposable copy before restoring any live schema.

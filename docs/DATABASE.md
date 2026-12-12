@@ -6,6 +6,10 @@ Migration `20261205010000_daily_competition_maker` extends `"CompetitionEvent_wi
 
 Apply migrations from `backend/` with `DATABASE_URL` and `DIRECT_URL` pointing to the private `quiz` schema.
 
+## Grammar notes
+
+Migration `20261212000000_grammar_notes` adds standalone `GrammarTopic` and `GrammarItem` tables (plus `GrammarGroup` and `GrammarTopicStatus` enums) completely decoupled from `Subject`, `Topic`, `Question`, `PracticeSession`, and `QuestionBank` reset scripts. Run `npm run db:seed-grammar-notes` from `backend/` to idempotently upsert the bundled 86 topics and 2,548 self-check items from `android-app/app/src/main/assets/grammar_notes.json` while preserving subsequent Admin edits.
+
 ## Two admin roles and Google sign-in FAQ
 
 Migration `20261204010000_two_admin_roles` consolidates non-Superadmin legacy staff roles into `ADMIN`, removes legacy role rows, enforces one staff role per account via unique `UserRole(userId)`, and excludes payment permissions from `ADMIN`. [Migration](../backend/prisma/migrations/20261204010000_two_admin_roles/migration.sql) · [Rollout](DEPLOYMENT.md#two-admin-roles-and-account-directory)

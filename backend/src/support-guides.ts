@@ -14,24 +14,24 @@ type Guide = {
 // Payment guidance from PAYMENT_SYSTEM.md and the Android learner guide.
 export const supportGuides = {
   about: {
-    screen: 'Today / Study / Account',
+    screen: 'Today / Study / Notes / Account',
     title: { en: 'About Reed', my: 'Reed အကြောင်း' },
     feature: /\b(?:about reed|reed app|reed features)\b|reed\s*(?:အကြောင်း|ဆိုတာ)/u,
     answer: {
-      en: 'Reed is an Android study app for learners in Myanmar. You can practise objective questions by subject and topic, take timed exams, download question packs for offline use, and review your mistakes. On Today, tap G10, G11, or G12 to begin, or ask “What questions are available?” to see what you can practise.',
-      my: 'Reed ဟာ မြန်မာနိုင်ငံက သင်ယူသူတွေအတွက် Android လေ့ကျင့်ရေးအက်ပ်ပါ။ ဘာသာရပ်နဲ့ အခန်းအလိုက် မေးခွန်းတွေကို လေ့ကျင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်သလို အင်တာနက်မရှိချိန် လေ့ကျင့်ဖို့ မေးခွန်းအစုတွေကို ဒေါင်းလုဒ်လုပ်ထားနိုင်ပါတယ်။ ဖြေမှားခဲ့တဲ့ မေးခွန်းတွေကိုလည်း ပြန်လေ့ကျင့်နိုင်ပါတယ်။ စလေ့ကျင့်ဖို့ ယနေ့မှာ G10၊ G11 သို့မဟုတ် G12 ကို နှိပ်ပါ။ ဘာတွေ လေ့ကျင့်လို့ရလဲ သိချင်ရင် «ဘယ်လို မေးခွန်းအမျိုးအစားတွေ ရှိလဲ» လို့ မေးပါ။',
+      en: 'Reed is an Android study app for learners in Myanmar. You can practise objective questions by subject and topic, take timed exams, download question packs for offline use, review your mistakes, and read offline Grammar notes. On Today, tap G10, G11, or G12 to begin, or open Notes → Grammar for self-check grammar notes.',
+      my: 'Reed ဟာ မြန်မာနိုင်ငံက သင်ယူသူတွေအတွက် Android လေ့ကျင့်ရေးအက်ပ်ပါ။ ဘာသာရပ်နဲ့ အခန်းအလိုက် မေးခွန်းတွေကို လေ့ကျင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်သလို အင်တာနက်မရှိချိန် လေ့ကျင့်ဖို့ မေးခွန်းအစုတွေကို ဒေါင်းလုဒ်လုပ်ထားနိုင်ပါတယ်။ မှတ်စု → Grammar မှာလည်း အော့ဖ်လိုင်း Grammar မှတ်စုတွေကို ဖတ်နိုင်ပါတယ်။',
     },
-    related: ['practice', 'improve', 'offline'],
+    related: ['practice', 'grammarNotes', 'offline'],
   },
   updates: {
-    screen: 'Today / Study / Account',
+    screen: 'Today / Study / Notes / Account',
     title: { en: 'What’s new in Reed', my: 'Reed ရဲ့ လုပ်ဆောင်ချက်အသစ်များ' },
     feature: /^(?:what s new|what is new|new features|recent changes)$|\b(?:what(?: s| is) new in (?:reed|the (?:reed )?app)|reed (?:new features|recent changes)|new reed features|what changed (?:in|on) (?:reed|the (?:reed )?app|(?:the )?today tab)|what(?: s| is) on (?:the )?today tab)\b|reed.{0,16}(?:ဘာအသစ်|ဘာတွေ\s*ပြောင်း|လုပ်ဆောင်ချက်\s*အသစ်)/u,
     answer: {
-      en: 'On Today, the gold Daily Exam card shows the schedule and the action available now. Under Today’s practice, tap G10, G11, or G12 to open the subject grid, or open Timed exam. Find recent sessions in Study → History. In Account → Profile, the calendar opens Daily Leaderboard and the trophy opens Leaderboard.',
-      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အချိန်ဇယားနဲ့ လက်ရှိ သုံးနိုင်တဲ့ ခလုတ်ကို ပြပါတယ်။ ယနေ့ လေ့ကျင့်မှုမှာ G10၊ G11 သို့မဟုတ် G12 ကို နှိပ်ပြီး ဘာသာရပ်ကတ်တွေကို ဖွင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲကိုလည်း ဖွင့်နိုင်ပါတယ်။ အရင်လေ့ကျင့်မှုတွေကို လေ့လာရန် → မှတ်တမ်းမှာ ကြည့်ပါ။ အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ပြက္ခဒိန်ပုံက နေ့စဉ် အဆင့်ဇယားကို ဖွင့်ပြီး ဖလားပုံက အဆင့်စာရင်းကို ဖွင့်ပါတယ်။',
+      en: 'On Today, the gold Daily Exam card shows the schedule and the action available now. Under Today’s practice, tap G10, G11, or G12 to open the subject grid, or open Timed exam. Find recent sessions in Study → History, and open Notes → Grammar for offline tap-to-reveal grammar notes. In Account → Profile, the calendar opens Daily Leaderboard and the trophy opens Leaderboard.',
+      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အချိန်ဇယားနဲ့ လက်ရှိ သုံးနိုင်တဲ့ ခလုတ်ကို ပြပါတယ်။ ယနေ့ လေ့ကျင့်မှုမှာ G10၊ G11 သို့မဟုတ် G12 ကို နှိပ်ပြီး ဘာသာရပ်ကတ်တွေကို ဖွင့်နိုင်ပါတယ်။ အရင်လေ့ကျင့်မှုတွေကို လေ့လာရန် → မှတ်တမ်းမှာ ကြည့်ပါ။ မှတ်စု → Grammar မှာ အော့ဖ်လိုင်း Grammar မှတ်စုတွေကို တစ်ကြောင်းချင်း ထောက်ကြည့်နိုင်ပါတယ်။ အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ပြက္ခဒိန်ပုံက နေ့စဉ် အဆင့်ဇယားကို ဖွင့်ပြီး ဖလားပုံက အဆင့်စာရင်းကို ဖွင့်ပါတယ်။',
     },
-    related: ['dailyExam', 'learningProfile', 'practiceHistory'],
+    related: ['dailyExam', 'grammarNotes', 'learningProfile', 'practiceHistory'],
   },
   improve: {
     screen: 'Study → Your progress / Review wrong answers',
@@ -313,6 +313,16 @@ export const supportGuides = {
     },
     related: ['offline', 'support'],
   },
+  grammarNotes: {
+    screen: 'Notes → Grammar',
+    title: { en: 'Grammar notes', my: 'Grammar မှတ်စုများ' },
+    feature: /\b(?:grammar notes?|notes tab|english grammar)\b|grammar\s*(?:မှတ်စု|သဒ္ဒါ)|မှတ်စု\s*(?:တဘ်|ကဏ္ဍ)/u,
+    answer: {
+      en: 'Open the Notes tab and tap Grammar. Choose a category from Grammar Topics or Past Exam, read the note, and tap each sentence’s Tap to view answer card to check the rewrite after thinking of your answer. Grammar notes work offline, are free for all learners, and do not affect your practice quota or leaderboards.',
+      my: 'မှတ်စု (Notes) တဘ်ကို ဖွင့်ပြီး Grammar ကို နှိပ်ပါ။ Grammar ခေါင်းစဉ်များ သို့မဟုတ် မေးခွန်းဟောင်းထဲက အမျိုးအစားတစ်ခုကို ရွေးပြီး မှတ်စုဖတ်နိုင်သလို စာကြောင်းတစ်ကြောင်းချင်းစီကို စိတ်ထဲက စမ်းဖြေပြီးမှ «အဖြေကြည့်ရန် နှိပ်ပါ» ကို ထောက်ကြည့်နိုင်ပါတယ်။ အင်တာနက်မလိုဘဲ အားလုံး အခမဲ့ ဖတ်နိုင်ပြီး လေ့ကျင့်မှုနဲ့ အဆင့်စာရင်းတွေနဲ့ မသက်ဆိုင်ပါ။',
+    },
+    related: ['about', 'offline'],
+  },
 } satisfies Record<string, Guide>;
 
 export type GuideId = keyof typeof supportGuides;
@@ -351,6 +361,7 @@ const shorts: Partial<Record<GuideId, readonly string[]>> = {
   register: ['register', 'sign up', 'create account', 'create an account', 'အကောင့်ဖွင့်', 'စာရင်းသွင်း'],
   signin: ['login', 'sign in', 'အကောင့်ဝင်'],
   support: ['help', 'support', 'help me', 'support chat', 'အကူအညီ', 'အကူအညီလိုတယ်'],
+  grammarNotes: ['grammar', 'grammar notes', 'notes', 'မှတ်စု', 'grammar မှတ်စု'],
 };
 
 function shortGuide(text: string) {
@@ -385,7 +396,7 @@ export function matchingGuides(text: string): GuideId[] {
 }
 
 export function detailedGuide(text: string) {
-  return (['updates', 'difficulty', 'chapters', 'missed', 'syncReview', 'resultReview', 'sounds', 'profilePhoto', 'theme', 'loading', 'dailyLeaderboard', 'dailyExam', 'learningProfile'] as const)
+  return (['updates', 'grammarNotes', 'difficulty', 'chapters', 'missed', 'syncReview', 'resultReview', 'sounds', 'profilePhoto', 'theme', 'loading', 'dailyLeaderboard', 'dailyExam', 'learningProfile'] as const)
     .find((id) => supportGuides[id].feature.test(text));
 }
 

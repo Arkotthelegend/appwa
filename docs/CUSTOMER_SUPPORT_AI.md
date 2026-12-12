@@ -48,6 +48,7 @@ The guide IDs, localized labels, workflow copy and related entries live in [supp
 | `dailyExam` | Today / Study → Ranked competitions → Daily Exam. Account → Profile → Daily Leaderboard (နေ့စဉ် အဆင့်ဇယား, calendar icon) opens the standings. | Autonomous daily Myanmar-time exam with 5-minute entry cutoff, full 60s sitting, 18 grade MCQs across all 6 subjects, zero practice quota cost, and grade-separated rankings. |
 | `offline` | Study → Offline library → Available packs → Download | While offline, Today opens Offline library or resumes active offline practice. See the pack storage, offline entitlement renewal and sync FAQs for restrictions. |
 | `progress` | Study → Your progress or Study → History | Individual results open from practice history. Bookmarks and wrong-answer review are in Study. |
+| `grammarNotes` | Notes → Grammar → Grammar Topics / Past Exam → Tap to view answer | Bundled offline for all Free and Premium learners. Covers 55 standard topics and 31 past-exam topics without affecting practice quota or leaderboards. |
 | `ranked`, `leaderboard` | Study → Ranked competitions → event or Leaderboard. Account → Profile → Leaderboard (အဆင့်စာရင်း, gold trophy icon) opens the competition rankings. | Online competition rules and Elo are documented in their FAQs. Ranked answer keys stay private. |
 | `signin` | Reed sign-in screen; the sign-up action opens registration | On configured Android builds, **Continue with Google** is available alongside email and password. Returning learners should use their original sign-in method to keep access and synced progress. The account-recovery FAQ points to staffed help. |
 | `access` | Account → Profile → Account access | The authenticated own-access answer reads the entitlement service. The access guide describes what to check when a verified payment is followed by locked access. |
@@ -62,7 +63,7 @@ The `20261120000000_support_myanmar_ui_copy` migration aligns the stock Myanmar 
 
 ## Current app workflows
 
-Ask “What’s new in Reed?” or “Reed မှာ ဘာတွေ ပြောင်းသွားလဲ” for the recent feature summary. The summary covers the gold Daily Exam card, Today’s grade shortcuts and subject grid, Study → History, and the two leaderboard icons. Questions about Daily Exam standings open the calendar-icon guide. Questions about joining the exam explain the entry window and the action shown on its card. The built-in answers use the English and Myanmar app labels.
+Ask “What’s new in Reed?” or “Reed မှာ ဘာတွေ ပြောင်းသွားလဲ” for the recent feature summary. The summary covers the gold Daily Exam card, Today’s grade shortcuts and subject grid, Study → History, Notes → Grammar, and the two leaderboard icons. Questions about Daily Exam standings open the calendar-icon guide. Questions about joining the exam explain the entry window and the action shown on its card. The built-in answers use the English and Myanmar app labels.
 
 Ask about **Recent practice** to learn how to refresh the online list after the question-bank reset, use History filters when available, or find sessions saved on the phone. The guide distinguishes current online behavior from controls that vary with the installed APK.
 

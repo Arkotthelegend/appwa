@@ -209,6 +209,12 @@ All routes require the same Firebase ID token. Pack content is for downloadable 
 
 HTTP 409 with `PACK_CHANGED` requests a new manifest. HTTP 409 with `SYNC_CURSOR_INVALID` requests a full reconciliation. Fetch the manifest again for content, or omit the progress cursor for bookmarks. Event statuses are `ACCEPTED`, `RETRY` and `REJECTED`. Continue with only the individually acknowledged events removed from the outbox. Offline routes apply per-account request limits and return 429 when throttled. [Pack format and event fields](OFFLINE_SYNC.md)
 
+## Grammar notes
+
+`GET /v1/grammar-notes` requires Firebase authentication (no entitlement restriction) and returns `{ version, topics }` containing all `PUBLISHED` Grammar categories, structured `noteBlocks`, and `{ q, a }` self-check items for offline caching on Android.
+
+Admin routes under `/v1/admin/grammar-notes` require `question.read` for reads (`GET /topics`, `GET /topics/:id`) and `question.create` for writes (`POST /topics`, `PATCH /topics/:id`, `DELETE /topics/:id`, `POST /topics/:id/items`, `POST /topics/:id/items/bulk`, `PATCH /topics/:id/items/:itemId`, `DELETE /topics/:id/items/:itemId`).
+
 ## Example requests
 
 Request bodies below assume the correct bearer token and the latest version returned by the API.

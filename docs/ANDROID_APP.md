@@ -9,6 +9,7 @@ Under **Study → Ranked competitions**, open a scheduled event to see the Myanm
 | --- | --- |
 | **Today** (ယနေ့) | Start or resume practice, open offline practice when disconnected, start or resume a timed exam while connected, and choose your grade and subject. |
 | **Study** (လေ့လာရန်) | A compact menu for wrong-answer review, bookmarks, progress, history, the offline library, and ranked competitions. |
+| **Notes** (မှတ်စု) | Offline, free-for-all study notes, starting with **Grammar** categories and tap-to-reveal rewrite sentences. Unrelated to practice quota or leaderboards. |
 | **Account** (အကောင့်) | **Profile** shows your photo and opens Account access, Daily Leaderboard and Leaderboard. **Settings** contains practice sounds and sign-out. **Support** opens Help, Support chat and My reports. |
 
 ## Free and Premium
@@ -102,6 +103,14 @@ If review places the payment on hold, Reed displays **Payment not received** (�
 A plan you already bought appears grey with **You already purchased this plan** (ဒီအစီအစဉ်ကို ဝယ်ထားပြီးပါပြီ) while access is active. Tap it to read the details. A fixed-duration plan becomes available again after expiry and refresh. A no-expiry plan stays locked while the access remains active. Other packages are individually selectable.
 
 Tap a package's cover to view the whole image in color, including on an owned plan. Use **Close** (ပိတ်ရန်) or Back to return to the list. To select a plan for checkout or read its details, tap the package name below the cover.
+
+## Notes and Grammar
+
+Open **Notes → Grammar** (မှတ်စု → Grammar) to browse English grammar notes offline and free of charge, independent of practice quota, exams, or leaderboards. Switch between **Grammar Topics** (55 categories, 53 with structured notes and 2,316 rewrite items) and **Past Exam** (31 categories, 232 items), or filter by topic title or rule.
+
+Inside a category, read the collapsible **Grammar Note** when available, then work through the numbered sentences mentally and tap **Tap to view answer** (အဖြေကြည့်ရန် နှိပ်ပါ) on any line to reveal or hide its answer—or use **Show all** / **Hide all**.
+
+When signed in and online, opening **Notes → Grammar** (or tapping **Refresh**) syncs published updates from `GET /v1/grammar-notes` into local device storage (`grammar_notes_cache.json`). While offline or if the backend has no seeded Grammar topics yet, Android keeps using the bundled `assets/grammar_notes.json` catalog.
 
 ## Longer loading waits
 

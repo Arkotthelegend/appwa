@@ -151,6 +151,7 @@ internal fun LearningHome(
         HomeTab.Today -> TodayScreen(state, vm)
         HomeTab.Study -> StudyMenu(!state.busy, { vm.collection(review = it) }, vm::progress,
             { vm.history() }, vm::offlineLibrary, vm::competitionHub)
+        HomeTab.Notes -> NotesMenu(openGrammar = vm::openGrammarTopics)
         HomeTab.Account -> {
             var confirmSignOut by rememberSaveable { mutableStateOf(false) }
             when (section) {

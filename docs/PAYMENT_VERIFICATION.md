@@ -8,6 +8,10 @@
 
 When **Reviews** is your only payment view, the queue opens directly. Super Admins can find screenshot cleanup under the payment **Audit log** and expand the screenshot cleanup section (**ဖန်သားပြင်ပုံ ရှင်းရန်**) to run it.
 
+## Telegram Mini App subscription checks
+
+The Android queue uses the same submitted reference field for numeric Telegram IDs and KPay references. Use the submission context to tell them apart, since both values can be numeric. Check a submitted Telegram ID in the Reed Telegram Mini App records and confirm the subscription is still active. The **Verify transfer and grant Premium** action is for independently verified KPay transfers. Handle any remaining subscription access steps separately from transfer approval.
+
 ## When there is no reliable reference
 
 The no-reference confirmation applies to portal screenshot submissions. Compare actual recipient ledger entries at the same amount and time and review prior use. Record how the specific incoming transfer was identified. A receiver, amount, and second-level timestamp form a conservative duplicate guard. It can flag two distinct same-amount transfers recorded at the same second. Leave ambiguous transfers unapproved until the receipt can be reliably identified. Screenshot hashes track stored evidence integrity.

@@ -68,6 +68,11 @@ Ask about **Recent practice** to learn how to refresh the online list after the 
 
 A direct purchase question such as “How do I pay?” or “ငွေဘယ်လိုပေးရမလဲ” opens **KPay payments** (KPay ငွေပေးချေမှု) when that tab is available in the installed Android build. Back returns to the same conversation. The bilingual instructions are available in chat, including guidance for builds without the tab. Status, review timing and reference correction questions are answered in chat. Explicit Android status requests check the signed-in learner’s Android reference submissions. The bot omits recognized labeled references from chat history. [Payment flow](PAYMENT_SYSTEM.md)
 
+For Reed Telegram Mini App subscription questions, support staff can use this guidance.
+
+- English. If your Reed Telegram Mini App subscription is still active, enter your numeric Telegram ID in **KPay reference or Telegram ID** on the **KPay payments** tab and tap **Send for review**. Staff will check your subscription. No new payment is needed.
+- မြန်မာ။ Reed Telegram Mini App မှာ သင့်စာရင်းသွင်းမှု သက်တမ်းရှိသေးရင် **KPay ငွေပေးချေမှု** ထဲက **KPay ငွေလွှဲအမှတ် သို့မဟုတ် Telegram ID** နေရာမှာ ဂဏန်းနဲ့ ဖော်ပြထားတဲ့ Telegram ID ကို ကူးထည့်ပြီး **စစ်ဆေးရန် ပို့ရန်** ကို နှိပ်ပါ။ Reed အဖွဲ့က သင့်စာရင်းသွင်းမှုကို စစ်ဆေးပေးပါမယ်။ ငွေထပ်ပေးစရာ မလိုပါ။
+
 Burmese questions can use connected or spaced words, common question endings, and English names such as Premium, KPay, Quiz, or Admin. The chatbot uses combinations of action and topic words to guide learners through payments, practice, grade availability, and contacting Reed staff. For example, “Premium ဝယ်ချင်ပါတယ်”, “မေးခွန်းတွေ ဘယ်ကစဖြေရမလဲ” and “admin ဆီ စာပို့ချင်လို့ပါ” work without matching a fixed sentence. Replies use the app’s selected language.
 
 The payment tab also opens for direct requests such as “Where can I pay?”, “How do I make a payment with KPay?”, “How can I subscribe to Premium?” and “ပိုက်ဆံ ဘယ်လိုပေးမလဲရှင့်”.

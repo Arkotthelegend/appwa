@@ -10,7 +10,9 @@ An approved package stays locked for Android re-purchase while that learner's ac
 2. Return to **Submit a KPay payment** and paste the transaction reference from the completed transfer voucher. Tap **Send for review**.
 3. In **KPay payment history**, check the review status and any feedback. Tap **Check access again** to refresh the history and effective access. Submit a corrected reference as a new request if staff reject a mistyped one.
 
-The API snapshots the chosen package and configured receiving account, records the authenticated owner, and places the submission directly in the queue. Staff verify the reference, amount and time against the official incoming transfer before granting access. Android accepts the transaction reference as text. The form does not process transfers or require a screenshot or portal visit. [Android learner guide](ANDROID_APP.md#account-access-and-support)
+Learners with an active Reed Telegram Mini App subscription can paste their numeric Telegram ID into **KPay reference or Telegram ID** and tap **Send for review** without making a new payment. The ID goes into the existing Android review queue for staff to check against the Mini App subscription records. [Reviewer guide](PAYMENT_VERIFICATION.md#telegram-mini-app-subscription-checks)
+
+The API snapshots the chosen package and configured receiving account, records the authenticated owner, and places the submission directly in the queue. For a KPay purchase, staff verify the reference, amount and time against the official incoming transfer before granting access. Android accepts the transaction reference as text. The form does not process transfers or require a screenshot or portal visit. [Android learner guide](ANDROID_APP.md#kpay-payments)
 
 ## Portal screenshot submissions
 

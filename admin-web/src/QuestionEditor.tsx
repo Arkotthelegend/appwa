@@ -123,8 +123,7 @@ export function QuestionEditor({
     (superadmin || ![revision.authorId, revision.editorId, revision.explanationAuthorId].includes(userId));
   const canApprovePublish = Boolean(canApprove && can('question.publish'));
   const path = revision ? '/admin/questions/' + revision.questionId : '/admin/questions';
-  const canSaveAndSubmit = editable && (revision ? dirty : can('question.edit_any') || can('question.edit_own')) &&
-    Boolean(form.explanation.trim());
+  const canSaveAndSubmit = editable && (revision ? dirty : can('question.edit_any') || can('question.edit_own'));
   const canDirectPublish = Boolean(superadmin && canSaveAndSubmit && can('question.review') && can('question.publish'));
   const reviewMode = revision?.status === 'IN_REVIEW' || revision?.status === 'APPROVED';
   const Details = reviewMode ? 'details' : 'div';
@@ -187,7 +186,6 @@ export function QuestionEditor({
     const submitter = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
     const submitForReview = submitter === 'submit-review' || submitter === 'direct-publish';
     const publishDirectly = submitter === 'direct-publish';
-    if (submitForReview && !form.explanation.trim()) return;
     const normalized = form.options.map((option) => option.text.trim().normalize().toLowerCase());
     const correct = form.options.filter((option) => option.isCorrect).length;
     if (
@@ -297,9 +295,6 @@ export function QuestionEditor({
       {returnedNote && <div className="draft-guidance">
         <strong>{t('returnedFeedback')}</strong><p className="whitespace-pre-wrap">{returnedNote}</p>
       </div>}
-      {editable && !form.explanation.trim() && <p className="draft-guidance">
-        <a href="#editor-explanation">{t('addExplanationBeforeReview')}</a>
-      </p>}
 
       {/* Editor Action Tools */}
       <div className="flex items-center gap-2 flex-wrap">
@@ -682,7 +677,7 @@ export function QuestionEditor({
               <Button
                 type="button"
                 variant={superadmin && can('question.review') && can('question.publish') ? 'outline' : 'default'}
-                disabled={busy || !revision.explanation}
+                disabled={busy}
                 onClick={() => transition('submit-review')}
                 className="gap-1.5"
               >
@@ -692,7 +687,7 @@ export function QuestionEditor({
               {superadmin && can('question.review') && can('question.publish') && (
                 <Button
                   type="button"
-                  disabled={busy || !revision.explanation}
+                  disabled={busy}
                   onClick={() => {
                     if (!revision || busy || dirty) return;
                     void perform(async () => {

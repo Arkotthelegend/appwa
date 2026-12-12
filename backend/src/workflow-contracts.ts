@@ -10,7 +10,7 @@ export const contentText = (max: number) => z.string().trim().normalize().min(1)
   .refine((value) => !/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/u.test(value), 'Unsupported control character');
 export const note = contentText(1000);
 const options = z.array(z.strictObject({ text: contentText(400), isCorrect: z.boolean() })).min(2).max(8);
-const reference = z.url({ protocol: /^https$/ }).max(500).refine((value) => {
+const reference = z.url({ protocol: /^https$/ }).max(1000).refine((value) => {
   const url = new URL(value);
   return !url.username && !url.password;
 }, 'Use an HTTPS reference without credentials');

@@ -81,9 +81,9 @@ Rehearse in disposable PostgreSQL or staging confirmed for test writes. Use sepa
 
 ### Import and reconcile
 
-1. Import Grade 11 Chemistry Chapter 3.1 as a local or staging pilot. Verify 74 source items, 55 drafts and 19 deferred items on an empty catalog. Open the receipt and retry the exact selection to verify zero additional drafts. Submit up to 20 draft revisions per operation, then have the separate reviewer approve and publish a sample.
+1. Import Grade 11 Chemistry Chapter 3.1 as a local or staging pilot. Verify 74 source items, 55 drafts and 19 deferred items on an empty catalog. Open the receipt and retry the exact selection to verify zero additional drafts. Submit the draft revisions from the register, then have the separate reviewer approve and publish a sample with an empty explanation.
 2. Rehearse a different chapter, such as Grade 11 Chemistry 4.1, and a source with known data issues, such as Grade 12 Biology 2.4 MCQ. Preview each chapter before importing. Prefer the verified Chapter 3 subsections. For other chapters, compare whole-chapter and subsection counts and sample content before choosing a source.
-3. Reconcile successful preview counts as source = eligible + already present + invalid + conflicts + deferred. Reconcile a committed receipt as source = created + already present + invalid + conflicts + deferred. Missing explanations are a subset of eligible or created items. File failures have unknown counts and require a fresh preview. Keep receipts and download the source report for deferred-only selections.
+3. Reconcile successful preview counts as source = eligible + already present + invalid + conflicts + deferred. Reconcile a committed receipt as source = created + already present + invalid + conflicts + deferred. New imports omit source explanations and report zero missing-explanation issues. File failures have unknown counts and require a fresh preview. Keep receipts and download the source report for deferred-only selections.
 4. Fix malformed JSON, answer keys, control characters and duplicate choices in GitHub. Discover again to pick up the corrected commit. For an imported question with a changed source answer or wording, use the existing Reed revision and review workflow to correct its stable question record.
 5. Check the intended Android build with a designated learner. Verify the mapped chapter, draft exclusion, a first-option MCQ, both true/false values, explanations, Myanmar text, offline download, and sync. Record the build, API commit, pinned source commit and outcome.
 
@@ -92,6 +92,23 @@ Rehearse in disposable PostgreSQL or staging confirmed for test writes. Use sepa
 If confirmation times out, reopen its receipt or retry the same preview. Reconcile the committed question IDs and audit record before running another selection. For undesired drafts or publications, use the existing correction or archive workflow. For a migration or release problem, pause imports and prefer a forward fix that preserves new work. If a full restore is required, pause writes, reconcile any later records that must be retained, and restore the verified backup with the matching prior API and Admin builds.
 
 Production migration and deployment require explicit authorization. Begin production question import and publication after staging acceptance and explicit authorization. Record the approved environment, chapter mapping, pinned commit and expected counts before each production batch. Fill-in-the-blank, grammar rewrite, notes, formula, definition and flashcards remain follow-up work. [CMS procedure](ADMIN_CMS.md#import-from-github) · [Testing record](PHASE_PROGRESS.md#github-question-import-verification)
+
+## Question-bank replacement cutover
+
+This data cutover targets Supabase project `gfdyftldrsvsqchrucnx` and the `quiz` schema. It replaces the public and ranked question banks and clears old practice, exams, bookmarks, reports, and question-linked competition records. The replacement manifest contains public-bank questions. Plan ranked content repopulation before reopening ranked competitions or Daily Exams. Have Android learners sync before the cutover and refresh offline packs afterward. [Reset scope](DATABASE.md#question-bank-replacement)
+
+1. Use the release checkout and a clean local copy of `Arkotthelegend/reference` at `7f63e7cd51cbf7ff6e982938bee3b011ed55ccf6`. Set `DATABASE_URL` with `schema=quiz` through the authorized operator session. Confirm the connection endpoint and project independently from the database name. From `backend/`, run `npm run db:migrate-question-bank -- --source /path/to/reference --dry-run --inspect-db`. Record the database, schema, preserved and dependent counts, and scoped entitlements in the restricted operations log. Resolve `SUBJECT` and `PACK` scope dependencies, including product scope keys, before clearing the catalog. The runner blocks reset when scoped grants exist.
+2. Pause API and scheduler writes for the maintenance window. Export the hosted `quiz` schema in custom format with `--no-owner --no-privileges`, inspect it with `pg_restore --list`, and record its SHA-256 and storage location in the restricted operations log outside the repo. Use the direct or session-pooler backup URI with standard PostgreSQL parameters. [Backup and recovery](BACKUP_RECOVERY.md#export-and-verify)
+3. Run the following from `backend/`. Use the same source path and database for each operation.
+
+   ```sh
+   npm run db:migrate-question-bank -- --source /path/to/reference --reset --confirm-reset --apply --publish
+   npm run db:migrate-question-bank -- --source /path/to/reference --apply --publish
+   npm run db:backfill-curriculum
+   ```
+
+4. Reconcile 30,039 publications, 21 subjects, 242 topics, and 81,404 choices. Expect `created: 0`, `alreadyPresent: 30039`, and `dbConflict: 0` on the second run and 21 `already_mapped` with zero unmapped or conflicting slots. The reset commits before the batched import. If the reset succeeded and an import batch failed, resume with `--apply --publish` during the maintenance window. For rollback, use the verified backup and the prior API and Admin builds. [Recovery](BACKUP_RECOVERY.md#migration-failure)
+5. Deploy the reviewed API commit, verify `/health/ready`, and then deploy the matching Render Admin and Firebase `hosting:admin` builds. Verify explanation-free submit and publish with designated staff. On the designated Android build, verify G10, G11, and G12 BIO/ECO filtering, Free Chapter 1 and Premium access to later chapters and Past Questions, MCQ and `မှန်`/`မှား` scoring with blank explanation text, Myanmar Unicode, and the readability of formula text. Record actual Android and Admin formula rendering, the database counts, backup checksum, API commit, Admin build, and Android APK build in the phase record. [Phase progress](PHASE_PROGRESS.md)
 
 ## Customer support rollout
 

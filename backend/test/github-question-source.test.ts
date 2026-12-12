@@ -63,21 +63,22 @@ describe('GitHub question source', () => {
 });
 
 describe('legacy item conversion', () => {
-  it('preserves choice order, Unicode and math and diagnoses malformed records', () => {
-    const result = convert([
-      { q: 'မြန်မာ $x^2$', a: ['ဖြေ', '$y$'], c: 0, e: ' ' },
+  it('preserves choice order, Unicode and math, omits source explanations, and diagnoses malformed records', () => {
+    const longMyanmarUrl = repository + '/blob/' + commit + '/quizzes/G10/' + encodeURIComponent('G10_mm_စကားပြေ_ဗိုလ်ချုပ်အောင်ဆန်း၏ကျောင်းသားဘဝနှင့်ပညာရေးအမြင်_အမှန်ရွေး.json');
+    expect(longMyanmarUrl.length).toBeGreaterThan(500);
+    const result = convertItems(path, longMyanmarUrl, 'mcq', [
+      { q: 'မြန်မာ \\( x^2 \\)', a: ['ဖြေ', '$y$'], c: 0, e: 'Source explanation to omit' },
       { q: 'No key', a: ['A', 'B'] }, { q: 'Wrong key', a: ['A', 'B'], c: 2 },
       { q: 'String index', a: ['A', 'B'], c: '0' }, { q: 'Repeated choice', a: ['A', ' a '], c: 0 },
     ]);
     expect(result.candidates).toMatchObject([{ number: 1, input: { prompt: 'မြန်မာ $x^2$', explanation: '',
-      difficulty: 'MEDIUM', options: [{ text: 'ဖြေ', isCorrect: true }, { text: '$y$', isCorrect: false }] } }]);
+      difficulty: 'MEDIUM', options: [{ text: 'ဖြေ', isCorrect: true }, { text: '$y$', isCorrect: false }],
+      references: [longMyanmarUrl] } }]);
     expect(result.issues.map(({ number, path: file, reason }) => [number, file, reason])).toEqual([
       [2, path, expect.stringContaining('zero-based')], [3, path, expect.stringContaining('zero-based')],
       [4, path, expect.stringContaining('zero-based')], [5, path, expect.stringContaining('distinct')],
     ]);
-    expect(classifyItems(result.candidates, [], result.issues).issues).toContainEqual(expect.objectContaining({
-      path, number: 1, category: 'missingExplanation',
-    }));
+    expect(classifyItems(result.candidates, [], result.issues).issues.some(({ category }) => category === 'missingExplanation')).toBe(false);
   });
 
   it('accepts only the recognized true/false key representations', () => {
@@ -97,7 +98,7 @@ describe('legacy item conversion', () => {
     const result = classifyItems(candidates, [{ questionId: 'other', prompt: 'One prompt', type: 'TRUE_FALSE', options: [] }], []);
     expect(result.eligible.map(({ number }) => number)).toEqual([1]);
     expect(result.issues.map(({ number, category }) => [number, category])).toEqual([
-      [1, 'missingExplanation'], [2, 'alreadyPresent'], [3, 'conflict'], [4, 'conflict'],
+      [2, 'alreadyPresent'], [3, 'conflict'], [4, 'conflict'],
     ]);
   });
 });

@@ -263,7 +263,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
       const optionId = source.options.find((option) => option.isCorrect)!.id;
       const grade = (await api.put('/v1/practice/sessions/' + started.id + '/items/' + item.id + '/answer')
         .set(...learner).send({ optionId }).expect(200)).body;
-      expect(grade).toMatchObject({ isCorrect: true, explanation: source.explanation });
+      expect(grade).toMatchObject({ isCorrect: true, explanation: '' });
     }
     const pack = '/v1/offline/packs/t.' + topicId + '.0.v2';
     const manifest = (await api.get(pack + '/manifest').set(...learner).expect(200)).body;
@@ -271,8 +271,8 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
     const content = (await api.get(pack + '/content').set(...learner).query({
       version: manifest.version, revisions: sample.map(({ id }) => id).join(','),
     }).expect(200)).body.items.map(({ payload }: { payload: string }) => JSON.parse(payload));
-    expect(content).toEqual(expect.arrayContaining(sample.map(({ prompt, explanation, options }) => expect.objectContaining({
-      prompt, explanation, options: options.map(({ id, text, isCorrect }) => ({ id, text, isCorrect })),
+    expect(content).toEqual(expect.arrayContaining(sample.map(({ prompt, options }) => expect.objectContaining({
+      prompt, explanation: '', options: options.map(({ id, text, isCorrect }) => ({ id, text, isCorrect })),
     }))));
     const occurredAt = new Date().toISOString();
     const sessionId = randomUUID();
@@ -315,14 +315,16 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
     ]));
     const next = (await preview(discoveryId, { mapping: chapter2, destination: mapped,
       files: selection([...paths('_3.2'), issuePath, notePath]) }).expect(201)).body;
-    expect(next.counts).toMatchObject({ conflict: 1, invalid: 3, missingExplanation: 1, fileErrors: 0 });
+    expect(next.counts).toMatchObject({ conflict: 1, invalid: 3, missingExplanation: 0, fileErrors: 0 });
     expect(next.issues).toContainEqual(expect.objectContaining({ path: notePath, number: 1, category: 'deferred' }));
     const receipt = (await confirm(next.previewId, true).expect(201)).body;
     const counts = receipt.counts;
     expect(counts.created).toBe(next.counts.eligible);
     expect(counts.source).toBe(counts.created + counts.alreadyPresent + counts.invalid + counts.conflict + counts.deferred);
     const needs = receipt.createdItems.find(({ path }: { path: string }) => path === issuePath).questionId;
-    await api.post('/v1/admin/questions/' + needs + '/submit-review').set(...headers('manager')).send({ version: 1 }).expect(400);
+    const submitted = (await api.post('/v1/admin/questions/' + needs + '/submit-review').set(...headers('manager')).send({ version: 1 }).expect(201)).body;
+    const approved = (await api.post('/v1/admin/questions/' + needs + '/approve').set(...headers('reviewer')).send({ version: submitted.version }).expect(201)).body;
+    await api.post('/v1/admin/questions/' + needs + '/publish').set(...headers('reviewer')).send({ version: approved.version }).expect(201);
     const topic = receipt.destination.topic.id;
     const writerDiscovery = (await discover('writer').expect(201)).body.discoveryId;
     const writerPreview = (await preview(writerDiscovery, { mapping: chapter2, destination: { ...mapped, topic: { id: topic } },

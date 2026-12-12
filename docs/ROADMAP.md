@@ -1,5 +1,11 @@
 # Reed development roadmap
 
+## Question-bank replacement (`Arkotthelegend/reference`)
+
+Local dry run and disposable PostgreSQL 17 rehearsal passed on December 12, 2026 against Reed base commit `8d69130` and pinned source commit `7f63e7cd51cbf7ff6e982938bee3b011ed55ccf6`. Source explanations are omitted (`explanation: ""`), `\(...\)` / `\[...\]` math delimiters normalize to `$...$` / `$$...$$`, and drafts can be submitted and published without explanations across the API and Admin CMS. Scoped reset, replacement, and idempotency re-run cleared old question-dependent records while preserving accounts, roles, payments, entitlements, support records, and audit history, and published **30,039** unique MCQ and true/false questions across all 21 Grade × Subject slots (`G10`: 8,062; `G11`: 9,373; `G12 current`: 10,123; `G12 past old_*`: 2,481). The hosted `quiz` inventory on Supabase project `gfdyftldrsvsqchrucnx` found 1,233 questions and zero subject- or pack-scoped grants. [Local rehearsal verification](PHASE_PROGRESS.md#december-12-2026-question-bank-replacement-rehearsal) · [Release review and hosted preflight](PHASE_PROGRESS.md#december-12-2026-question-bank-release-review) · [Cutover procedure](DEPLOYMENT.md#question-bank-replacement-cutover)
+
+After hosted acceptance, review 14 answer-conflict groups covering 38 rows and 69 invalid rows with the content owner. Dedicated support is pending for 24,259 fill-in-the-blank and initial-letter rows, 6,570 worked solutions, and 154 English Q&A items. [Source reconciliation](PHASE_PROGRESS.md#december-12-2026-question-bank-replacement-rehearsal)
+
 ## Today tab
 
 The Today practice card opens a subject grid from G10, G11 or G12. Signed hosted beta `0.1.39-beta` (40) built and launched on the API 37 emulator on December 11, 2026. [Grade shortcut verification](PHASE_PROGRESS.md#december-11-2026-practice-grade-shortcuts)

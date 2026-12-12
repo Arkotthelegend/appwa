@@ -312,7 +312,7 @@ export function GitHubQuestionImport({ catalog, canCatalog, superadmin, rankedOn
           <ol>{input.options.map(({ text, isCorrect }) => <li key={text}><div className="github-import-choice">
             <RichText text={text} />{isCorrect && <strong>{l.answer}</strong>}
           </div></li>)}</ol>
-          {input.explanation ? <RichText text={input.explanation} /> : <p className="muted">{l.missingExplanation}</p>}
+          {input.explanation ? <RichText text={input.explanation} /> : null}
         </article>)}
       </details>}
       {preview.blocked && <p role="alert" className="error">{preview.blocked}</p>}

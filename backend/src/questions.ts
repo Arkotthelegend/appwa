@@ -151,7 +151,6 @@ export class Questions {
         ...(readiness && { assignments: readiness === 'assigned' ? { some: activeAssignment } : { none: activeAssignment } }),
         headRevision: { is: {
           status, type, difficulty, topicId,
-          ...(readiness === 'ready' && { explanation: { not: '' } }),
           ...(readiness === 'needs_explanation' && { explanation: '' }),
           ...((subjectId || hasCurriculumFilter) ? { topic: { ...(subjectId ? { subjectId } : {}), ...(hasCurriculumFilter ? { subject: curriculumFilter } : {}) } } : {}),
           ...(tag ? { tags: { has: tag } } : {}),
@@ -160,14 +159,14 @@ export class Questions {
       },
       select: { id: true, topicId: true, creatorId: true,
         assignments: { where: activeAssignment, select: { workingRevisionId: true }, take: 1 },
-        headRevision: { select: { ...row, explanation: true, authorId: true, editorId: true,
+        headRevision: { select: { ...row, authorId: true, editorId: true,
           explanationAuthorId: true, approvedAt: true, reviewerId: true } },
       },
     });
     const items = rows.slice(0, 50).flatMap(({ id, topicId, creatorId, assignments, headRevision }) => {
       if (!headRevision) return [];
-      const { explanation, authorId, editorId, explanationAuthorId, approvedAt, reviewerId, ...fields } = headRevision;
-      const submissionBlocker = fields.status === 'DRAFT' ? assignments.length ? 'assigned' : !explanation ? 'needs_explanation' : null : null;
+      const { authorId, editorId, explanationAuthorId, approvedAt, reviewerId, ...fields } = headRevision;
+      const submissionBlocker = fields.status === 'DRAFT' ? (assignments.length ? 'assigned' : null) : null;
       const currentAssignment = !assignments.length || assignments[0]?.workingRevisionId === fields.id;
       const reviewAction = currentAssignment && fields.status === 'IN_REVIEW' && codes.includes(p.review) &&
         (superadmin || independentReviewer({ authorId, editorId, explanationAuthorId }, actorId)) ? 'approve'
@@ -351,7 +350,6 @@ export class Questions {
           if (!editable(codes, question.creatorId, actorId)) throw new ForbiddenException('Editing permission required');
           if (assignment) throw new ConflictException('This draft is assigned to an explanation writer');
           if (latest.status !== expectedStatus) throw new ConflictException('This action is unavailable for the current revision');
-          if (!latest.explanation) throw new BadRequestException('Add an explanation before submitting for review');
         } else {
           if (latest.status !== expectedStatus) throw new ConflictException('This action is unavailable for the current revision');
           if (assignment && assignment.workingRevisionId !== latest.id) throw new ConflictException('The assignment is stale');
@@ -568,7 +566,6 @@ export class Questions {
 
     const expected = { submit: 'DRAFT', return: 'IN_REVIEW', approve: 'IN_REVIEW', publish: 'APPROVED' } as const;
     if (latest.status !== expected[action]) throw new ConflictException('This action is unavailable for the current revision');
-    if (action === 'submit' && !latest.explanation) throw new BadRequestException('Add an explanation before submitting for review');
     const selfApproval = action === 'approve' && !independentReviewer(latest, actorId);
     if (selfApproval && !superadmin) {
       throw new ForbiddenException('A different reviewer must approve this revision');

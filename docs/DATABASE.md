@@ -16,6 +16,12 @@ Migration `20261204000000_google_sign_in_faq` refreshes the original version-1 p
 
 The Premium package rollout adds `PremiumProductImage` through migration `20261202000000_premium_product_images`. The table keeps one optional WebP cover per package and caps each image at 256 KiB. Existing packages need no backfill. [Rollout](DEPLOYMENT.md#premium-package-rollout)
 
+## Question-bank replacement
+
+The replacement is a data operation on the existing `quiz` schema. The scoped reset deletes catalog and question records and their practice, exam, bookmark, report, import receipt, review, and competition dependencies in foreign-key order. It resets account bookmark counters for the new bank and checks row counts for retained accounts, permissions, payments, entitlements, support, configuration, and audit records. Maintain a verified backup and keep writers paused through import reconciliation.
+
+The pinned manifest recreates public questions as first published revisions with ordered choices and empty explanations. Grade 12 past topics use `chapterNumber = null` and their questions carry the `past-question` tag. A subject-scoped entitlement matches a subject UUID. A pack-scoped entitlement matches the question pack code. Replacing those keys requires a planned mapping that also accounts for product scope keys and payment snapshots. [Cutover procedure](DEPLOYMENT.md#question-bank-replacement-cutover)
+
 ## GitHub question import
 
 Migration `20261201000000_github_question_import` adds `QuestionImportSession` for account-bound discovery and preview data and `QuestionImport` for durable receipts. Sessions expire after an hour. Import activity removes expired sessions. Receipts store the repository, commit, actor, destination, source mapping, file paths and blob SHAs, counts, item issues and created question IDs.

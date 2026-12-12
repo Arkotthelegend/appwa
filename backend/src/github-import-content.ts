@@ -36,19 +36,30 @@ export function convertItems(path: string, url: string, kind: SourceKind, items:
   return { candidates, issues };
 }
 
+/** Normalizes \(...\) and \[...\] math delimiters to $...$ and $$...$$ for Markdown/KaTeX rendering. */
+export function normalizeMathDelimiters(text: string): string {
+  return text
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_, inner: string) => `$$${inner.trim()}$$`)
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_, inner: string) => `$${inner.trim()}$`);
+}
+
 export function convertItem(record: unknown, kind: SourceKind, url?: string): { input: QuestionInput } | { error: string } {
   if (!record || typeof record !== 'object' || Array.isArray(record)) return { error: 'Expected a question record' };
-  const { q, a, c, e, type } = record as Record<string, unknown>;
+  const { q, a, c, type } = record as Record<string, unknown>;
   if (type !== undefined && type !== (kind === 'mcq' ? 'mcq' : 'tf')) {
     return { error: 'The record type does not match the selected file type' };
   }
+  const prompt = typeof q === 'string' ? normalizeMathDelimiters(q) : q;
   let options: { text: unknown; isCorrect: boolean }[];
   if (kind === 'mcq') {
     if (!Array.isArray(a)) return { error: 'Expected an array of answer choices in a' };
     if (typeof c !== 'number' || !Number.isInteger(c) || c < 0 || c >= a.length) {
       return { error: 'Expected a valid zero-based correct option index in c' };
     }
-    options = a.map((text, index) => ({ text, isCorrect: index === c }));
+    options = a.map((text, index) => ({
+      text: typeof text === 'string' ? normalizeMathDelimiters(text) : text,
+      isCorrect: index === c,
+    }));
   } else {
     if (![true, false, 'true', 'false'].includes(c as boolean | string)) {
       return { error: 'Expected true or false in c, as a boolean or lower-case string' };
@@ -58,7 +69,7 @@ export function convertItem(record: unknown, kind: SourceKind, url?: string): { 
   }
   const result = questionInput.safeParse({
     topicId: previewTopic, type: kind === 'mcq' ? 'SINGLE_CHOICE' : 'TRUE_FALSE',
-    prompt: q, explanation: typeof e === 'string' ? e.trim() : e === null ? '' : e,
+    prompt, explanation: '',
     options, references: url ? [url] : [], changeSummary: url ? 'Imported from GitHub' : 'Imported from JSON',
   });
   if (result.success) return { input: result.data };
@@ -105,8 +116,6 @@ export function classifyItems(candidates: Candidate[], existing: ExistingQuestio
             : 'A matching item appears earlier in this source selection' });
       } else {
         eligible.push(item);
-        if (!input.explanation) issues.push({ path, number, category: 'missingExplanation',
-          reason: 'Add an explanation in Reed before submitting this draft for review' });
       }
     }
   }

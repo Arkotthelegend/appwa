@@ -16,7 +16,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:backfill-curriculum": "tsx prisma/backfill-curriculum.ts",
     "db:grant-admin": "tsx prisma/grant-admin.ts",
-    "db:bootstrap": "tsx prisma/bootstrap-super-admin.ts"
+    "db:bootstrap": "tsx prisma/bootstrap-super-admin.ts",
+    "db:migrate-question-bank": "tsx prisma/migrate-question-bank.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",

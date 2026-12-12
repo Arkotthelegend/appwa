@@ -4,7 +4,17 @@
 
 Local dry run and disposable PostgreSQL 17 rehearsal passed on December 12, 2026 against Reed base commit `8d69130` and pinned source commit `7f63e7cd51cbf7ff6e982938bee3b011ed55ccf6`. Source explanations are omitted (`explanation: ""`), `\(...\)` / `\[...\]` math delimiters normalize to `$...$` / `$$...$$`, and drafts can be submitted and published without explanations across the API and Admin CMS. Scoped reset, replacement, and idempotency re-run cleared old question-dependent records while preserving accounts, roles, payments, entitlements, support records, and audit history, and published **30,039** unique MCQ and true/false questions across all 21 Grade × Subject slots (`G10`: 8,062; `G11`: 9,373; `G12 current`: 10,123; `G12 past old_*`: 2,481). The hosted `quiz` inventory on Supabase project `gfdyftldrsvsqchrucnx` found 1,233 questions and zero subject- or pack-scoped grants. [Local rehearsal verification](PHASE_PROGRESS.md#december-12-2026-question-bank-replacement-rehearsal) · [Release review and hosted preflight](PHASE_PROGRESS.md#december-12-2026-question-bank-release-review) · [Cutover procedure](DEPLOYMENT.md#question-bank-replacement-cutover)
 
-After hosted acceptance, review 14 answer-conflict groups covering 38 rows and 69 invalid rows with the content owner. Dedicated support is pending for 24,259 fill-in-the-blank and initial-letter rows, 6,570 worked solutions, and 154 English Q&A items. [Source reconciliation](PHASE_PROGRESS.md#december-12-2026-question-bank-replacement-rehearsal)
+On December 12, 2026, the hosted replacement published the rehearsed 30,039-question bank after a verified backup. The hosted repeat created zero rows and the 21 curriculum mappings reconciled. The API and both Admin sites went live on `de6caf2`. Signed-in Admin publishing and physical Android checks for G10–G12, both electives, Free and Premium access, and scoring passed. Android displays LaTeX as plain text, and the Daily Exam still needs ranked content. [Hosted cutover evidence](PHASE_PROGRESS.md#december-12-2026-hosted-question-bank-cutover) · [Beta audit](PHASE8_AUDIT.md#december-12-2026-hosted-question-bank-acceptance)
+
+### Content follow-up
+
+Review the 14 answer-conflict groups covering 38 rows and the 69 invalid rows with the content owner. Record the accepted answer and source position for each correction before importing it through the CMS or a follow-up patch. [Source reconciliation](PHASE_PROGRESS.md#december-12-2026-question-bank-replacement-rehearsal)
+
+Plan dedicated formats around versioned content tied to question revisions, explicit client capability for the new payloads, and a new offline payload version with deterministic sync. Keep existing choice-based practice, exam, and offline contracts usable on older builds. The first release of each format needs matching Admin editing and preview, Android practice and review, and online/offline verification.
+
+- **Fill-in-the-blank and English initial-letter (24,259).** Store accepted answers and optional initial-letter hints in revision data. Use a shared set of grading fixtures across the API and Android for Unicode NFC, whitespace, and English case handling. Keep the proposed answer private until submission online, and confirm that offline grades reconcile with the server.
+- **Worked math (6,570).** Preserve the pinned source solution `c` in a typed revision field. Validate LaTeX and sanitize any HTML or SVG for display. Use a learner reveal action and record completion separately from a scored selection.
+- **English Q&A (154).** Preserve each of the 16 units, its ordered prompts, and reference responses. Provide a response and reveal workflow for self-checking, with progress that syncs alongside the offline copy.
 
 ## Today tab
 

@@ -1,5 +1,9 @@
 # Phase 8 beta readiness audit
 
+## December 12, 2026 Hosted question-bank acceptance
+
+Release `de6caf2` published 30,039 replacement questions to Supabase and passed a hosted repeat import, curriculum reconciliation, API readiness, and signed-in Admin submit, publish, and archive with blank explanation text. Both Admin hosts served the same release bundles. Signed beta `0.1.39-beta` (40) on an Infinix X678B verified grade grids, both elective filters, Free Chapter 1, Premium access to later chapters and past questions, and MCQ and Myanmar true/false scoring. Admin rendered the preview equation with KaTeX. Android displayed raw LaTeX, including the `$` delimiters. Daily Exam requires ranked question content before reopening. [Cutover and device evidence](PHASE_PROGRESS.md#december-12-2026-hosted-question-bank-cutover)
+
 ## December 8, 2026 KPay navigation from Support chat
 
 Local support API checks verified the purchase navigation notice in both languages and preserved ordinary chat replies for status, timing and voucher questions. A 12-case phrasing check also covered alternate payment verbs and Myanmar spacing and polite endings. Android limits the action to payment-enabled builds and newly received replies in the active conversation. The hosted API and signed-in device check remain open. [Local verification](PHASE_PROGRESS.md#december-8-2026-kpay-navigation-from-support-chat) · [API contract](API.md#phase-7-payments-access-and-support)

@@ -1,8 +1,17 @@
 package org.myanmarpractice.app
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -255,5 +264,39 @@ class GrammarScreensTest {
         }
         compose.onNodeWithText("Self-check (0)").assertDoesNotExist()
         compose.onAllNodesWithText("The Traveller's Guide", substring = true)[0].assertExists()
+    }
+
+    @Test fun notesMenuKeepsLongTitlesAndOfflineTagsReadableAtNarrowWidth() {
+        val language = mutableStateOf(AppLanguage.English)
+        compose.setContent {
+            PracticeTheme(language.value) {
+                val baseDensity = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(baseDensity.density, 1.3f)) {
+                    Column(Modifier.width(320.dp).verticalScroll(rememberScrollState())) {
+                        NotesMenu(openGrammar = {}, openMyanmar = {}, openSubject = {})
+                    }
+                }
+            }
+        }
+        val enTitles = listOf(
+            "Grammar", "Myanmar", "English Dialogues & Q&A", "Physics", "Chemistry", "Economics",
+        )
+        enTitles.forEachIndexed { index, title ->
+            compose.onNodeWithText(title).performScrollTo().assertIsDisplayed()
+            val tag = compose.onAllNodesWithText("Offline · Free", useUnmergedTree = true)[index]
+            val box = tag.fetchSemanticsNode().boundsInRoot
+            org.junit.Assert.assertTrue("Tag squished in EN for $title: $box", box.width > box.height * 2f)
+        }
+
+        compose.runOnIdle { language.value = AppLanguage.Myanmar }
+        val myTitles = listOf(
+            "Grammar", "မြန်မာစာ", "အင်္ဂလိပ်စာ ဖတ်စာနှင့် စကားပြော", "ရူပဗေဒ", "ဓာတုဗေဒ", "ဘောဂဗေဒ",
+        )
+        myTitles.forEachIndexed { index, title ->
+            compose.onNodeWithText(title).performScrollTo().assertIsDisplayed()
+            val tag = compose.onAllNodesWithText("အော့ဖ်လိုင်း · အခမဲ့", useUnmergedTree = true)[index]
+            val box = tag.fetchSemanticsNode().boundsInRoot
+            org.junit.Assert.assertTrue("Tag squished in MY for $title: $box", box.width > box.height * 2f)
+        }
     }
 }

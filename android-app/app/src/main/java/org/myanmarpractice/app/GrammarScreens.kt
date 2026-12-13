@@ -84,17 +84,17 @@ internal fun NotesMenu(
         color = colors.onSurfaceVariant,
     )
     NoteSubjectCard(R.string.notes_grammar_title, R.string.notes_grammar_subtitle,
-        R.drawable.reed_study_notebook, openGrammar)
+        R.drawable.reed_3d_note_grammar, openGrammar)
     NoteSubjectCard(R.string.mm_notes_title, R.string.mm_notes_subtitle,
-        R.drawable.reed_3d_books, openMyanmar)
+        R.drawable.reed_3d_note_myanmar, openMyanmar)
     NoteSubjectCard(NoteSubject.English.label, NoteSubject.English.subtitle,
-        R.drawable.reed_study_notebook) { openSubject(NoteSubject.English) }
+        R.drawable.reed_3d_note_english) { openSubject(NoteSubject.English) }
     NoteSubjectCard(NoteSubject.Physics.label, NoteSubject.Physics.subtitle,
-        R.drawable.reed_3d_books) { openSubject(NoteSubject.Physics) }
+        R.drawable.reed_3d_note_physics) { openSubject(NoteSubject.Physics) }
     NoteSubjectCard(NoteSubject.Chemistry.label, NoteSubject.Chemistry.subtitle,
-        R.drawable.reed_3d_books) { openSubject(NoteSubject.Chemistry) }
+        R.drawable.reed_3d_note_chemistry) { openSubject(NoteSubject.Chemistry) }
     NoteSubjectCard(NoteSubject.Economics.label, NoteSubject.Economics.subtitle,
-        R.drawable.reed_3d_progress) { openSubject(NoteSubject.Economics) }
+        R.drawable.reed_3d_note_economics) { openSubject(NoteSubject.Economics) }
 }
 
 @Composable
@@ -126,9 +126,10 @@ private fun NoteSubjectCard(title: Int, subtitle: Int, artwork: Int, open: () ->
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = stringResource(title),

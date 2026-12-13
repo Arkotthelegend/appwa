@@ -1,5 +1,10 @@
 # Phase progress
 
+## Notes menu layout fix and 3D subject icons, December 14, 2026
+
+- **UI fix (`GrammarScreens.kt`, `drawable-nodpi/reed_3d_note_*.webp`).** Replaced the non-wrapping `Row` in `NoteSubjectCard` with `FlowRow` (`itemVerticalAlignment = Alignment.CenterVertically`) so long titles such as **English Dialogues & Q&A** (`အင်္ဂလိပ်စာ ဖတ်စာနှင့် စကားပြော`) wrap cleanly without squishing the `Offline · Free` badge. Generated six cohesive gold-and-charcoal transparent 3D WebP icons (`reed_3d_note_grammar.webp`, `reed_3d_note_myanmar.webp`, `reed_3d_note_english.webp`, `reed_3d_note_physics.webp`, `reed_3d_note_chemistry.webp`, `reed_3d_note_economics.webp`) matching Reed's existing 3D icon set.
+- **Verification & signed Beta (`0.1.43-beta`, `versionCode 44`).** `:app:testDebugUnitTest` (`33/33`), `:app:lintDebug`, and `7/7` `GrammarScreensTest` tests on `emulator-5588` passed (including `notesMenuKeepsLongTitlesAndOfflineTagsReadableAtNarrowWidth` in English and Myanmar at `320.dp` width / `1.3f` font scale). Built signed hosted Private Beta [Reed-0.1.43-beta-hosted.apk](../android-app/app/build/outputs/apk/beta/Reed-0.1.43-beta-hosted.apk) (`org.myanmarpractice.app.beta`, `API_URL = https://reed-v0z7.onrender.com/`, `KPAY_REFERENCE_SUBMISSION = true`, `15,707,391` bytes, APK SHA-256 `6DEE117C6DDCB00791D15AC3D50B8DAE628587AF01D4FA4528A403D81A41CDD7`), verified via `apksigner` v2 (`CN=Reed Private Beta, O=Reed`, cert SHA-256 `cfe2faa045282d4af4ce6be83b2e1f71da0247a05e66f4652998bae2538df5a0`).
+
 ## Production rollout, December 13, 2026 (`38cf493`)
 
 - **Release commit (`38cf49344ac0d3541dcf6c5b8154f11eb224fc2d`).** Committed and pushed chapter practice filters, Grade 12 old questions, offline KaTeX formula rendering, Myanmar notes, and subject notes (`78` files) to `origin/main` (leaving unrelated local `Reed-Gemini-Neon-Prompt.txt` unstaged). Zero database migrations or `admin-web` changes were included, so Supabase schema and Admin CMS hosting stayed unchanged.

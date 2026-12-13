@@ -36,6 +36,13 @@ export const subjectPatchInput = z.strictObject({
 const difficulty = z.enum(['EASY', 'MEDIUM', 'HARD']);
 const uniqueList = <T extends z.ZodType>(type: T, max: number) => z.array(type).max(max)
   .refine((values) => new Set(values).size === values.length, 'Remove duplicate values');
+const bank = z.enum(['CURRENT', 'PAST']).optional();
+export const topicQuery = z.strictObject({ bank });
+const practiceFilters = {
+  bank,
+  quizType: z.enum(['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE']).optional(),
+  subsection: z.string().trim().min(1).max(200).optional(),
+};
 const filters = {
   subjectId: id,
   topicIds: uniqueList(id, 50).optional(),
@@ -45,12 +52,13 @@ const configuration = {
   ...filters, requestId: id, questionCount: z.number().int().min(1).max(50),
 };
 export const startInput = z.strictObject({
-  ...configuration, questionCount: configuration.questionCount.optional(), allowMultiple: z.boolean().optional(),
+  ...configuration, ...practiceFilters, questionCount: configuration.questionCount.optional(), allowMultiple: z.boolean().optional(),
   retrySessionId: id.optional(),
 });
 export const examInput = z.strictObject({ ...configuration, durationMinutes: z.number().int().min(1).max(120) });
 export const collectionInput = z.strictObject({ ...configuration, questionId: id.optional() });
 export const countQuery = z.strictObject({
+  ...practiceFilters,
   subjectId: id,
   topicIds: z.string().transform((value) => value.split(',')).pipe(uniqueList(id, 50)).optional(),
   difficulties: z.string().transform((value) => value.split(',')).pipe(uniqueList(difficulty, 3)).optional(),
@@ -62,7 +70,7 @@ export const activeQuery = z.strictObject({ mode: z.enum(['PRACTICE', 'EXAM']) }
 export type LearningFilters = z.infer<typeof countQuery>;
 export type LearningStart = z.infer<typeof startInput>;
 export type CollectionStart = z.infer<typeof collectionInput>;
-export const practiceSubjectQuery = z.strictObject({ multiple: z.enum(['true', 'false']).optional() });
+export const practiceSubjectQuery = z.strictObject({ bank, multiple: z.enum(['true', 'false']).optional() });
 
 export function read<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);

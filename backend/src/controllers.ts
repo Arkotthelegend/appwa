@@ -525,7 +525,8 @@ export class PracticeController {
 
   @Get('subjects')
   subjects(@CurrentUser() user: Identity, @Query() query: unknown) {
-    return this.practice.subjects(user.id, read(practiceSubjectQuery, query).multiple === 'true');
+    const input = read(practiceSubjectQuery, query);
+    return this.practice.subjects(user.id, input.multiple === 'true', input.bank);
   }
 
   @Get('subjects/premium-access')
@@ -535,7 +536,7 @@ export class PracticeController {
   @BodyContract(startInput)
   start(@CurrentUser() user: Identity, @Body() body: unknown) {
     const input = read(startInput, body);
-    if (input.retrySessionId || input.questionCount !== undefined || input.topicIds !== undefined || input.difficulties !== undefined) {
+    if (input.bank || input.quizType || input.subsection || input.retrySessionId || input.questionCount !== undefined || input.topicIds !== undefined || input.difficulties !== undefined) {
       return this.practice.startConfigured(user.id, input);
     }
     return this.practice.start(user.id, input.subjectId, input.requestId, input.allowMultiple);

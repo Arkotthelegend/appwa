@@ -22,13 +22,29 @@ class OfflinePractice @Inject constructor(
 
     suspend fun count(owner: String, pack: String, setup: Setup): Int {
         access.require(requireNotNull(dao.pack(owner, pack)))
-        return dao.countQuestions(owner, pack, setup.topicIds.toList(), setup.topicIds.isEmpty())
+        return matching(owner, pack, setup).size
     }
 
-    suspend fun topics(owner: String, pack: String): List<Subject> {
+    private suspend fun matching(owner: String, pack: String, setup: Setup) =
+        dao.questions(owner, pack).filter { it.topicId in setup.topicIds && question(it.payload).matches(setup) }
+
+    suspend fun topics(owner: String, pack: String, past: Boolean = false): List<Subject> {
         access.require(requireNotNull(dao.pack(owner, pack)))
-        return dao.questions(owner, pack).distinctBy { it.topicId }.map { question(it.payload).topic }.sortedBy { it.name }
+        return dao.questions(owner, pack).map { question(it.payload) }.filter { it.pastQuestion == past }
+            .groupBy { it.topic.id }.values.map { rows ->
+                rows.first().topic.copy(practiceOptions = rows.groupBy { it.type }.map { (type, items) ->
+                    PracticeOption(type, items.flatMap { it.practiceTags.orEmpty() }
+                        .filter { it.startsWith("subsection:") }.map { it.removePrefix("subsection:") }
+                        .filter { it.isNotBlank() }.distinct().sortedWith(compareBy({ it.substringAfterLast('.').toIntOrNull() }, { it })))
+                })
+            }.sortedWith(compareBy({ it.chapterNumber }, { it.name }))
     }
+
+    suspend fun start(owner: String, packId: String, setup: Setup, count: Int): OfflineRun =
+        db.withTransaction {
+            val pack = requireNotNull(dao.pack(owner, packId))
+            create(owner, pack, matching(owner, packId, setup).shuffled().take(count.coerceIn(1, 50)))
+        }
 
     suspend fun start(owner: String, packId: String, topics: Set<String>, count: Int): OfflineRun =
         db.withTransaction {

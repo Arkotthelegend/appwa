@@ -7,6 +7,62 @@ import org.junit.Test
 import java.io.File
 
 class GrammarNotesTest {
+    @Test fun myanmarNotesSeparateGradesAndPreserveBothVersionsOfMeza() {
+        val file = File(assetFile().parentFile, "myanmar_notes.json")
+        val topics = file.bufferedReader().use(::parseGrammarCatalog).topics
+        assertEquals(58, topics.size)
+        assertEquals(topics.size, topics.distinctBy { it.id }.size)
+        assertEquals(mapOf(
+            "G10/poetry" to 111, "G10/prose" to 72,
+            "G11/poetry" to 102, "G11/prose" to 98, "G11/play" to 49,
+            "G12/poetry" to 149, "G12/prose" to 156, "G12/play" to 157, "G12/figures" to 157,
+        ), topics.groupBy { it.group }.mapValues { (_, lessons) -> lessons.sumOf { it.items.size } })
+        assertEquals(5, topics.count { it.group == "G12/figures" })
+        assertEquals(listOf(29, 49), topics.filter { it.title == "မဲဇာတောင်ခြေ" }.map { it.items.size })
+        for (topic in topics) {
+            assertTrue(topic.items.all { it.q.isNotBlank() && it.a.isNotBlank() })
+            assertEquals(topic.items.distinct().size, topic.items.size)
+        }
+    }
+
+    @Test fun subjectNotesCoverAllGradesSubjectsReconciledG11ChemAndLatexFormulas() {
+        val file = File(assetFile().parentFile, "subject_notes.json")
+        val topics = file.bufferedReader(Charsets.UTF_8).use(::parseGrammarCatalog).topics
+        assertEquals(140, topics.size)
+        assertEquals(topics.size, topics.distinctBy { it.id }.size)
+        assertEquals(
+            mapOf(
+                "G10/phy/definitions" to 62, "G10/phy/formulas" to 78,
+                "G11/phy/definitions" to 61, "G11/phy/formulas" to 118,
+                "G12/phy/definitions" to 204, "G12/phy/formulas" to 89,
+                "G10/chem/definitions" to 47, "G11/chem/definitions" to 60, "G12/chem/definitions" to 124,
+                "G12/eco/definitions" to 116,
+                "G10/en/dialogues" to 0, "G11/en/dialogues" to 0, "G12/en/dialogues" to 0,
+                "G12/en/qa" to 154,
+            ),
+            topics.groupBy { it.group }.mapValues { (_, list) -> list.sumOf { it.items.size } },
+        )
+        assertEquals(6, topics.count { it.group == "G10/en/dialogues" })
+        assertEquals(7, topics.count { it.group == "G11/en/dialogues" })
+        assertEquals(8, topics.count { it.group == "G12/en/dialogues" })
+        assertEquals(16, topics.count { it.group == "G12/en/qa" })
+
+        val g11ChemCh1 = topics.first { it.id == "G11/chem/definitions/ch1" }
+        assertEquals("Atmospheric Pressure", g11ChemCh1.items.first().q)
+        assertEquals(6, g11ChemCh1.items.size)
+
+        for (topic in topics) {
+            assertTrue(topic.title.isNotBlank())
+            assertTrue(topic.items.isNotEmpty() || topic.noteBlocks.isNotEmpty())
+            assertTrue(topic.items.all { it.q.isNotBlank() && it.a.isNotBlank() })
+            assertEquals(topic.items.distinct().size, topic.items.size)
+            assertTrue(topic.noteBlocks.all { it.type.isNotBlank() && it.text.isNotBlank() })
+            if (topic.group.endsWith("/formulas")) {
+                assertTrue("Expected formula delimiters in ${topic.id}", topic.items.all { hasFormula(it.a) })
+            }
+        }
+    }
+
     private fun assetFile(): File {
         val candidates = listOf(
             File("src/main/assets/grammar_notes.json"),

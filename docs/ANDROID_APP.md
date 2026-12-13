@@ -9,24 +9,32 @@ Under **Study → Ranked competitions**, open a scheduled event to see the Myanm
 | --- | --- |
 | **Today** (ယနေ့) | Start or resume practice, open offline practice when disconnected, start or resume a timed exam while connected, and choose your grade and subject. |
 | **Study** (လေ့လာရန်) | A compact menu for wrong-answer review, bookmarks, progress, history, the offline library, and ranked competitions. |
-| **Notes** (မှတ်စု) | Offline, free-for-all study notes, starting with **Grammar** categories and tap-to-reveal rewrite sentences. Unrelated to practice quota or leaderboards. |
+| **Old questions** (မေးခွန်းဟောင်း) | Grade 12 only. Practise past papers by subject, chapter or unit, and quiz type. |
+| **Notes** (မှတ်စု) | Free offline **Grammar** notes and self-check cards, **Myanmar** vocabulary and figures of speech by grade, plus **Physics**, **Chemistry**, **Economics**, and **English Dialogues & Q&A** notes by grade. |
 | **Account** (အကောင့်) | **Profile** shows your photo and opens Account access, Daily Leaderboard and Leaderboard. **Settings** contains practice sounds and sign-out. **Support** opens Help, Support chat and My reports. |
 
 ## Free and Premium
 
-Free learners can practise Chapter 1 of every subject in Grades 10, 11, and 12 without a daily question limit. Choose the relevant grade and subject combination in **Learning Profile**. Later chapters appear greyed out in **Choose chapters**. Tap a locked chapter, then **Upgrade to Premium** to see the available KPay packages. Premium unlocks all published chapters. Both plans can enter Daily Exam and ranked events under their usual entry rules.
+Free learners can practise Chapter 1 of every subject in Grades 10, 11, and 12 without a daily question limit. Choose the relevant grade and subject combination in **Learning Profile**. Later chapters appear greyed out in the chapter list. Tap a locked chapter, then **Upgrade to Premium** to see the available KPay packages. Premium unlocks all published chapters. Both plans can enter Daily Exam and ranked events under their usual entry rules.
 
 Download Chapter 1 packs for unlimited offline practice. Later chapters require an active grant and a time-limited offline authorization. Reconnect after restarting the phone to validate that authorization. Download packs again after updating to this release. [Offline chapter access](OFFLINE_SYNC.md#offline-chapter-access)
 
 ## Normal practice
 
-Under **Today → Today’s practice**, tap **G10**, **G11**, or **G12**. Your saved grade opens its subject cards directly. If you tap a different grade, confirm the grade change to keep your current subject combination and open the new grid. If you have yet to set a combination, choose one when prompted. Tap a subject card to choose chapters. On **Choose chapters**, tap one or more chapters or leave the list unchecked to include every available chapter. The bottom bar shows **All available chapters**, **All chapters**, or the selected count and keeps **Continue** visible as you scroll. Choose a question count on the next screen. The app shows availability for your subject and selected chapters. If fewer questions match, setup shows the number that can be served.
+Under **Today → Today’s practice**, tap **G10**, **G11**, or **G12**. Your saved grade opens its subject cards directly. If you tap a different grade, confirm the grade change to keep your current subject combination and open the new grid. If you have yet to set a combination, choose one when prompted.
+
+1. Choose a subject, then tap one chapter or unit.
+2. Choose **Single choice**, **True or false** or **Select multiple answers** where available. **Fill in the blank (coming soon)** is disabled. Questions with a blank and answer choices stay under **Single choice**.
+3. Choose **Whole chapter** or one listed subsection such as **1.1**, **1.2** or a named Myanmar lesson. Only sections containing accessible questions of the chosen type appear. Whole chapter includes questions without a subsection too.
+4. Check the available count, set the question count and tap **Start practice**. Back lets you revise one step at a time.
+
+With Grade 12 selected, open **Old questions** in the main navigation for published past questions. The same selection steps, subject combination and chapter access apply. Today’s normal practice excludes these questions. For downloaded past questions use **Old questions → Offline practice** and choose a pack containing past questions. Refresh older packs online to see subsection choices.
 
 Select an answer, then tap **Save answer** at the bottom. The question reveals its feedback and explanation, and the bottom button changes to **Next question** or **View result**. The progress strip shows how much of the session you have answered. Select all applicable answers for multiple-choice questions. Bookmark or report a question from its screen. You can finish early and see which items were unanswered. If you leave a session active, **Today** offers a shortcut to resume it. History also opens active sessions or detailed completed results. In Myanmar, results use **ရမှတ်** for the score and **အဖြေမှန်နှုန်း** for accuracy.
 
 ## Pressure exam
 
-While connected, open **Today → Timed exam**. Choose a grade or subject and use **Choose chapters**. Tap **Continue**, set the duration, then tap **Start exam**. The palette shows five states with symbols and accessibility descriptions. Open a palette item or use Previous and Next. Selecting an answer, clearing it, or toggling a review mark saves that change to the server. Manual submission shows an answered, unanswered and marked count before confirmation.
+While connected, open **Today → Timed exam**. Choose a grade or subject and use **Choose chapters**. Select one or more chapters or leave all boxes clear for all accessible chapters. Tap **Continue**, set the duration, then tap **Start exam**. The palette shows five states with symbols and accessibility descriptions. Open a palette item or use Previous and Next. Selecting an answer, clearing it, or toggling a review mark saves that change to the server. Manual submission shows an answered, unanswered and marked count before confirmation.
 
 The timer continues through interruptions. Android resynchronizes on foreground entry and checks the active exam periodically while visible. After reopening, an encrypted Firebase refresh token can restore sign-in, and the backend restores the exam and saved choices. The app returns to the saved item when Android restores the activity state. Otherwise it opens the first unvisited exam item. If sign-in expired, sign in again with the same account. The countdown uses elapsed device time anchored to the server's deadline and time. At zero, the app asks the server for the result.
 
@@ -43,7 +51,7 @@ The timer continues through interruptions. Android resynchronizes on foreground 
 
 Online practice grading and timed exams use the server. Downloaded Normal Practice runs from Room. Saved exam choices are confirmed by the server and the deadline continues while disconnected. The app preserves previously saved choices when an update fails. On return, check the palette or open the result if time ran out.
 
-The app follows the system theme until you choose light or dark mode with the header toggle. Reed saves your choice. Inter and Noto Sans Myanmar are bundled for offline reading. Myanmar uses extra line height for combining marks. Question stems and explanations use native text and authenticated diagrams. Browser-side KaTeX typesetting remains available in the CMS.
+The app follows the system theme until you choose light or dark mode with the header toggle. Reed saves your choice. Inter and Noto Sans Myanmar are bundled for offline reading. Myanmar uses extra line height for combining marks. In practice, exams and review, Reed displays formulas in prompts, choices and explanations using bundled KaTeX. This works offline with downloaded questions, including Mathematics fractions, Physics vectors and Chemistry equations. Tap the answer row as usual. Plain text and diagrams keep their native display. If Android System WebView is unavailable, formulas appear as source text.
 
 Reed requests a 90 Hz refresh rate on displays with a 90 Hz mode at the current resolution. Other displays use Android's default refresh-rate selection. Android and the phone's display and battery settings determine the active rate.
 
@@ -103,6 +111,29 @@ If review places the payment on hold, Reed displays **Payment not received** (�
 A plan you already bought appears grey with **You already purchased this plan** (ဒီအစီအစဉ်ကို ဝယ်ထားပြီးပါပြီ) while access is active. Tap it to read the details. A fixed-duration plan becomes available again after expiry and refresh. A no-expiry plan stays locked while the access remains active. Other packages are individually selectable.
 
 Tap a package's cover to view the whole image in color, including on an owned plan. Use **Close** (ပိတ်ရန်) or Back to return to the list. To select a plan for checkout or read its details, tap the package name below the cover.
+
+## Myanmar notes by grade
+
+Open **Notes → Myanmar** (မှတ်စု → မြန်မာစာ). The grade shown first comes from your Learning Profile, or Grade 10 if none is set. Tap another grade to browse its notes without changing your profile or practice subjects. English Grammar stays in its own section.
+
+| Grade | Vocabulary (ခက်ဆစ်) | Figures of speech (အလင်္ကာ) | Cards |
+| --- | --- | --- | ---: |
+| 10 | Poetry, Prose | — | 183 |
+| 11 | Poetry, Prose, Drama (မဲဇာတောင်ခြေ) | — | 249 |
+| 12 | Poetry, Prose, Drama (ရေသည်) | Five categories | 619 |
+
+Choose a category and lesson. Tap a card to reveal its meaning and tap again to hide it. **Show page** and **Hide page** work on the five cards on the current page. Back returns to your chosen grade and category. These cards are available offline for free and do not affect scores.
+
+## Subject notes by grade
+
+Open **Notes** and choose **English Dialogues & Q&A** (အင်္ဂလိပ်စာ ဖတ်စာနှင့် စကားပြော), **Physics** (ရူပဗေဒ), **Chemistry** (ဓာတုဗေဒ), or **Economics** (ဘောဂဗေဒ). Available grades appear automatically (defaulting to your Learning Profile grade when present), and you can switch grades without changing your profile. Physics formulas render offline with bundled KaTeX.
+
+| Subject | Sections | Grade 10 | Grade 11 | Grade 12 |
+| --- | --- | --- | --- | --- |
+| **Physics** | Definitions / Formulas | 11 ch (62 / 78) | 12 ch (61 / 118) | 13 ch (204 / 89) |
+| **Chemistry** | Definitions | 8 ch (47) | 8 ch (60) | 8 ch (124) |
+| **Economics** | Definitions | — | — | 7 ch (116) |
+| **English** | Dialogues / Q&A | 6 dialogues | 7 dialogues | 8 dialogues · 16 Q&A (154) |
 
 ## Notes and Grammar
 

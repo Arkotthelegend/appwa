@@ -1,5 +1,21 @@
 # Reed development roadmap
 
+## Subject notes by grade (Physics, Chemistry, Economics, English)
+
+December 13, 2026 · Added free offline **Physics** (definitions & KaTeX formulas, G10–12), **Chemistry** (definitions, G10–12), **Economics** (G12 definitions), and **English Dialogues & Q&A** (G10–12 dialogues + G12 Q&A) inside **Notes** (`subject_notes.json`, 140 topics, 1,113 cards + 21 dialogue units), verified on `emulator-5588` and packaged in hosted debug `0.1.42 (43)`. [Learner guide](ANDROID_APP.md#subject-notes-by-grade) · [Export & reconciliation](OFFLINE_SYNC.md#bundled-subject-notes) · [Phase verification](PHASE_PROGRESS.md#subject-notes-december-13-2026) · [Android audit](ANDROID_UX_AUDIT.md#subject-notes-december-13-2026)
+
+## Android offline LaTeX formula rendering
+
+December 13, 2026 · Completed and verified locally on the working tree based on `3d3de66`, with hosted debug APK `0.1.42 (43)` (`https://reed-v0z7.onrender.com/`) and unsigned `beta` build prepared. Android now typesets `$...$`, `$$...$$`, `\(...\)`, `\[...\]`, `mhchem` chemistry notation, legacy Physics vector/delta expressions, and `_{2,}` formula answer blanks completely offline via bundled KaTeX 0.16.47 (`FormulaViewPool` pre-loaded shell reuse + `LazyColumn` virtualization across bookmarks, review, and reports). Deploy the updated backend API to Render before distributing the Android update, then run signed beta and physical device verification. [Phase verification](PHASE_PROGRESS.md#android-latex-formula-rendering-december-13-2026) · [Android UX audit](ANDROID_UX_AUDIT.md#latex-formula-rendering-december-13-2026) · [Learner display guide](ANDROID_APP.md#connectivity-and-display) · [Offline formulas](OFFLINE_SYNC.md#offline-formulas)
+
+## Myanmar notes by grade
+
+December 13, 2026 · Local working tree based on `3d3de66`. **Notes → Myanmar** opens at the profile grade and supports independent browsing of Grades 10–12. The bundled catalog contains 1,051 free offline cards, including five Grade 12 figures of speech categories. English Grammar sync stays separate. Pending release and physical device checks. [Learner guide](ANDROID_APP.md#myanmar-notes-by-grade) · [Source reconciliation](PHASE_PROGRESS.md#myanmar-notes-december-13-2026) · [Android verification](ANDROID_UX_AUDIT.md#myanmar-notes-december-13-2026)
+
+## Chapter practice and Grade 12 old questions
+
+December 13, 2026 · Implemented and tested locally on the working tree based on `3d3de66`. Practice now selects one chapter, one quiz type and a whole chapter or subsection. The Grade 12 **Old questions** tab uses existing past publications. Native typed blanks remain deferred. Roll out the API before the Android client, then verify hosted catalog and offline refresh. [Phase verification](PHASE_PROGRESS.md#chapter-practice-december-13-2026) · [Android audit](ANDROID_UX_AUDIT.md#chapter-practice-december-13-2026) · [Learner steps](ANDROID_APP.md#normal-practice)
+
 ## Admin CMS Accounts & Audit pagination
 
 Working tree changes based on `2cabe56` replace the append-only Load More controls in **Accounts & Audit** with full server-backed numbered pagination (`GET /v1/admin/users` and `GET /v1/admin/audit-logs`), page-size switching (`10` / `20` / `50`), total matching counts, smart ellipsis page navigation, jump-to-page, URL state sync, and Audit Log text search (`action`, `entityId`, actor) while preserving legacy `after` cursor callers. Backend TypeScript lint, build, and `102/102` unit tests (`administration-pagination.test.ts`, `daily-exam-rules.test.ts`, `support-local.test.ts`) plus Admin CMS `vite build` (Render and Firebase modes) passed locally on December 13, 2026, and release `2426f32` deployed live to Render API (`dep-dcfaluegekts73af7900`), Render Admin (`dep-dcfam47f3r2c738936t0`), and Firebase Admin Hosting (`https://reed-774b9.web.app`, matching `index-BuzOoxuX.js` bundle). [Verification & rollout](PHASE_PROGRESS.md#december-13-2026-accounts--audit-numbered-pagination) · [Accounts & Audit guide](ADMIN_CMS.md#account-activity-and-directory)

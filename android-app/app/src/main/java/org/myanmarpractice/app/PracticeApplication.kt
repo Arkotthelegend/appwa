@@ -1,6 +1,7 @@
 package org.myanmarpractice.app
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.content.Context
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.room.Room
@@ -32,6 +33,19 @@ class PracticeApplication : Application(), Configuration.Provider {
         super.onCreate()
         val prune = PeriodicWorkRequestBuilder<CachePruneWorker>(1, TimeUnit.DAYS).build()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork("prune-question-cache", ExistingPeriodicWorkPolicy.KEEP, prune)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            FormulaViewPool.clear()
+        }
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        FormulaViewPool.clear()
     }
 }
 

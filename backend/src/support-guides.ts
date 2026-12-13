@@ -18,8 +18,8 @@ export const supportGuides = {
     title: { en: 'About Reed', my: 'Reed အကြောင်း' },
     feature: /\b(?:about reed|reed app|reed features)\b|reed\s*(?:အကြောင်း|ဆိုတာ)/u,
     answer: {
-      en: 'Reed is an Android study app for learners in Myanmar. You can practise objective questions by subject and topic, take timed exams, download question packs for offline use, review your mistakes, and read offline Grammar notes. On Today, tap G10, G11, or G12 to begin, or open Notes → Grammar for self-check grammar notes.',
-      my: 'Reed ဟာ မြန်မာနိုင်ငံက သင်ယူသူတွေအတွက် Android လေ့ကျင့်ရေးအက်ပ်ပါ။ ဘာသာရပ်နဲ့ အခန်းအလိုက် မေးခွန်းတွေကို လေ့ကျင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်သလို အင်တာနက်မရှိချိန် လေ့ကျင့်ဖို့ မေးခွန်းအစုတွေကို ဒေါင်းလုဒ်လုပ်ထားနိုင်ပါတယ်။ မှတ်စု → Grammar မှာလည်း အော့ဖ်လိုင်း Grammar မှတ်စုတွေကို ဖတ်နိုင်ပါတယ်။',
+      en: 'Reed is an Android study app for learners in Myanmar. You can practise objective questions by subject and topic, take timed exams, download question packs for offline use, review your mistakes, and read offline Grammar, Myanmar, Physics, Chemistry, Economics, and English notes. On Today, tap G10, G11, or G12 to begin, or open Notes for free offline cards and reading notes.',
+      my: 'Reed ဟာ မြန်မာနိုင်ငံက သင်ယူသူတွေအတွက် Android လေ့ကျင့်ရေးအက်ပ်ပါ။ ဘာသာရပ်နဲ့ အခန်းအလိုက် မေးခွန်းတွေကို လေ့ကျင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်သလို အင်တာနက်မရှိချိန် လေ့ကျင့်ဖို့ မေးခွန်းအစုတွေကို ဒေါင်းလုဒ်လုပ်ထားနိုင်ပါတယ်။ မှတ်စု (Notes) ထဲမှာ Grammar၊ မြန်မာစာ၊ ရူပဗေဒ၊ ဓာတုဗေဒ၊ ဘောဂဗေဒနဲ့ အင်္ဂလိပ်စာ မှတ်စုတွေကို အင်တာနက်မလိုဘဲ ဖတ်နိုင်ပါတယ်။',
     },
     related: ['practice', 'grammarNotes', 'offline'],
   },
@@ -54,12 +54,12 @@ export const supportGuides = {
     related: ['signin', 'access', 'practice'],
   },
   practice: {
-    screen: 'Subjects → Choose chapters → Setup',
+    screen: 'Today → Subject → Chapter → Quiz type → Whole chapter or subsection → Setup',
     title: { en: 'Start a practice quiz', my: 'လေ့ကျင့်မှု စတင်ရန်' },
     feature: /\b(?:quiz|normal practice|regular practice|practice|practise)\b|ပုံမှန်\s*လေ့ကျင့်|စ\s*ဖြေ/u,
     answer: {
-      en: '1. On Today, tap G10, G11, or G12. Confirm a grade change when prompted.\n2. Tap a card in the subject grid. On Choose chapters, select the chapters you want or leave them unchecked to include them all.\n3. Tap Continue, set up the session, then tap Start practice.',
-      my: '၁။ ယနေ့မှာ G10၊ G11 သို့မဟုတ် G12 ကို နှိပ်ပါ။ အတန်းပြောင်းရင် အတည်ပြုပါ။\n၂။ ဘာသာရပ်ကတ်တစ်ခုကို ရွေးပါ။ «အခန်းများ ရွေးပါ» မျက်နှာပြင်မှာ ဖြေချင်တဲ့ အခန်းတွေကို ရွေးပါ။ တစ်ခန်းမှ မရွေးရင် အခန်းအားလုံး ပါဝင်ပါမယ်။\n၃။ «ဆက်ရန်» ကို နှိပ်ပြီး လေ့ကျင့်မှုအတွက် သတ်မှတ်ချက်တွေ ရွေးပါ။ ပြီးရင် «လေ့ကျင့်မှု စတင်ရန်» ကို နှိပ်ပါ။',
+      en: '1. On Today, tap G10, G11, or G12. Confirm a grade change when prompted.\n2. Tap a card in the subject grid, choose one chapter and a quiz type, then choose Whole chapter or an available subsection.\n3. Choose a question count and tap Start practice. For Grade 12 past papers, start from Old questions. Typed fill-in-the-blank practice is coming soon.',
+      my: '၁။ ယနေ့မှာ G10၊ G11 သို့မဟုတ် G12 ကို နှိပ်ပါ။ အတန်းပြောင်းရင် အတည်ပြုပါ။\n၂။ ဘာသာရပ်ကတ်ကို နှိပ်ပြီး အခန်းတစ်ခန်းနဲ့ မေးခွန်းအမျိုးအစားကို ရွေးပါ။ အခန်းတစ်ခုလုံး သို့မဟုတ် ရနိုင်တဲ့ အခန်းခွဲကို ရွေးပါ။\n၃။ မေးခွန်းအရေအတွက် ရွေးပြီး လေ့ကျင့်မှု စတင်ရန် ကို နှိပ်ပါ။ Grade 12 စာမေးပွဲဟောင်းတွေအတွက် မေးခွန်းဟောင်း မှာ စတင်ပါ။ ကွက်လပ်ဖြည့်ကို နောက်ပိုင်းမှာ သုံးနိုင်ပါမယ်။',
     },
     related: ['exam', 'offline', 'progress'],
   },
@@ -224,12 +224,12 @@ export const supportGuides = {
     related: ['signin', 'access'],
   },
   chapters: {
-    screen: 'Today → Grade shortcut / Timed exam → Choose chapters',
+    screen: 'Today → Choose a chapter / Timed exam → Choose chapters',
     title: { en: 'Choosing chapters', my: 'အခန်းများ ရွေးချယ်ခြင်း' },
     feature: /\b(?:choose chapters|all chapters|leave (?:the )?chapters (?:unchecked|blank)|(?:chapter|chapters) (?:checkboxes|unchecked|selected))\b|အခန်း(?:များ)?\s*အားလုံး|အခန်း.{0,20}(?:မရွေး|မခြစ်)/u,
     answer: {
-      en: 'On Choose chapters, select the chapters you want, or leave all boxes clear to include All available chapters. Tap a locked chapter to see the Premium upgrade. Tap Continue in the bottom bar. The next screen shows how many questions are available in those chapters. If the count is too low, choose more chapters or reduce your requested count.',
-      my: 'အခန်းများ ရွေးပါ စာမျက်နှာမှာ လေ့ကျင့်ချင်တဲ့ အခန်းတွေကို ရွေးပါ။ အသုံးပြုနိုင်သော အခန်းအားလုံး ပါစေချင်ရင် ဘာတစ်ခုမှ မခြစ်ဘဲ အောက်က ဆက်ရန်ကို နှိပ်ပါ။ နောက်စာမျက်နှာမှာ ရွေးထားတဲ့ အခန်းတွေအတွက် ရနိုင်တဲ့ မေးခွန်းအရေအတွက်ကို တွေ့ရပါမယ်။ ပိတ်ထားသော အခန်းကို နှိပ်ပြီး Premium သို့ အဆင့်မြှင့်နိုင်ပါတယ်။ မေးခွန်းနည်းနေရင် အခန်း ပိုရွေးပါ၊ ဒါမှမဟုတ် ဖြေမယ့်အရေအတွက်ကို လျှော့ပါ။',
+      en: 'For practice, choose one chapter, a quiz type and Whole chapter or a subsection. Tap a locked chapter to see the Premium upgrade. In Timed exam only, leave the boxes clear for All available chapters and tap Continue.',
+      my: 'လေ့ကျင့်ဖို့ အခန်းတစ်ခန်း၊ မေးခွန်းအမျိုးအစားနဲ့ အခန်းတစ်ခုလုံး သို့မဟုတ် အခန်းခွဲကို ရွေးပါ။ ပိတ်ထားသော အခန်းကို နှိပ်ပြီး Premium သို့ အဆင့်မြှင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲမှာသာ အသုံးပြုနိုင်သော အခန်းအားလုံး ပါစေချင်ရင် မခြစ်ဘဲ ဆက်ရန်ကို နှိပ်ပါ။',
     },
     related: ['practice', 'exam'],
   },
@@ -254,12 +254,12 @@ export const supportGuides = {
     related: ['progress', 'missed'],
   },
   difficulty: {
-    screen: 'Start practice or Timed exam → Choose chapters → Setup',
+    screen: 'Today → Practice or Timed exam → Setup',
     title: { en: 'Question selection in the current app', my: 'လက်ရှိအက်ပ်မှာ မေးခွန်း ရွေးချယ်ရန်' },
     feature: /\b(?:difficulty (?:filter|level|setting)|(?:question|practice|quiz|exam) difficulty|(?:choose|change|select|set|find).{0,20}difficulty|(?:easy|medium|hard) (?:mode|level|filter))\b|အခက်အခဲ\s*အဆင့်|အခက်အခဲ.{0,16}(?:ဘယ်မှာ|ရွေး|ပျောက်)/u,
     answer: {
-      en: 'The current Reed setup uses a grade or subject, chapters and a question count. The difficulty filter was removed in newer builds. If your version still shows difficulty, select it in Setup. On Choose chapters, leave every chapter unchecked to include All available chapters. Tap a locked chapter to see the Premium upgrade. If too few questions are available, choose more chapters or lower the question count.',
-      my: 'လက်ရှိ Reed မှာ အတန်း သို့မဟုတ် ဘာသာရပ်၊ အခန်းနဲ့ မေးခွန်းအရေအတွက်ကို ရွေးနိုင်ပါတယ်။ ဗားရှင်းအသစ်မှာ အခက်အခဲအဆင့် ရွေးချယ်မှုကို ဖယ်ထားပါတယ်။ သင့်ဗားရှင်းမှာ ရှိသေးရင် ပြင်ဆင်ရန်မှာ ရွေးပါ။ အသုံးပြုနိုင်သော အခန်းအားလုံး ပါစေချင်ရင် အခန်းများ ရွေးပါ မှာ ဘာမှ မခြစ်ပါနဲ့။ မေးခွန်းနည်းရင် အခန်း ပိုရွေးပါ သို့မဟုတ် ဖြေမယ့် အရေအတွက်ကို လျှော့ပါ။',
+      en: 'The difficulty filter was removed in newer builds. For practice, select a chapter, quiz type and Whole chapter or a subsection, then set your question count. In Timed exam, leave the boxes clear for All available chapters.',
+      my: 'ဗားရှင်းအသစ်မှာ အခက်အခဲအဆင့် ရွေးချယ်မှုကို ဖယ်ထားပါတယ်။ လေ့ကျင့်ဖို့ အခန်းတစ်ခန်း၊ မေးခွန်းအမျိုးအစား၊ အခန်းတစ်ခုလုံး သို့မဟုတ် အခန်းခွဲနဲ့ မေးခွန်းအရေအတွက်ကို ရွေးပါ။ အချိန်ကန့်သတ် စာမေးပွဲမှာသာ အသုံးပြုနိုင်သော အခန်းအားလုံး ပါစေချင်ရင် မခြစ်ဘဲ ဆက်ရန်ကို နှိပ်ပါ။',
     },
     related: ['chapters', 'practice', 'exam'],
   },
@@ -313,6 +313,26 @@ export const supportGuides = {
     },
     related: ['offline', 'support'],
   },
+  myanmarNotes: {
+    screen: 'Notes → Myanmar → Grade → Category → Lesson',
+    title: { en: 'Myanmar notes', my: 'မြန်မာစာမှတ်စုများ' },
+    feature: /\b(?:myanmar (?:notes|vocabulary|glossary)|figures of speech)\b|မြန်မာစာ\s*မှတ်စု|ခက်[ဆစ]စ်|အလင်္ကာ/u,
+    answer: {
+      en: 'Open Notes → Myanmar. Your profile grade opens first. Choose Grade 10, 11 or 12 here without changing your profile. Pick Poetry or Prose for vocabulary, Drama in Grades 11 and 12, or Figures of speech in Grade 12. Open a lesson and tap a card to reveal its meaning. These cards are free and work offline.',
+      my: 'မှတ်စု → မြန်မာစာ ကို ဖွင့်ပါ။ သင့်အတန်းကို အရင်ပြပါတယ်။ ကိုယ်ရေးအချက်အလက် မပြောင်းဘဲ Grade 10၊ 11၊ 12 ကို ပြောင်းဖတ်နိုင်ပါတယ်။ ခက်ဆစ်အတွက် ကဗျာ၊ စကားပြေကို ရွေးပါ။ Grade 11 နဲ့ 12 မှာ ပြဇာတ်၊ Grade 12 မှာ အလင်္ကာပါ ဖတ်နိုင်ပါတယ်။ သင်ခန်းစာရွေးပြီး အဓိပ္ပာယ်ကြည့်ဖို့ ကတ်ကို နှိပ်ပါ။ အင်တာနက်မလိုဘဲ အခမဲ့ ဖတ်နိုင်ပါတယ်။',
+    },
+    related: ['grammarNotes', 'offline'],
+  },
+  subjectNotes: {
+    screen: 'Notes → Physics / Chemistry / Economics / English Dialogues & Q&A',
+    title: { en: 'Subject notes by grade', my: 'ဘာသာရပ်အလိုက် မှတ်စုများ' },
+    feature: /\b(?:physics formulas?|chemistry definitions?|economics definitions?|english dialogues?|subject notes?|formulas? notes?)\b|(?:ရူပဗေဒ|ဓာတုဗေဒ|ဘောဂဗေဒ).{0,16}(?:မှတ်စု|ဖော်မြူလာ|အဓိပ္ပာယ်)|ဖော်မြူလာ\s*(?:မှတ်စု|ဘယ်မှာ)|(?:စကားပြောခန်း|dialogue)/u,
+    answer: {
+      en: 'Open Notes and choose Physics, Chemistry, Economics, or English Dialogues & Q&A. Your profile grade opens first when available, and you can switch between Grades 10–12 without changing your profile. Physics includes definitions and KaTeX formulas (G10–12), Chemistry has definitions (G10–12), Economics has Grade 12 definitions, and English includes Dialogues (G10–12) plus Grade 12 Q&A. Everything is free and works offline.',
+      my: 'မှတ်စု (Notes) ထဲက ရူပဗေဒ၊ ဓာတုဗေဒ၊ ဘောဂဗေဒ သို့မဟုတ် အင်္ဂလိပ်စာ ဖတ်စာနှင့် စကားပြောကို ရွေးပါ။ ရူပဗေဒမှာ Grade 10–12 အဓိပ္ပာယ်ဖွင့်ဆိုချက်နဲ့ ဖော်မြူလာများ၊ ဓာတုဗေဒမှာ Grade 10–12 အဓိပ္ပာယ်ဖွင့်ဆိုချက်များ၊ ဘောဂဗေဒမှာ Grade 12 အဓိပ္ပာယ်ဖွင့်ဆိုချက်များနဲ့ အင်္ဂလိပ်စာမှာ Grade 10–12 Dialogues နဲ့ Grade 12 အမေးအဖြေများ ပါဝင်ပါတယ်။ အားလုံး အခမဲ့ဖြစ်ပြီး အင်တာနက်မလိုဘဲ ဖတ်နိုင်ပါတယ်။',
+    },
+    related: ['myanmarNotes', 'grammarNotes', 'offline'],
+  },
   grammarNotes: {
     screen: 'Notes → Grammar',
     title: { en: 'Grammar notes', my: 'Grammar မှတ်စုများ' },
@@ -361,6 +381,8 @@ const shorts: Partial<Record<GuideId, readonly string[]>> = {
   register: ['register', 'sign up', 'create account', 'create an account', 'အကောင့်ဖွင့်', 'စာရင်းသွင်း'],
   signin: ['login', 'sign in', 'အကောင့်ဝင်'],
   support: ['help', 'support', 'help me', 'support chat', 'အကူအညီ', 'အကူအညီလိုတယ်'],
+  myanmarNotes: ['myanmar notes', 'figures of speech', 'မြန်မာစာမှတ်စု', 'ခက်ဆစ်', 'အလင်္ကာ'],
+  subjectNotes: ['physics formulas', 'chemistry definitions', 'economics definitions', 'english dialogues', 'subject notes', 'ရူပဗေဒ ဖော်မြူလာ', 'ဘာသာရပ်မှတ်စု'],
   grammarNotes: ['grammar', 'grammar notes', 'notes', 'မှတ်စု', 'grammar မှတ်စု'],
 };
 
@@ -396,7 +418,7 @@ export function matchingGuides(text: string): GuideId[] {
 }
 
 export function detailedGuide(text: string) {
-  return (['updates', 'grammarNotes', 'difficulty', 'chapters', 'missed', 'syncReview', 'resultReview', 'sounds', 'profilePhoto', 'theme', 'loading', 'dailyLeaderboard', 'dailyExam', 'learningProfile'] as const)
+  return (['updates', 'myanmarNotes', 'subjectNotes', 'grammarNotes', 'difficulty', 'chapters', 'missed', 'syncReview', 'resultReview', 'sounds', 'profilePhoto', 'theme', 'loading', 'dailyLeaderboard', 'dailyExam', 'learningProfile'] as const)
     .find((id) => supportGuides[id].feature.test(text));
 }
 

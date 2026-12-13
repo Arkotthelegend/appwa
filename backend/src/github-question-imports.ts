@@ -99,7 +99,11 @@ export class GitHubQuestionImports {
     const sourceIssues: ImportIssue[] = [];
     for (const { file, items } of downloads) {
       const converted = convertItems(file.path, file.url, file.kind, items);
-      candidates.push(...converted.candidates);
+      const tag = mapping.subsection && 'subsection:' + mapping.subsection.trim();
+      for (const candidate of converted.candidates) {
+        if (tag && tag.length <= 45) candidate.input.tags = [tag];
+        candidates.push(candidate);
+      }
       sourceIssues.push(...converted.issues);
     }
     const existing = await this.existingQuestions(this.db, mapping, destination, input.rankedOnly);

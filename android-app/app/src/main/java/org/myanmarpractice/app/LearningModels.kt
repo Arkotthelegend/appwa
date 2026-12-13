@@ -5,6 +5,8 @@ import java.time.Instant
 
 enum class Mode { PRACTICE, EXAM }
 enum class SessionStatus { ACTIVE, COMPLETED, EXPIRED }
+data class PracticeOption(val type: String, val subsections: List<String>)
+
 data class Setup(
     val mode: Mode,
     val subject: Subject? = null,
@@ -12,7 +14,19 @@ data class Setup(
     val count: Int = 10,
     val minutes: Int = 10,
     val available: Int? = null,
-)
+    val past: Boolean = false,
+    val quizType: String? = null,
+    val subsection: String? = null,
+) {
+    val bank: String? get() = when {
+        mode == Mode.EXAM -> null
+        past -> "PAST"
+        else -> "CURRENT"
+    }
+
+    fun chapter(id: String? = null) = copy(topicIds = setOfNotNull(id), quizType = null,
+        subsection = null, available = null)
+}
 
 data class LearningInput(
     val subjectId: String,
@@ -22,6 +36,7 @@ data class LearningInput(
     val durationMinutes: Int? = null,
     val questionId: String? = null,
     val retrySessionId: String? = null,
+    val bank: String? = null, val quizType: String? = null, val subsection: String? = null,
 )
 
 data class Availability(val count: Int, val remaining: Int? = null, val resetsAt: String? = null)

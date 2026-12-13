@@ -4,7 +4,7 @@ import { AuthGuard, CurrentUser, type Identity } from './auth';
 import { CompetitionRateLimit } from './competition-controller';
 import {
   activeQuery, BodyContract, bookmarkInput, collectionInput, collectionQuery, countQuery, examAnswerInput,
-  examInput, id, read,
+  examInput, id, read, topicQuery,
 } from './contracts';
 import { Curriculum } from './curriculum';
 import { Database } from './database';
@@ -32,11 +32,15 @@ export class LearningController {
   ) {}
 
   @Get('subjects/:id/topics')
-  topics(@CurrentUser() user: Identity, @Param('id') subjectId: string) {
-    return topics(this.db, user.id, read(id, subjectId), this.curriculum);
+  @ApiQuery({ name: 'bank', required: false, enum: ['CURRENT', 'PAST'] })
+  topics(@CurrentUser() user: Identity, @Param('id') subjectId: string, @Query() query: unknown) {
+    return topics(this.db, user.id, read(id, subjectId), this.curriculum, read(topicQuery, query).bank);
   }
 
   @Get('questions/available-count')
+  @ApiQuery({ name: 'bank', required: false, enum: ['CURRENT', 'PAST'] })
+  @ApiQuery({ name: 'quizType', required: false, enum: ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE'] })
+  @ApiQuery({ name: 'subsection', required: false, type: String })
   @ApiQuery({ name: 'subjectId', type: String })
   @ApiQuery({ name: 'topicIds', type: String, required: false, description: 'Comma-separated topic UUIDs' })
   @ApiQuery({ name: 'difficulties', type: String, required: false, description: 'Comma-separated EASY, MEDIUM, HARD' })

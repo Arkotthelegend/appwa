@@ -119,10 +119,11 @@ class PracticeRepository @Inject constructor(
         return updated
     }
 
-    suspend fun subjects() = sessions.authorized { api.subjects(it) }
-    suspend fun topics(subjectId: String) = sessions.authorized { api.topics(it, subjectId) }
+    suspend fun subjects(bank: String? = null) = sessions.authorized { api.subjects(it, bank) }
+    suspend fun topics(subjectId: String, bank: String? = null) = sessions.authorized { api.topics(it, subjectId, bank) }
     suspend fun count(setup: Setup) = sessions.authorized {
-        api.count(it, requireNotNull(setup.subject).id, setup.topicIds.joinToString(",").ifEmpty { null })
+        api.count(it, requireNotNull(setup.subject).id, setup.topicIds.joinToString(",").ifEmpty { null },
+            setup.bank, setup.quizType, setup.subsection)
     }
 
     suspend fun start(ownerId: String, input: LearningInput, source: Screen): LearningSession {
@@ -131,7 +132,8 @@ class PracticeRepository @Inject constructor(
                 Screen.Bookmarks -> api.startBookmarks(it, input)
                 Screen.Review -> api.startReview(it, input)
                 else -> api.start(it, PracticeInput(input.subjectId, input.requestId, input.questionCount,
-                    input.topicIds, retrySessionId = input.retrySessionId))
+                    input.topicIds, retrySessionId = input.retrySessionId, bank = input.bank,
+                    quizType = input.quizType, subsection = input.subsection))
             }
         }
         return session(Mode.PRACTICE, session.id)

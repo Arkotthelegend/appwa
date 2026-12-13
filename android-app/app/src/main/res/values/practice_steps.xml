@@ -1,0 +1,14 @@
+<resources>
+    <string name="home_tab_past">မေးခွန်းဟောင်း</string>
+    <string name="past_title">Grade 12 မေးခွန်းဟောင်းများ</string>
+    <string name="past_intro">ဘာသာရပ်၊ အခန်းနဲ့ မေးခွန်းအမျိုးအစားအလိုက် စာမေးပွဲမေးခွန်းဟောင်းတွေကို လေ့ကျင့်ပါ။</string>
+    <string name="practice_chapter">အခန်းတစ်ခန်း ရွေးပါ</string>
+    <string name="practice_type">မေးခွန်းအမျိုးအစား ရွေးပါ</string>
+    <string name="practice_single">အမှန်ရွေး</string>
+    <string name="practice_tf">မှား / မှန်</string>
+    <string name="practice_multiple">အဖြေမှန်များ ရွေးပါ</string>
+    <string name="practice_blank_later">ကွက်လပ်ဖြည့် (မကြာမီ)</string>
+    <string name="practice_scope">ဘယ်အပိုင်းကို လေ့ကျင့်မလဲ</string>
+    <string name="practice_whole">အခန်းတစ်ခုလုံး</string>
+    <string name="practice_sections">အခန်းခွဲများ</string>
+</resources>

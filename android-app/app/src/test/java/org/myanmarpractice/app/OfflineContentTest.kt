@@ -11,6 +11,29 @@ class OfflineContentTest {
     private val multi = OfflineQuestion("revision", "question", "မေးခွန်း", "ရှင်းလင်းချက်", "MULTIPLE_CHOICE",
         Subject("topic", "ခေါင်းစဉ်"), null, null, options)
 
+    @Test fun chapterPracticeFiltersByBankTypeAndSubsection() {
+        val setup = Setup(Mode.PRACTICE).chapter("topic").copy(quizType = multi.type, subsection = "1.1")
+        val item = multi.copy(practiceTags = listOf("subsection:1.1", "subsection:1.2"))
+        assertTrue(item.matches(setup))
+        assertTrue(item.matches(setup.copy(subsection = "1.2")))
+        assertFalse(item.matches(setup.copy(subsection = "1.10")))
+        assertFalse(item.matches(setup.copy(quizType = "TRUE_FALSE")))
+        assertFalse(item.matches(setup.copy(topicIds = setOf("other"))))
+        assertFalse(item.matches(setup.copy(past = true)))
+        val whole = setup.copy(subsection = null)
+        assertTrue(multi.matches(whole))
+        assertFalse(multi.matches(setup))
+        val past = multi.copy(practiceTags = listOf("past-question"))
+        assertFalse(past.matches(whole))
+        assertTrue(past.matches(whole.copy(past = true)))
+        assertTrue(multi.copy(topic = multi.topic.copy(name = "Past Questions — Chapter 1")).pastQuestion)
+        assertEquals("CURRENT", whole.bank)
+        assertEquals("PAST", whole.copy(past = true).bank)
+        assertEquals(null, Setup(Mode.EXAM).bank)
+        assertEquals(null, setup.chapter("another").quizType)
+        assertEquals(null, setup.chapter("another").subsection)
+    }
+
     @Test fun localGradingUsesExactSetsForAllQuestionTypes() {
         assertTrue(multi.correct(listOf("c", "a")))
         assertFalse(multi.correct(listOf("a")))

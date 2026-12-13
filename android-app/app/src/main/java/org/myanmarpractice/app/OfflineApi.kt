@@ -35,7 +35,12 @@ data class OfflineQuestion(
     val topic: Subject, val image: PackImage?, val explanationImage: PackImage?,
     val options: List<OfflineOption>,
     val isPremium: Boolean = false,
+    val practiceTags: List<String>? = null,
 ) {
+    val pastQuestion get() = practiceTags?.contains("past-question") ?: topic.name.startsWith("Past Questions — ")
+    fun matches(setup: Setup) = pastQuestion == setup.past && topic.id in setup.topicIds &&
+        type == setup.quizType && (setup.subsection == null || "subsection:${setup.subsection}" in practiceTags.orEmpty())
+
     fun question() = Question(id, prompt, options.map { Choice(it.id, it.text) }, questionId, type, image?.diagram())
     fun correct(selected: List<String>): Boolean {
         require(selected.isNotEmpty() && selected.toSet().size == selected.size)

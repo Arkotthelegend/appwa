@@ -1,6 +1,12 @@
 package org.myanmarpractice.app
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -59,12 +65,54 @@ class GrammarScreensTest {
         compose.setContent {
             PracticeTheme(AppLanguage.English) {
                 Column {
-                    NotesMenu(openGrammar = { opened = true })
+                    NotesMenu(openGrammar = { opened = true }, openMyanmar = {})
                 }
             }
         }
         compose.onNodeWithText("Grammar").performClick()
         assertEquals(true, opened)
+    }
+
+    @Test fun myanmarNotesStartAtProfileGradeAndRestoreLocalBrowsing() {
+        val selected = mutableStateOf<String?>(null)
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                MyanmarNotesScreen(SchoolGrade.G11, selected.value, { selected.value = it })
+            }
+        }
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Grade 11").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Grade 11").assertIsSelected()
+        compose.onNodeWithText("Figures of speech").assertDoesNotExist()
+        compose.onNodeWithText("Drama").performClick()
+        compose.onNodeWithText("မဲဇာတောင်ခြေ").assertExists()
+        compose.onNodeWithText("Grade 10").performClick()
+        compose.onNodeWithText("Drama").assertDoesNotExist()
+        compose.onNodeWithText("Poetry").assertIsSelected()
+        compose.onNodeWithText("သီကုံးပန်းသွင်နေ့တိုင်းဆင်").performScrollTo().performClick()
+        compose.onNodeWithText("အက္ခရာအသံတို့၏ဖြစ်ကြောင်း။").assertDoesNotExist()
+        compose.onNodeWithText("ကရိုဏ်း").performClick()
+        compose.onNodeWithText("အက္ခရာအသံတို့၏ဖြစ်ကြောင်း။").assertExists()
+        compose.runOnIdle { selected.value = null }
+        compose.onNodeWithText("Grade 10").assertIsSelected()
+        compose.onNodeWithText("Grade 12").performClick()
+        compose.onNodeWithText("Figures of speech").performClick()
+        compose.onNodeWithText("ဥပမာအလင်္ကာ").assertExists()
+    }
+
+    @Test fun myanmarNotesMenuAndGradeTwelveLabels() {
+        val opened = mutableStateOf(false)
+        compose.setContent {
+            PracticeTheme(AppLanguage.Myanmar) {
+                if (opened.value) MyanmarNotesScreen(SchoolGrade.G12, null, {})
+                else Column { NotesMenu(openGrammar = {}, openMyanmar = { opened.value = true }) }
+            }
+        }
+        compose.onNodeWithText("မြန်မာစာ").performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Grade 12").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Grade 12").assertIsSelected()
+        compose.onNodeWithText("ပြဇာတ်").performClick()
+        compose.onNodeWithText("ရေသည်").assertExists()
+        compose.onNodeWithText("ကတ် ၁၅၇ ခု").assertExists()
     }
 
     @Test fun grammarTopicsPaginatesFiltersAndResetsPageOnSearch() {
@@ -126,7 +174,10 @@ class GrammarScreensTest {
         // Show page / Hide page affects current page only
         compose.onNodeWithText("Show page").performClick()
         compose.onNodeWithText("Sentence answer 1.").assertExists()
+        val sentences = compose.onNode(hasScrollToIndexAction())
+        sentences.performScrollToIndex(4)
         compose.onNodeWithText("Sentence answer 5.").assertExists()
+        sentences.performScrollToIndex(0)
         compose.onNodeWithText("Hide page").performClick()
         compose.onNodeWithText("Sentence answer 1.").assertDoesNotExist()
 
@@ -137,5 +188,72 @@ class GrammarScreensTest {
         compose.onNodeWithText("Sentence prompt 1.").assertDoesNotExist()
         compose.onNodeWithText("Prev").performClick()
         compose.onNodeWithText("Sentence prompt 1.").assertExists()
+    }
+
+    @Test fun subjectNotesSupportGradeSwitchingKaTeXFormulasEconomicsAndDialogues() {
+        val opened = mutableListOf<NoteSubject>()
+        val selected = mutableStateOf<String?>(null)
+        val stage = mutableStateOf("menu")
+        lateinit var root: android.view.View
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                root = androidx.compose.ui.platform.LocalView.current.rootView
+                when (stage.value) {
+                    "menu" -> Column {
+                        NotesMenu(openGrammar = {}, openMyanmar = {}, openSubject = { opened += it })
+                    }
+                    "physics" -> SubjectNotesScreen(NoteSubject.Physics, SchoolGrade.G11, selected.value, { selected.value = it })
+                    "eco" -> SubjectNotesScreen(NoteSubject.Economics, SchoolGrade.G10, null, {})
+                    else -> SubjectNotesScreen(NoteSubject.English, SchoolGrade.G12, "G12/en/dialogues/1", {})
+                }
+            }
+        }
+        compose.onNodeWithText("Physics").performClick()
+        compose.onNodeWithText("Chemistry").performClick()
+        compose.onNodeWithText("Economics").performClick()
+        compose.onNodeWithText("English Dialogues & Q&A").performClick()
+        assertEquals(
+            listOf(NoteSubject.Physics, NoteSubject.Chemistry, NoteSubject.Economics, NoteSubject.English),
+            opened,
+        )
+
+        compose.runOnIdle { stage.value = "physics" }
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Grade 11").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Grade 11").assertIsSelected()
+        compose.onNodeWithText("Grade 10").performClick()
+        compose.onNodeWithText("Formulas").performClick()
+        compose.onNodeWithText("Chapter 1").performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("Tap to view answer").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onAllNodesWithText("Tap to view answer")[0].performClick()
+        fun formulaViews(view: android.view.View): List<FormulaView> = when (view) {
+            is FormulaView -> listOf(view)
+            is android.view.ViewGroup -> (0 until view.childCount).flatMap { formulaViews(view.getChildAt(it)) }
+            else -> emptyList()
+        }
+        val rendered = java.util.concurrent.atomic.AtomicBoolean()
+        compose.waitUntil(30_000) {
+            compose.runOnUiThread {
+                val fv = formulaViews(root).firstOrNull() ?: return@runOnUiThread
+                check(fv.settings.blockNetworkLoads)
+                fv.evaluateJavascript("!!document.querySelector('.katex') && !document.querySelector('.katex-error')") {
+                    if (it == "true") rendered.set(true)
+                }
+            }
+            rendered.get()
+        }
+
+        compose.runOnIdle { stage.value = "eco" }
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Grade 12").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Grade 12").assertIsSelected()
+        compose.onNodeWithText("Chapter 1").assertExists()
+
+        compose.runOnIdle { stage.value = "dialogue" }
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("Unit 1 – Good Manners").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Self-check (0)").assertDoesNotExist()
+        compose.onAllNodesWithText("The Traveller's Guide", substring = true)[0].assertExists()
     }
 }

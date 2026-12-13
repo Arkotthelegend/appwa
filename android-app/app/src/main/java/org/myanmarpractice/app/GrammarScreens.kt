@@ -71,7 +71,11 @@ import androidx.compose.ui.unit.dp
 import java.util.Locale
 
 @Composable
-internal fun NotesMenu(openGrammar: () -> Unit) {
+internal fun NotesMenu(
+    openGrammar: () -> Unit,
+    openMyanmar: () -> Unit,
+    openSubject: (NoteSubject) -> Unit = {},
+) {
     val colors = MaterialTheme.colorScheme
     Title(stringResource(R.string.notes_title))
     Text(
@@ -79,8 +83,25 @@ internal fun NotesMenu(openGrammar: () -> Unit) {
         style = MaterialTheme.typography.bodyMedium,
         color = colors.onSurfaceVariant,
     )
+    NoteSubjectCard(R.string.notes_grammar_title, R.string.notes_grammar_subtitle,
+        R.drawable.reed_study_notebook, openGrammar)
+    NoteSubjectCard(R.string.mm_notes_title, R.string.mm_notes_subtitle,
+        R.drawable.reed_3d_books, openMyanmar)
+    NoteSubjectCard(NoteSubject.English.label, NoteSubject.English.subtitle,
+        R.drawable.reed_study_notebook) { openSubject(NoteSubject.English) }
+    NoteSubjectCard(NoteSubject.Physics.label, NoteSubject.Physics.subtitle,
+        R.drawable.reed_3d_books) { openSubject(NoteSubject.Physics) }
+    NoteSubjectCard(NoteSubject.Chemistry.label, NoteSubject.Chemistry.subtitle,
+        R.drawable.reed_3d_books) { openSubject(NoteSubject.Chemistry) }
+    NoteSubjectCard(NoteSubject.Economics.label, NoteSubject.Economics.subtitle,
+        R.drawable.reed_3d_progress) { openSubject(NoteSubject.Economics) }
+}
+
+@Composable
+private fun NoteSubjectCard(title: Int, subtitle: Int, artwork: Int, open: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Surface(
-        onClick = openGrammar,
+        onClick = open,
         modifier = Modifier
             .fillMaxWidth()
             .semantics { role = Role.Button },
@@ -97,7 +118,7 @@ internal fun NotesMenu(openGrammar: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Image(
-                painter = painterResource(R.drawable.reed_study_notebook),
+                painter = painterResource(artwork),
                 contentDescription = null,
                 modifier = Modifier.size(48.dp),
             )
@@ -110,14 +131,14 @@ internal fun NotesMenu(openGrammar: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.notes_grammar_title),
+                        text = stringResource(title),
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.onSurface,
                     )
                     StudyTag(stringResource(R.string.notes_offline_free_tag), StudyTone.Brand)
                 }
                 Text(
-                    text = stringResource(R.string.notes_grammar_subtitle),
+                    text = stringResource(subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )
@@ -297,7 +318,7 @@ internal fun GrammarTopicsScreen(
                         }
                     }
                     itemsIndexed(pageSlice.items, key = { _, topic -> topic.id }) { offset, topic ->
-                        GrammarTopicCard(
+                        NoteTopicCard(
                             number = pageSlice.startIndex + offset + 1,
                             topic = topic,
                             onClick = { onOpenTopic(topic.id) },
@@ -318,7 +339,7 @@ internal fun GrammarTopicsScreen(
 }
 
 @Composable
-private fun GrammarTopicCard(number: Int, topic: GrammarTopic, onClick: () -> Unit) {
+internal fun NoteTopicCard(number: Int, topic: GrammarTopic, countLabel: Int = R.string.grammar_item_count, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
@@ -369,7 +390,9 @@ private fun GrammarTopicCard(number: Int, topic: GrammarTopic, onClick: () -> Un
                     if (topic.noteBlocks.isNotEmpty()) {
                         StudyTag(stringResource(R.string.grammar_note_badge), StudyTone.Brand)
                     }
-                    StudyTag(stringResource(R.string.grammar_item_count, topic.items.size), StudyTone.Neutral)
+                    if (topic.items.isNotEmpty()) {
+                        StudyTag(stringResource(countLabel, topic.items.size), StudyTone.Neutral)
+                    }
                 }
             }
             NavigationChevron()
@@ -383,7 +406,16 @@ internal fun GrammarDetailScreen(
     modifier: Modifier = Modifier,
     catalogOverride: GrammarCatalog? = null,
 ) {
-    val catalog = rememberGrammarCatalog(catalogOverride)
+    NoteDetailScreen(topicId, rememberGrammarCatalog(catalogOverride), modifier)
+}
+
+@Composable
+internal fun NoteDetailScreen(
+    topicId: String,
+    catalog: GrammarCatalog?,
+    modifier: Modifier,
+    countLabel: Int = R.string.grammar_item_count,
+) {
     val colors = MaterialTheme.colorScheme
     var revealedIndices by rememberSaveable(topicId) { mutableStateOf(arrayListOf<Int>()) }
     var activeTab by rememberSaveable(topicId) { mutableIntStateOf(0) }
@@ -420,7 +452,12 @@ internal fun GrammarDetailScreen(
         }
 
         val hasNote = topic.noteBlocks.isNotEmpty()
-        val effectiveTab = if (hasNote) activeTab.coerceIn(0, 1) else 1
+        val hasItems = topic.items.isNotEmpty()
+        val effectiveTab = when {
+            hasNote && hasItems -> activeTab.coerceIn(0, 1)
+            hasNote -> 0
+            else -> 1
+        }
         val pageSlice = remember(topic.items, sentencePage) {
             paginateList(topic.items, sentencePage, GRAMMAR_ITEMS_PAGE_SIZE)
         }
@@ -452,11 +489,13 @@ internal fun GrammarDetailScreen(
                     topic.rule?.takeIf { it.isNotBlank() }?.let { rule ->
                         StudyTag(rule, StudyTone.Slate)
                     }
-                    StudyTag(stringResource(R.string.grammar_item_count, topic.items.size), StudyTone.Neutral)
+                    if (hasItems) {
+                        StudyTag(stringResource(countLabel, topic.items.size), StudyTone.Neutral)
+                    }
                 }
             }
 
-            if (hasNote) {
+            if (hasNote && hasItems) {
                 PrimaryTabRow(
                     selectedTabIndex = effectiveTab,
                     containerColor = colors.background,
@@ -802,14 +841,21 @@ private fun GrammarSentenceCard(
                     )
                 }
             }
-            Text(
-                text = styledSegmentsText(
-                    splitPromptSegments(item.q),
-                    SpanStyle(color = colors.primary, fontWeight = FontWeight.Medium),
-                ),
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.onSurface,
-            )
+            if (hasFormula(item.q)) {
+                QuestionText(
+                    text = item.q,
+                    style = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+                )
+            } else {
+                Text(
+                    text = styledSegmentsText(
+                        splitPromptSegments(item.q),
+                        SpanStyle(color = colors.primary, fontWeight = FontWeight.Medium),
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.onSurface,
+                )
+            }
             AnimatedContent(
                 targetState = revealed,
                 transitionSpec = { fadeIn(tween(ReedMotion.selection)) togetherWith fadeOut(tween(110)) },
@@ -858,11 +904,18 @@ private fun GrammarSentenceCard(
                                 color = answerTone.ink.copy(alpha = 0.8f),
                             )
                         }
-                        Text(
-                            text = item.a,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.onSurface,
-                        )
+                        if (hasFormula(item.a)) {
+                            QuestionText(
+                                text = item.a,
+                                style = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+                            )
+                        } else {
+                            Text(
+                                text = item.a,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.onSurface,
+                            )
+                        }
                     }
                 }
             }

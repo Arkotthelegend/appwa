@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { Curriculum } from './curriculum';
 import { Database } from './database';
 import type { CollectionStart, LearningStart } from './contracts';
-import { chooseRevisions, publicPublication, retryRevisions, type QuestionPool } from './learning-catalog';
+import { bankScope, type PracticeBank, chooseRevisions, publicPublication, retryRevisions, type QuestionPool } from './learning-catalog';
 import { readableRevision } from './entitlements';
 
 export const itemView = {
@@ -55,13 +55,13 @@ export class Practice {
     @Inject(Curriculum) private readonly curriculum: Curriculum,
   ) {}
 
-  async subjects(userId: string, allowMultiple = false) {
+  async subjects(userId: string, allowMultiple = false, bank?: PracticeBank) {
     const profile = await this.curriculum.requireProfile(this.db, userId);
     return this.db.subject.findMany({
       where: {
         ...this.curriculum.subjectWhereFor(profile),
         topics: { some: { revisions: { some: {
-          ...publicPublication, ...(allowMultiple ? {} : { type: { not: 'MULTIPLE_CHOICE' } }),
+          ...publicPublication, ...bankScope(bank), ...(allowMultiple ? {} : { type: { not: 'MULTIPLE_CHOICE' } }),
         } } } },
       },
       orderBy: { name: 'asc' },

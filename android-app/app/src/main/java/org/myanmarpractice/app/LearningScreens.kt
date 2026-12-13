@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -151,7 +152,30 @@ internal fun LearningHome(
         HomeTab.Today -> TodayScreen(state, vm)
         HomeTab.Study -> StudyMenu(!state.busy, { vm.collection(review = it) }, vm::progress,
             { vm.history() }, vm::offlineLibrary, vm::competitionHub)
-        HomeTab.Notes -> NotesMenu(openGrammar = vm::openGrammarTopics)
+        HomeTab.Past -> {
+            StudyBanner(illustration = R.drawable.reed_3d_review) {
+                Title(stringResource(R.string.past_title))
+                Text(stringResource(R.string.past_intro), color = StudyBannerTint)
+            }
+            if (!state.offline) {
+                LaunchedEffect(state.busy, state.account?.id, state.pastSubjects) {
+                    if (!state.busy && state.error == null && state.pastSubjects == null && state.screen == Screen.Home) {
+                        vm.loadPastSubjects()
+                    }
+                }
+                state.pastSubjects?.let { subjects ->
+                    if (subjects.isEmpty()) Text(stringResource(R.string.no_published_questions))
+                    else Section(stringResource(R.string.choose_subject))
+                    SubjectGrid(subjects, !state.busy) { vm.topics(it, past = true) }
+                }
+            }
+            Action(stringResource(R.string.practice_offline), !state.busy, click = vm::pastLibrary)
+        }
+        HomeTab.Notes -> NotesMenu(
+            openGrammar = vm::openGrammarTopics,
+            openMyanmar = { vm.openMyanmarNotes() },
+            openSubject = { vm.openSubjectNotes(it) },
+        )
         HomeTab.Account -> {
             var confirmSignOut by rememberSaveable { mutableStateOf(false) }
             when (section) {
@@ -527,12 +551,12 @@ internal fun SubjectSelection(state: PracticeState, vm: PracticeViewModel) {
     StudyBanner(primary = state.setup.mode == Mode.PRACTICE, illustration = state.setup.mode.studyArtwork) {
         Title(stringResource(R.string.choose_subject))
         state.account?.parsedGrade?.let { Text(stringResource(it.label), color = StudyBannerTint) }
-        Text(state.setup.mode.label(), color = StudyBannerTint)
+        Text(if (state.setup.past) stringResource(R.string.past_title) else state.setup.mode.label(), color = StudyBannerTint)
     }
     if (state.subjects.isEmpty() && !state.busy && state.error == null) {
         StudyPanel { Text(stringResource(R.string.no_published_questions)) }
     }
-    SubjectGrid(state.subjects, enabled = !state.busy, onSubject = vm::topics)
+    SubjectGrid(state.subjects, enabled = !state.busy, onSubject = { vm.topics(it) })
     state.premiumSubjects.filter { access -> access.lockedCount > 0 && state.subjects.any { it.id == access.id } }.forEach { subject ->
         StudyPanel(tone = StudyTone.Warning) {
             Text(stringResource(R.string.locked_subject_questions, subject.name, subject.lockedCount))
@@ -586,6 +610,7 @@ internal fun SubjectGrid(subjects: List<Subject>, enabled: Boolean, onSubject: (
 internal fun TopicSelection(
     state: PracticeState,
     upgradeChapter: (String) -> Unit = {},
+    single: Boolean = false,
     toggleTopic: (String) -> Unit,
 ) {
     var lockedTopic by remember { mutableStateOf<Subject?>(null) }
@@ -609,7 +634,7 @@ internal fun TopicSelection(
     val typography = MaterialTheme.typography
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         state.setup.subject?.let { Text(it.name, color = colors.primary, style = typography.titleSmall) }
-        Text(stringResource(R.string.choose_topics), Modifier.semantics { heading() },
+        Text(stringResource(if (single) R.string.practice_chapter else R.string.choose_topics), Modifier.semantics { heading() },
             color = colors.onBackground, style = typography.headlineSmall)
     }
     if (state.topics.isEmpty()) {
@@ -617,7 +642,7 @@ internal fun TopicSelection(
             Text(stringResource(R.string.no_topics), color = colors.onSurfaceVariant)
         }
     } else {
-        Text(stringResource(R.string.choose_topics_instruction), color = colors.onSurfaceVariant,
+        if (!single) Text(stringResource(R.string.choose_topics_instruction), color = colors.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium)
         val divider = colors.outlineVariant.copy(alpha = .28f)
         Surface(
@@ -628,7 +653,9 @@ internal fun TopicSelection(
                 state.topics.forEachIndexed { index, topic ->
                     if (index > 0) HorizontalDivider(color = divider)
                     val selected = topic.id in state.setup.topicIds
-                    val interaction = if (topic.locked) {
+                    val interaction = if (single && !topic.locked) {
+                        Modifier.clickable(enabled = !state.busy, role = Role.Button) { toggleTopic(topic.id) }
+                    } else if (topic.locked) {
                         Modifier.clickable(enabled = !state.busy, role = Role.Button) { lockedTopic = topic }
                     } else {
                         Modifier.toggleable(selected, enabled = !state.busy, role = Role.Checkbox) { toggleTopic(topic.id) }
@@ -645,13 +672,13 @@ internal fun TopicSelection(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(topic.name, Modifier.weight(1f),
+                        Text(if (single) topic.chapterLabel() else topic.name, Modifier.weight(1f),
                             color = if (selected) colors.onPrimaryContainer else colors.onSurface,
                             style = MaterialTheme.typography.titleSmall)
                         if (topic.locked) {
                             Text(stringResource(R.string.premium_chapter_locked), color = colors.onSurfaceVariant,
                                 style = typography.labelMedium)
-                        } else {
+                        } else if (!single) {
                             Checkbox(selected, onCheckedChange = null, enabled = !state.busy)
                         }
                     }
@@ -695,9 +722,7 @@ internal fun SessionSetup(state: PracticeState, vm: PracticeViewModel) {
         Title(if (setup.mode == Mode.EXAM) stringResource(R.string.set_up_exam) else stringResource(R.string.set_up_practice))
         setup.subject?.let { Text(it.name, color = StudyBannerTint) }
     }
-    StudyPanel {
-        Chips(Mode.entries, { it == setup.mode }, { it.label() }, !state.busy, choose = vm::changeMode)
-    }
+    if (setup.mode == Mode.PRACTICE) PracticeSummary(state)
     StudyPanel {
         NumberWheelPicker(stringResource(R.string.question_count), counts, minOf(setup.count, counts.last()),
             modifier = Modifier.testTag("question-count-picker"), enabled = !state.busy) { vm.changeLimits(count = it) }
@@ -808,7 +833,7 @@ internal fun LearningQuestion(run: LearningRun, state: PracticeState, vm: Practi
                     }
                 }
                 StudyPanel {
-                    Text(item.revision.prompt, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    QuestionText(item.revision.prompt, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                     item.revision.image?.let { diagram -> QuestionDiagram(diagram) { vm.image(session.id, item.id, diagram.id) } }
                 }
                 if (item.multiple && item.feedback == null) {
@@ -1054,7 +1079,7 @@ internal fun AnswerChoices(
                             style = MaterialTheme.typography.labelLarge)
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(option.text, style = MaterialTheme.typography.bodyLarge)
+                        QuestionText(option.text, style = MaterialTheme.typography.bodyLarge)
                         if (correct || incorrect) Text(
                             stringResource(if (correct) R.string.correct_answer else R.string.wrong_short),
                             color = tint.ink, style = MaterialTheme.typography.labelLarge,
@@ -1115,7 +1140,7 @@ private fun FeedbackPanel(item: LearningItem, modifier: Modifier = Modifier, loa
                 null -> stringResource(R.string.answer_was_skipped)
             }, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         }
-        if (feedback.explanation.isNotBlank()) Text(feedback.explanation, style = MaterialTheme.typography.bodyLarge)
+        if (feedback.explanation.isNotBlank()) QuestionText(feedback.explanation, style = MaterialTheme.typography.bodyLarge)
         feedback.explanationImage?.let { diagram -> QuestionDiagram(diagram) { loadImage(diagram.id) } }
     }
 }
@@ -1226,7 +1251,7 @@ private fun ResultQuestionReview(
     }
     key(item.id) {
         StudyPanel {
-            Text("${item.position + 1}. ${item.revision.prompt}", style = MaterialTheme.typography.titleMedium)
+            QuestionText("${item.position + 1}. ${item.revision.prompt}", style = MaterialTheme.typography.titleMedium)
             item.revision.image?.let { diagram -> QuestionDiagram(diagram) { loadImage(item.id, diagram.id) } }
             AnswerChoices(item, item.selectedIds.toSet(), enabled = false) {}
             FeedbackPanel(item) { assetId -> loadImage(item.id, assetId) }
@@ -1390,36 +1415,51 @@ private fun StatBar(stat: Breakdown) {
 }
 
 @Composable
-internal fun CollectionScreen(state: PracticeState, vm: PracticeViewModel) {
+internal fun CollectionScreen(state: PracticeState, vm: PracticeViewModel, modifier: Modifier = Modifier) {
     val review = state.screen == Screen.Review
-    StudyBanner(illustration = if (review) R.drawable.reed_3d_review else R.drawable.reed_3d_bookmark) {
-        Title(stringResource(if (review) R.string.review_wrong_answers else R.string.bookmarked_questions))
-    }
-    OptionDropdown(stringResource(R.string.subject), listOf<Subject?>(null) + state.subjects,
-        { it == state.collectionSubject }, { it?.name ?: stringResource(R.string.all) },
-        enabled = !state.busy, onSelect = vm::filterSubject)
-    if (review && state.topics.isNotEmpty()) {
-        OptionDropdown(stringResource(R.string.topic), listOf<Subject?>(null) + state.topics,
-            { it == state.collectionTopic }, { it?.name ?: stringResource(R.string.all) },
-            enabled = !state.busy, onSelect = vm::filterTopic)
-    }
-    if (state.collection.isEmpty() && !state.busy && state.error == null) {
-        Text(if (review) stringResource(R.string.no_questions_to_review) else stringResource(R.string.no_bookmarks))
-    }
-    if (state.collectionSubject != null && state.collection.any { it.available && it.mastered != true }) {
-        Action(if (review) stringResource(R.string.practice_wrong_questions) else stringResource(R.string.practice_bookmarks),
-            !state.busy, primary = true) { vm.startCollection() }
-    }
-    state.collection.forEach { question ->
-        ReadingPanel {
-            Text(question.prompt ?: stringResource(R.string.question_unavailable), style = MaterialTheme.typography.bodyLarge)
-            Text("${question.subjectName}  •  ${question.topicName}")
-            if (review) Text(if (question.mastered == true) stringResource(R.string.last_answer_correct) else stringResource(R.string.needs_review))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (question.available) TextButton(onClick = { vm.startCollection(question) }, enabled = !state.busy) { Text(stringResource(R.string.answer_again)) }
-                if (!review) TextButton(onClick = { vm.removeBookmark(question) }, enabled = !state.busy) { Text(stringResource(R.string.remove_bookmark)) }
+    ScreenLazyColumn(modifier) {
+        item { LearningStatus(state, vm::retry) }
+        item {
+            StudyBanner(illustration = if (review) R.drawable.reed_3d_review else R.drawable.reed_3d_bookmark) {
+                Title(stringResource(if (review) R.string.review_wrong_answers else R.string.bookmarked_questions))
             }
         }
+        item {
+            OptionDropdown(stringResource(R.string.subject), listOf<Subject?>(null) + state.subjects,
+                { it == state.collectionSubject }, { it?.name ?: stringResource(R.string.all) },
+                enabled = !state.busy, onSelect = vm::filterSubject)
+        }
+        if (review && state.topics.isNotEmpty()) {
+            item {
+                OptionDropdown(stringResource(R.string.topic), listOf<Subject?>(null) + state.topics,
+                    { it == state.collectionTopic }, { it?.name ?: stringResource(R.string.all) },
+                    enabled = !state.busy, onSelect = vm::filterTopic)
+            }
+        }
+        if (state.collection.isEmpty() && !state.busy && state.error == null) {
+            item {
+                Text(if (review) stringResource(R.string.no_questions_to_review) else stringResource(R.string.no_bookmarks))
+            }
+        }
+        if (state.collectionSubject != null && state.collection.any { it.available && it.mastered != true }) {
+            item {
+                Action(if (review) stringResource(R.string.practice_wrong_questions) else stringResource(R.string.practice_bookmarks),
+                    !state.busy, primary = true) { vm.startCollection() }
+            }
+        }
+        items(state.collection, key = { it.questionId }) { question ->
+            ReadingPanel {
+                QuestionText(question.prompt ?: stringResource(R.string.question_unavailable), style = MaterialTheme.typography.bodyLarge)
+                Text("${question.subjectName}  •  ${question.topicName}")
+                if (review) Text(if (question.mastered == true) stringResource(R.string.last_answer_correct) else stringResource(R.string.needs_review))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (question.available) TextButton(onClick = { vm.startCollection(question) }, enabled = !state.busy) { Text(stringResource(R.string.answer_again)) }
+                    if (!review) TextButton(onClick = { vm.removeBookmark(question) }, enabled = !state.busy) { Text(stringResource(R.string.remove_bookmark)) }
+                }
+            }
+        }
+        if (state.nextCollection != null) {
+            item { Action(stringResource(R.string.load_more), !state.busy, click = vm::moreCollection) }
+        }
     }
-    if (state.nextCollection != null) Action(stringResource(R.string.load_more), !state.busy, click = vm::moreCollection)
 }

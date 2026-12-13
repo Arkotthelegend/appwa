@@ -7,9 +7,43 @@ import { readableRevision, readableSql } from './entitlements';
 export const catalogLabel = { id: true, name: true } as const;
 export const publicPublication = { status: 'PUBLISHED', publishedFor: { isNot: null }, question: { rankedOnly: false } } as const;
 
-export async function topics(tx: Prisma.TransactionClient, userId: string, subjectId: string, curriculum?: Curriculum) {
+export type PracticeBank = LearningFilters['bank'];
+
+export function bankScope(bank: PracticeBank): Prisma.QuestionRevisionWhereInput {
+  if (!bank) return {};
+  const past = { tags: { has: 'past-question' } };
+  return bank === 'PAST' ? { ...past, topic: { subject: { schoolGrade: 'G12' } } } : { NOT: past };
+}
+
+export function practiceOptions(rows: { type: string; tags: string[] }[]) {
+  const types = new Map<string, Set<string>>();
+  for (const { type, tags } of rows) {
+    const sections = types.get(type) ?? new Set<string>();
+    for (const tag of tags) if (tag.startsWith('subsection:') && tag.slice(11).trim()) sections.add(tag.slice(11));
+    types.set(type, sections);
+  }
+  return [...types].map(([type, sections]) => ({
+    type, subsections: [...sections].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })),
+  }));
+}
+
+export async function topics(tx: Prisma.TransactionClient, userId: string, subjectId: string, curriculum?: Curriculum, bank?: PracticeBank) {
   if (curriculum) await curriculum.assertSubjectEligible(tx, userId, subjectId);
   const readable = await readableRevision(tx, userId);
+  if (bank) {
+    const scope = { ...publicPublication, ...bankScope(bank) };
+    const chapters = await tx.topic.findMany({
+      where: { subjectId, revisions: { some: scope } },
+      orderBy: [{ chapterNumber: 'asc' }, { name: 'asc' }],
+      select: {
+        ...catalogLabel, chapterNumber: true,
+        revisions: { where: { ...scope, AND: readable }, select: { type: true, tags: true } },
+      },
+    });
+    return chapters.map(({ revisions, ...topic }) => ({
+      ...topic, locked: revisions.length === 0, practiceOptions: practiceOptions(revisions),
+    }));
+  }
   const rows = await tx.topic.findMany({
     where: { subjectId, revisions: { some: publicPublication } },
     orderBy: [{ chapterNumber: 'asc' }, { name: 'asc' }],
@@ -31,7 +65,13 @@ export async function available(tx: Prisma.TransactionClient, userId: string, fi
   if (curriculum) await curriculum.assertSubjectEligible(tx, userId, filters.subjectId);
   await validateTopics(tx, filters);
   return tx.questionRevision.count({
-    where: { ...publicPublication, topic: { subjectId: filters.subjectId }, AND: await readableRevision(tx, userId),
+    where: {
+      ...publicPublication, topic: { subjectId: filters.subjectId },
+      AND: [
+        await readableRevision(tx, userId), bankScope(filters.bank),
+        ...(filters.subsection ? [{ tags: { has: 'subsection:' + filters.subsection } }] : []),
+      ],
+      ...(filters.quizType && { type: filters.quizType }),
       ...(filters.topicIds?.length && { topicId: { in: filters.topicIds } }),
       ...(filters.difficulties?.length && { difficulty: { in: filters.difficulties } }),
     },
@@ -107,6 +147,10 @@ export async function chooseRevisions(
       AND ${readableSql(userId, Prisma.sql`q`, Prisma.sql`t`)}
       ${filters.topicIds?.length ? Prisma.sql`AND t.id IN (${Prisma.join(filters.topicIds.map((id) => Prisma.sql`${id}::uuid`))})` : Prisma.empty}
       ${filters.difficulties?.length ? Prisma.sql`AND r.difficulty IN (${Prisma.join(filters.difficulties.map((d) => Prisma.sql`${d}::"Difficulty"`))})` : Prisma.empty}
+      ${filters.bank === 'PAST' ? Prisma.sql`AND s."schoolGrade" = 'G12' AND 'past-question' = ANY(r.tags)`
+        : filters.bank === 'CURRENT' ? Prisma.sql`AND NOT ('past-question' = ANY(r.tags))` : Prisma.empty}
+      ${filters.quizType ? Prisma.sql`AND r.type = ${filters.quizType}::"QuestionType"` : Prisma.empty}
+      ${filters.subsection ? Prisma.sql`AND ${'subsection:' + filters.subsection} = ANY(r.tags)` : Prisma.empty}
       ${questionId ? Prisma.sql`AND q.id = ${questionId}::uuid` : Prisma.empty}
       ${allowMultiple ? Prisma.empty : Prisma.sql`AND r.type <> 'MULTIPLE_CHOICE'`}
     ORDER BY seen."lastSeen" ASC NULLS FIRST, random(), r.id

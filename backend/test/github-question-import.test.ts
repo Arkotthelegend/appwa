@@ -234,6 +234,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
       drafts.find((draft) => draft.type === 'TRUE_FALSE' && draft.options[1]?.isCorrect)!,
     ];
     expect(sample.every(Boolean)).toBe(true);
+    expect(sample.every((draft) => draft.tags.includes('subsection:3.1'))).toBe(true);
     const all = drafts.map(({ questionId, version }) => ({ questionId, version }));
     const batch = '/v1/admin/questions/batch-submit';
     const oversized = Array.from({ length: 201 }, (_, idx) => ({
@@ -253,6 +254,14 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
       .send({ subjectId, topicIds: [topicId], requestId: randomUUID() }).expect(404);
     await api.patch('/v1/admin/topics/' + topicId).set(...manager)
       .send({ name: 'Chapter 3.1', chapterNumber: 1 }).expect(200);
+    const filtered = { subjectId, bank: 'CURRENT', quizType: 'SINGLE_CHOICE', subsection: '3.1' };
+    const chapters = await api.get('/v1/subjects/' + subjectId + '/topics').set(...learner).query({ bank: 'CURRENT' }).expect(200);
+    expect(chapters.body[0].practiceOptions).toContainEqual({ type: 'SINGLE_CHOICE', subsections: ['3.1'] });
+    await api.get('/v1/questions/available-count').set(...learner)
+      .query({ ...filtered, topicIds: topicId }).expect(200, { count: 1 });
+    const selected = await api.post('/v1/practice/sessions').set(...learner)
+      .send({ ...filtered, topicIds: [topicId], requestId: randomUUID() }).expect(201);
+    expect(selected.body.items.map((item: { revision: { id: string } }) => item.revision.id)).toEqual([sample[0]!.id]);
     const started = (await api.post('/v1/practice/sessions').set(...learner)
       .send({ subjectId, topicIds: [topicId], requestId: randomUUID() }).expect(201)).body;
     expect(started.items).toHaveLength(3);
@@ -272,7 +281,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
       version: manifest.version, revisions: sample.map(({ id }) => id).join(','),
     }).expect(200)).body.items.map(({ payload }: { payload: string }) => JSON.parse(payload));
     expect(content).toEqual(expect.arrayContaining(sample.map(({ prompt, options }) => expect.objectContaining({
-      prompt, explanation: '', options: options.map(({ id, text, isCorrect }) => ({ id, text, isCorrect })),
+      prompt, explanation: '', practiceTags: ['subsection:3.1'], options: options.map(({ id, text, isCorrect }) => ({ id, text, isCorrect })),
     }))));
     const occurredAt = new Date().toISOString();
     const sessionId = randomUUID();

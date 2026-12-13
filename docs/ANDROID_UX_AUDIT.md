@@ -1,5 +1,27 @@
 # Reed Android usability and performance audit
 
+## Subject notes, December 13, 2026
+
+Windows working tree based on `3d3de66`, updated hosted debug `0.1.42 (43)` (`Reed-0.1.42-debug-hosted.apk`, SHA-256 `D9A5103CCFFFF7FCDE4115BFCC56AC8D7FAEAAB61470E97E48A4A6B6C2414E4D`, `API_URL = https://reed-v0z7.onrender.com/`) and unsigned `:app:assembleBeta` (`0.1.42-beta (43)`). All `33/33` Android JVM unit tests and `15/15` targeted instrumentation tests passed on `emulator-5588` (`Medium_Phone_API_37.0`), including `GrammarScreensTest#subjectNotesSupportGradeSwitchingKaTeXFormulasEconomicsAndDialogues` verifying NotesMenu cards, Physics G11→G10 grade/section switching and offline KaTeX formula rendering, Economics G12 fallback, and English Dialogue reading without an empty Self-check tab. Physical phone install, hosted sign-in after Render API deploy, and signed beta distribution remain unverified.
+
+## LaTeX formula rendering, December 13, 2026
+
+Windows working tree based on `3d3de66`, verified on read-only `emulator-5588` (`Medium_Phone_API_37.0`, Android 17) and prepared as hosted debug `0.1.42 (43)` (`Reed-0.1.42-debug-hosted.apk`, API origin `https://reed-v0z7.onrender.com/`, SHA-256 `B8573DD97C7C6A7FE80CE70A9ED45AC69AEF3B89E9995D672517EFB5554A635A`). All `32/32` Android JVM unit tests across 9 suites and `:app:lintDebug` passed, and `:app:assembleBeta` (`0.1.42-beta (43)`, unsigned) passed `lintVitalBeta`.
+
+All `14/14` targeted instrumentation tests passed on `emulator-5588`: `LearningScreensTest#offlineMathPhysicsAndChemistryRenderAndAllowAnswerTaps`, `LearningScreensTest#formulaRendererHandlesMatricesMyanmarDisplayMathLongEquationsThemeFallbackAndReuse`, `OfflineRoomTest#chapterOnePracticeHasNoOfflineQuotaAndLegacyPacksAreLocked`, `5/5` `GrammarScreensTest`, and `6/6` `HomeNavigationTest`. Verified checks include offline KaTeX font loading (`blockNetworkLoads = true`), Math fractions/roots/trigonometry/display matrices, Physics vectors/deltas, Chemistry `mhchem` equations, `_{2,}` answer blanks, mixed Myanmar+English multi-formula sentences, narrow-screen (`260.dp`) width scaling without clipping, dark-to-light theme text color updates, `FormulaViewPool` height shrinking on reuse, malformed LaTeX `.katex-error` fallback alongside valid sibling formulas, and clickable answer rows. Physical phone installation, live hosted sign-in after deploying the Render API, and signed beta distribution remain unverified.
+
+## Myanmar notes, December 13, 2026
+
+Windows local working tree based on `3d3de66`, debug 0.1.0 (1), APK SHA-256 `A769D72FDD20AF82F4F11FEC826F7A64569C48D8F01E5B19E0EC51FD1B115907`. All 28 JVM tests passed. The complete five-test `GrammarScreensTest` suite passed on a read-only API 37 Medium Phone emulator after correcting two test assumptions about Myanmar numerals and scrolling to the fifth card in a lazy list.
+
+Checks covered both Notes entry cards, English Grammar search and pagination, Grade 11 default selection, switching grades without profile writes, category visibility, revealing a real bundled definition, restoring the list, Grade 12 figures of speech and the Myanmar ရေသည် card count. The local build uses the loopback API. Hosted sign-in, physical devices and release packaging remain unverified.
+
+## Chapter practice, December 13, 2026
+
+Windows working tree based on `3d3de66`, debug 0.1.0 (1), local API origin `http://127.0.0.1:3000/`. APK SHA-256 `BA9CD496EAF28269AA1000EB7039835C83D15D17F34D540CADC1C9AD859F4110`. Debug app and instrumentation APK assembly passed, along with 27 JVM tests including offline bank, topic, type and subsection matching.
+
+Four targeted instrumentation tests passed on a read-only Medium Phone API 37 emulator. They covered showing and hiding the Old questions navigation item, selecting Chapter 1 and Single choice, checking the disabled typed blank option, selecting 1.1, 1.2 and Whole chapter while excluding a true/false-only subsection, preserving the multi-chapter exam footer, and offline Chapter 1 access with legacy pack protection. The UI tests used fixtures. Hosted sign-in, live profile changes, Myanmar layout on a physical device and refreshed production downloads remain unverified.
+
 ## Practice grade shortcuts, December 11, 2026
 
 The API 37 Medium Phone emulator verified the three grade buttons, theme switching, offline resume priority, and that the subject cards share rows and open the tapped subject. [Today preview](images/practice-grid-2026-12-11/today.png) · [Subject cards preview](images/practice-grid-2026-12-11/subjects.png)

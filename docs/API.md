@@ -23,6 +23,14 @@ Authenticated requests to `/v1/leaderboards/daily`, `/weekly`, and `/elo` with `
 
 `GET /v1/membership` and the optional membership object on `GET /v1/entitlements/me/status` retain `remaining` and `resetsAt` as null for compatibility. `GET /v1/questions/available-count` returns the accessible question count for the filters.
 
+### Chapter practice filters
+
+Deploy the API before updating Android. Older clients can omit all new filters to keep their existing catalog and session behavior. No schema migration is needed.
+
+- `GET /v1/subjects` and `GET /v1/subjects/:id/topics` accept optional `bank=CURRENT` or `bank=PAST`. CURRENT excludes revisions tagged `past-question`. PAST requires that tag and a G12 subject. With a bank specified, topics include `practiceOptions`, an array of `{ type, subsections: string[] }` drawn from accessible public revisions. Locked topics have an empty array.
+- `GET /v1/questions/available-count` and `POST /v1/practice/sessions` accept the same optional `bank`, plus `quizType` (SINGLE_CHOICE, TRUE_FALSE or MULTIPLE_CHOICE) and `subsection` (a nonempty label of up to 200 characters). Send one topic in `topicIds` for normal chapter practice. Omit subsection for the whole chapter. Otherwise the exact `subsection:<label>` tag is required. Counts and fresh sessions retain curriculum, access and ranked exclusions. A retry uses the original missed items.
+- Exam and collection requests keep their prior contracts. Typed blanks are unavailable.
+
 `GET /v1/subjects/:id/topics` returns published topics with `id`, `name`, nullable `chapterNumber`, and `locked`. A topic is locked when the learner can read none of its published practice questions. Free reads Chapter 1 and any content covered by existing scoped grants. An active full-access grant reads all published chapters. The curriculum profile still determines which subjects are browsable in a single session.
 
 `POST /v1/membership/offline` returns `{ "enabled": false }` for older clients. Sync accepts the legacy `questionPermit` field for compatibility. Locked offline revisions require a signed revision permit. New pack identifiers end in `.v2`. Topic create and patch endpoints accept optional `chapterNumber` (1–999, or null to clear it).
@@ -117,7 +125,7 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `GET /v1/admin/assets/:id` | Read an authorized private diagram (`Cache-Control: private, max-age=86400, immutable`) |
 | `GET /v1/subjects` | Subjects with published questions |
 | `GET /v1/subjects/:id/topics` | Topics with published questions in the selected subject |
-| `GET /v1/questions/available-count` | Count published questions by subject, topics and difficulty |
+| `GET /v1/questions/available-count` | Count accessible questions by subject, topics, difficulty and optional practice filters |
 | `POST /v1/practice/sessions` | Start or retry a session using `{ subjectId, requestId }` (both UUIDs) |
 | `PUT /v1/practice/sessions/:sessionId/items/:itemId/answer` | Save and grade `{ optionId }` or `{ optionIds }` |
 | `GET /v1/practice/sessions/:sessionId/items/:itemId/assets/:assetId` | Read a displayed stem diagram or the explanation diagram after answering |

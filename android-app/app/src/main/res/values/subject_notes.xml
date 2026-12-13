@@ -1,0 +1,17 @@
+<resources>
+    <string name="subject_notes_physics">ရူပဗေဒ</string>
+    <string name="subject_notes_physics_subtitle">အတန်းအလိုက် အဓိပ္ပာယ်ဖွင့်ဆိုချက်နှင့် ဖော်မြူလာများ</string>
+    <string name="subject_notes_chemistry">ဓာတုဗေဒ</string>
+    <string name="subject_notes_chemistry_subtitle">အတန်းအလိုက် အဓိပ္ပာယ်ဖွင့်ဆိုချက်များ</string>
+    <string name="subject_notes_economics">ဘောဂဗေဒ</string>
+    <string name="subject_notes_economics_subtitle">Grade 12 အဓိပ္ပာယ်ဖွင့်ဆိုချက်များ</string>
+    <string name="subject_notes_english">အင်္ဂလိပ်စာ ဖတ်စာနှင့် စကားပြော</string>
+    <string name="subject_notes_english_subtitle">အတန်းအလိုက် Dialogues နှင့် Grade 12 အမေးအဖြေများ</string>
+    <string name="subject_notes_definitions">အဓိပ္ပာယ်ဖွင့်ဆိုချက်</string>
+    <string name="subject_notes_formulas">ဖော်မြူလာ</string>
+    <string name="subject_notes_dialogues">စကားပြောခန်း</string>
+    <string name="subject_notes_qa">အမေးအဖြေ</string>
+    <string name="subject_notes_hint_cards">အခန်းရွေးပြီး အဖြေကြည့်ရန် ကတ်ကို နှိပ်ပါ။</string>
+    <string name="subject_notes_hint_dialogues">အခန်းရွေးပြီး စကားပြောခန်း အပြည့်အစုံကို ဖတ်ရှုပါ။</string>
+    <string name="subject_notes_loading">ဘာသာရပ်မှတ်စုများ ဖွင့်နေသည်…</string>
+</resources>

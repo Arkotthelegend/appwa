@@ -1,0 +1,14 @@
+<resources>
+    <string name="home_tab_past">Old questions</string>
+    <string name="past_title">Grade 12 old questions</string>
+    <string name="past_intro">Practise past exam questions by subject, chapter and quiz type.</string>
+    <string name="practice_chapter">Choose a chapter</string>
+    <string name="practice_type">Choose a quiz type</string>
+    <string name="practice_single">Single choice</string>
+    <string name="practice_tf">True or false</string>
+    <string name="practice_multiple">Select multiple answers</string>
+    <string name="practice_blank_later">Fill in the blank (coming soon)</string>
+    <string name="practice_scope">What would you like to practise?</string>
+    <string name="practice_whole">Whole chapter</string>
+    <string name="practice_sections">Subsections</string>
+</resources>

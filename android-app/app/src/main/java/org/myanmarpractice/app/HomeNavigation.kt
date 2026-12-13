@@ -42,18 +42,20 @@ internal enum class PracticeIcon {
 internal enum class HomeTab(@get:StringRes val label: Int, @get:DrawableRes val artwork: Int) {
     Today(R.string.home_tab_today, R.drawable.reed_3d_history),
     Study(R.string.home_tab_study, R.drawable.reed_3d_books),
+    Past(R.string.home_tab_past, R.drawable.reed_3d_review),
     Notes(R.string.home_tab_notes, R.drawable.reed_study_notebook),
     Account(R.string.home_tab_account, R.drawable.reed_3d_profile),
 }
 
 @Composable
-internal fun HomeNavigation(selected: HomeTab, rail: Boolean = false, select: (HomeTab) -> Unit) {
+internal fun HomeNavigation(selected: HomeTab, rail: Boolean = false, showPast: Boolean = false, select: (HomeTab) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val tabs = HomeTab.entries.filter { showPast || it != HomeTab.Past }
     val fill = if (colors.isReedDark) Color.Transparent else colors.surface
     val finish = if (colors.isReedDark) Modifier.navigationGlass(rail) else Modifier
     if (rail) {
         NavigationRail(modifier = finish, containerColor = fill, windowInsets = WindowInsets(0, 0, 0, 0)) {
-            HomeTab.entries.forEach { tab ->
+            tabs.forEach { tab ->
                 NavigationRailItem(
                     selected = selected == tab, onClick = { select(tab) },
                     icon = { HomeTabIcon(tab, selected == tab) },
@@ -76,7 +78,7 @@ internal fun HomeNavigation(selected: HomeTab, rail: Boolean = false, select: (H
         tonalElevation = 0.dp,
         windowInsets = WindowInsets(0, 0, 0, 0),
     ) {
-        HomeTab.entries.forEach { tab ->
+        tabs.forEach { tab ->
             NavigationBarItem(
                 selected = tab == selected,
                 onClick = { select(tab) },

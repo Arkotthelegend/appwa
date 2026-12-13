@@ -39,7 +39,7 @@ enum class Screen {
     CompetitionHub, CompetitionDetails, CompetitionRules, CompetitionBoard, CompetitionProfile,
     CompetitionRatings, CompetitionHistory, CompetitionResult,
     DailyExamDetails, DailyExamResult, DailyExamLeaderboard,
-    GrammarTopics, GrammarDetail,
+    GrammarTopics, GrammarDetail, MyanmarNotes, SubjectNotes,
 }
 
 enum class ReportReason(@get:StringRes val label: Int) {
@@ -88,6 +88,7 @@ data class PracticeState(
     val nextTicket: Int? = null,
     val setup: Setup = Setup(Mode.PRACTICE),
     val subjects: List<Subject> = emptyList(),
+    val pastSubjects: List<Subject>? = null,
     val topics: List<Subject> = emptyList(),
     val run: LearningRun? = null,
     val countdown: ExamCountdown? = null,
@@ -112,6 +113,9 @@ data class PracticeState(
     val dailyExam: DailyExamUi = DailyExamUi(),
     val curriculumSaving: Boolean = false,
     val grammarTopicId: String? = null,
+    val myanmarTopicId: String? = null,
+    val subjectNoteSubject: NoteSubject = NoteSubject.Physics,
+    val subjectNoteTopicId: String? = null,
     val grammarCatalog: GrammarCatalog? = null,
     val grammarSyncing: Boolean = false,
 )
@@ -356,6 +360,31 @@ class PracticeViewModel @Inject constructor(
 
     private var grammarSyncJob: Job? = null
 
+    fun openMyanmarNotes(topicId: String? = null) {
+        mutable.update { it.copy(screen = Screen.MyanmarNotes, myanmarTopicId = topicId, error = null, canRetry = false) }
+    }
+
+    fun backFromMyanmarNotes() {
+        mutable.update {
+            it.copy(screen = if (it.myanmarTopicId == null) Screen.Home else Screen.MyanmarNotes,
+                myanmarTopicId = null, error = null, canRetry = false)
+        }
+    }
+
+    fun openSubjectNotes(subject: NoteSubject, topicId: String? = null) {
+        mutable.update {
+            it.copy(screen = Screen.SubjectNotes, subjectNoteSubject = subject, subjectNoteTopicId = topicId,
+                error = null, canRetry = false)
+        }
+    }
+
+    fun backFromSubjectNotes() {
+        mutable.update {
+            it.copy(screen = if (it.subjectNoteTopicId == null) Screen.Home else Screen.SubjectNotes,
+                subjectNoteTopicId = null, error = null, canRetry = false)
+        }
+    }
+
     fun openGrammarTopics() {
         mutable.update { it.copy(screen = Screen.GrammarTopics, error = null, canRetry = false) }
         refreshGrammarNotes(force = false)
@@ -484,7 +513,7 @@ class PracticeViewModel @Inject constructor(
                         account = updated,
                         practiceGradePreset = null,
                         curriculumSaving = false,
-                        subjects = emptyList(),
+                        subjects = emptyList(), pastSubjects = null,
                         topics = emptyList(),
                         setup = Setup(Mode.PRACTICE),
                         collection = emptyList(),
@@ -528,6 +557,15 @@ class PracticeViewModel @Inject constructor(
         else dashboard()
     }
 
+    fun loadPastSubjects() = perform {
+        val account = mutable.value.account ?: return@perform
+        if (account.parsedGrade != SchoolGrade.G12) return@perform
+        val subjects = repository.subjects("PAST")
+        mutable.update { if (it.account == account) it.copy(pastSubjects = subjects) else it }
+    }
+
+    fun pastLibrary() = perform { openOfflineLibrary(past = true) }
+
     fun subjects(mode: Mode) = requireCurriculumThen {
         perform {
             if (!offlineSettings.connected() && mode == Mode.PRACTICE) {
@@ -536,37 +574,60 @@ class PracticeViewModel @Inject constructor(
             }
             mutable.update { it.copy(screen = Screen.Subjects, setup = Setup(mode), subjects = emptyList(), premiumSubjects = emptyList()) }
             refreshAccess(owner())
-            val subjects = repository.subjects()
+            val subjects = repository.subjects(mutable.value.setup.bank)
             mutable.update { it.copy(subjects = subjects) }
             val premium = repository.premiumSubjects()
             mutable.update { it.copy(premiumSubjects = premium) }
         }
     }
 
-    fun topics(subject: Subject) = perform {
-        mutable.update { it.copy(screen = Screen.Topics, setup = Setup(it.setup.mode, subject), topics = emptyList()) }
-        val topics = repository.topics(subject.id)
+    fun topics(subject: Subject, past: Boolean = false) = perform {
+        val mode = if (past) Mode.PRACTICE else mutable.value.setup.mode
+        mutable.update { it.copy(screen = Screen.Topics, setup = Setup(mode, subject, past = past), topics = emptyList()) }
+        val topics = repository.topics(subject.id, mutable.value.setup.bank)
         mutable.update { it.copy(topics = topics) }
         telemetry.event(ReedTelemetry.Event.SUBJECT_SELECTED)
     }
 
     fun toggleTopic(id: String) {
         if (mutable.value.busy || mutable.value.topics.any { it.id == id && it.locked }) return
-        mutable.update { it.copy(setup = it.setup.copy(topicIds = it.setup.topicIds.toggle(id), available = null)) }
-        if (mutable.value.screen == Screen.OfflineSetup) perform { refreshOfflineCount() }
+        mutable.update {
+            it.copy(setup = if (it.setup.mode == Mode.PRACTICE) it.setup.chapter(id)
+                else it.setup.copy(topicIds = it.setup.topicIds.toggle(id), available = null))
+        }
     }
 
-    fun configure() = perform {
-        mutable.update { it.copy(screen = Screen.Setup) }
-        checkAvailability()
+    fun selectQuizType(type: String) {
+        if (mutable.value.busy) return
+        mutable.update { it.copy(setup = it.setup.copy(quizType = type, subsection = null, available = null)) }
+    }
+
+    fun configure() = selectSection(null)
+
+    fun selectSection(section: String?) = perform {
+        val offline = mutable.value.screen == Screen.OfflineSetup
+        mutable.update { it.copy(screen = if (offline) Screen.OfflineSetup else Screen.Setup,
+            setup = it.setup.copy(subsection = section, available = null)) }
+        if (offline) refreshOfflineCount() else checkAvailability()
+    }
+
+    fun previousPracticeStep() {
+        val state = mutable.value
+        if (state.busy) return
+        val setup = state.setup
+        when {
+            state.screen == Screen.OfflineSetup && setup.available != null ->
+                mutable.update { it.copy(setup = setup.copy(available = null, subsection = null)) }
+            setup.quizType != null -> mutable.update { it.copy(setup = setup.copy(quizType = null, subsection = null)) }
+            setup.mode == Mode.PRACTICE && setup.topicIds.isNotEmpty() -> mutable.update { it.copy(setup = setup.chapter()) }
+            state.screen == Screen.OfflineSetup -> perform { openOfflineLibrary(setup.past) }
+            setup.past -> home()
+            else -> subjects(setup.mode)
+        }
     }
 
     fun editTopics() {
-        if (!mutable.value.busy) mutable.update { it.copy(screen = Screen.Topics, error = null, canRetry = false) }
-    }
-
-    fun changeMode(mode: Mode) {
-        if (!mutable.value.busy) mutable.update { it.copy(setup = it.setup.copy(mode = mode)) }
+        if (!mutable.value.busy) mutable.update { it.copy(screen = Screen.Topics, setup = it.setup.copy(available = null, subsection = null), error = null, canRetry = false) }
     }
 
     fun changeLimits(count: Int? = null, minutes: Int? = null) {
@@ -584,7 +645,8 @@ class PracticeViewModel @Inject constructor(
         val subject = requireNotNull(setup.subject)
         val count = minOf(setup.count, setup.available ?: setup.count).coerceAtLeast(1)
         val input = LearningInput(subject.id, "", count, setup.topicIds.toList(),
-            setup.minutes.takeIf { setup.mode == Mode.EXAM })
+            setup.minutes.takeIf { setup.mode == Mode.EXAM }, bank = setup.bank,
+            quizType = setup.quizType, subsection = setup.subsection)
         startSession(input, Screen.Setup)
         if (setup.mode == Mode.PRACTICE && mutable.value.screen == Screen.Question) practiceCueEvents.tryEmit(PracticeCue.Start)
     }
@@ -1303,7 +1365,7 @@ class PracticeViewModel @Inject constructor(
             perform {
                 val current = mutable.value
                 val subject = requireNotNull(current.setup.subject)
-                val topics = if (offlineSettings.connected()) repository.topics(subject.id) else current.topics
+                val topics = if (offlineSettings.connected()) repository.topics(subject.id, current.setup.bank) else current.topics
                 val selected = topics.firstOrNull { it.id == current.upgradeTopicId && !it.locked }
                 val available = topics.filterNot { it.locked }.map { it.id }.toSet()
                 mutable.update {
@@ -1582,8 +1644,9 @@ class PracticeViewModel @Inject constructor(
 
     fun offlineLibrary() = requireCurriculumThen { perform { openOfflineLibrary() } }
 
-    private suspend fun openOfflineLibrary() {
+    private suspend fun openOfflineLibrary(past: Boolean = false) {
         mutable.update { it.copy(screen = Screen.OfflineLibrary, run = null, offlineRun = false,
+            setup = Setup(Mode.PRACTICE, past = past),
             local = it.local.copy(preview = null, catalogLoading = false)) }
         val owner = owner()
         updateActive(owner)
@@ -1661,10 +1724,11 @@ class PracticeViewModel @Inject constructor(
             catch (_: IOException) { /* A valid local authorization can survive a network outage. */ }
             catch (error: HttpException) { if (error.code() < 500) throw error }
         }
-        val topics = offlinePractice.topics(owner, pack.id)
-        mutable.update { it.copy(screen = Screen.OfflineSetup, setup = Setup(Mode.PRACTICE, Subject(pack.subjectId, pack.subjectName)),
+        val past = mutable.value.setup.past
+        val topics = offlinePractice.topics(owner, pack.id, past)
+        mutable.update { it.copy(screen = Screen.OfflineSetup,
+            setup = Setup(Mode.PRACTICE, Subject(pack.subjectId, pack.subjectName), past = past),
             topics = topics, local = it.local.copy(selectedPack = pack)) }
-        refreshOfflineCount()
     }
 
     private suspend fun refreshOfflineCount() {
@@ -1678,7 +1742,7 @@ class PracticeViewModel @Inject constructor(
         val state = mutable.value
         val pack = state.local.selectedPack ?: return@perform
         val count = minOf(state.setup.count, state.setup.available ?: state.setup.count).coerceAtLeast(1)
-        localWrite { offlinePractice.start(it, pack.id, state.setup.topicIds, count) }
+        localWrite { offlinePractice.start(it, pack.id, state.setup, count) }
         practiceCueEvents.tryEmit(PracticeCue.Start)
     }
 

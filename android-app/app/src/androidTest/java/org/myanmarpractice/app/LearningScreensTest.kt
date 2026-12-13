@@ -40,6 +40,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -57,6 +59,130 @@ class LearningScreensTest {
     private val item = LearningItem("q1", 0, Question("r1", "ကိန်းစုံများကို ရွေးပါ",
         listOf(Choice("a", "၂"), Choice("b", "၄")), type = "MULTIPLE_CHOICE"),
         visited = false, marked = false, selectedIds = emptyList(), bookmarked = false, feedback = null)
+
+    @Test fun offlineMathPhysicsAndChemistryRenderAndAllowAnswerTaps() {
+        lateinit var root: android.view.View
+        val prompt = "Find $\\frac{1}{_____}$ and \\(E=mc^2\\) and $\\ce{2H2 + O2 -> 2H2O}$"
+        val choice = item.copy(revision = item.revision.copy(options = listOf(Choice("a", "$\\sqrt{9}$"))))
+        var selected = ""
+        compose.setContent {
+            PracticeTheme(AppLanguage.English, dark = true) {
+                root = androidx.compose.ui.platform.LocalView.current.rootView
+                Column(Modifier.width(300.dp)) {
+                    QuestionText(prompt, style = MaterialTheme.typography.titleLarge)
+                    AnswerChoices(choice, emptySet(), enabled = true) { selected = it }
+                }
+            }
+        }
+        fun views(view: android.view.View): List<FormulaView> = when (view) {
+            is FormulaView -> listOf(view)
+            is android.view.ViewGroup -> (0 until view.childCount).flatMap { views(view.getChildAt(it)) }
+            else -> emptyList()
+        }
+        val ready = java.util.concurrent.atomic.AtomicBoolean()
+        compose.waitUntil(30000) {
+            compose.runOnUiThread {
+                val list = views(root)
+                if (list.size == 2) {
+                    list.forEach { check(it.settings.blockNetworkLoads) }
+                    list[0].evaluateJavascript(
+                        """document.querySelectorAll('.katex').length === 3 &&
+                          !document.querySelector('.katex-error') && document.fonts.status === 'loaded' &&
+                          Array.from(document.fonts).some(f => f.family.includes('KaTeX') && f.status === 'loaded') &&
+                          document.querySelector('main').offsetHeight <= window.innerHeight + 1""",
+                    ) { ok ->
+                        if (ok == "true") list[1].evaluateJavascript("!!document.querySelector('.katex')") {
+                            if (it == "true") ready.set(true)
+                        }
+                    }
+                }
+            }
+            ready.get()
+        }
+        compose.onNodeWithTag("choice-a").performTouchInput { click() }
+        compose.runOnIdle { assertEquals("a", selected) }
+    }
+
+    @Test fun formulaRendererHandlesMatricesMyanmarDisplayMathLongEquationsThemeFallbackAndReuse() {
+        lateinit var root: android.view.View
+        val complexPrompt = buildString {
+            append("မြန်မာစာနှင့် Find \$\\sin^2\\theta + \\cos^2\\theta = 1\$, ")
+            append("\$\\sqrt[3]{x^2+y^2}\$, \$\\vec{F}=m\\vec{a}\$, \$\\Delta U\$, ")
+            append("and \$\\ce{H2SO4(aq) + 2NaOH(aq) -> Na2SO4(aq) + 2H2O(l)}\$.\n")
+            append("\$\$\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix} + \\frac{a_1+a_2+a_3+a_4+a_5+a_6+a_7+a_8}{b_1+b_2+b_3+b_4+b_5+b_6}\$\$")
+        }
+        val shortPrompt = "\$x + 1 = 2\$"
+        val malformedPrompt = "Broken \\(\\frac{a}\\) and valid \\(x^2\\)"
+        var prompt by mutableStateOf(complexPrompt)
+        var dark by mutableStateOf(true)
+        compose.setContent {
+            PracticeTheme(AppLanguage.Myanmar, dark = dark) {
+                root = androidx.compose.ui.platform.LocalView.current.rootView
+                androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.background) {
+                    Box(Modifier.width(260.dp)) {
+                        QuestionText(prompt, style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
+        }
+        fun views(view: android.view.View): List<FormulaView> = when (view) {
+            is FormulaView -> listOf(view)
+            is android.view.ViewGroup -> (0 until view.childCount).flatMap { views(view.getChildAt(it)) }
+            else -> emptyList()
+        }
+        fun waitFormula(jsPredicate: String, extraCheck: (FormulaView) -> Boolean = { true }) {
+            val ready = java.util.concurrent.atomic.AtomicBoolean()
+            compose.waitUntil(30000) {
+                compose.runOnUiThread {
+                    val v = views(root).singleOrNull() ?: return@runOnUiThread
+                    check(v.settings.blockNetworkLoads)
+                    if (!extraCheck(v)) return@runOnUiThread
+                    v.evaluateJavascript(jsPredicate) { ok -> if (ok == "true") ready.set(true) }
+                }
+                ready.get()
+            }
+        }
+        waitFormula(
+            """(() => {
+              const main = document.querySelector('main');
+              const k = Array.from(document.querySelectorAll('.katex'));
+              const fits = k.every(el => el.getBoundingClientRect().width <= main.clientWidth + 2);
+              return k.length >= 6 && !document.querySelector('.katex-error') &&
+                document.fonts.status === 'loaded' &&
+                Array.from(document.fonts).some(f => f.family.includes('KaTeX') && f.status === 'loaded') &&
+                fits && main.offsetHeight <= window.innerHeight + 2;
+            })()""",
+        )
+        var tallHeight = 0
+        var darkInk = ""
+        compose.runOnUiThread {
+            val v = views(root).single()
+            tallHeight = v.height
+            v.evaluateJavascript("getComputedStyle(document.querySelector('main')).color") { darkInk = it }
+        }
+        compose.waitUntil(5000) { darkInk.isNotEmpty() }
+
+        compose.runOnIdle { dark = false }
+        var lightInk = ""
+        compose.waitUntil(10000) {
+            compose.runOnUiThread {
+                views(root).singleOrNull()?.evaluateJavascript("getComputedStyle(document.querySelector('main')).color") {
+                    if (it.isNotEmpty() && it != darkInk) lightInk = it
+                }
+            }
+            lightInk.isNotEmpty()
+        }
+
+        compose.runOnIdle { prompt = shortPrompt }
+        waitFormula(
+            "document.querySelectorAll('.katex').length === 1 && !document.querySelector('.katex-error') && document.querySelector('main').textContent.includes('x')",
+        ) { v -> v.height in 1 until tallHeight }
+
+        compose.runOnIdle { prompt = malformedPrompt }
+        waitFormula(
+            "!!document.querySelector('.katex-error') && document.querySelectorAll('.katex').length === 1 && document.querySelector('main').textContent.includes('Broken') && document.querySelector('main').textContent.includes('\\\\frac{a}')",
+        )
+    }
 
     @Test fun historyCombinesModeAndTimeAndKeepsOlderPagesReachable() {
         val zone = ZoneId.of("Asia/Yangon")
@@ -178,6 +304,32 @@ class LearningScreensTest {
         capturePreview("subject-grid.png")
     }
 
+    @Test fun chapterPracticeOffersOnlySectionsForTheSelectedType() {
+        val topic = Subject("chapter", "Chapter 1", practiceOptions = listOf(
+            PracticeOption("SINGLE_CHOICE", listOf("1.1", "1.2")),
+            PracticeOption("TRUE_FALSE", listOf("1.3")),
+        ))
+        val choices = mutableListOf<String?>()
+        compose.setContent {
+            PracticeTheme(AppLanguage.English, dark = false) {
+                var setup by remember { mutableStateOf(Setup(Mode.PRACTICE, Subject("subject", "Physics"))) }
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    PracticeSteps(PracticeState(setup = setup, topics = listOf(topic)), {},
+                        { setup = setup.chapter(it) }, { setup = setup.copy(quizType = it) }, { choices.add(it) })
+                }
+            }
+        }
+        compose.onNodeWithText("Chapter 1").performClick()
+        compose.onNodeWithText("Fill in the blank (coming soon)").assertIsNotEnabled()
+        compose.onNodeWithText("True or false").assertIsDisplayed()
+        compose.onNodeWithText("Single choice").performClick()
+        compose.onNodeWithText("1.3").assertDoesNotExist()
+        compose.onNodeWithText("1.1").performScrollTo().performClick()
+        compose.onNodeWithText("1.2").performScrollTo().performClick()
+        compose.onNodeWithText("Whole chapter").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(listOf("1.1", "1.2", null), choices) }
+    }
+
     @Test fun chapterSelectionSummarizesTheScopeAndKeepsContinueVisibleWhenScrolling() {
         val chapters = listOf("Sets and functions", "Polynomials", "Linear equations", "Geometry",
             "Trigonometry", "Probability", "Statistics", "Sequences and series").mapIndexed { index, name ->
@@ -187,7 +339,7 @@ class LearningScreensTest {
         compose.setContent {
             PracticeTheme(AppLanguage.English, dark = false) {
                 var selected by remember { mutableStateOf(emptySet<String>()) }
-                val state = PracticeState(setup = Setup(Mode.PRACTICE, Subject("math", "Grade 10 Mathematics"), selected),
+                val state = PracticeState(setup = Setup(Mode.EXAM, Subject("math", "Grade 10 Mathematics"), selected),
                     topics = chapters)
                 Column(Modifier.width(360.dp).height(540.dp).background(MaterialTheme.colorScheme.background)) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),

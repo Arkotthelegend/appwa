@@ -42,7 +42,7 @@ Both staff roles can use **View accounts** or **Accounts & Audit** in the sideba
 ## Questions and approvals
 
 1. Pick a subject and topic, question type and difficulty. Add the Myanmar Unicode stem and answer choices. True/false choices are **မှန်** and **မှား**. Multiple-answer questions require at least two correct options.
-2. Add an explanation, tags, HTTPS references or diagrams as needed. Preview Markdown and KaTeX math in the browser. Use `$x^2$` for inline math and `$$…$$` for display math. Provide a short alt description for each PNG, JPEG or WebP diagram.
+2. Add an explanation, tags, HTTPS references or diagrams as needed. Preview Markdown and KaTeX math in the browser. Use `$x^2$` for inline math and `$$…$$` for display math. Android also recognizes `\(…\)` and `\[…\]` and supports chemistry such as `$\ce{2H2 + O2 -> 2H2O}$` offline. Keep delimiters in the published text. Repeated underscores inside formulas display as a blank. Provide a short alt description for each PNG, JPEG or WebP diagram.
 3. Check for duplicate stems, preview, and save. Review submission and publication work with or without an explanation. You can assign a draft to an explanation writer when needed. The register supports search, filters and batch submission of up to 200 current drafts with version checks.
 4. A reviewer can request changes with a note or approve and publish in one step (**Approve and publish** / **အတည်ပြုပြီး ထုတ်ဝေရန်**). A regular Admin needs another reviewer for a revision they authored, edited, or explained, and can approve and publish peers' revisions directly. A Superadmin can also save and publish their own draft directly in one click. To correct a live question, open a new draft. The current publication stays available until the replacement goes live. Use the revision history to compare the snapshots.
 5. Archive to remove the question from new practice. Existing attempts and reports keep their exact revision.
@@ -59,6 +59,12 @@ On narrow screens, use the **Question queues** dropdown to switch queues. Open *
 | **Approved** | **Publish selected** (**ရွေးထားသည်များ ထုတ်ဝေရန်**) | Publishes the approved revisions to their respective question banks |
 
 Select individual rows or use **Select** to fill the selection from loaded eligible rows. Each batch can contain up to 200 questions. Check the count and confirm before approving or publishing. These actions require the respective approval and publication permissions. One stale or blocked revision rolls back the whole batch. After a version conflict, use **Refresh questions**, review the updated rows, and select again. Each successful transition adds its own audit entry, including a self-approval marker when applicable.
+
+## Practice classification
+
+Use the same chapter topic for its subsections. A tag such as `subsection:1.2` or `subsection:ကဗျာ` makes the question available under that section as well as the whole chapter. The importer includes the mapped subsection on new drafts when the complete tag fits the 45-character limit. Check longer labels manually. Existing revisions are unchanged.
+
+For Grade 12 past papers, use a separate topic such as **Past Questions — Chapter 1** and the exact tag `past-question`. Preserve the chapter number for access control. The tag separates published past questions from current practice. A title alone does not classify new questions.
 
 ## Import from GitHub
 

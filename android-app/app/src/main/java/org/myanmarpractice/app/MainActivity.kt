@@ -37,6 +37,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -231,6 +233,13 @@ private fun PracticeApp(
     var leavePractice by rememberSaveable { mutableStateOf(false) }
     var homeTab by rememberSaveable { mutableStateOf(HomeTab.Today) }
     var tabHistory by rememberSaveable { mutableStateOf(arrayListOf<HomeTab>()) }
+    val showPast = state.account?.parsedGrade == SchoolGrade.G12
+    LaunchedEffect(showPast) {
+        if (!showPast) {
+            if (homeTab == HomeTab.Past) homeTab = HomeTab.Today
+            tabHistory = ArrayList(tabHistory.filterNot { it == HomeTab.Past })
+        }
+    }
     fun selectTab(next: HomeTab) {
         if (next == homeTab) return
         tabHistory = ArrayList((tabHistory + homeTab).filter { it != next })
@@ -245,9 +254,9 @@ private fun PracticeApp(
             Screen.DailyExamDetails -> viewModel.home()
             Screen.DailyExamResult -> viewModel.home()
             Screen.DailyExamLeaderboard -> viewModel.home()
-            Screen.Topics -> viewModel.subjects(state.setup.mode)
+            Screen.Topics, Screen.OfflineSetup -> viewModel.previousPracticeStep()
             Screen.Setup -> viewModel.editTopics()
-            Screen.OfflineSetup, Screen.OfflineHistory, Screen.OfflineReview, Screen.OfflineBookmarks -> viewModel.offlineLibrary()
+            Screen.OfflineHistory, Screen.OfflineReview, Screen.OfflineBookmarks -> viewModel.offlineLibrary()
             Screen.Support -> viewModel.backFromSupport()
             Screen.SupportChat -> if (state.supportChat.fromAccount) viewModel.home() else viewModel.support()
             Screen.AccountAccess -> viewModel.backFromAccountAccess()
@@ -255,6 +264,8 @@ private fun PracticeApp(
             Screen.CompetitionBoard -> if (state.competitive.boardFromAccount) viewModel.home() else viewModel.competitionHub()
             Screen.CompetitionDetails, Screen.CompetitionProfile, Screen.CompetitionRatings,
             Screen.CompetitionHistory, Screen.CompetitionResult -> viewModel.competitionHub()
+            Screen.MyanmarNotes -> viewModel.backFromMyanmarNotes()
+            Screen.SubjectNotes -> viewModel.backFromSubjectNotes()
             Screen.GrammarDetail -> viewModel.backFromGrammarDetail()
             Screen.GrammarTopics -> viewModel.backFromGrammarTopics()
             Screen.Question -> leavePractice = true
@@ -342,7 +353,7 @@ private fun PracticeApp(
                                         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                                             val rail = maxWidth >= 520.dp && maxHeight in 220.dp..420.dp
                                             Row(Modifier.fillMaxSize()) {
-                                                if (rail) HomeNavigation(homeTab, rail = true, select = ::selectTab)
+                                                if (rail) HomeNavigation(homeTab, showPast = showPast, rail = true, select = ::selectTab)
                                                 Column(Modifier.weight(1f)) {
                                                     Box(Modifier.weight(1f)) {
                                                         AnimatedContent(
@@ -364,7 +375,7 @@ private fun PracticeApp(
                                                             }
                                                         }
                                                     }
-                                                    if (!rail) HomeNavigation(homeTab, select = ::selectTab)
+                                                    if (!rail) HomeNavigation(homeTab, showPast = showPast, select = ::selectTab)
                                                 }
                                             }
                                         }
@@ -384,6 +395,23 @@ private fun PracticeApp(
                                                     else viewModel.history(more = true)
                                                 })
                                         }
+                                    } else if (route == Screen.Bookmarks || route == Screen.Review) {
+                                        CollectionScreen(state, viewModel, Modifier.weight(1f))
+                                    } else if (route == Screen.OfflineReview || route == Screen.OfflineBookmarks) {
+                                        OfflineCollection(state, viewModel, Modifier.weight(1f))
+                                    } else if (route == Screen.Reports) {
+                                        MyReportsScreen(state, viewModel, Modifier.weight(1f))
+                                    } else if (route == Screen.MyanmarNotes) {
+                                        MyanmarNotesScreen(state.account?.parsedGrade, state.myanmarTopicId,
+                                            viewModel::openMyanmarNotes, Modifier.weight(1f))
+                                    } else if (route == Screen.SubjectNotes) {
+                                        SubjectNotesScreen(
+                                            subject = state.subjectNoteSubject,
+                                            profileGrade = state.account?.parsedGrade,
+                                            topicId = state.subjectNoteTopicId,
+                                            openTopic = { viewModel.openSubjectNotes(state.subjectNoteSubject, it) },
+                                            modifier = Modifier.weight(1f),
+                                        )
                                     } else if (route == Screen.GrammarTopics) {
                                         val grammarModifier = Modifier.weight(1f)
                                         tabState.SaveableStateProvider(route.name) {
@@ -416,7 +444,8 @@ private fun PracticeApp(
                                                     Screen.Login, Screen.Home -> Unit
                                                     Screen.CurriculumSetup -> CurriculumSetupScreen(state, viewModel)
                                                     Screen.Subjects -> SubjectSelection(state, viewModel)
-                                                    Screen.Topics -> TopicSelection(state, viewModel::upgradeChapter, viewModel::toggleTopic)
+                                                    Screen.Topics -> if (state.setup.mode == Mode.PRACTICE) PracticeSteps(state, viewModel)
+                                                        else TopicSelection(state, viewModel::upgradeChapter, toggleTopic = viewModel::toggleTopic)
                                                     Screen.Setup -> SessionSetup(state, viewModel)
                                                     Screen.Question -> Unit
                                                     Screen.Results -> state.run?.session?.let { session ->
@@ -441,9 +470,8 @@ private fun PracticeApp(
                                                         )
                                                     }
                                                     Screen.Progress -> ProgressScreen(state, viewModel, section)
-                                                    Screen.Bookmarks, Screen.Review -> CollectionScreen(state, viewModel)
+                                                    Screen.Bookmarks, Screen.Review, Screen.Reports -> Unit
                                                     Screen.History, Screen.OfflineHistory -> Unit
-                                                    Screen.Reports -> MyReportsScreen(state, viewModel)
                                                     Screen.AccountAccess -> AccountAccessScreen(state, viewModel, section)
                                                     Screen.Support -> SupportScreen(state, viewModel, section)
                                                     Screen.SupportChat -> Unit
@@ -457,22 +485,27 @@ private fun PracticeApp(
                                                     }
                                                     Screen.OfflineLibrary -> OfflineLibrary(state, viewModel, section)
                                                     Screen.OfflineSetup -> OfflineSetup(state, viewModel)
-                                                    Screen.OfflineReview, Screen.OfflineBookmarks -> OfflineCollection(state, viewModel)
+                                                    Screen.OfflineReview, Screen.OfflineBookmarks -> Unit
                                                     Screen.CompetitionHub, Screen.CompetitionDetails, Screen.CompetitionRules, Screen.CompetitionBoard,
                                                     Screen.CompetitionProfile, Screen.CompetitionRatings, Screen.CompetitionHistory, Screen.CompetitionResult,
                                                     Screen.DailyExamDetails, Screen.DailyExamResult, Screen.DailyExamLeaderboard ->
                                                         CompetitionScreen(state, viewModel, section)
-                                                    Screen.GrammarTopics, Screen.GrammarDetail -> Unit
+                                                    Screen.GrammarTopics, Screen.GrammarDetail, Screen.MyanmarNotes, Screen.SubjectNotes -> Unit
                                                 }
                                             }
                                         }
                                         when (route) {
+                                            Screen.Topics, Screen.OfflineSetup -> {
+                                                val setup = state.setup
+                                                val chapter = setup.topicIds.singleOrNull().takeIf { setup.mode == Mode.PRACTICE }
+                                                key(chapter, setup.quizType, setup.available != null) { destinationBody() }
+                                            }
                                             Screen.OfflineLibrary, Screen.Progress, Screen.CompetitionHub ->
                                                 tabState.SaveableStateProvider(route.name, destinationBody)
                                             else -> destinationBody()
                                         }
                                     }
-                                    if (route == Screen.Topics && state.topics.isNotEmpty()) {
+                                    if (route == Screen.Topics && state.setup.mode == Mode.EXAM && state.topics.isNotEmpty()) {
                                         ChapterSelectionFooter(state.setup.topicIds.size, !state.busy,
                                             hasLockedChapters = state.topics.any { it.locked }, onNext = viewModel::configure)
                                     }
@@ -503,6 +536,19 @@ internal fun ScreenColumn(modifier: Modifier, study: Boolean = false, content: @
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = gutter, vertical = if (study) 12.dp else 20.dp),
+            verticalArrangement = Arrangement.spacedBy(if (study) 14.dp else if (usesMyanmarLayout()) ReedLayout.sectionGap else 18.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+internal fun ScreenLazyColumn(modifier: Modifier, study: Boolean = false, content: LazyListScope.() -> Unit) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val gutter = if (maxWidth >= 560.dp) ReedLayout.wideInset else ReedLayout.inset
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = gutter, vertical = if (study) 12.dp else 20.dp),
             verticalArrangement = Arrangement.spacedBy(if (study) 14.dp else if (usesMyanmarLayout()) ReedLayout.sectionGap else 18.dp),
             content = content,
         )
@@ -618,26 +664,36 @@ private fun ReportDialog(busy: Boolean, @StringRes error: Int?, close: () -> Uni
 }
 
 @Composable
-private fun MyReportsScreen(state: PracticeState, viewModel: PracticeViewModel) {
-    Title(stringResource(R.string.my_reports))
-    SecondaryButton(enabled = !state.busy, onClick = { viewModel.reports() }) { Text(stringResource(R.string.refresh_status)) }
-    if (!state.busy && state.reports.isEmpty() && state.error == null) Text(stringResource(R.string.no_reports))
-    state.reports.forEach { report ->
-        ReadingPanel {
-            Text(report.revision.prompt, style = MaterialTheme.typography.titleLarge)
-            val reason = stringResource(ReportReason.entries.firstOrNull { it.name == report.reasonCode }?.label ?: R.string.other)
-            val status = when (report.status) {
-                "RESOLVED" -> stringResource(R.string.report_resolved)
-                "REJECTED", "DISMISSED" -> stringResource(R.string.status_rejected)
-                "DUPLICATE" -> stringResource(R.string.report_duplicate)
-                else -> stringResource(R.string.report_pending)
-            }
-            Text(stringResource(R.string.report_revision, reason, status, report.revision.number))
-            report.resolution?.let { Text(it) }
+private fun MyReportsScreen(state: PracticeState, viewModel: PracticeViewModel, modifier: Modifier = Modifier) {
+    ScreenLazyColumn(modifier) {
+        item { LearningStatus(state, viewModel::retry) }
+        item { Title(stringResource(R.string.my_reports)) }
+        item { SecondaryButton(enabled = !state.busy, onClick = { viewModel.reports() }) { Text(stringResource(R.string.refresh_status)) } }
+        if (!state.busy && state.reports.isEmpty() && state.error == null) {
+            item { Text(stringResource(R.string.no_reports)) }
         }
-    }
-    if (state.nextReport != null) SecondaryButton(enabled = !state.busy, onClick = { viewModel.reports(more = true) }) {
-        Text(stringResource(R.string.load_more))
+        items(state.reports.size, key = { state.reports[it].id }) { index ->
+            val report = state.reports[index]
+            ReadingPanel {
+                QuestionText(report.revision.prompt, style = MaterialTheme.typography.titleLarge)
+                val reason = stringResource(ReportReason.entries.firstOrNull { it.name == report.reasonCode }?.label ?: R.string.other)
+                val status = when (report.status) {
+                    "RESOLVED" -> stringResource(R.string.report_resolved)
+                    "REJECTED", "DISMISSED" -> stringResource(R.string.status_rejected)
+                    "DUPLICATE" -> stringResource(R.string.report_duplicate)
+                    else -> stringResource(R.string.report_pending)
+                }
+                Text(stringResource(R.string.report_revision, reason, status, report.revision.number))
+                report.resolution?.let { Text(it) }
+            }
+        }
+        if (state.nextReport != null) {
+            item {
+                SecondaryButton(enabled = !state.busy, onClick = { viewModel.reports(more = true) }) {
+                    Text(stringResource(R.string.load_more))
+                }
+            }
+        }
     }
 }
 

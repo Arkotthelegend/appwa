@@ -1,0 +1,17 @@
+<resources>
+    <string name="subject_notes_physics">Physics</string>
+    <string name="subject_notes_physics_subtitle">Definitions and formulas by grade.</string>
+    <string name="subject_notes_chemistry">Chemistry</string>
+    <string name="subject_notes_chemistry_subtitle">Key terms and definitions by grade.</string>
+    <string name="subject_notes_economics">Economics</string>
+    <string name="subject_notes_economics_subtitle">Grade 12 definitions by chapter.</string>
+    <string name="subject_notes_english">English Dialogues &amp; Q&amp;A</string>
+    <string name="subject_notes_english_subtitle">Dialogues by grade and Grade 12 Q&amp;A.</string>
+    <string name="subject_notes_definitions">Definitions</string>
+    <string name="subject_notes_formulas">Formulas</string>
+    <string name="subject_notes_dialogues">Dialogues</string>
+    <string name="subject_notes_qa">Q&amp;A</string>
+    <string name="subject_notes_hint_cards">Choose a chapter, then tap a card to reveal its answer.</string>
+    <string name="subject_notes_hint_dialogues">Choose a unit to read the full dialogue offline.</string>
+    <string name="subject_notes_loading">Loading subject notes…</string>
+</resources>

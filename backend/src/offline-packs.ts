@@ -122,7 +122,7 @@ export class OfflinePacks {
     const revisions = await this.db.questionRevision.findMany({
       where, skip, take: packSize, orderBy: { questionId: 'asc' },
       select: {
-        id: true, questionId: true, prompt: true, explanation: true, type: true, difficulty: true, updatedAt: true,
+        id: true, questionId: true, prompt: true, explanation: true, type: true, tags: true, difficulty: true, updatedAt: true,
         topic: { select: { ...catalogLabel, chapterNumber: true } },
         question: { select: { premiumPackCode: true } },
         image: { select: { id: true, alt: true } },
@@ -137,8 +137,10 @@ export class OfflinePacks {
     ` : [];
     const metadata = new Map(assets.map((asset) => [asset.id, asset]));
     const image = (ref: { id: string; alt: string } | null) => ref ? { ...ref, ...metadata.get(ref.id)! } : null;
-    const entries: PackEntry[] = revisions.map(({ updatedAt: _updatedAt, question: _question, ...revision }) => {
-      const payload = JSON.stringify({ ...revision, ...(id.startsWith('p') && { isPremium: true }),
+    const entries: PackEntry[] = revisions.map(({ updatedAt: _updatedAt, question: _question, tags, ...revision }) => {
+      const payload = JSON.stringify({ ...revision,
+        practiceTags: tags.filter((tag) => tag === 'past-question' || tag.startsWith('subsection:')),
+        ...(id.startsWith('p') && { isPremium: true }),
         image: image(revision.image), explanationImage: image(revision.explanationImage) });
       return { revisionId: revision.id, bytes: Buffer.byteLength(payload), checksum: sha256(payload), payload };
     });

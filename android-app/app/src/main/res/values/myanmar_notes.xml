@@ -1,0 +1,12 @@
+<resources>
+    <string name="mm_notes_title">မြန်မာစာ</string>
+    <string name="mm_notes_subtitle">အတန်းအလိုက် ခက်ဆစ်နှင့် အလင်္ကာများ</string>
+    <string name="mm_poetry">ကဗျာ</string>
+    <string name="mm_prose">စကားပြေ</string>
+    <string name="mm_play">ပြဇာတ်</string>
+    <string name="mm_figures">အလင်္ကာ</string>
+    <string name="mm_glossary">ခက်ဆစ်</string>
+    <string name="mm_hint">သင်ခန်းစာရွေးပြီး အဓိပ္ပာယ်ကြည့်ရန် ကတ်ကို နှိပ်ပါ။</string>
+    <string name="mm_loading">မြန်မာစာမှတ်စုများ ဖွင့်နေသည်…</string>
+    <string name="mm_card_count">ကတ် %1$d ခု</string>
+</resources>

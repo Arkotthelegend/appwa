@@ -65,6 +65,7 @@ data class Subject(
     val applicability: String? = null,
     val chapterNumber: Int? = null,
     val locked: Boolean = false,
+    val practiceOptions: List<PracticeOption>? = null,
 )
 data class Choice(val id: String, val text: String)
 data class Question(
@@ -80,7 +81,8 @@ data class Grade(
 )
 data class PracticeInput(val subjectId: String, val requestId: String, val questionCount: Int,
     val topicIds: List<String>, val allowMultiple: Boolean = true,
-    val retrySessionId: String? = null)
+    val retrySessionId: String? = null,
+    val bank: String? = null, val quizType: String? = null, val subsection: String? = null)
 data class AnswerInput(val optionIds: List<String>)
 data class ReportInput(val revisionId: String, val reason: String, val details: String?)
 data class ReportedRevision(val questionId: String, val prompt: String, val number: Int)
@@ -191,14 +193,15 @@ interface PracticeApi {
     suspend fun ticket(@Header("Authorization") bearer: String, @Body input: TicketInput): SupportTicket
 
     @GET("v1/subjects?multiple=true")
-    suspend fun subjects(@Header("Authorization") bearer: String): List<Subject>
+    suspend fun subjects(@Header("Authorization") bearer: String, @Query("bank") bank: String? = null): List<Subject>
 
     @GET("v1/subjects/{id}/topics")
-    suspend fun topics(@Header("Authorization") bearer: String, @Path("id") id: String): List<Subject>
+    suspend fun topics(@Header("Authorization") bearer: String, @Path("id") id: String, @Query("bank") bank: String? = null): List<Subject>
 
     @GET("v1/questions/available-count")
     suspend fun count(@Header("Authorization") bearer: String, @Query("subjectId") subjectId: String,
-        @Query("topicIds") topics: String?): Availability
+        @Query("topicIds") topics: String?, @Query("bank") bank: String? = null,
+        @Query("quizType") quizType: String? = null, @Query("subsection") subsection: String? = null): Availability
 
     @POST("v1/practice/sessions")
     suspend fun start(@Header("Authorization") bearer: String, @Body input: PracticeInput): PracticeSession

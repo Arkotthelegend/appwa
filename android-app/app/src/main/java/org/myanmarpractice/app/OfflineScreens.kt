@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -74,11 +75,15 @@ internal fun OfflineLibrary(state: PracticeState, vm: PracticeViewModel, section
                 SecondaryButton(enabled = !state.busy, onClick = { vm.offlineCollection(review = false) }) { Text(stringResource(R.string.bookmarks)) }
                 SecondaryButton(enabled = !state.busy, onClick = { vm.offlineCollection(review = true) }) { Text(stringResource(R.string.review_wrong_offline)) }
             }
+            if (state.setup.past) Section(stringResource(R.string.past_title))
             Section(stringResource(R.string.downloaded_packs))
-            if (local.packs.isEmpty()) {
+            val packs = local.packs.filter { pack ->
+                pack.topicName == null || pack.topicName.startsWith("Past Questions — ") == state.setup.past
+            }
+            if (packs.isEmpty()) {
                 StudyPanel(tone = StudyTone.Neutral) { Text(stringResource(R.string.no_downloaded_packs)) }
             }
-            local.packs.forEach { pack ->
+            packs.forEach { pack ->
                 val transferring = local.transfers.any { it.packId == pack.id && it.status in working }
                 DownloadedPackCard(pack, !state.busy, transferring, { vm.offlineSetup(pack) }, { vm.previewPack(pack.id) }) {
                     removeId = pack.id
@@ -289,11 +294,11 @@ internal fun OfflineSetup(state: PracticeState, vm: PracticeViewModel) {
         val name = state.local.selectedPack?.topicName ?: state.setup.subject?.name
         name?.let { Text(it, color = StudyBannerTint) }
     }
-    StudyPanel {
-        Section(stringResource(R.string.topic))
-        Chips(state.topics, { it.id in state.setup.topicIds }, { it.name }, !state.busy, StudyTone.Slate) { vm.toggleTopic(it.id) }
-        Text(stringResource(R.string.offline_keep_all_topics), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (state.setup.available == null) {
+        PracticeSteps(state, vm)
+        return
     }
+    PracticeSummary(state)
     StudyPanel {
         val counts = PracticeQuestionCounts
         NumberWheelPicker(stringResource(R.string.question_count), counts, minOf(state.setup.count, counts.last()),
@@ -308,29 +313,36 @@ internal fun OfflineSetup(state: PracticeState, vm: PracticeViewModel) {
 }
 
 @Composable
-internal fun OfflineCollection(state: PracticeState, vm: PracticeViewModel) {
+internal fun OfflineCollection(state: PracticeState, vm: PracticeViewModel, modifier: Modifier = Modifier) {
     val review = state.screen == Screen.OfflineReview
-    StudyBanner(illustration = if (review) R.drawable.reed_3d_review else R.drawable.reed_3d_bookmark) {
-        Title(stringResource(if (review) R.string.offline_wrong_answers else R.string.offline_bookmarks))
-    }
-    if (state.local.collection.isEmpty() && !state.busy && state.error == null) {
-        StudyPanel(tone = StudyTone.Neutral) { Text(stringResource(R.string.no_local_questions)) }
-    }
-    state.local.collection.forEach { item ->
-        StudyPanel {
-            Text(item.prompt ?: stringResource(R.string.question_needs_download), style = MaterialTheme.typography.titleMedium)
-            item.mastered?.let {
-                StudyTag(stringResource(if (it) R.string.last_answer_was_correct else R.string.needs_review),
-                    if (it) StudyTone.Slate else StudyTone.Warning)
-            }
-            if (!item.available) Text(stringResource(R.string.redownload_pack_notice), color = StudyTone.Warning.colors().ink)
-            if (item.available) StudyLink(stringResource(R.string.answer_again), !state.busy, StudyTone.Slate) {
-                vm.retryOfflineQuestion(item.questionId)
-            }
-            if (!review) TextButton(onClick = { vm.removeOfflineBookmark(item.questionId) }, enabled = !state.busy) {
-                Text(stringResource(R.string.remove_bookmark))
+    ScreenLazyColumn(modifier, study = true) {
+        item { LearningStatus(state, vm::retry) }
+        item {
+            StudyBanner(illustration = if (review) R.drawable.reed_3d_review else R.drawable.reed_3d_bookmark) {
+                Title(stringResource(if (review) R.string.offline_wrong_answers else R.string.offline_bookmarks))
             }
         }
+        if (state.local.collection.isEmpty() && !state.busy && state.error == null) {
+            item { StudyPanel(tone = StudyTone.Neutral) { Text(stringResource(R.string.no_local_questions)) } }
+        }
+        items(state.local.collection, key = { it.questionId }) { item ->
+            StudyPanel {
+                QuestionText(item.prompt ?: stringResource(R.string.question_needs_download), style = MaterialTheme.typography.titleMedium)
+                item.mastered?.let {
+                    StudyTag(stringResource(if (it) R.string.last_answer_was_correct else R.string.needs_review),
+                        if (it) StudyTone.Slate else StudyTone.Warning)
+                }
+                if (!item.available) Text(stringResource(R.string.redownload_pack_notice), color = StudyTone.Warning.colors().ink)
+                if (item.available) StudyLink(stringResource(R.string.answer_again), !state.busy, StudyTone.Slate) {
+                    vm.retryOfflineQuestion(item.questionId)
+                }
+                if (!review) TextButton(onClick = { vm.removeOfflineBookmark(item.questionId) }, enabled = !state.busy) {
+                    Text(stringResource(R.string.remove_bookmark))
+                }
+            }
+        }
+        if (state.local.next != null) {
+            item { Action(stringResource(R.string.load_more), !state.busy) { vm.offlineCollection(review, more = true) } }
+        }
     }
-    if (state.local.next != null) Action(stringResource(R.string.load_more), !state.busy) { vm.offlineCollection(review, more = true) }
 }

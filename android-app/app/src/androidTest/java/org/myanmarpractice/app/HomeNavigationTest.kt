@@ -104,6 +104,19 @@ class HomeNavigationTest {
         compose.onNode(photoFor(4)).assertDoesNotExist()
     }
 
+    @Test fun oldQuestionsTabFollowsGradeTwelveVisibility() {
+        val visible = mutableStateOf(false)
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                var tab by remember { mutableStateOf(HomeTab.Today) }
+                HomeNavigation(tab, showPast = visible.value) { tab = it }
+            }
+        }
+        compose.onNodeWithText("Old questions").assertDoesNotExist()
+        compose.runOnIdle { visible.value = true }
+        compose.onNodeWithText("Old questions").performClick().assertIsSelected()
+    }
+
     private fun selectTabs(rail: Boolean) {
         compose.setContent {
             PracticeTheme(AppLanguage.English) {

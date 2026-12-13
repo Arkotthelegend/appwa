@@ -1,5 +1,13 @@
 # Phase progress
 
+## December 13, 2026 Accounts & Audit numbered pagination
+
+Added numbered pagination, page size selection (`10` / `20` / `50`), total counts, smart ellipsis page buttons, jump-to-page, URL state persistence, and Audit Log text search for **Accounts** (`GET /v1/admin/users`) and **Audit Log** (`GET /v1/admin/audit-logs`) on the Windows working tree based on `2cabe56`:
+
+- **Backend (`backend/src/controllers.ts`, `backend/src/administration.ts`).** Extended `userDirectoryQuery` and `auditQuery` with validated `page` (`1..10000`) and `pageSize` (`5..100`) plus `q` search on `/v1/admin/audit-logs` (`action`, `entity`, `entityId`, actor name/email). `Administration.users()` and `Administration.history()` now return `{ items, next, total, page, pageSize, totalPages }` while preserving legacy `after` cursor mode when `page` is omitted.
+- **Admin CMS (`admin-web/src/PaginationBar.tsx`, `WorkflowPanels.tsx`, `api.ts`, `i18n.tsx`, `main.tsx`, `styles.css`).** Replaced the append-only Load More lists in `People` (`Accounts`) and `AuditLog` with `useNumberedPage` + reusable `PaginationBar` (`Showing {from}–{to} of {total}`, per-page selector, First/Previous/numbered/Next/Last buttons, jump-to-page for `> 5` pages, refresh action, smooth top scroll, and URL query sync across `page`, `pageSize`, `q`, `admins`, and `entity`), plus Audit Log text search and expanded entity categories.
+- **Verification.** Backend `npm run lint` (`tsc --noEmit`), `npm run build` (`prisma generate && tsc -p tsconfig.build.json`), and `npm test -- test/administration-pagination.test.ts test/daily-exam-rules.test.ts test/support-local.test.ts` (`3/3` files, `102/102` tests) passed. Admin CMS `npm run build` (`tsc --noEmit && vite build`) and `npm run build -- --mode firebase` both exited `0`. Production deployment of this update remains pending.
+
 ## December 13, 2026 Daily Exam public MCQ selection and Beta install
 
 Updated the Daily Exam generator (`backend/src/daily-exam-generator.ts`) and integration specs (`backend/test/daily-exam-integration.test.ts`) on the Windows working tree based on `e84f00c`, and installed signed hosted Beta `0.1.41-beta` (`versionCode: 42`) on the physical device:

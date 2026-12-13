@@ -80,8 +80,20 @@ export class IdentityController {
 
 const requestChanges = decisionInput.required({ note: true });
 const uploadBody = z.strictObject({ alt: contentText(160) });
-const userDirectoryQuery = pageQuery.extend({ admins: z.literal('true').optional(), q: z.string().trim().max(254).optional() });
-const auditQuery = pageQuery.extend({ entity: z.string().trim().max(40).optional() });
+const pageNumber = z.string().regex(/^\d{1,5}$/).transform(Number).pipe(z.number().int().min(1).max(10_000)).optional();
+const pageSizeNumber = z.string().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().int().min(5).max(100)).optional();
+const userDirectoryQuery = pageQuery.extend({
+  admins: z.literal('true').optional(),
+  q: z.string().trim().max(254).optional(),
+  page: pageNumber,
+  pageSize: pageSizeNumber,
+});
+const auditQuery = pageQuery.extend({
+  entity: z.string().trim().max(40).optional(),
+  q: z.string().trim().max(120).optional(),
+  page: pageNumber,
+  pageSize: pageSizeNumber,
+});
 
 function imageResponse(image: { bytes: Buffer; mime: string }) {
   return new StreamableFile(image.bytes, { type: image.mime, disposition: 'inline', length: image.bytes.length });
@@ -448,8 +460,8 @@ export class WorkflowController {
   @Get('users')
   @Requires(p.manageAdmin)
   users(@Query() query: unknown) {
-    const { after, admins, q } = read(userDirectoryQuery, query);
-    return this.admin.users(after, admins === 'true', q);
+    const { after, admins, q, page, pageSize } = read(userDirectoryQuery, query);
+    return this.admin.users({ after, page, pageSize, adminsOnly: admins === 'true', search: q });
   }
 
   @Get('assignees')
@@ -479,8 +491,8 @@ export class WorkflowController {
   @Get('audit-logs')
   @Requires(p.audit)
   auditLog(@Query() query: unknown) {
-    const { after, entity } = read(auditQuery, query);
-    return this.admin.history(after, entity);
+    const { after, entity, q, page, pageSize } = read(auditQuery, query);
+    return this.admin.history({ after, page, pageSize, entity, search: q });
   }
 
   @Post('assets')

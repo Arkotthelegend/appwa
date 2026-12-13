@@ -1,5 +1,9 @@
 # Reed development roadmap
 
+## Admin CMS Accounts & Audit pagination
+
+Working tree changes based on `2cabe56` replace the append-only Load More controls in **Accounts & Audit** with full server-backed numbered pagination (`GET /v1/admin/users` and `GET /v1/admin/audit-logs`), page-size switching (`10` / `20` / `50`), total matching counts, smart ellipsis page navigation, jump-to-page, URL state sync, and Audit Log text search (`action`, `entityId`, actor) while preserving legacy `after` cursor callers. Backend TypeScript lint, build, and `102/102` unit tests (`administration-pagination.test.ts`, `daily-exam-rules.test.ts`, `support-local.test.ts`) plus Admin CMS `vite build` (Render and Firebase modes) passed locally on December 13, 2026; production rollout to Render and Firebase Hosting remains pending. [Verification](PHASE_PROGRESS.md#december-13-2026-accounts--audit-numbered-pagination) · [Accounts & Audit guide](ADMIN_CMS.md#account-activity-and-directory)
+
 ## Notes tab and offline Grammar notes
 
 Working tree changes based on `c25fdf9` add the **Notes** (`မှတ်စု`) Home tab and an offline, free-for-all **Grammar** reader (`Notes → Grammar → Grammar Topics / Past Exam → Topic Detail`) backed by `android-app/app/src/main/assets/grammar_notes.json` (exported from `Arkotthelegend/reference` commit `7f63e7cd51cbf7ff6e982938bee3b011ed55ccf6`). Learners browse **55** standard topics (`53` with structured notes, `2,316` sentences) and **31** past-exam topics (`232` sentences) and check each sentence mentally before tapping **Tap to view answer** (**အဖြေကြည့်ရန် နှိပ်ပါ**), completely independent from practice quota, exams, and leaderboards.

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, message, personLabel, query, type DirectoryUser, type ExplanationTask, type ImageAsset,
-  type Page, type PersonSummary, type ReportRow, type Revision, type Subject, type UserRow } from './api';
+  type NumberedPage, type Page, type PersonSummary, type ReportRow, type Revision, type Subject, type UserRow } from './api';
 import { AssetPreview, RichText, UploadField } from './ContentPreview';
 import { RevisionSnapshot } from './RevisionHistory';
 import { Button } from './components/ui/button';
+import { PAGE_SIZE_OPTIONS, PaginationBar } from './PaginationBar';
 import { pickSearch, type QueueLocation } from './adminLocation';
 import { useI18n } from './i18n';
 import { useSupportLabels } from './SupportKnowledgeDesk';
@@ -43,6 +44,44 @@ function usePage<T>(path: string) {
     finally { if (!signal.aborted) setBusy(false); }
   }
   return { data, busy, error, more, refresh: () => setKey((value) => value + 1) };
+}
+
+function parsePositiveInt(raw: string | null, fallback: number, min = 1, max = 10_000) {
+  if (!raw || !/^\d+$/.test(raw)) return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, parsed));
+}
+
+function normalizePageSize(raw: string | null): number {
+  const parsed = parsePositiveInt(raw, 20, 5, 100);
+  return (PAGE_SIZE_OPTIONS as readonly number[]).includes(parsed) ? parsed : 20;
+}
+
+function useNumberedPage<T>(path: string) {
+  const [data, setData] = useState<NumberedPage<T>>();
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState('');
+  const [key, setKey] = useState(0);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    setBusy(true);
+    setError('');
+    api<NumberedPage<T>>(path, { signal: abort.signal })
+      .then((result) => {
+        if (!abort.signal.aborted) setData(result);
+      })
+      .catch((failure) => {
+        if (!abort.signal.aborted) setError(message(failure));
+      })
+      .finally(() => {
+        if (!abort.signal.aborted) setBusy(false);
+      });
+    return () => abort.abort();
+  }, [path, key]);
+
+  return { data, busy, error, refresh: () => setKey((value) => value + 1) };
 }
 
 function PageControls({ page, emptyText }: { page: ReturnType<typeof usePage>; emptyText?: string }) {
@@ -324,38 +363,131 @@ export function People({ userId, search, updateSearch, superadmin, onEntitlement
   userId: string; superadmin: boolean; onEntitlements?: (userId: string) => void;
 }) {
   const { t } = useI18n();
+  const sectionRef = useRef<HTMLElement>(null);
   const adminsOnly = search.get('admins') === 'true';
-  const [draft, setDraft] = useState('');
-  const [term, setTerm] = useState('');
-  return <section className="stack">
-    <form className="actions" role="search" onSubmit={(event) => { event.preventDefault(); setTerm(draft.trim()); }}>
+  const term = search.get('q')?.trim() ?? '';
+  const currentPage = parsePositiveInt(search.get('page'), 1);
+  const pageSize = normalizePageSize(search.get('pageSize'));
+  const [draft, setDraft] = useState(term);
+
+  useEffect(() => {
+    setDraft(term);
+  }, [term]);
+
+  function changePage(nextPage: number) {
+    updateSearch({ page: nextPage <= 1 ? undefined : String(nextPage) });
+    sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function changePageSize(nextSize: number) {
+    updateSearch({ pageSize: nextSize === 20 ? undefined : String(nextSize), page: undefined });
+  }
+
+  return <section className="stack" ref={sectionRef}>
+    <form className="actions" role="search" onSubmit={(event) => {
+      event.preventDefault();
+      updateSearch({ q: draft.trim() || undefined, page: undefined });
+    }}>
       <label>{t('searchAccounts')}<input type="search" value={draft} maxLength={254}
         onChange={(event) => setDraft(event.target.value)} /></label>
       <Button type="submit">{t('searchAccountsButton')}</Button>
-      {term && <Button variant="outline" type="button" onClick={() => { setDraft(''); setTerm(''); }}>
+      {term && <Button variant="outline" type="button" onClick={() => {
+        setDraft('');
+        updateSearch({ q: undefined, page: undefined });
+      }}>
         {t('clearAccountSearch')}
       </Button>}
     </form>
     <div className="actions" role="group" aria-label={t('accountFilter')}>
       <Button variant={adminsOnly ? 'outline' : 'subtle'} aria-pressed={!adminsOnly}
-        onClick={() => updateSearch({ admins: undefined })}>{t('allAccounts')}</Button>
+        onClick={() => updateSearch({ admins: undefined, page: undefined })}>{t('allAccounts')}</Button>
       <Button variant={adminsOnly ? 'subtle' : 'outline'} aria-pressed={adminsOnly}
-        onClick={() => updateSearch({ admins: 'true' })}>{t('adminsOnly')}</Button>
+        onClick={() => updateSearch({ admins: 'true', page: undefined })}>{t('adminsOnly')}</Button>
     </div>
-    <AccountDirectory key={JSON.stringify([adminsOnly, term])} adminsOnly={adminsOnly} term={term}
-      userId={userId} superadmin={superadmin} onEntitlements={onEntitlements} />
+    <AccountDirectory
+      adminsOnly={adminsOnly}
+      term={term}
+      pageNumber={currentPage}
+      pageSize={pageSize}
+      userId={userId}
+      superadmin={superadmin}
+      onEntitlements={onEntitlements}
+      onPageChange={changePage}
+      onPageSizeChange={changePageSize}
+    />
   </section>;
 }
 
-function AccountDirectory({ adminsOnly, term, userId, superadmin, onEntitlements }: {
-  adminsOnly: boolean; term: string; userId: string; superadmin: boolean; onEntitlements?: (userId: string) => void;
+function AccountDirectory({
+  adminsOnly, term, pageNumber, pageSize, userId, superadmin, onEntitlements, onPageChange, onPageSizeChange,
+}: {
+  adminsOnly: boolean;
+  term: string;
+  pageNumber: number;
+  pageSize: number;
+  userId: string;
+  superadmin: boolean;
+  onEntitlements?: (userId: string) => void;
+  onPageChange: (nextPage: number) => void;
+  onPageSizeChange: (nextSize: number) => void;
 }) {
-  const { t } = useI18n();
-  const page = usePage<DirectoryUser>(query('/admin/users', { admins: adminsOnly ? 'true' : undefined, q: term || undefined }));
+  const { t, localize } = useI18n();
+  const page = useNumberedPage<DirectoryUser>(query('/admin/users', {
+    admins: adminsOnly ? 'true' : undefined,
+    q: term || undefined,
+    page: String(pageNumber),
+    pageSize: String(pageSize),
+  }));
+  const items = page.data?.items ?? [];
+  const total = page.data?.total ?? 0;
+  const totalPages = page.data?.totalPages ?? 1;
+  const effectivePage = page.data?.page ?? pageNumber;
+
   return <>
-    {page.data?.items.map((user) => <UserRoles key={user.id} user={user} self={user.id === userId} superadmin={superadmin}
-      onEntitlements={onEntitlements} onRemoved={adminsOnly ? page.refresh : undefined} />)}
-    <PageControls page={page} emptyText={t('noAccounts')} />
+    {page.data && (
+      <PaginationBar
+        compact
+        page={effectivePage}
+        pageSize={pageSize}
+        total={total}
+        totalPages={totalPages}
+        itemCount={items.length}
+        busy={page.busy}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+        onRefresh={page.refresh}
+      />
+    )}
+    {page.busy && !page.data && <span role="status">{t('loading')}</span>}
+    {page.error && (
+      <div className="actions">
+        <p role="alert" className="error">{localize(page.error)}</p>
+        <Button variant="outline" onClick={page.refresh}>{t('retry')}</Button>
+      </div>
+    )}
+    {items.map((user) => (
+      <UserRoles
+        key={user.id}
+        user={user}
+        self={user.id === userId}
+        superadmin={superadmin}
+        onEntitlements={onEntitlements}
+        onRemoved={adminsOnly ? page.refresh : undefined}
+      />
+    ))}
+    {!page.busy && page.data && items.length === 0 && <p className="muted">{t('noAccounts')}</p>}
+    {page.data && items.length > 0 && (
+      <PaginationBar
+        page={effectivePage}
+        pageSize={pageSize}
+        total={total}
+        totalPages={totalPages}
+        itemCount={items.length}
+        busy={page.busy}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+      />
+    )}
   </>;
 }
 
@@ -423,32 +555,119 @@ type Audit = { id: string; actorId: string; actor?: PersonSummary | null; action
 const auditEntities = [
   ['', 'All / အားလုံး'],
   ['question', 'Questions / မေးခွန်း'],
+  ['question-import', 'Question Imports / မေးခွန်းသွင်းမှု'],
   ['subject', 'Subjects / ဘာသာရပ်'],
   ['topic', 'Topics / အခန်း'],
+  ['grammar_topic', 'Grammar Topics / Grammar ခေါင်းစဉ်'],
+  ['grammar_item', 'Grammar Items / Grammar စာကြောင်း'],
   ['report', 'Reports / တိုင်ကြားချက်'],
   ['competition', 'Competitions / ပြိုင်ပွဲ'],
   ['daily_exam_config', 'Daily Exam Config'],
+  ['daily_exam_occurrence', 'Daily Exam Occurrences'],
+  ['daily_exam_entry', 'Daily Exam Entries'],
   ['support.ticket', 'Support Tickets'],
   ['support.faq', 'Support FAQs'],
   ['user', 'Accounts / အကောင့်'],
 ] as const;
-export function AuditLog() {
-  const { lang, formatDate: displayDate } = useI18n();
-  const [entity, setEntity] = useState('');
-  const page = usePage<Audit>(query('/admin/audit-logs', { entity: entity || undefined }));
-  return <section className="stack">
-    <div className="actions">
+export function AuditLog({ search, updateSearch }: QueueLocation) {
+  const { t, lang, localize, formatDate: displayDate } = useI18n();
+  const sectionRef = useRef<HTMLElement>(null);
+  const entity = search.get('entity') ?? '';
+  const term = search.get('q')?.trim() ?? '';
+  const currentPage = parsePositiveInt(search.get('page'), 1);
+  const pageSize = normalizePageSize(search.get('pageSize'));
+  const [draft, setDraft] = useState(term);
+
+  useEffect(() => {
+    setDraft(term);
+  }, [term]);
+
+  const page = useNumberedPage<Audit>(query('/admin/audit-logs', {
+    entity: entity || undefined,
+    q: term || undefined,
+    page: String(currentPage),
+    pageSize: String(pageSize),
+  }));
+
+  const items = page.data?.items ?? [];
+  const total = page.data?.total ?? 0;
+  const totalPages = page.data?.totalPages ?? 1;
+  const effectivePage = page.data?.page ?? currentPage;
+
+  function changePage(nextPage: number) {
+    updateSearch({ page: nextPage <= 1 ? undefined : String(nextPage) });
+    sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function changePageSize(nextSize: number) {
+    updateSearch({ pageSize: nextSize === 20 ? undefined : String(nextSize), page: undefined });
+  }
+
+  return <section className="stack" ref={sectionRef}>
+    <div className="audit-toolbar">
       <label>{lang === 'en' ? 'Category' : 'အမျိုးအစား'}
-        <select value={entity} onChange={(event) => setEntity(event.target.value)}>
+        <select
+          value={entity}
+          onChange={(event) => updateSearch({ entity: event.target.value || undefined, page: undefined })}
+        >
           {auditEntities.map(([value, label]) => <option key={value || 'all'} value={value}>{label}</option>)}
         </select>
       </label>
+      <form className="actions" role="search" onSubmit={(event) => {
+        event.preventDefault();
+        updateSearch({ q: draft.trim() || undefined, page: undefined });
+      }}>
+        <label>{t('searchAudit')}<input type="search" value={draft} maxLength={120}
+          onChange={(event) => setDraft(event.target.value)} /></label>
+        <Button type="submit">{t('searchAccountsButton')}</Button>
+        {term && <Button variant="outline" type="button" onClick={() => {
+          setDraft('');
+          updateSearch({ q: undefined, page: undefined });
+        }}>
+          {t('clearAuditSearch')}
+        </Button>}
+      </form>
     </div>
-    <ol className="register timeline">{page.data?.items.map((entry) => <li key={entry.id}>
-      <strong>{entry.action}</strong> · {displayDate(entry.createdAt)}
-      <p><code>{entry.entity} {entry.entityId}</code></p>
-      <p className="muted">{personLabel(entry.actor, entry.actorId)}</p>
-    </li>)}</ol>
-    <PageControls page={page} />
+    {page.data && (
+      <PaginationBar
+        compact
+        page={effectivePage}
+        pageSize={pageSize}
+        total={total}
+        totalPages={totalPages}
+        itemCount={items.length}
+        busy={page.busy}
+        onPageChange={changePage}
+        onPageSizeChange={changePageSize}
+        onRefresh={page.refresh}
+      />
+    )}
+    {page.busy && !page.data && <span role="status">{t('loading')}</span>}
+    {page.error && (
+      <div className="actions">
+        <p role="alert" className="error">{localize(page.error)}</p>
+        <Button variant="outline" onClick={page.refresh}>{t('retry')}</Button>
+      </div>
+    )}
+    {items.length > 0 && (
+      <ol className="register timeline">{items.map((entry) => <li key={entry.id}>
+        <strong>{entry.action}</strong> · {displayDate(entry.createdAt)}
+        <p><code>{entry.entity} {entry.entityId}</code></p>
+        <p className="muted">{personLabel(entry.actor, entry.actorId)}</p>
+      </li>)}</ol>
+    )}
+    {!page.busy && page.data && items.length === 0 && <p className="muted">{t('noRecords')}</p>}
+    {page.data && items.length > 0 && (
+      <PaginationBar
+        page={effectivePage}
+        pageSize={pageSize}
+        total={total}
+        totalPages={totalPages}
+        itemCount={items.length}
+        busy={page.busy}
+        onPageChange={changePage}
+        onPageSizeChange={changePageSize}
+      />
+    )}
   </section>;
 }

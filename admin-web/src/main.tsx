@@ -603,7 +603,7 @@ function Workspace({ email }: { email: string | null }) {
                   </div>
                 )}
                 {(activePage === 'audit' || search.get('view') === 'audit' || !canManageAdmin) && canReadAudit ? (
-                  <AuditLog />
+                  <AuditLog {...queueLocation} />
                 ) : (
                   <People
                     {...queueLocation}

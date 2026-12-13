@@ -1,15 +1,45 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { audit } from './audit';
 import { codesFor, requireCode } from './auth';
 import { Database } from './database';
 import { permissions as p, type RoleCode } from './permissions';
 import { yangonDay } from './yangon-day';
 
-const pageSize = 50;
+const defaultPageSize = 50;
+const minPageSize = 5;
+const maxPageSize = 100;
 const userSelect = { id: true, createdAt: true, roles: { select: { roleCode: true }, orderBy: { roleCode: 'asc' } } } as const;
 
-function userPage<T extends { id: string }>(rows: T[]) {
-  return { items: rows.slice(0, pageSize), next: rows.length > pageSize ? rows[pageSize - 1]!.id : null };
+export type UsersPageOptions = {
+  after?: string;
+  page?: number;
+  pageSize?: number;
+  adminsOnly?: boolean;
+  search?: string;
+};
+
+export type AuditHistoryOptions = {
+  after?: string;
+  page?: number;
+  pageSize?: number;
+  entity?: string;
+  search?: string;
+};
+
+function clampPageSize(pageSize?: number): number {
+  return Math.min(maxPageSize, Math.max(minPageSize, pageSize ?? defaultPageSize));
+}
+
+function escapeContains(value?: string): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  // PostgreSQL treats %, _ and backslash as pattern characters in contains filters.
+  return trimmed.replace(/[\\%_]/g, '\\$&');
+}
+
+function userPage<T extends { id: string }>(rows: T[], limit = defaultPageSize) {
+  return { items: rows.slice(0, limit), next: rows.length > limit ? rows[limit - 1]!.id : null };
 }
 
 @Injectable()
@@ -38,22 +68,57 @@ export class Administration {
     };
   }
 
-  async users(after?: string, adminsOnly = false, search?: string) {
-    // PostgreSQL treats %, _ and backslash as pattern characters in contains filters.
-    const term = search?.replace(/[\\%_]/g, '\\$&');
-    const rows = await this.db.appUser.findMany({
-      where: {
-        ...(after ? { id: { gt: after } } : {}),
-        ...(adminsOnly ? { roles: { some: {} } } : {}),
-        ...(term ? { OR: [
+  async users(options: UsersPageOptions = {}) {
+    const limit = clampPageSize(options.pageSize);
+    const term = escapeContains(options.search);
+    const baseWhere: Prisma.AppUserWhereInput = {
+      ...(options.adminsOnly ? { roles: { some: {} } } : {}),
+      ...(term ? {
+        OR: [
           { displayName: { contains: term, mode: 'insensitive' } },
           { email: { contains: term, mode: 'insensitive' } },
-        ] } : {}),
-      },
-      orderBy: { id: 'asc' }, take: pageSize + 1,
+        ],
+      } : {}),
+    };
+
+    const total = await this.db.appUser.count({ where: baseWhere });
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    // Legacy cursor mode stays intact when `after` is supplied without a numbered `page`.
+    if (options.after && options.page === undefined) {
+      const rows = await this.db.appUser.findMany({
+        where: { ...baseWhere, id: { gt: options.after } },
+        orderBy: { id: 'asc' },
+        take: limit + 1,
+        select: { ...userSelect, displayName: true, email: true },
+      });
+      const legacy = userPage(rows, limit);
+      return { ...legacy, total, page: 1, pageSize: limit, totalPages };
+    }
+
+    const safePage = Math.min(Math.max(1, options.page ?? 1), totalPages);
+    const skip = (safePage - 1) * limit;
+    const orderBy: Prisma.AppUserOrderByWithRelationInput | Prisma.AppUserOrderByWithRelationInput[] =
+      options.page !== undefined
+        ? [{ createdAt: 'desc' }, { id: 'desc' }]
+        : { id: 'asc' };
+
+    const items = await this.db.appUser.findMany({
+      where: baseWhere,
+      orderBy,
+      skip,
+      take: limit,
       select: { ...userSelect, displayName: true, email: true },
     });
-    return userPage(rows);
+
+    return {
+      items,
+      next: safePage < totalPages ? (items.at(-1)?.id ?? null) : null,
+      total,
+      page: safePage,
+      pageSize: limit,
+      totalPages,
+    };
   }
 
   async assignees(actorId: string, kind: 'explanation' | 'report', after?: string) {
@@ -64,7 +129,7 @@ export class Administration {
         ...(after ? { id: { gt: after } } : {}),
         roles: { some: { role: { permissions: { some: { permissionCode: eligible } } } } },
       },
-      orderBy: { id: 'asc' }, take: pageSize + 1, select: { ...userSelect, displayName: true, email: true },
+      orderBy: { id: 'asc' }, take: defaultPageSize + 1, select: { ...userSelect, displayName: true, email: true },
     });
     return userPage(rows);
   }
@@ -93,13 +158,61 @@ export class Administration {
     }, true);
   }
 
-  async history(after?: string, entity?: string) {
-    const rows = await this.db.adminAuditLog.findMany({
-      ...(entity ? { where: { entity } } : {}),
-      ...(after ? { cursor: { id: after }, skip: 1 } : {}),
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 51,
+  async history(options: AuditHistoryOptions = {}) {
+    const limit = clampPageSize(options.pageSize);
+    const term = escapeContains(options.search);
+    const baseWhere: Prisma.AdminAuditLogWhereInput = {
+      ...(options.entity ? { entity: options.entity } : {}),
+      ...(term ? {
+        OR: [
+          { action: { contains: term, mode: 'insensitive' } },
+          { entity: { contains: term, mode: 'insensitive' } },
+          { entityId: { contains: term, mode: 'insensitive' } },
+          { actor: { displayName: { contains: term, mode: 'insensitive' } } },
+          { actor: { email: { contains: term, mode: 'insensitive' } } },
+        ],
+      } : {}),
+    };
+
+    const total = await this.db.adminAuditLog.count({ where: baseWhere });
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    if (options.after && options.page === undefined) {
+      const rows = await this.db.adminAuditLog.findMany({
+        where: baseWhere,
+        cursor: { id: options.after },
+        skip: 1,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        include: { actor: { select: { displayName: true, email: true } } },
+      });
+      return {
+        items: rows.slice(0, limit),
+        next: rows.length > limit ? rows[limit - 1]?.id ?? null : null,
+        total,
+        page: 1,
+        pageSize: limit,
+        totalPages,
+      };
+    }
+
+    const safePage = Math.min(Math.max(1, options.page ?? 1), totalPages);
+    const skip = (safePage - 1) * limit;
+    const items = await this.db.adminAuditLog.findMany({
+      where: baseWhere,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip,
+      take: limit,
       include: { actor: { select: { displayName: true, email: true } } },
     });
-    return { items: rows.slice(0, 50), next: rows.length > 50 ? rows[49]?.id : null };
+
+    return {
+      items,
+      next: safePage < totalPages ? (items.at(-1)?.id ?? null) : null,
+      total,
+      page: safePage,
+      pageSize: limit,
+      totalPages,
+    };
   }
 }

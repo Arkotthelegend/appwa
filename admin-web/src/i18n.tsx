@@ -99,6 +99,18 @@ export interface Translations {
   revokeRole: string;
   confirmRevokeRole: string;
   noRecords: string;
+  paginationLabel: string;
+  showingRange: string;
+  perPage: string;
+  firstPage: string;
+  prevPage: string;
+  nextPage: string;
+  lastPage: string;
+  pageOf: string;
+  jumpToPage: string;
+  goToPage: string;
+  searchAudit: string;
+  clearAuditSearch: string;
 
   // Register & Filters
   questionRegisterTitle: string;
@@ -339,6 +351,18 @@ const translations: Record<Language, Translations> = {
     revokeRole: '{role} တာဝန်ကို ရုပ်သိမ်းရန်',
     confirmRevokeRole: '{role} တာဝန်ကို ရုပ်သိမ်းမည်လား။',
     noRecords: 'မှတ်တမ်း မရှိသေးပါ။',
+    paginationLabel: 'စာမျက်နှာ ရွေးချယ်မှု',
+    showingRange: '{from}–{to} / စုစုပေါင်း {total}',
+    perPage: 'တစ်မျက်နှာလျှင်',
+    firstPage: 'ပထမဆုံး စာမျက်နှာ',
+    prevPage: 'ရှေ့စာမျက်နှာ',
+    nextPage: 'နောက်စာမျက်နှာ',
+    lastPage: 'နောက်ဆုံး စာမျက်နှာ',
+    pageOf: 'စာမျက်နှာ {page} / {totalPages}',
+    jumpToPage: 'စာမျက်နှာသို့',
+    goToPage: 'သွားရန်',
+    searchAudit: 'လုပ်ဆောင်ချက်၊ ID သို့မဟုတ် ပြုလုပ်သူဖြင့် ရှာရန်',
+    clearAuditSearch: 'ရှာဖွေမှု ရှင်းရန်',
 
     // Register & Filters
     questionRegisterTitle: 'မေးခွန်းစာရင်း',
@@ -580,6 +604,18 @@ const translations: Record<Language, Translations> = {
     revokeRole: 'Revoke {role}',
     confirmRevokeRole: 'Revoke the {role} role from this account?',
     noRecords: 'No records yet.',
+    paginationLabel: 'Pagination',
+    showingRange: 'Showing {from}–{to} of {total}',
+    perPage: 'Per page',
+    firstPage: 'First page',
+    prevPage: 'Previous page',
+    nextPage: 'Next page',
+    lastPage: 'Last page',
+    pageOf: 'Page {page} of {totalPages}',
+    jumpToPage: 'Jump to page',
+    goToPage: 'Go',
+    searchAudit: 'Search action, entity ID, or actor',
+    clearAuditSearch: 'Clear search',
 
     // Register & Filters
     questionRegisterTitle: 'Question Register',

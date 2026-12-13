@@ -1463,3 +1463,70 @@ details.panel[open] { border-inline-start: 3px solid var(--reed-accent); }
 .admin-loading-tip h3 { font-size: .9rem; }
 .admin-loading-tip p { min-block-size: 3.5em; margin: .35rem 0; color: var(--reed-secondary); font-size: .9rem; }
 .admin-loading-tip button { margin-inline-start: -.5rem; }
+
+.audit-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .75rem 1rem;
+}
+
+.pagination-bar {
+  display: grid;
+  gap: .75rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--reed-line);
+  border-radius: .85rem;
+  background: var(--reed-surface);
+}
+
+.pagination-meta,
+.pagination-meta-actions,
+.pagination-controls,
+.pagination-pages,
+.pagination-jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
+}
+
+.pagination-meta,
+.pagination-controls {
+  justify-content: space-between;
+}
+
+.pagination-summary {
+  font-size: .875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagination-page-of {
+  font-weight: 400;
+}
+
+.pagination-page-size,
+.pagination-jump label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: .45rem;
+  font-size: .82rem;
+  color: var(--reed-secondary);
+}
+
+.pagination-page-size select {
+  min-width: 4.25rem;
+  padding: .3rem .55rem;
+}
+
+.pagination-jump input {
+  width: 4.5rem;
+  padding: .3rem .5rem;
+}
+
+.pagination-ellipsis {
+  padding-inline: .25rem;
+  user-select: none;
+}

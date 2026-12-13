@@ -236,6 +236,7 @@ export function personLabel(person: PersonSummary | null | undefined, fallbackId
   return fallbackId ? fallbackId.slice(0, 8) : '';
 }
 export type Page<T> = { items: T[]; next: string | null };
+export type NumberedPage<T> = Page<T> & { total: number; page: number; pageSize: number; totalPages: number };
 export type UserRow = { id: string; createdAt: string; roles: { roleCode: string }[]; displayName?: string | null; email?: string | null };
 export type DirectoryUser = UserRow & { displayName: string | null; email: string | null };
 export type ExplanationTask = {

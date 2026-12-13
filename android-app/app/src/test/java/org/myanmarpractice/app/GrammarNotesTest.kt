@@ -90,4 +90,30 @@ class GrammarNotesTest {
         assertEquals(local, selectGrammarCatalog(local, emptyRemote))
         assertEquals(populatedRemote, selectGrammarCatalog(local, populatedRemote))
     }
+
+    @Test fun paginatesListsAndBuildsCompactPageNumberWindows() {
+        val empty = paginateList(emptyList<Int>(), requestedPage = 3, pageSize = 5)
+        assertEquals(0, empty.page)
+        assertEquals(1, empty.totalPages)
+        assertTrue(empty.items.isEmpty())
+
+        val items = (1..12).toList()
+        val p0 = paginateList(items, requestedPage = -1, pageSize = 5)
+        assertEquals(0, p0.page)
+        assertEquals(3, p0.totalPages)
+        assertEquals(0, p0.startIndex)
+        assertEquals(5, p0.endIndexExclusive)
+        assertEquals(listOf(1, 2, 3, 4, 5), p0.items)
+
+        val p2 = paginateList(items, requestedPage = 99, pageSize = 5)
+        assertEquals(2, p2.page)
+        assertEquals(10, p2.startIndex)
+        assertEquals(12, p2.endIndexExclusive)
+        assertEquals(listOf(11, 12), p2.items)
+
+        assertEquals(listOf(0, 1, 2, 3), visiblePageNumbers(currentPage = 1, totalPages = 4))
+        assertEquals(listOf(0, 1, 2, null, 6), visiblePageNumbers(currentPage = 0, totalPages = 7))
+        assertEquals(listOf(0, null, 2, 3, 4, null, 6), visiblePageNumbers(currentPage = 3, totalPages = 7))
+        assertEquals(listOf(0, null, 4, 5, 6), visiblePageNumbers(currentPage = 6, totalPages = 7))
+    }
 }

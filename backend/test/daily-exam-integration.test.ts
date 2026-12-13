@@ -15,7 +15,7 @@ import { DailyExamScheduler } from '../src/daily-exam-scheduler';
 import { Database } from '../src/database';
 import { LearningClock } from '../src/learning-clock';
 
-describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily ranked exam with PostgreSQL', () => {
+describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily exam with PostgreSQL', () => {
   const project = 'daily-exam-integration';
   const schedulerSecret = 'test_daily_exam_scheduler_secret_12345';
   const author = randomUUID();
@@ -41,7 +41,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily ranked exam 
     'MYANMAR', 'ENGLISH', 'MATHEMATICS', 'PHYSICS', 'CHEMISTRY', 'BIOLOGY', 'ECONOMICS',
   ];
 
-  async function seedRankedBankForGrade(grade: SchoolGrade, countPerSubject: number, includeDistractors = false) {
+  async function seedDailyBankForGrade(grade: SchoolGrade, countPerSubject: number, includeDistractors = false) {
     for (const sub of subjects) {
       let subject = await db.subject.findFirst({ where: { schoolGrade: grade, curriculumSubject: sub } });
       if (!subject) {
@@ -60,12 +60,12 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily ranked exam 
 
       for (let i = 0; i < countPerSubject; i++) {
         const qRes = await api()
-          .post('/v1/admin/questions/ranked')
+          .post('/v1/admin/questions')
           .set(...auth(author))
           .send({
             topicId: topic.id,
-            prompt: `${grade} ${sub} Ranked MCQ #${i} ${randomUUID()}`,
-            explanation: 'Protected explanation',
+            prompt: `${grade} ${sub} Daily MCQ #${i} ${randomUUID()}`,
+            explanation: 'Daily MCQ explanation',
             options: [
               { text: 'Answer A', isCorrect: true },
               { text: 'Answer B', isCorrect: false },
@@ -79,16 +79,16 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily ranked exam 
       }
 
       if (includeDistractors && sub === 'MATHEMATICS') {
-        // 1) TRUE_FALSE ranked question (must be excluded)
-        const tf = await api().post('/v1/admin/questions/ranked').set(...auth(author)).send({
+        // 1) TRUE_FALSE public question (must be excluded)
+        const tf = await api().post('/v1/admin/questions').set(...auth(author)).send({
           topicId: topic.id, type: 'TRUE_FALSE', prompt: `${grade} TF ${randomUUID()}`, explanation: 'Exp',
           options: [{ text: 'မှန်', isCorrect: true }, { text: 'မှား', isCorrect: false }],
         }).expect(201);
         const tfSub = await api().post(`/v1/admin/questions/${tf.body.questionId}/submit-review`).set(...auth(author)).send({ version: tf.body.version ?? 1 }).expect(201);
         await api().post(`/v1/admin/questions/${tf.body.questionId}/approve-publish`).set(...auth(reviewer)).send({ version: tfSub.body.version }).expect(201);
 
-        // 2) MULTIPLE_CHOICE ranked question (must be excluded)
-        const mc = await api().post('/v1/admin/questions/ranked').set(...auth(author)).send({
+        // 2) MULTIPLE_CHOICE public question (must be excluded)
+        const mc = await api().post('/v1/admin/questions').set(...auth(author)).send({
           topicId: topic.id, type: 'MULTIPLE_CHOICE', prompt: `${grade} MC ${randomUUID()}`, explanation: 'Exp',
           options: [
             { text: 'Opt 1', isCorrect: true },
@@ -99,13 +99,13 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily ranked exam 
         const mcSub = await api().post(`/v1/admin/questions/${mc.body.questionId}/submit-review`).set(...auth(author)).send({ version: mc.body.version ?? 1 }).expect(201);
         await api().post(`/v1/admin/questions/${mc.body.questionId}/approve-publish`).set(...auth(reviewer)).send({ version: mcSub.body.version }).expect(201);
 
-        // 3) Public non-ranked SINGLE_CHOICE (must be excluded)
-        const pub = await api().post('/v1/admin/questions').set(...auth(author)).send({
-          topicId: topic.id, prompt: `${grade} Public ${randomUUID()}`, explanation: 'Exp',
+        // 3) Protected ranked-only SINGLE_CHOICE (must remain reserved for Special Competitions and excluded from Daily Exam)
+        const ranked = await api().post('/v1/admin/questions/ranked').set(...auth(author)).send({
+          topicId: topic.id, prompt: `${grade} Protected Ranked ${randomUUID()}`, explanation: 'Exp',
           options: [{ text: 'Opt 1', isCorrect: true }, { text: 'Opt 2', isCorrect: false }],
         }).expect(201);
-        const pubSub = await api().post(`/v1/admin/questions/${pub.body.questionId}/submit-review`).set(...auth(author)).send({ version: pub.body.version ?? 1 }).expect(201);
-        await api().post(`/v1/admin/questions/${pub.body.questionId}/approve-publish`).set(...auth(reviewer)).send({ version: pubSub.body.version }).expect(201);
+        const rankedSub = await api().post(`/v1/admin/questions/${ranked.body.questionId}/submit-review`).set(...auth(author)).send({ version: ranked.body.version ?? 1 }).expect(201);
+        await api().post(`/v1/admin/questions/${ranked.body.questionId}/approve-publish`).set(...auth(reviewer)).send({ version: rankedSub.body.version }).expect(201);
       }
     }
   }
@@ -151,10 +151,10 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily ranked exam 
       ],
     });
 
-    // Seed Grade 11 with 4 ranked MCQs per subject (+ distractors), Grade 10 with 3 per subject, Grade 12 with insufficient (2)
-    await seedRankedBankForGrade('G11', 4, true);
-    await seedRankedBankForGrade('G10', 3, false);
-    await seedRankedBankForGrade('G12', 2, false);
+    // Seed Grade 11 with 4 public MCQs per subject (+ distractors), Grade 10 with 3 per subject, Grade 12 with insufficient (2)
+    await seedDailyBankForGrade('G11', 4, true);
+    await seedDailyBankForGrade('G10', 3, false);
+    await seedDailyBankForGrade('G12', 2, false);
 
     await db.appUser.update({ where: { id: learnerBio1 }, data: { schoolGrade: 'G11', subjectCombination: 'BIO' } });
     await db.appUser.update({ where: { id: learnerBio2 }, data: { schoolGrade: 'G11', subjectCombination: 'BIO' } });
@@ -233,7 +233,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily ranked exam 
       const b = bioPaper.items[i]!;
       const e = ecoPaper.items[i]!;
       expect(b.revision.type).toBe('SINGLE_CHOICE');
-      expect(b.revision.question.rankedOnly).toBe(true);
+      expect(b.revision.question.rankedOnly).toBe(false);
       if (b.curriculumSubject === 'BIOLOGY') {
         expect(e.curriculumSubject).toBe('ECONOMICS');
         expect(b.revisionId).not.toBe(e.revisionId);

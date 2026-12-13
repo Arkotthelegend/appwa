@@ -1,5 +1,12 @@
 # Phase progress
 
+## December 13, 2026 Daily Exam public MCQ selection and Beta install
+
+Updated the Daily Exam generator (`backend/src/daily-exam-generator.ts`) and integration specs (`backend/test/daily-exam-integration.test.ts`) on the Windows working tree based on `e84f00c`, and installed signed hosted Beta `0.1.41-beta` (`versionCode: 42`) on the physical device:
+
+- **Daily Exam question pool (`backend/src/daily-exam-generator.ts`).** Switched `eligibleByGrade()` from `q."rankedOnly" = true` to `q."rankedOnly" = false` so Daily Exam selects random least-recently-used `SINGLE_CHOICE` MCQs from each grade and subject's published question bank (using `JOIN LATERAL` on `QuestionOption` without redundant `DISTINCT ON`), while keeping the protected `rankedOnly = true` bank reserved for Special / Scheduled Ranked Competitions. Added `eligibleCountsByGrade()` so `checkReadiness()` evaluates all 21 Grade × Subject slots in one grouped SQL query, and updated insufficiency warnings to say `eligible MCQ`.
+- **Verification & physical device install.** Backend `npm run lint` (`tsc --noEmit`), `npm run build` (`prisma generate && tsc -p tsconfig.build.json`), and `npm test -- test/daily-exam-rules.test.ts test/support-local.test.ts` (`2/2` files, `98/98` tests) passed on Windows (`daily-exam-integration.test.ts` requires `RUN_DB_TESTS=1` against PostgreSQL and was updated without live DB execution in this run). Installed `android-app/app/build/outputs/apk/beta/Reed-0.1.41-beta-hosted.apk` (`org.myanmarpractice.app.beta`, `versionName=0.1.41-beta`, `versionCode=42`, SHA-256 `33fd46455d3c053da18c4eee556c9e7fbc7b858cceaa973e15a16ec4c35af3f7`) onto connected physical `Infinix_X678B` (`adb install -r` succeeded; `dumpsys package` verified `versionCode=42` / `versionName=0.1.41-beta`). Hosted Render API deployment of the Daily Exam fix remains pending.
+
 ## December 13, 2026 Grammar Notes production rollout
 
 Release `3ae61a1` (`3ae61a1ba98a28d6bdffdeb10b836cfe9e770775`) went live across Supabase, Render API, Render Admin, and Firebase Admin Hosting:

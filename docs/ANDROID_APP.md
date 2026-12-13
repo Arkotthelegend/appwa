@@ -106,9 +106,9 @@ Tap a package's cover to view the whole image in color, including on an owned pl
 
 ## Notes and Grammar
 
-Open **Notes → Grammar** (မှတ်စု → Grammar) to browse English grammar notes offline and free of charge, independent of practice quota, exams, or leaderboards. Switch between **Grammar Topics** (55 categories, 53 with structured notes and 2,316 rewrite items) and **Past Exam** (31 categories, 232 items), or filter by topic title or rule.
+Open **Notes → Grammar** (မှတ်စု → Grammar) to browse English grammar notes offline and free of charge, independent of practice quota, exams, or leaderboards. Switch between **Grammar Topics** (55 categories, 53 with structured notes and 2,316 rewrite items) and **Past Exam** (31 categories, 232 items), filter by topic title or rule, and step through categories **8 per page** with **Prev / Next** or numbered page pills.
 
-Inside a category, read the collapsible **Grammar Note** when available, then work through the numbered sentences mentally and tap **Tap to view answer** (အဖြေကြည့်ရန် နှိပ်ပါ) on any line to reveal or hide its answer—or use **Show all** / **Hide all**.
+Inside a category with a note, use the **Note** and **Self-check** tabs to switch cleanly between reading the structured note (or tapping **Start self-check**) and checking sentences **5 per page**. On **Self-check**, think of the answer mentally and tap **Tap to view answer** (အဖြေကြည့်ရန် နှိပ်ပါ) on any line to reveal or hide its answer—or use **Show page** / **Hide page** and bottom pagination controls.
 
 When signed in and online, opening **Notes → Grammar** (or tapping **Refresh**) syncs published updates from `GET /v1/grammar-notes` into local device storage (`grammar_notes_cache.json`). While offline or if the backend has no seeded Grammar topics yet, Android keeps using the bundled `assets/grammar_notes.json` catalog.
 

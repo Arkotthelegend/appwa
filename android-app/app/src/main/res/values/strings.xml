@@ -666,4 +666,13 @@
     <string name="grammar_refresh">ပြန်စစ်ရန်</string>
     <string name="grammar_updating">အသစ်စစ်နေသည်…</string>
     <string name="grammar_not_found">Grammar ခေါင်းစဉ် မတွေ့ပါ။</string>
+    <string name="grammar_tab_note">မှတ်စု</string>
+    <string name="grammar_tab_self_check">စမ်းဖြေရန် (%1$d)</string>
+    <string name="grammar_start_self_check">စမ်းဖြေရန် စတင်မည် (%1$d)</string>
+    <string name="grammar_page_range">%3$d ခုထဲမှ %1$d–%2$d</string>
+    <string name="grammar_page_indicator">စာမျက်နှာ %1$d / %2$d</string>
+    <string name="grammar_prev_page">ယခင်</string>
+    <string name="grammar_next_page">နောက်</string>
+    <string name="grammar_show_page">ဒီစာမျက်နှာပြရန်</string>
+    <string name="grammar_hide_page">ဒီစာမျက်နှာဖွက်ရန်</string>
 </resources>

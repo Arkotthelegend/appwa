@@ -295,7 +295,7 @@ When `CURRICULUM_REQUIRED=true` (the default), `GET /v1/me` includes nullable `s
 | `GET /v1/daily-exam/history` | Paginated own Daily Exam attempt history |
 | `GET /v1/admin/daily-exam/overview` | Consolidated Daily Exam dashboard payload (`config`, `readiness`, `occurrences`, `runs`) |
 | `GET, PUT /v1/admin/daily-exam/config` | Read and update versioned Daily Exam config with optimistic `version` and audit log |
-| `GET /v1/admin/daily-exam/readiness`, `/preview` | Per-grade/subject ranked MCQ readiness counts and schedule preview |
+| `GET /v1/admin/daily-exam/readiness`, `/preview` | Per-grade/subject published MCQ readiness counts and schedule preview |
 | `GET /v1/admin/daily-exam/occurrences`, `/results` | List scheduled/unprepared occurrences and per-grade participant results |
 | `POST /v1/admin/daily-exam/occurrences/:id/retry`, `/cancel` | Retry `UNAVAILABLE` occurrence generation or cancel with reason |
 | `POST /v1/admin/daily-exam/entries/:entryId/invalidate` | Invalidate a verified Daily Exam entry with audit reason |

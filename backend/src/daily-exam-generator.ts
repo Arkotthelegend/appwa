@@ -25,6 +25,12 @@ type EligibleCandidateRow = {
   lastUsedAt: Date | null;
 };
 
+type EligibleCountRow = {
+  schoolGrade: SchoolGrade;
+  curriculumSubject: CurriculumSubject;
+  available: number;
+};
+
 export type SubjectReadinessRow = {
   curriculumSubject: CurriculumSubject;
   available: number;
@@ -65,7 +71,7 @@ export class DailyExamGenerator {
         JOIN "DailyExamPaper" p ON p.id = dpi."paperId"
         GROUP BY dpi."revisionId"
       )
-      SELECT DISTINCT ON (q.id)
+      SELECT
         r.id AS "revisionId",
         q.id AS "questionId",
         s."curriculumSubject" AS "curriculumSubject",
@@ -74,17 +80,21 @@ export class DailyExamGenerator {
       JOIN "QuestionRevision" r ON r.id = q."publishedRevisionId"
       JOIN "Topic" t ON t.id = r."topicId"
       JOIN "Subject" s ON s.id = t."subjectId"
+      JOIN LATERAL (
+        SELECT
+          count(*)::int AS total_options,
+          count(*) FILTER (WHERE o."isCorrect")::int AS correct_options
+        FROM "QuestionOption" o
+        WHERE o."revisionId" = r.id
+      ) opt ON opt.total_options >= 2 AND opt.correct_options = 1
       LEFT JOIN usage u ON u."revisionId" = r.id
-      WHERE q."rankedOnly" = true
+      WHERE q."rankedOnly" = false
         AND r.status = 'PUBLISHED'
         AND r."approvedAt" IS NOT NULL
         AND r."reviewerId" IS NOT NULL
         AND r.type = 'SINGLE_CHOICE'
         AND s."schoolGrade" = ${schoolGrade}::"SchoolGrade"
         AND s."curriculumSubject" IS NOT NULL
-        AND (SELECT count(*) FROM "QuestionOption" o WHERE o."revisionId" = r.id) >= 2
-        AND (SELECT count(*) FROM "QuestionOption" o WHERE o."revisionId" = r.id AND o."isCorrect" = true) = 1
-      ORDER BY q.id, r.number DESC
     `;
 
     const grouped = new Map<CurriculumSubject, EligibleCandidateRow[]>();
@@ -95,6 +105,45 @@ export class DailyExamGenerator {
     return grouped;
   }
 
+  private async eligibleCountsByGrade(
+    tx: Prisma.TransactionClient,
+  ): Promise<Map<SchoolGrade, Map<CurriculumSubject, number>>> {
+    const rows = await tx.$queryRaw<EligibleCountRow[]>`
+      SELECT
+        s."schoolGrade" AS "schoolGrade",
+        s."curriculumSubject" AS "curriculumSubject",
+        count(*)::int AS "available"
+      FROM "Question" q
+      JOIN "QuestionRevision" r ON r.id = q."publishedRevisionId"
+      JOIN "Topic" t ON t.id = r."topicId"
+      JOIN "Subject" s ON s.id = t."subjectId"
+      JOIN LATERAL (
+        SELECT
+          count(*)::int AS total_options,
+          count(*) FILTER (WHERE o."isCorrect")::int AS correct_options
+        FROM "QuestionOption" o
+        WHERE o."revisionId" = r.id
+      ) opt ON opt.total_options >= 2 AND opt.correct_options = 1
+      WHERE q."rankedOnly" = false
+        AND r.status = 'PUBLISHED'
+        AND r."approvedAt" IS NOT NULL
+        AND r."reviewerId" IS NOT NULL
+        AND r.type = 'SINGLE_CHOICE'
+        AND s."schoolGrade" IS NOT NULL
+        AND s."curriculumSubject" IS NOT NULL
+      GROUP BY s."schoolGrade", s."curriculumSubject"
+    `;
+
+    const countsByGrade = new Map<SchoolGrade, Map<CurriculumSubject, number>>();
+    for (const grade of SCHOOL_GRADES) {
+      countsByGrade.set(grade, new Map());
+    }
+    for (const row of rows) {
+      countsByGrade.get(row.schoolGrade)?.set(row.curriculumSubject, row.available);
+    }
+    return countsByGrade;
+  }
+
   async checkReadiness(
     tx: Prisma.TransactionClient,
     questionCount: number,
@@ -102,12 +151,13 @@ export class DailyExamGenerator {
   ): Promise<{ eventDate: string; questionCount: number; allocation: SubjectAllocationMap; grades: GradeReadinessReport[] }> {
     const allocation = computeSubjectAllocation(questionCount, eventDate);
     const required = requiredPerCurriculumSubject(allocation);
+    const countsByGrade = await this.eligibleCountsByGrade(tx);
     const grades: GradeReadinessReport[] = [];
 
     for (const schoolGrade of SCHOOL_GRADES) {
-      const grouped = await this.eligibleByGrade(tx, schoolGrade);
+      const grouped = countsByGrade.get(schoolGrade);
       const subjects: SubjectReadinessRow[] = ALL_CURRICULUM_SUBJECTS.map((sub) => {
-        const available = grouped.get(sub)?.length ?? 0;
+        const available = grouped?.get(sub) ?? 0;
         const req = required[sub];
         return {
           curriculumSubject: sub,
@@ -120,7 +170,7 @@ export class DailyExamGenerator {
         .filter((row) => row.missing > 0)
         .map(
           (row) =>
-            `${gradeLabelEn(schoolGrade)} ${row.curriculumSubject} requires ${row.missing} additional eligible ranked MCQ${row.missing === 1 ? '' : 's'}.`,
+            `${gradeLabelEn(schoolGrade)} ${row.curriculumSubject} requires ${row.missing} additional eligible MCQ${row.missing === 1 ? '' : 's'}.`,
         );
       grades.push({
         schoolGrade,
@@ -195,7 +245,7 @@ export class DailyExamGenerator {
       if (avail < req) {
         const diff = req - avail;
         missingWarnings.push(
-          `${gradeLabelEn(schoolGrade)} ${sub} requires ${diff} additional eligible ranked MCQ${diff === 1 ? '' : 's'}.`,
+          `${gradeLabelEn(schoolGrade)} ${sub} requires ${diff} additional eligible MCQ${diff === 1 ? '' : 's'}.`,
         );
       }
     }

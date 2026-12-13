@@ -106,6 +106,49 @@ internal fun filterGrammarTopics(
     }
 }
 
+internal const val GRAMMAR_TOPICS_PAGE_SIZE = 8
+internal const val GRAMMAR_ITEMS_PAGE_SIZE = 5
+
+internal data class PageSlice<T>(
+    val items: List<T>,
+    val page: Int,
+    val totalPages: Int,
+    val startIndex: Int,
+    val endIndexExclusive: Int,
+)
+
+internal fun <T> paginateList(list: List<T>, requestedPage: Int, pageSize: Int): PageSlice<T> {
+    val safeSize = pageSize.coerceAtLeast(1)
+    if (list.isEmpty()) {
+        return PageSlice(emptyList(), page = 0, totalPages = 1, startIndex = 0, endIndexExclusive = 0)
+    }
+    val totalPages = (list.size + safeSize - 1) / safeSize
+    val page = requestedPage.coerceIn(0, totalPages - 1)
+    val start = page * safeSize
+    val end = minOf(list.size, start + safeSize)
+    return PageSlice(
+        items = list.subList(start, end),
+        page = page,
+        totalPages = totalPages,
+        startIndex = start,
+        endIndexExclusive = end,
+    )
+}
+
+internal fun visiblePageNumbers(currentPage: Int, totalPages: Int): List<Int?> {
+    if (totalPages <= 1) return listOf(0)
+    if (totalPages <= 5) return (0 until totalPages).toList()
+    val clamped = currentPage.coerceIn(0, totalPages - 1)
+    val start = (clamped - 1).coerceIn(1, totalPages - 3)
+    val end = if (clamped <= 1) 2 else (clamped + 1).coerceAtMost(totalPages - 2)
+    val result = mutableListOf<Int?>(0)
+    if (start > 1) result.add(null)
+    for (p in start..end) result.add(p)
+    if (end < totalPages - 2) result.add(null)
+    result.add(totalPages - 1)
+    return result
+}
+
 internal fun selectGrammarCatalog(local: GrammarCatalog, remote: GrammarCatalog?): GrammarCatalog =
     if (remote != null && remote.topics.isNotEmpty()) remote else local
 

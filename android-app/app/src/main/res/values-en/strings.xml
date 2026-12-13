@@ -668,4 +668,13 @@
     <string name="grammar_refresh">Refresh</string>
     <string name="grammar_updating">Updating…</string>
     <string name="grammar_not_found">Grammar topic not found.</string>
+    <string name="grammar_tab_note">Note</string>
+    <string name="grammar_tab_self_check">Self-check (%1$d)</string>
+    <string name="grammar_start_self_check">Start self-check (%1$d)</string>
+    <string name="grammar_page_range">%1$d–%2$d of %3$d</string>
+    <string name="grammar_page_indicator">Page %1$d / %2$d</string>
+    <string name="grammar_prev_page">Prev</string>
+    <string name="grammar_next_page">Next</string>
+    <string name="grammar_show_page">Show page</string>
+    <string name="grammar_hide_page">Hide page</string>
 </resources>

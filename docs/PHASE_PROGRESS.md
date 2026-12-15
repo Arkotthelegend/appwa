@@ -2,6 +2,10 @@
 
 ## Staff messages, December 15, 2026
 
+[Render production](https://dashboard.render.com/web/srv-dbtbertckfvc73ec75u0/deploys/dep-dcggijkipgvc73fi5ghg) went live on [44ba2ff](https://github.com/AungPhyoeNaing/reed/commit/44ba2ff16f60a5192b53a63611ebb19976e5707d). GET requests to `/health`, `/health/live` and `/health/ready` returned 200. Unauthenticated requests to `/v1/support/tickets` and `/v1/support/conversations` returned 401. Only the API guidance needed deployment. No database or Admin changes were required.
+
+Windows backend TypeScript checks passed. The full single-worker Vitest run passed 179 tests and skipped 103. Android debug lint and signed beta assembly passed. [Reed 0.1.45-beta (46)](../android-app/app/build/outputs/apk/beta/Reed-0.1.45-beta-hosted.apk) · 15,709,391 bytes · SHA-256 `4C13DDC20F184E5F483469383514E59ACD84379706A34DD2684CF497F7D0DCC1`.
+
 The Android working tree based on `3a9ca4c` shares the Help request form and ticket history with Support chat. Opening the staff panel online fetches the latest tickets. English and Myanmar support answers describe both routes. The existing ticket API and permissions are unchanged. On Windows, 99 backend tests in `support-local.test.ts` and 36 Android debug unit tests passed. [Android checks](ANDROID_UX_AUDIT.md#staff-replies-december-15-2026)
 
 ## Premium and wallets, December 15, 2026

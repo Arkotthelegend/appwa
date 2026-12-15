@@ -2,7 +2,7 @@
 
 ## Staff messages in Support chat, December 15, 2026
 
-Learners can send feedback and check replies inside Support chat. Payment history and My reports highlight staff replies. The changes are local to the working tree based on `3a9ca4c`. Release and live staff verification remain open. [Implementation and tests](PHASE_PROGRESS.md#staff-messages-december-15-2026) · [Android checks](ANDROID_UX_AUDIT.md#staff-replies-december-15-2026)
+Learners can send feedback and check replies inside Support chat. Payment history and My reports highlight staff replies. Render is live on `44ba2ff` and signed private beta `0.1.45-beta (46)` is ready. A signed-in staff exchange on a physical device remains open. [Implementation and tests](PHASE_PROGRESS.md#staff-messages-december-15-2026) · [Android checks](ANDROID_UX_AUDIT.md#staff-replies-december-15-2026)
 
 ## Premium and competition navigation, December 15, 2026
 

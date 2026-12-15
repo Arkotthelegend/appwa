@@ -2,9 +2,15 @@
 
 ## Premium and wallets, December 15, 2026
 
+Released [466a6cd](https://github.com/AungPhyoeNaing/reed/commit/466a6cdb21961857078704fd1733db5484ca47af) from Windows. The full local backend rerun with one worker passed 179 tests with 103 skipped after a question-bank fixture timed out during concurrent builds. Android debug lint and beta assembly passed.
+
+* [Render API deployment](https://dashboard.render.com/web/srv-dbtbertckfvc73ec75u0/deploys/dep-dcgesncipgvc73fcvdgg) succeeded. All three health endpoints returned 200. Unauthenticated payment options, Admin recipient list and subjects returned 401.
+* [Render Admin deployment](https://dashboard.render.com/static/srv-dbtc6jgae00c73aam3jg/deploys/dep-dcgetimgekts73epaptg) and Firebase `hosting:admin` succeeded. [Render](https://reed-admin.onrender.com) and [Firebase](https://reed-774b9.web.app) returned 200 and served `PaymentDesk-DgfG_eEq.js` with Wave and provider selection. No database migration, recipient change or payment portal release.
+* [Signed private beta APK](../android-app/app/build/outputs/apk/beta/Reed-0.1.44-beta-hosted.apk) · 15,708,655 bytes · SHA-256 `87E43DBFD8A42E7A4268ED0772A6F841DE3DE0F951D37E930C7D07417561BFEA`.
+
 Backend and Admin TypeScript checks passed. Vitest passed 101 payment and local support tests across three files, with 12 database tests skipped. The Android emulator passed 13 payment and navigation tests.
 
-Windows working tree based on `3a8f732`. The Android debug build passed 36 unit tests, including partial days, expiry and unlimited plans. The wallet test uses simulated database records and signed quotes for both providers. PostgreSQL integration, hosted deployment and actual transfer review remain unverified. [Android checks](ANDROID_UX_AUDIT.md#premium-and-competitions-december-15-2026) · [Rollout order](DEPLOYMENT.md#android-kpay-and-support-chat-rollout)
+The Android debug build passed 36 unit tests, including partial days, expiry and unlimited plans. The wallet test uses simulated database records and signed quotes for both providers. PostgreSQL integration and actual transfer review remain unverified. [Android checks](ANDROID_UX_AUDIT.md#premium-and-competitions-december-15-2026) · [Rollout order](DEPLOYMENT.md#android-kpay-and-support-chat-rollout)
 
 ## Practice fixes, December 15, 2026
 

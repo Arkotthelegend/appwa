@@ -2,6 +2,8 @@
 
 ## Premium and competitions, December 15, 2026
 
+Windows release verification for `466a6cd` confirmed `org.myanmarpractice.app.beta`, version `0.1.44-beta`, code 45, hosted API `https://reed-v0z7.onrender.com/` and enabled payment submissions. APK Signature Scheme v2 passed with the same certificate as build 44 (`cfe2faa045282d4af4ce6be83b2e1f71da0247a05e66f4652998bae2538df5a0`). Physical-device upgrade and signed-in checks remain open. [Release record](PHASE_PROGRESS.md#premium-and-wallets-december-15-2026)
+
 Debug working tree based on `3a8f732`, Android 17 API 37 emulator `emulator-5588`. Direct AndroidJUnitRunner execution passed all 13 tests in `PaymentReferencesUiTest` and `HomeNavigationTest`, including the Wave recipient and quote, copying the number, reference retry and tapping the Study competition card. These checks used fixtures.
 
 Before rollout, check the signed-in Profile card on free, time-limited and unlimited accounts in both languages. Check each wallet against a verified recipient. Confirm a method change clears the previous reference and the CMS shows the matching provider. The Study card should open the existing hub with Daily Exam, rankings and additional scheduled events.

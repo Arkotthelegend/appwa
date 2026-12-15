@@ -2,11 +2,11 @@
 
 ## Premium and competition navigation, December 15, 2026
 
-Local changes add separate KPay and Wave recipients, a Profile shortcut for buying or viewing Premium, days remaining and a dedicated Study competition card. Hosted rollout and recipient configuration remain pending. [Phase checks](PHASE_PROGRESS.md#premium-and-wallets-december-15-2026) · [Android checks](ANDROID_UX_AUDIT.md#premium-and-competitions-december-15-2026)
+Production API and both Admin sites deployed from `466a6cd`. Signed hosted private beta `0.1.44-beta (45)` includes the practice fixes, wallet selection, Premium shortcut, remaining days and Study competition card. Verified Wave recipient setup and live transfer review remain pending. [Release record](PHASE_PROGRESS.md#premium-and-wallets-december-15-2026) · [Android checks](ANDROID_UX_AUDIT.md#premium-and-competitions-december-15-2026)
 
 ## Android practice fixes, December 15, 2026
 
-Local changes cover chapter order and resuming paused practice after Premium ends. [Verification record](PHASE_PROGRESS.md#practice-fixes-december-15-2026) · [Pending device checks](ANDROID_UX_AUDIT.md#practice-regression-checks-december-15-2026)
+Beta 45 includes numeric chapter order and safe resumption after Premium ends. [Verification record](PHASE_PROGRESS.md#practice-fixes-december-15-2026) · [Pending device checks](ANDROID_UX_AUDIT.md#practice-regression-checks-december-15-2026)
 
 ## Notes menu wrapping fix, 3D subject icons & Beta `0.1.43-beta (44)`
 

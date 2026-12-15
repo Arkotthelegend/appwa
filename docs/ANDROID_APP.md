@@ -11,11 +11,11 @@ Under **Study → Ranked competitions**, open a scheduled event to see the Myanm
 | **Study** (လေ့လာရန်) | A compact menu for wrong-answer review, bookmarks, progress, history, the offline library, and ranked competitions. |
 | **Old questions** (မေးခွန်းဟောင်း) | Grade 12 only. Practise past papers by subject, chapter or unit, and quiz type. |
 | **Notes** (မှတ်စု) | Free offline **Grammar** notes and self-check cards, **Myanmar** vocabulary and figures of speech by grade, plus **Physics**, **Chemistry**, **Economics**, and **English Dialogues & Q&A** notes by grade. |
-| **Account** (အကောင့်) | **Profile** shows your photo and opens Account access, Daily Leaderboard and Leaderboard. **Settings** contains practice sounds and sign-out. **Support** opens Help, Support chat and My reports. |
+| **Account** (အကောင့်) | **Profile** shows your photo and opens Buy Premium or View Premium plan, Daily Leaderboard and Leaderboard. **Settings** contains practice sounds and sign-out. **Support** opens Help, Support chat and My reports. |
 
 ## Free and Premium
 
-Free learners can practise Chapter 1 of every subject in Grades 10, 11, and 12 without a daily question limit. Choose the relevant grade and subject combination in **Learning Profile**. Later chapters appear greyed out in the chapter list. Tap a locked chapter, then **Upgrade to Premium** to see the available KPay packages. Premium unlocks all published chapters. Both plans can enter Daily Exam and ranked events under their usual entry rules.
+Free learners can practise Chapter 1 of every subject in Grades 10, 11, and 12 without a daily question limit. Choose the relevant grade and subject combination in **Learning Profile**. Later chapters appear greyed out in the chapter list. Tap a locked chapter, then **Upgrade to Premium** to see the available packages. Premium unlocks all published chapters. Both plans can enter Daily Exam and ranked events under their usual entry rules.
 
 Download Chapter 1 packs for unlimited offline practice. Later chapters require an active grant and a time-limited offline authorization. Reconnect after restarting the phone to validate that authorization. Download packs again after updating to this release. [Offline chapter access](OFFLINE_SYNC.md#offline-chapter-access)
 
@@ -31,6 +31,10 @@ Under **Today → Today’s practice**, tap **G10**, **G11**, or **G12**. Your s
 With Grade 12 selected, open **Old questions** in the main navigation for published past questions. The same selection steps, subject combination and chapter access apply. Today’s normal practice excludes these questions. For downloaded past questions use **Old questions → Offline practice** and choose a pack containing past questions. Refresh older packs online to see subsection choices.
 
 Select an answer, then tap **Save answer** at the bottom. The question reveals its feedback and explanation, and the bottom button changes to **Next question** or **View result**. The progress strip shows how much of the session you have answered. Select all applicable answers for multiple-choice questions. Bookmark or report a question from its screen. You can finish early and see which items were unanswered. If you leave a session active, **Today** offers a shortcut to resume it. History also opens active sessions or detailed completed results. In Myanmar, results use **ရမှတ်** for the score and **အဖြေမှန်နှုန်း** for accuracy.
+
+**Old questions** lists available chapters in numerical order. If a chapter has no published past questions, the list skips its number.
+
+If Premium ends while practice is paused and all questions are locked, resuming opens the access screen. Choose **View account access** to check your plan or **End current practice** to finish the session.
 
 ## Pressure exam
 
@@ -87,7 +91,9 @@ Turn on **Show my photo in rankings** (အဆင့်စာရင်းမှ�
 
 You can ask Support chat in short phrases such as “quiz no wifi” or “login မရဘူး”. If Reed offers two topics, reply “first” or “second” (“ပထမ” or “ဒုတိယ”). For a study break, try “study plan” or “၁၂ × ၃”.
 
-Open **Account → Profile → Account access** to see current access. Use **Account → Support → Help**. Open **Topics** for FAQs, **New request** (တောင်းဆိုမှုအသစ်) to send a message, and **Requests** (တောင်းဆိုမှုများ) to check replies. Help also includes FAQs that work offline. For an online conversation, open **Support chat** from Account’s Support tab or Help’s Topics tab. [Customer support](CUSTOMER_SUPPORT_AI.md) · [Premium entitlements](PREMIUM_ENTITLEMENTS.md)
+Open **Account → Profile → Buy Premium** (Premium ဝယ်ရန်) for packages in the private build. With active access, **View Premium plan** (Premium Plan ကြည့်ရန်) opens your grants. Remaining days are measured from the last server check, rounding partial days up. Select **Check access again** to refresh. Offline or in builds without purchasing, **Account access** can appear instead.
+
+At the bottom of **Study**, the separate **Ranked competitions** card opens Daily Exam, scheduled events and rankings. Use **Account → Support → Help**. Open **Topics** for FAQs, **New request** (တောင်းဆိုမှုအသစ်) to send a message, and **Requests** (တောင်းဆိုမှုများ) to check replies. Help also includes FAQs that work offline. For an online conversation, open **Support chat** from Account’s Support tab or Help’s Topics tab. [Customer support](CUSTOMER_SUPPORT_AI.md) · [Premium entitlements](PREMIUM_ENTITLEMENTS.md)
 
 Tap **English** or **မြန်မာ** at the top of Support chat to choose the language of your next reply. You can switch mid-conversation and keep your draft and chat history. Ask Support chat “What’s new in Reed?”, how to submit or check a KPay payment, how to hide your photo from rankings, or how to review a result. Keep your transaction reference out of chat. Tap **Turn on Daily AI Assist → Turn on** when available to help Reed match unclear questions to its approved answers. Reed may share your current question and help topic titles with its AI provider. Leave out private details. You can ask a follow-up about a Reed feature in the same chat. [Customer support](CUSTOMER_SUPPORT_AI.md)
 
@@ -98,15 +104,15 @@ In Help’s **Requests** tab, each request shows its topic, date, and current st
 To sign out, open **Account → Settings → Sign out** and confirm. Choose **Stay signed in** to return to Account.
 
 
-## KPay payments
+## Payments
 
-Ask Support chat “How do I pay?” or “ငွေဘယ်လိုပေးရမလဲ” to open **KPay payments** (KPay ငွေပေးချေမှု) in builds with that tab. Use Back to return to the same conversation and read the instructions. Questions about a payment you already made are answered in chat.
+Ask Support chat “How do I pay?” or “ငွေဘယ်လိုပေးရမလဲ” to open **Payments** (ငွေပေးချေမှု) in builds with that tab. Use Back to return to the same conversation and read the instructions. Questions about a payment you already made are answered in chat.
 
-Open **Account → Profile → Account access → KPay payments** (အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့် → KPay ငွေပေးချေမှု). Under **Choose a Premium package** (Premium အစီအစဉ် ရွေးရန်), swipe sideways to compare packages by price and duration. Tap a package cover image to open it and zoom. Pinch, double-tap, or use **+** and **−**, then drag to see more of the enlarged image. Tap the package card to select it, read its details and open the KPay instructions. Tap **Copy** (ကူးယူရန်) beside the recipient number and paste it into KPay. Check the recipient name, transfer number and amount before transferring. After paying in KPay, enter the reference from the voucher and tap **Send for review** (စစ်ဆေးရန် ပို့ရန်). Use **Check access again** to refresh the payment and access status. Keep your PIN and one-time verification codes private.
+Open **Buy Premium** or **View Premium plan → Payments**. Under **Choose a Premium package** (Premium အစီအစဉ် ရွေးရန်), swipe sideways to compare packages by price and duration. Tap a package cover image to open it and zoom. Pinch, double-tap, or use **+** and **−**, then drag to see more of the enlarged image. Tap the package card to select it, read its details and choose KPay or Wave. Only configured methods are enabled. Tap **Copy** (ကူးယူရန်) beside the recipient number and paste it into the selected wallet. Check the recipient name, transfer number and amount before transferring. After paying, enter the reference from the voucher and tap **Send for review** (စစ်ဆေးရန် ပို့ရန်). Use **Check access again** to refresh the payment and access status. Keep your PIN and one-time verification codes private.
 
-If your subscription in the Reed Telegram Mini App is still active, select a package to open the form, paste your numeric Telegram ID into **KPay reference or Telegram ID** (KPay ငွေလွှဲအမှတ် သို့မဟုတ် Telegram ID), and tap **Send for review**. Staff will check your subscription. No new payment is needed.
+If your subscription in the Reed Telegram Mini App is still active, select a package to open the form, paste your numeric Telegram ID into **Transfer reference or Telegram ID** (ငွေလွှဲအမှတ် သို့မဟုတ် Telegram ID), and tap **Send for review**. Staff will check your subscription. No new payment is needed.
 
-If review places the payment on hold, Reed displays **Payment not received** (ငွေပေးချေမှု မရရှိသေးပါ) and any instructions from staff. When staff approve the payment, Reed refreshes access and displays **You’re now a Premium user** (သင် ပရီမီယံ အသုံးပြုသူ ဖြစ်ပါပြီ). Acknowledged decisions are available in KPay payment history. [Payment workflow](PAYMENT_SYSTEM.md#android-reference-submissions)
+If review places the payment on hold, Reed displays **Payment not received** (ငွေပေးချေမှု မရရှိသေးပါ) and any instructions from staff. When staff approve the payment, Reed refreshes access and displays **You’re now a Premium user** (သင် ပရီမီယံ အသုံးပြုသူ ဖြစ်ပါပြီ). Acknowledged decisions are available in Payment history. [Payment workflow](PAYMENT_SYSTEM.md#android-reference-submissions)
 
 A plan you already bought appears grey with **You already purchased this plan** (ဒီအစီအစဉ်ကို ဝယ်ထားပြီးပါပြီ) while access is active. Tap it to read the details. A fixed-duration plan becomes available again after expiry and refresh. A no-expiry plan stays locked while the access remains active. Other packages are individually selectable.
 

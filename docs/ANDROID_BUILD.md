@@ -10,7 +10,7 @@ Use the Gradle wrapper in `android-app/` with Android SDK Platform 37.0 and Buil
 
 Set `PRACTICE_FIREBASE_PROJECT_ID` and `PRACTICE_FIREBASE_API_KEY` for the existing project through your shell or private Gradle properties. Debug permits a loopback development origin. For an online test set the Render HTTPS origin explicitly. Set `PRACTICE_VERSION_CODE` and `PRACTICE_VERSION_NAME` for each distributed build. Increase the beta version code and reuse its signing key for each update.
 
-`debug` and `beta` include the KPay reference form and history under **Account access**. Build `release` for the consumption-only variant. The form needs the upgraded API and an active KPay recipient and package. [Deployment order](DEPLOYMENT.md#android-kpay-and-support-chat-rollout) · [Distribution assumptions](GOOGLE_PLAY_COMPLIANCE.md)
+`debug` and `beta` include the KPay and Wave reference form and history under **Payments**. Build `release` for the consumption-only variant. Enable each wallet by configuring its recipient on the updated API and activating a package. [Deployment order](DEPLOYMENT.md#android-kpay-and-support-chat-rollout) · [Distribution assumptions](GOOGLE_PLAY_COMPLIANCE.md)
 
 To include **Continue with Google**, set `PRACTICE_GOOGLE_WEB_CLIENT_ID` after registering the package and signing certificate in Firebase. A blank setting hides the button. For signed beta CI, supply the same setting as a variable in the `private-beta` environment. [Firebase Google setup](FIREBASE_SETUP.md#android-google-sign-in)
 

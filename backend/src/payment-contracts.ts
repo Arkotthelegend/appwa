@@ -67,6 +67,7 @@ export const queue = pages.extend({
 });
 export const entitlementQuery = pages.extend({ userId: id.optional() });
 export const recipient = z.strictObject({
+  provider: z.enum(['KPay', 'Wave']).default('KPay'),
   displayName: line(120), transferIdentifier: z.string().regex(/^09\d{7,9}$/), isActive: z.boolean(), requestId: id,
 });
 export const classification = z.strictObject({ isPremium: z.boolean(), premiumPackCode: packCode.nullable() })

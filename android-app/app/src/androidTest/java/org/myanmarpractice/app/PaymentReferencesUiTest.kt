@@ -34,6 +34,27 @@ import org.junit.Test
 class PaymentReferencesUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun waveUsesItsOwnRecipientAndQuote() {
+        var submitted: PaymentReferenceInput? = null
+        val product = PaymentProduct("package", "Math Premium", 3000, 3, "kpay-token", waveQuote = "wave-token")
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    PaymentReferences(PaymentReferenceUi(products = listOf(product), needsRecipient = true,
+                        recipient = PaymentRecipient("KPay fixture", "0900000000"),
+                        waveRecipient = PaymentRecipient("Wave fixture", "0911111111")),
+                        "owner", false, false, submit = { input, _ -> submitted = input }, more = {})
+                }
+            }
+        }
+        compose.onNodeWithText("Wave").performScrollTo().performClick()
+        compose.onNodeWithText("0911111111").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("0900000000").assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("WAVE1234")
+        compose.onNodeWithText("Send for review").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals("wave-token", submitted?.quote) }
+    }
+
     @Test fun copyUsesOnlyTheRecipientNumber() {
         val product = PaymentProduct("package", "Math Premium", 3000, 3, "fixture-quote")
         val recipient = PaymentRecipient("Fixture receiver", "0900000000")
@@ -165,7 +186,7 @@ class PaymentReferencesUiTest {
         compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("KPay-1234")
         send.performScrollTo().performClick()
         send.performScrollTo().performClick()
-        compose.onNodeWithText("Payment submitted.", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Submitted for review.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Reference ending 1234", substring = true).performScrollTo().assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(attempts[0], attempts[1])

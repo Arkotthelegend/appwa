@@ -1,7 +1,9 @@
-# Review a KBZPay submission
+# Review a submission
 
-1. Open the CMS payment queue. Use **Submission method** to find **KPay reference from Android** (Android မှ KPay ငွေလွှဲအမှတ်) or portal screenshot submissions. A Superadmin may claim an unassigned submission or assign it to another Superadmin. A reviewer cannot review their own submission.
-2. Check the learner account, original package price, receiving account and submitted reference or screenshot. Open the official KPay transaction history for the receiving account and find the incoming transfer independently.
+For Android submissions, check the provider shown beside the recipient. Match the transfer against that KPay or Wave account. Portal screenshots use KPay. [Recipient setup](PAYMENT_SYSTEM.md#android-reference-submissions)
+
+1. Open the CMS payment queue. Use **Submission method** to find **Reference from Android** (Android မှ ငွေလွှဲအမှတ်) or portal screenshot submissions. A Superadmin may claim an unassigned submission or assign it to another Superadmin. A reviewer cannot review their own submission.
+2. Check the learner account, original package price, receiving account and submitted reference or screenshot. Open the official transaction history for the receiving account and find the incoming transfer independently.
 3. Compare the destination, received amount, transaction reference and transfer time with the available submission details. Check prior approvals across both submission methods. Reject an Android submission with actionable feedback if the reference is wrong or cannot be matched. Use the amendment action for a portal screenshot that needs more evidence.
 4. Enter the amount and actual received time in Myanmar time, using the seconds displayed by the ledger. For an Android reference, enter the independently verified matching reference. Check every verification item, enter a private review note, and confirm approval with **Verify transfer and grant Premium** for an Android submission.
 5. Check that the payment is approved and the account has the expected scope and expiration. The review and audit history identifies the actor and action.
@@ -10,7 +12,7 @@ When **Reviews** is your only payment view, the queue opens directly. Super Admi
 
 ## Telegram Mini App subscription checks
 
-The Android queue uses the same submitted reference field for numeric Telegram IDs and KPay references. Use the submission context to tell them apart, since both values can be numeric. Check a submitted Telegram ID in the Reed Telegram Mini App records and confirm the subscription is still active. The **Verify transfer and grant Premium** action is for independently verified KPay transfers. Handle any remaining subscription access steps separately from transfer approval.
+The Android queue uses the same submitted reference field for numeric Telegram IDs and references. Use the submission context to tell them apart, since both values can be numeric. Check a submitted Telegram ID in the Reed Telegram Mini App records and confirm the subscription is still active. The **Verify transfer and grant Premium** action is for independently verified transfers. Handle any remaining subscription access steps separately from transfer approval.
 
 ## When there is no reliable reference
 

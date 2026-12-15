@@ -26,6 +26,19 @@ import java.io.ByteArrayOutputStream
 class HomeNavigationTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun studyCompetitionCardOpensTheHub() {
+        var opened = false
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                androidx.compose.foundation.layout.Column {
+                    StudyMenu(true, {}, {}, {}, {}, { opened = true })
+                }
+            }
+        }
+        compose.onNodeWithText("Ranked competitions").performClick()
+        compose.runOnIdle { org.junit.Assert.assertTrue(opened) }
+    }
+
     @Test fun bottomBarSelectsTabs() = selectTabs(rail = false)
     @Test fun sideRailSelectsTabs() = selectTabs(rail = true)
 

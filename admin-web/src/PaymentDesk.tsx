@@ -13,7 +13,7 @@ type Payment = { id: string; userId: string; user?: PersonSummary | null; produc
   source: 'SCREENSHOT' | 'ANDROID_REFERENCE'; amountExpectedMmk: number; amountClaimedMmk: number | null;
   claimedReference: string | null; verifiedReference: string | null;
   notes: string | null; customerFeedback: string | null; senderName: string | null; senderPhoneLast4: string | null;
-  recipient: { displayName: string; maskedIdentifier: string }; evidence: { id: string; createdAt: string }[];
+  paymentMethod: string; recipient: { displayName: string; maskedIdentifier: string }; evidence: { id: string; createdAt: string }[];
   submittedAt: string; paymentDate: string | null; verificationAt: string | null; activeEntitlements?: Grant[] };
 type Event = { id: string; createdAt: string; actorId: string; decision: string; previousStatus: string; newStatus: string;
   notes: string | null; verifiedAmountMmk: number | null; verificationConfirmed: boolean; metadata?: Record<string, unknown> };
@@ -49,12 +49,12 @@ const paymentSourceCopy = {
   en: { queue: 'Payment queue', status: 'Status', anyStatus: 'All statuses', search: 'Search', searchHint: 'Package or reference',
     reset: 'Clear filters', filters: 'More filters', empty: 'No payments match these filters.', loading: 'Loading payments…',
     back: 'Back to payments', details: 'Submission details', history: 'Review history', expected: 'Expected amount',
-    recipient: 'KPay recipient', transfer: 'Submitted reference', missingRef: 'Reference unavailable',
+    recipient: 'Recipient', transfer: 'Submitted reference', missingRef: 'Reference unavailable',
     claim: 'Take ownership', approveAction: 'Approve', reject: 'Reject', requestInfo: 'Request more information',
     own: 'This is your own submission. Ask another Superadmin to claim and review it.',
     other: 'This payment is assigned to another reviewer.', noClaim: 'A Superadmin can claim this submission.',
-    staffing: 'Assign a reviewer', source: 'Submission method', all: 'All methods', reference: 'KPay reference from Android', screenshot: 'Portal screenshot',
-    verify: 'Copy the reference, amount, and time from the receiving account’s official KPay history.',
+    staffing: 'Assign a reviewer', source: 'Submission method', all: 'All methods', reference: 'Reference from Android', screenshot: 'Portal screenshot',
+    verify: 'Copy the reference, amount, and time from the receiving account’s official history.',
     required: 'Enter the matching reference from the receiving account.', approve: 'Verify transfer and grant Premium',
     hold: 'Put payment on hold', holdFeedback: 'Optional instructions for the learner',
     holdNotice: 'The learner sees “Payment not received”. Verify the transfer to approve it later.' },
@@ -65,8 +65,8 @@ const paymentSourceCopy = {
     claim: 'တာဝန်ယူရန်', approveAction: 'အတည်ပြုရန်', reject: 'ပယ်ချရန်', requestInfo: 'အချက်အလက် တောင်းရန်',
     own: 'ဤငွေပေးချေမှုကို သင်တင်သွင်းထားပါသည်။ အခြား အထက်အဆင့် စီမံသူတစ်ဦးကို တာဝန်ယူ စစ်ဆေးခိုင်းပါ။',
     other: 'ဤငွေပေးချေမှုကို အခြားစစ်ဆေးသူတစ်ဦးအား တာဝန်ပေးထားပါသည်။', noClaim: 'အထက်အဆင့် စီမံသူက ဤမှတ်တမ်းကို တာဝန်ယူနိုင်ပါသည်။',
-    staffing: 'စစ်ဆေးသူ တာဝန်ပေးရန်', source: 'တင်သွင်းသည့်နည်းလမ်း', all: 'နည်းလမ်းအားလုံး', reference: 'Android မှ KPay ငွေလွှဲအမှတ်', screenshot: 'ဝက်ဘ်ဆိုက်မှ ဖန်သားပြင်ပုံ',
-    verify: 'ငွေလက်ခံအကောင့်၏ တရားဝင် KPay မှတ်တမ်းမှ ငွေလွှဲအမှတ်၊ ပမာဏနှင့် အချိန်ကို ထည့်ပါ။',
+    staffing: 'စစ်ဆေးသူ တာဝန်ပေးရန်', source: 'တင်သွင်းသည့်နည်းလမ်း', all: 'နည်းလမ်းအားလုံး', reference: 'Android မှ ငွေလွှဲအမှတ်', screenshot: 'ဝက်ဘ်ဆိုက်မှ ဖန်သားပြင်ပုံ',
+    verify: 'ငွေလက်ခံအကောင့်၏ တရားဝင် မှတ်တမ်းမှ ငွေလွှဲအမှတ်၊ ပမာဏနှင့် အချိန်ကို ထည့်ပါ။',
     required: 'ငွေလက်ခံအကောင့်မှ ကိုက်ညီသည့် ငွေလွှဲအမှတ်ကို ထည့်ပါ။', approve: 'ငွေလွှဲမှု အတည်ပြုပြီး ပရီမီယံ အသုံးပြုခွင့်ပေးရန်',
     hold: 'ငွေပေးချေမှု ဆိုင်းငံ့ရန်', holdFeedback: 'အသုံးပြုသူအတွက် လမ်းညွှန်ချက် (ဖြည့်ရန် မလိုအပ်ပါ)',
     holdNotice: 'အသုံးပြုသူကို «ငွေပေးချေမှု မရရှိသေးပါ» ဟု ပြပါမည်။ ငွေလွှဲမှုကို စစ်ဆေးပြီးနောက် အတည်ပြုနိုင်ပါသည်။' },
@@ -136,7 +136,7 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
       void act(action, {
         verifiedAmountMmk: Number(fields.get('amount')), receivedAt: timestamp(value(fields, 'receivedAt')),
         verifiedReference: reference || undefined, referenceUnavailableReviewed: !reference ? true : undefined,
-        notes: value(fields, 'notes') || 'Verified against official KBZPay receiving history',
+        notes: value(fields, 'notes') || 'Verified against official receiving history',
         checklist: Object.fromEntries(checklistKeys.map((key) => [key, confirmed])),
       });
     } else void act(action, { feedback: value(fields, 'feedback') || undefined, notes: value(fields, 'notes') || undefined });
@@ -151,7 +151,7 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
     <dl className="payment-facts">
       <div><dt>{copy.expected}</dt><dd>{mmk(row.amountExpectedMmk, lang)}</dd></div>
       <div><dt>{copy.transfer}</dt><dd>{row.claimedReference ? <code>{row.claimedReference}</code> : copy.missingRef}</dd></div>
-      <div><dt>{copy.recipient}</dt><dd>{row.recipient.displayName} · {row.recipient.maskedIdentifier}</dd></div>
+      <div><dt>{copy.recipient}</dt><dd>{row.paymentMethod} · {row.recipient.displayName} · {row.recipient.maskedIdentifier}</dd></div>
       {!isReference && row.amountClaimedMmk != null && <div><dt>{lang === 'en' ? 'Claimed amount' : 'တင်ပြထားသည့် ငွေလွှဲပမာဏ'}</dt><dd>{mmk(row.amountClaimedMmk, lang)}</dd></div>}
       {!isReference && row.paymentDate && <div><dt>{lang === 'en' ? 'Reported transfer time' : 'ငွေလွှဲ အချိန်'}</dt><dd>{displayDate(row.paymentDate)}</dd></div>}
       {row.verifiedReference && <div><dt>{lang === 'en' ? 'Verified reference' : 'အတည်ပြုထားသည့် ငွေလွှဲအမှတ်စဉ်'}</dt><dd>{row.verifiedReference}</dd></div>}
@@ -182,8 +182,8 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
         <label>{localize("လက်ခံမှတ်တမ်း ငွေလွှဲအမှတ်စဉ်")}<input name="reference" defaultValue={row.claimedReference ?? ''} maxLength={80} required={isReference} /></label>
         {!isReference && <label className="check"><input type="checkbox" name="noReference" />{localize("အမှတ်စဉ် မရရှိပါ။ ပမာဏ၊ ရက်စွဲနှင့် အချိန်တူ အခြားမှတ်တမ်းများကို ထပ်မံတိုက်စစ်ပြီးပါပြီ။")}</label>}
         <label className="check"><input type="checkbox" name="verifiedAll" required />{lang === 'en'
-          ? 'I verified the exact amount, reference, transfer time, and non-duplication in the official KBZPay receiving history.'
-          : 'လက်ခံသူ၏ တရားဝင် KBZPay မှတ်တမ်းတွင် ငွေပမာဏ၊ ငွေလွှဲအမှတ်၊ အချိန်နှင့် ထပ်တူမရှိကြောင်း စစ်ဆေးအတည်ပြုပြီးပါပြီ။'}</label>
+          ? 'I verified the exact amount, reference, transfer time, and non-duplication in the official receiving history.'
+          : 'လက်ခံသူ၏ တရားဝင် မှတ်တမ်းတွင် ငွေပမာဏ၊ ငွေလွှဲအမှတ်၊ အချိန်နှင့် ထပ်တူမရှိကြောင်း စစ်ဆေးအတည်ပြုပြီးပါပြီ။'}</label>
       </> : action === 'hold' ? <>
         <p className="notice">{copy.holdNotice}</p>
         <label>{copy.holdFeedback}<textarea name="feedback" maxLength={500} /></label>
@@ -324,9 +324,9 @@ function PaymentRecord({ id, close, can, actor }: { id: string; close: () => voi
   </section>;
 }
 
-type Recipient = { id: string; displayName: string; maskedIdentifier: string; isActive: boolean };
+type Recipient = { provider: string; id: string; displayName: string; maskedIdentifier: string; isActive: boolean };
 function Products({ subjects }: { subjects: Subject[] }) {
-  const { localize } = useI18n();
+  const { lang, localize } = useI18n();
   const [rows, setRows] = useState<Product[]>();
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [busy, setBusy] = useState(false);
@@ -348,7 +348,7 @@ function Products({ subjects }: { subjects: Subject[] }) {
     setBusy(true); setError(''); setNotice('');
     try {
       await api('/admin/payment-recipients', { method: 'POST', body: {
-        displayName: value(form, 'name'), transferIdentifier: value(form, 'identifier'), isActive: form.has('active'),
+        provider: value(form, 'provider'), displayName: value(form, 'name'), transferIdentifier: value(form, 'identifier'), isActive: form.has('active'),
         requestId: recipientRequest.current,
       } });
       recipientRequest.current = crypto.randomUUID();
@@ -363,11 +363,12 @@ function Products({ subjects }: { subjects: Subject[] }) {
       setRows((previous) => [...(previous ?? []).filter(({ id }) => id !== product.id), product]
         .sort((left, right) => left.sku.localeCompare(right.sku)));
     }} />
-    <section className="register stack"><h3>{localize("KBZPay ငွေလက်ခံသူ")}</h3>
-      {recipients.map((row) => <p key={row.id}>{row.displayName} · {row.maskedIdentifier} · {row.isActive ? localize("ဖွင့်ထားသည်") : localize("ပိတ်ထားသည်")}</p>)}
+    <section className="register stack"><h3>{lang === 'en' ? 'Payment recipients' : 'ငွေလက်ခံသူများ'}</h3>
+      {recipients.map((row) => <p key={row.id}>{row.provider} · {row.displayName} · {row.maskedIdentifier} · {row.isActive ? localize("ဖွင့်ထားသည်") : localize("ပိတ်ထားသည်")}</p>)}
       <form onChange={() => { recipientRequest.current = crypto.randomUUID(); }} className="stack" onSubmit={(event) => void saveRecipient(event)}>
+        <label>{lang === 'en' ? 'Payment method' : 'ငွေပေးချေနည်း'}<select name="provider"><option>KPay</option><option>Wave</option></select></label>
         <label>{localize("လက်ခံသူအမည်")}<input name="name" required maxLength={120} /></label>
-        <label>{localize("လက်ခံသူ KBZPay ဖုန်းနံပါတ်")}<input name="identifier" required pattern="09[0-9]{7,9}" /></label>
+        <label>{lang === 'en' ? 'Recipient phone number' : 'လက်ခံသူ ဖုန်းနံပါတ်'}<input name="identifier" required pattern="09[0-9]{7,9}" /></label>
         <label className="check"><input name="active" type="checkbox" defaultChecked />{localize("ငွေလက်ခံရန် ဖွင့်ထားမည်")}</label>
         <Button type="submit" disabled={busy}>{localize("လက်ခံသူ သိမ်းရန်")}</Button>
       </form>

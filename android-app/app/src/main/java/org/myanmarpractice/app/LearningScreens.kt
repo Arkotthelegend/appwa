@@ -181,8 +181,13 @@ internal fun LearningHome(
             when (section) {
                 R.string.section_profile -> {
                     LearnerProfile(state, vm)
+                    val premiumAction = when {
+                        state.access?.access == "PREMIUM" -> R.string.view_premium_plan
+                        BuildConfig.KPAY_REFERENCE_SUBMISSION && !state.offline && state.access != null -> R.string.buy_premium
+                        else -> R.string.account_access
+                    }
+                    FeaturedLink(HomeLink(premiumAction, R.drawable.reed_3d_key, vm::accountAccess), !state.busy)
                     HomeLinks(!state.busy, listOf(
-                        HomeLink(R.string.account_access, R.drawable.reed_3d_key, vm::accountAccess),
                         HomeLink(R.string.daily_leaderboard_title, R.drawable.reed_3d_daily_leaderboard) { vm.openDailyExamLeaderboard() },
                         HomeLink(R.string.leaderboard, R.drawable.reed_3d_trophy) { vm.competitionBoard(fromAccount = true) },
                     ))
@@ -518,8 +523,25 @@ internal fun StudyMenu(
         HomeLink(R.string.practice_progress, R.drawable.reed_3d_progress, openProgress),
         HomeLink(R.string.history, R.drawable.reed_3d_history, openHistory),
         HomeLink(R.string.offline_library, R.drawable.reed_3d_download, openLibrary),
-        HomeLink(R.string.ranked_competitions, R.drawable.reed_3d_trophy, openCompetitions),
     ))
+    FeaturedLink(HomeLink(R.string.ranked_competitions, R.drawable.reed_3d_trophy, openCompetitions), enabled)
+}
+
+@Composable
+private fun FeaturedLink(link: HomeLink, enabled: Boolean) {
+    val tint = StudyTone.Gold.colors()
+    Surface(
+        onClick = link.open, enabled = enabled, modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large, color = tint.fill, contentColor = tint.ink,
+        border = BorderStroke(1.dp, tint.ink.copy(alpha = .42f)),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Image(painterResource(link.illustration), contentDescription = null, modifier = Modifier.size(56.dp))
+            Text(stringResource(link.label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            NavigationChevron()
+        }
+    }
 }
 
 private data class HomeLink(@get:StringRes val label: Int, @get:DrawableRes val illustration: Int, val open: () -> Unit)

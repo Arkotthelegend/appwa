@@ -366,11 +366,11 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
         .send({ conversationId: conversations[language], requestId, message, language }).expect(201);
     const requestId = randomUUID();
     const first = await sendPaymentQuestion('How do I pay?', 'en', requestId);
-    expect(first.body).toMatchObject({ source: 'GUIDE', notice: 'OPEN_KPAY_PAYMENTS', answer: expect.stringContaining('KPay payments') });
+    expect(first.body).toMatchObject({ source: 'GUIDE', notice: 'OPEN_KPAY_PAYMENTS', answer: expect.stringContaining('KPay or Wave') });
     expect((await sendPaymentQuestion('How do I pay?', 'en', requestId)).body).toEqual(first.body);
     expect((await sendPaymentQuestion('I want to buy a Premium plan', 'en')).body.notice).toBe('OPEN_KPAY_PAYMENTS');
     expect((await sendPaymentQuestion('ငွေဘယ်လိုပေးရမလဲ', 'my')).body).toMatchObject({
-      notice: 'OPEN_KPAY_PAYMENTS', answer: expect.stringContaining('KPay ငွေပေးချေမှု'),
+      notice: 'OPEN_KPAY_PAYMENTS', answer: expect.stringContaining('KPay သို့မဟုတ် Wave'),
     });
     expect((await sendPaymentQuestion('ပရီမီယံ ဝယ်ချင်ပါတယ်', 'my')).body.notice).toBe('OPEN_KPAY_PAYMENTS');
     for (const [question, language] of [
@@ -420,7 +420,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
       expect(androidOnly.body).toMatchObject({ source: 'ACCOUNT', answer: 'Your latest Android payment review status is submitted.' });
       expect(JSON.stringify(androidOnly.body)).not.toContain(android.claimedReference);
       const directions = await send('paymentLearner', 'Where can I see my KPay payment status?').expect(201);
-      expect(directions.body).toMatchObject({ source: 'GUIDE', answer: expect.stringContaining('KPay payment history') });
+      expect(directions.body).toMatchObject({ source: 'GUIDE', answer: expect.stringContaining('Payment history') });
       const other = await send('paymentOther', 'What is my payment status?').expect(201);
       expect(other.body).toMatchObject({ source: 'ACCOUNT', answer: expect.stringContaining('no payment review updates') });
       const otherAndroid = await send('paymentOther', 'What is my Android payment status?').expect(201);

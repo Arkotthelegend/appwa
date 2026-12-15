@@ -1,5 +1,20 @@
 # Reed Android usability and performance audit
 
+## Premium and competitions, December 15, 2026
+
+Debug working tree based on `3a8f732`, Android 17 API 37 emulator `emulator-5588`. Direct AndroidJUnitRunner execution passed all 13 tests in `PaymentReferencesUiTest` and `HomeNavigationTest`, including the Wave recipient and quote, copying the number, reference retry and tapping the Study competition card. These checks used fixtures.
+
+Before rollout, check the signed-in Profile card on free, time-limited and unlimited accounts in both languages. Check each wallet against a verified recipient. Confirm a method change clears the previous reference and the CMS shows the matching provider. The Study card should open the existing hub with Daily Exam, rankings and additional scheduled events.
+
+## Practice regression checks, December 15, 2026
+
+The client screenshot shows Grade 12 Mathematics chapters 10 and 11 immediately after 1. The old-question import leaves chapter numbers unset for access control. Android now uses the displayed number for ordering while keeping each topic's lock status.
+
+Device checks pending on the patched build
+
+1. Open **Old questions → Grade 12 Mathematics** online and in a downloaded pack. With the reported catalog, verify 1, 3 through 9, 10, 11 and unchanged locks.
+2. Pause an online Premium-only practice session, revoke access on a test account and resume from **Today**. Verify that the access screen opens and Back returns home. Resume from history and end the session. Verify that results open even when no question is readable.
+
 ## Notes menu icons and card wrapping, December 14, 2026
 
 Updated `NoteSubjectCard` (`GrammarScreens.kt`) to wrap long titles and the `Offline · Free` (`အော့ဖ်လိုင်း · အခမဲ့`) badge using `FlowRow`, and added six dedicated gold-and-charcoal 3D WebP icons (`reed_3d_note_*.webp`) for Grammar, Myanmar, English Dialogues & Q&A, Physics, Chemistry, and Economics. All `33/33` Android JVM unit tests, `:app:lintDebug`, and `7/7` `GrammarScreensTest` tests on `emulator-5588` passed, including `notesMenuKeepsLongTitlesAndOfflineTagsReadableAtNarrowWidth` at `320.dp` width and `1.3f` font scale in both English and Myanmar. Built signed hosted Private Beta [Reed-0.1.43-beta-hosted.apk](../android-app/app/build/outputs/apk/beta/Reed-0.1.43-beta-hosted.apk) (`org.myanmarpractice.app.beta`, `0.1.43-beta (44)`, `15,707,391` bytes, APK SHA-256 `6DEE117C6DDCB00791D15AC3D50B8DAE628587AF01D4FA4528A403D81A41CDD7`, `apksigner` v2 verified `CN=Reed Private Beta, O=Reed` cert SHA-256 `cfe2faa045282d4af4ce6be83b2e1f71da0247a05e66f4652998bae2538df5a0`, `API_URL = https://reed-v0z7.onrender.com/`).

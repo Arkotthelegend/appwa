@@ -94,7 +94,7 @@ export class PaymentController {
 
   @Post('references')
   @BodyContract(input.androidReference)
-  @ApiOperation({ summary: 'Submit a KPay transaction reference for manual verification' })
+  @ApiOperation({ summary: 'Submit a KPay or Wave transaction reference for manual verification' })
   submitReference(@CurrentUser() user: Identity, @Body() body: unknown) {
     return this.payments.submitReference(user.id, read(input.androidReference, body));
   }

@@ -188,8 +188,8 @@ export const supportGuides = {
     title: { en: 'Account access', my: 'အကောင့် အသုံးပြုခွင့်' },
     feature: /\b(?:account access|premium access|subscription|entitlement)\b|အကောင့်\s*အသုံးပြုခွင့်|ပရီမီယံ\s*အသုံးပြုခွင့်/u,
     answer: {
-      en: 'Open Account → Profile → Account access to see your current access.',
-      my: 'လက်ရှိ အသုံးပြုခွင့်ကို အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်မှာ ကြည့်ပါ။',
+      en: 'Open Account → Profile → Buy Premium or View Premium plan to see your current access.',
+      my: 'လက်ရှိ အသုံးပြုခွင့်ကို အကောင့် → ကိုယ်ရေးအချက်အလက် → Premium ဝယ်ရန် သို့မဟုတ် Premium Plan ကြည့်ရန်မှာ ကြည့်ပါ။',
     },
     related: ['payment', 'signin', 'support'],
   },
@@ -204,12 +204,12 @@ export const supportGuides = {
     related: ['access', 'support'],
   },
   payment: {
-    screen: 'Account → Profile → Account access',
-    title: { en: 'KPay payment review', my: 'KPay ငွေပေးချေမှု စစ်ဆေးခြင်း' },
-    feature: /\b(?:kpay|kbzpay|payments?|receipts?|vouchers?|transaction (?:reference|id)|no premium packages)\b|ငွေပေးချေ|ငွေလွှဲ|ငွေ\s*စစ်ဆေး/u,
+    screen: 'Account → Profile → Buy Premium or View Premium plan',
+    title: { en: 'Payment review', my: 'ငွေပေးချေမှု စစ်ဆေးခြင်း' },
+    feature: /\b(?:kpay|kbzpay|wave|payments?|receipts?|vouchers?|transaction (?:reference|id)|no premium packages)\b|ငွေပေးချေ|ငွေလွှဲ|ငွေ\s*စစ်ဆေး/u,
     answer: {
-      en: 'Open Account → Profile → Account access, then KPay payments if the tab appears. Choose a Premium package. If Copy appears beside the recipient number, tap it and paste the number into KPay. Check the displayed recipient and amount before transferring in KPay. Enter the transaction reference from the KPay voucher in Submit a KPay payment, then tap Send for review. A staff reviewer verifies the transfer before granting Premium. Check KPay payment history for updates or instructions if you see Payment not received. KPay payments are available in the private Android beta. If you don’t see the tab, contact Reed through Help → New request. Keep your PIN and one-time verification codes private.',
-      my: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်ကို ဖွင့်ပြီး KPay ငွေပေးချေမှု tab ပေါ်လျှင် ဖွင့်ပါ။ ပရီမီယံ အစီအစဉ်ကို ရွေးပါ။ ငွေလက်ခံသူ ဖုန်းနံပါတ်ဘေးတွင် ကူးယူရန် ပေါ်လျှင် နှိပ်ပြီး နံပါတ်ကို KPay တွင် ကူးထည့်ပါ။ ဖော်ပြထားသော ငွေလက်ခံသူနှင့် ပမာဏကို စစ်ကာ KPay ဖြင့် လွှဲပါ။ KPay ငွေပေးချေမှု တင်သွင်းရန်တွင် ပြေစာထဲက ငွေလွှဲအမှတ် ထည့်ပြီး စစ်ဆေးရန် ပို့ရန်ကို နှိပ်ပါ။ တာဝန်ရှိသူက စစ်ဆေးပြီးမှ ပရီမီယံ အသုံးပြုခွင့် ပေးပါမယ်။ ငွေပေးချေမှု မရရှိသေးပါ ဟု ပေါ်လျှင် KPay ငွေပေးချေမှု မှတ်တမ်းတွင် လမ်းညွှန်ချက်ကို ကြည့်ပါ။ KPay ငွေပေးချေမှုကို သီးသန့် Android beta တွင် အသုံးပြုနိုင်ပါတယ်။ Tab မပေါ်လျှင် အကူအညီ → တောင်းဆိုမှုအသစ်မှ Reed အဖွဲ့ကို ဆက်သွယ်ပါ။ PIN နဲ့ တစ်ကြိမ်သုံး အတည်ပြုကုဒ်တွေကို သီးသန့်ထားပါ။',
+      en: 'Open Account → Profile → Buy Premium. If you have a plan, open View Premium plan → Payments. Choose a package and an available method (KPay or Wave). Tap Copy, paste the number into the selected wallet and check the name and amount before transferring. In Submit a payment, enter the voucher reference and tap Send for review. Staff verify the transfer. Check Payment history for updates. Payments are available in the private Android beta. If the tab is missing, use Help → New request. Never share a PIN or one-time code.',
+      my: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → Premium ဝယ်ရန် ကို နှိပ်ပါ။ ဝယ်ပြီးသားဆိုရင် Premium Plan ကြည့်ရန် → ငွေပေးချေမှု ကို ဖွင့်ပါ။ ပရီမီယံ အစီအစဉ်နဲ့ KPay သို့မဟုတ် Wave ကို ရွေးပါ။ ဖုန်းနံပါတ်ကို ကူးယူပြီး ရွေးထားတဲ့အက်ပ်မှာ ငွေလက်ခံသူအမည်နဲ့ ပမာဏကို စစ်ပြီးမှ လွှဲပါ။ ငွေပေးချေမှု တင်သွင်းရန်မှာ ပြေစာထဲက ငွေလွှဲအမှတ်ကို ထည့်ပြီး စစ်ဆေးရန် ပို့ရန် ကို နှိပ်ပါ။ ငွေပေးချေမှု မှတ်တမ်းမှာ အခြေအနေ ကြည့်ပါ။ သီးသန့် Android beta မှာသာ ရပါတယ်။ မပေါ်ရင် အကူအညီ → တောင်းဆိုမှုအသစ်ကို သုံးပါ။ PIN နဲ့ တစ်ကြိမ်သုံးကုဒ်ကို မပေးပါနဲ့။',
     },
     related: ['access', 'support'],
   },
@@ -348,18 +348,18 @@ export const supportGuides = {
 export type GuideId = keyof typeof supportGuides;
 export const timingQuestion = /\b(?:how long|when (?:will|does)|how many (?:days|hours)|eta)\b|ဘယ်လောက်\s*ကြာ|ဘယ်တော့|ဘယ်နှစ်\s*ရက်/u;
 const navigation = /\b(?:where|start|begin|navigate|how (?:do|can|to)|find)\b|ဘယ်မှာ|ဘယ်က|ဘယ်နေရာ|ဘယ်လို|စရမလဲ|စဖြေရမလဲ/u;
-const purchase = /\b(?:buy|purchase|pay for|pay with)\b.{0,40}\b(?:reed|subject|premium|kpay|kbzpay)\b|(?:ဘာသာရပ်|ပရီမီယံ).{0,35}ဝယ်/u;
-const paymentShortcut = /^(?:pay|payment|kpay|kbzpay|how (?:to|(?:do|can) i) pay|ငွေပေးချေ(?:မှု)?|ငွေလွှဲ|ငွေ\s*ဘယ်လို\s*ပေးရမလဲ|ဘယ်လို\s*ငွေပေးချေရမလဲ)$/u;
+const purchase = /\b(?:buy|purchase|pay for|pay with)\b.{0,40}\b(?:reed|subject|premium|kpay|kbzpay|wave)\b|(?:ဘာသာရပ်|ပရီမီယံ).{0,35}ဝယ်/u;
+const paymentShortcut = /^(?:pay|payment|kpay|kbzpay|wave|how (?:to|(?:do|can) i) pay|ငွေပေးချေ(?:မှု)?|ငွေလွှဲ|ငွေ\s*ဘယ်လို\s*ပေးရမလဲ|ဘယ်လို\s*ငွေပေးချေရမလဲ)$/u;
 const afterPayment = /\b(?:after (?:my |the )?(?:payment|transfer|paying|i pay|i paid)|i (?:ve )?(?:already )?paid)\b|ငွေ(?:လွှဲ|ပေး(?:ချေ)?).{0,24}ပြီး/u;
 const paymentRequest = /^(?:please )?(?:(?:how|where) (?:to|(?:do|can|should) i)|(?:can|may) i|i (?:want|need) to|i d like to) /u;
 const paymentStart = /^(?:pay|make (?:a |the )?(?:k(?:bz)?pay )?payment)(?:$| (?:please|now)$| (?:with|via|using|in|on) (?:the app|reed|k(?:bz)?pay)\b| for (?:a |the )?(?:reed|subject|premium)\b)/u;
 const premiumPurchase = /^(?:(?:buy|purchase) (?:a |the )?(?:reed|subject|premium)\b|(?:get|subscribe to|upgrade to) (?:reed )?premium\b)/u;
 const paymentDetails = /\b(?:reference|receipt|voucher|transaction id|refund|cancel|review|verification|status|price|cost|how much)\b|ငွေလွှဲအမှတ်|ပြေစာ|စစ်ဆေး|ငွေပြန်|ဘယ်လောက်|ဈေးနှုန်း|မပေးချင်|မဝယ်ချင်/u;
-const process = /\b(?:kpay|kbzpay|transaction (?:reference|id)|payment (?:reference|code|process|work|verification)|(?:submit|enter|paste|upload).{0,24}(?:receipt|voucher))\b|ငွေလွှဲ.{0,30}(?:ပြီး|ဘယ်လို|ထည့်|တင်)|ငွေပေးချေ.{0,30}(?:ဘယ်လို|စစ်ဆေး)/u;
+const process = /\b(?:kpay|kbzpay|wave|transaction (?:reference|id)|payment (?:reference|code|process|work|verification)|(?:submit|enter|paste|upload).{0,24}(?:receipt|voucher))\b|ငွေလွှဲ.{0,30}(?:ပြီး|ဘယ်လို|ထည့်|တင်)|ငွေပေးချေ.{0,30}(?:ဘယ်လို|စစ်ဆေး)/u;
 const missingPaymentForm = /\b(?:can t|cannot|unable to|don t) (?:find|see|open|submit)\b|\b(?:missing|unavailable|doesn t (?:appear|show)|not (?:showing|available)|no premium packages)\b|မတွေ့|မပေါ်|တင်လို့မရ|တင်မရ/u;
 const rejectedPayment = /\b(?:reference|payment|receipt|voucher) (?:was |got |is |has been )?rejected\b|\b(?:correct|fix|mistyped|wrong|invalid|resubmit).{0,24}(?:reference|payment code|voucher)\b|ပယ်ချခံရ|ပယ်ချပြီး|ငွေလွှဲအမှတ်.{0,12}(?:မှား|ပြင်|ပြန်တင်)/u;
-const paymentHistory = /\b(?:kpay|kbzpay|payment|receipt|review) history\b|\b(?:where|how (?:do|can) i (?:see|find|open|check))\b.{0,45}\b(?:status|feedback|review (?:updates|result))\b|ငွေပေးချေမှု\s*မှတ်တမ်း|(?:အခြေအနေ|စစ်ဆေးချက်|မှတ်ချက်).{0,20}ဘယ်မှာ|ဘယ်မှာ.{0,20}(?:အခြေအနေ|စစ်ဆေးချက်)/u;
-const paymentStatus = /\b(?:payment (?:review )?status|receipt status|(?:kpay|kbzpay)(?: payment| reference)? status|transaction status)\b|\b(?:was|has|is|did|check) my (?:android )?(?:(?:kpay|kbzpay) )?(?:payment|transaction|transfer|receipt|reference|voucher)\b|^my (?:android )?(?:(?:kpay|kbzpay) )?(?:payment|receipt)$|ငွေပေးချေမှု.*အခြေအနေ|ငွေလွှဲ.*အခြေအနေ|ငွေလွှဲ.{0,25}အတည်ပြု.{0,12}(?:ပြီလား|ပြီးလား)/u;
+const paymentHistory = /\b(?:kpay|kbzpay|wave|payment|receipt|review) history\b|\b(?:where|how (?:do|can) i (?:see|find|open|check))\b.{0,45}\b(?:status|feedback|review (?:updates|result))\b|ငွေပေးချေမှု\s*မှတ်တမ်း|(?:အခြေအနေ|စစ်ဆေးချက်|မှတ်ချက်).{0,20}ဘယ်မှာ|ဘယ်မှာ.{0,20}(?:အခြေအနေ|စစ်ဆေးချက်)/u;
+const paymentStatus = /\b(?:payment (?:review )?status|receipt status|(?:kpay|kbzpay|wave)(?: payment| reference)? status|transaction status)\b|\b(?:was|has|is|did|check) my (?:android )?(?:(?:kpay|kbzpay|wave) )?(?:payment|transaction|transfer|receipt|reference|voucher)\b|^my (?:android )?(?:(?:kpay|kbzpay|wave) )?(?:payment|receipt)$|ငွေပေးချေမှု.*အခြေအနေ|ငွေလွှဲ.*အခြေအနေ|ငွေလွှဲ.{0,25}အတည်ပြု.{0,12}(?:ပြီလား|ပြီးလား)/u;
 const androidPayment = /\b(?:android|(?:in|on|through) (?:the )?(?:reed )?app)\b|အက်ပ်\s*ထဲ|reed\s*ထဲ/u;
 const blockedAccess = /\b(?:locked|still can t access|not activated|no access)\b.*\b(?:approved|paid)\b|\b(?:approved|paid)\b.*\b(?:locked|still can t access|not activated|no access)\b|အတည်ပြု.*(?:ဖွင့်မရ|မရသေး)/u;
 const loginProblem = /\b(?:can t|cannot|unable to|failed|won t|problem|trouble)\b|မရ|အမှား/u;
@@ -433,7 +433,7 @@ export function myanmarWorkflowGuide(text: string): 'payment' | 'support' | 'pra
   if (!/\p{Script=Myanmar}/u.test(text)) return undefined;
   const compact = compactMyanmarSupport(text);
   const request = /ဘယ်(?:လို|မှာ|က|နည်း)|(?:ချင်|ရ|လို့ရ|မယ်)(?:ပါ)?(?:တယ်|လဲ|လား|သလဲ|ရမလဲ)|နည်းလမ်း|နည်းလေး/u.test(compact);
-  const paymentSubject = /\b(?:premium|kpay|kbzpay)\b|ပရီမီယ(?:ံ|မ်)|ငွေပေး|ငွေလွှဲ|ပိုက်ဆံ|^ငွေ/u.test(compact);
+  const paymentSubject = /\b(?:premium|kpay|kbzpay|wave)\b|ပရီမီယ(?:ံ|မ်)|ငွေပေး|ငွေလွှဲ|ပိုက်ဆံ|^ငွေ/u.test(compact);
   const purchaseAction = /ဝယ်|ယူချင်|သွင်း|ပေး(?:ချေ|ရ|လို့|မလဲ|လဲ)|လွှဲ|\bupgrade\b/u;
   if (paymentSubject && purchaseAction.test(compact) && (request || /ဝယ်|ချင်/u.test(compact))) return 'payment';
 
@@ -471,23 +471,23 @@ export function isFollowUp(text: string) {
 
 export function guideAnswer(id: GuideId, language: FaqLanguage, message: string, entry?: SupportEntry) {
   if (id === 'access' && /^(?:(?:reed )?premium|is reed free|ပရီမီယံ)$/u.test(supportTopicText(message))) return language === 'my'
-    ? 'အခမဲ့ အကောင့်ဖြင့် ဘာသာရပ်တိုင်း၏ အခန်း ၁ ကို နေ့စဉ် ကန့်သတ်ချက်မရှိ လေ့ကျင့်နိုင်ပါတယ်။ Premium ဖြင့် အခန်းအားလုံးကို ဖွင့်နိုင်ပါတယ်။ သင့်အကောင့်နဲ့ ဘာတွေသုံးနိုင်လဲ သိဖို့ အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်ကို ကြည့်ပါ။'
-    : 'Free learners can practise Chapter 1 in every subject without a daily question limit. Premium unlocks every chapter. Tap a locked chapter to upgrade. Open Account → Profile → Account access to see what your account can use.';
+    ? 'အခမဲ့ အကောင့်ဖြင့် ဘာသာရပ်တိုင်း၏ အခန်း ၁ ကို နေ့စဉ် ကန့်သတ်ချက်မရှိ လေ့ကျင့်နိုင်ပါတယ်။ Premium ဖြင့် အခန်းအားလုံးကို ဖွင့်နိုင်ပါတယ်။ သင့်အကောင့်နဲ့ ဘာတွေသုံးနိုင်လဲ သိဖို့ အကောင့် → ကိုယ်ရေးအချက်အလက် → Premium ဝယ်ရန် သို့မဟုတ် Premium Plan ကြည့်ရန်ကို ကြည့်ပါ။'
+    : 'Free learners can practise Chapter 1 in every subject without a daily question limit. Premium unlocks every chapter. Tap a locked chapter to upgrade. Open Account → Profile → Buy Premium or View Premium plan to see what your account can use.';
   if (id === 'access' && blockedAccess.test(message)) return language === 'my'
-    ? 'အင်တာနက် ပြန်ချိတ်ပြီး ငွေပေးချေမှု တင်ခဲ့တဲ့ Reed အကောင့်နဲ့ ဝင်ပါ။ အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်မှာ အသုံးပြုခွင့် ပြန်စစ်ရန်ကို နှိပ်ပါ။ ဖွင့်ချင်တဲ့ ဘာသာရပ် သို့မဟုတ် မေးခွန်းအစု အကျုံးဝင်လား၊ သက်တမ်းရှိသေးလား ကြည့်ပါ။ မရသေးရင် ပိတ်နေတဲ့ အကြောင်းအရာကို ဖော်ပြပြီး အကူအညီ တောင်းပါ။'
-    : 'Reconnect and sign in with the same Reed account you used to submit the payment. Open Account → Profile → Account access and tap Check access again. Check that the grant covers the subject or pack and is still active. If it is still locked, use Request support and name the content.';
+    ? 'အင်တာနက် ပြန်ချိတ်ပြီး ငွေပေးချေမှု တင်ခဲ့တဲ့ Reed အကောင့်နဲ့ ဝင်ပါ။ အကောင့် → ကိုယ်ရေးအချက်အလက် → Premium ဝယ်ရန် သို့မဟုတ် Premium Plan ကြည့်ရန်မှာ အသုံးပြုခွင့် ပြန်စစ်ရန်ကို နှိပ်ပါ။ ဖွင့်ချင်တဲ့ ဘာသာရပ် သို့မဟုတ် မေးခွန်းအစု အကျုံးဝင်လား၊ သက်တမ်းရှိသေးလား ကြည့်ပါ။ မရသေးရင် ပိတ်နေတဲ့ အကြောင်းအရာကို ဖော်ပြပြီး အကူအညီ တောင်းပါ။'
+    : 'Reconnect and sign in with the same Reed account you used to submit the payment. Open Account → Profile → Buy Premium or View Premium plan and tap Check access again. Check that the grant covers the subject or pack and is still active. If it is still locked, use Request support and name the content.';
   if (id === 'payment' && timingQuestion.test(message)) return language === 'my'
     ? 'Reed မှာ ငွေပေးချေမှု စစ်ဆေးကြာချိန်ကို ထုတ်ပြန်ထားတာ မရှိသေးပါ။ တာဝန်ရှိသူက ငွေလွှဲဝင်တာကို စစ်ဆေးပါတယ်။ လက်ရှိ အခြေအနေကို အကူအညီထဲက ငွေပေးချေမှု စစ်ဆေးချက်မှာ ကြည့်ပါ။'
     : 'Reed has no published review time. A staff reviewer checks the transfer. Open Review status in Help for the latest update.';
   if (id === 'payment' && rejectedPayment.test(message)) return language === 'my'
-    ? 'အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်ထဲက KPay ငွေပေးချေမှု မှတ်တမ်းမှာ စစ်ဆေးသူရဲ့ မှတ်ချက်ကို ဖတ်ပါ။ ငွေလွှဲအမှတ် မှားရင် မူလပြေစာထဲက မှန်ကန်တဲ့ အမှတ်ကို သုံးပြီး အသစ်ပြန်တင်ပါ။ ငွေထပ်လွှဲစရာ မလိုပါ။ မရှင်းလင်းရင် အကူအညီ တောင်းပါ။'
-    : 'Open Account → Profile → Account access → KPay payment history and read the reviewer’s feedback. If the reference was mistyped, submit the corrected reference from the original voucher as a new request. There’s no need to pay again to correct a typo. If the feedback is unclear, use Request support.';
+    ? 'အကောင့် → ကိုယ်ရေးအချက်အလက် → Premium ဝယ်ရန် သို့မဟုတ် Premium Plan ကြည့်ရန်ထဲက ငွေပေးချေမှု မှတ်တမ်းမှာ စစ်ဆေးသူရဲ့ မှတ်ချက်ကို ဖတ်ပါ။ ငွေလွှဲအမှတ် မှားရင် မူလပြေစာထဲက မှန်ကန်တဲ့ အမှတ်ကို သုံးပြီး အသစ်ပြန်တင်ပါ။ ငွေထပ်လွှဲစရာ မလိုပါ။ မရှင်းလင်းရင် အကူအညီ တောင်းပါ။'
+    : 'Open Account → Profile → Buy Premium or View Premium plan → Payment history and read the reviewer’s feedback. If the reference was mistyped, submit the corrected reference from the original voucher as a new request. There’s no need to pay again to correct a typo. If the feedback is unclear, use Request support.';
   if (id === 'payment' && (paymentHistory.test(message) || (/\bwhere\b|ဘယ်မှာ/u.test(message) && isFollowUp(message)))) return language === 'my'
-    ? 'အကောင့် → ကိုယ်ရေးအချက်အလက် → အကောင့် အသုံးပြုခွင့်မှာ အသုံးပြုခွင့် ပြန်စစ်ရန်ကို နှိပ်ပြီး KPay ငွေပေးချေမှု မှတ်တမ်းကို ကြည့်ပါ။ မှတ်တမ်းအပိုင်း မပေါ်ရင် အကောင့် → အကူအညီရယူရန် → အကူအညီ → အကြောင်းအရာများထဲက ငွေပေးချေမှု စစ်ဆေးချက်ကို ဖွင့်ပါ။'
-    : 'Open Account → Profile → Account access, tap Check access again, then look under KPay payment history. If that section is unavailable, go to Account → Support → Help → Topics and open Review status.';
+    ? 'အကောင့် → ကိုယ်ရေးအချက်အလက် → Premium ဝယ်ရန် သို့မဟုတ် Premium Plan ကြည့်ရန်မှာ အသုံးပြုခွင့် ပြန်စစ်ရန်ကို နှိပ်ပြီး ငွေပေးချေမှု မှတ်တမ်းကို ကြည့်ပါ။ မှတ်တမ်းအပိုင်း မပေါ်ရင် အကောင့် → အကူအညီရယူရန် → အကူအညီ → အကြောင်းအရာများထဲက ငွေပေးချေမှု စစ်ဆေးချက်ကို ဖွင့်ပါ။'
+    : 'Open Account → Profile → Buy Premium or View Premium plan, tap Check access again, then look under Payment history. If that section is unavailable, go to Account → Support → Help → Topics and open Review status.';
   if (id === 'payment' && missingPaymentForm.test(message)) return language === 'my'
-    ? 'KPay ငွေပေးချေမှု တင်သွင်းရန် ခလုတ်က သီးသန့် Android beta မှာ ရနိုင်ပါတယ်။ အင်တာနက်ချိတ်ပြီး အကောင့် အသုံးပြုခွင့်မှာ အသုံးပြုခွင့် ပြန်စစ်ရန်ကို နှိပ်ပါ။ ပုံစံ သို့မဟုတ် ပရီမီယံ အစီအစဉ် မပေါ်သေးရင် အကူအညီထဲက တောင်းဆိုမှုအသစ်ကနေ Reed အဖွဲ့ကို မေးပါ။'
-    : 'Submit a KPay payment is available in the private Android beta. Go online and tap Check access again in Account access. If the form or your Premium package still does not appear, open Help → New request and tell Reed support what you see.';
+    ? 'ငွေပေးချေမှု တင်သွင်းရန် ခလုတ်က သီးသန့် Android beta မှာ ရနိုင်ပါတယ်။ အင်တာနက်ချိတ်ပြီး အကောင့် အသုံးပြုခွင့်မှာ အသုံးပြုခွင့် ပြန်စစ်ရန်ကို နှိပ်ပါ။ ပုံစံ သို့မဟုတ် ပရီမီယံ အစီအစဉ် မပေါ်သေးရင် အကူအညီထဲက တောင်းဆိုမှုအသစ်ကနေ Reed အဖွဲ့ကို မေးပါ။'
+    : 'Submit a payment is available in the private Android beta. Go online and tap Check access again in Account access. If the form or your Premium package still does not appear, open Help → New request and tell Reed support what you see.';
   if (id === 'support' && entry === 'help') return language === 'my'
     ? 'အကူအညီ စာမျက်နှာရဲ့ အကူအညီ တောင်းရန် အပိုင်းမှာ Reed အဖွဲ့ထံ စာပို့နိုင်ပါတယ်။'
     : 'On Help, use the Request support section to send the Reed team a message.';

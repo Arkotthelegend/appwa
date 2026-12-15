@@ -120,7 +120,8 @@ class PracticeRepository @Inject constructor(
     }
 
     suspend fun subjects(bank: String? = null) = sessions.authorized { api.subjects(it, bank) }
-    suspend fun topics(subjectId: String, bank: String? = null) = sessions.authorized { api.topics(it, subjectId, bank) }
+    suspend fun topics(subjectId: String, bank: String? = null) =
+        sessions.authorized { api.topics(it, subjectId, bank) }.inChapterOrder()
     suspend fun count(setup: Setup) = sessions.authorized {
         api.count(it, requireNotNull(setup.subject).id, setup.topicIds.joinToString(",").ifEmpty { null },
             setup.bank, setup.quizType, setup.subsection)

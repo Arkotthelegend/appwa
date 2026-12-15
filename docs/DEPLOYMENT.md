@@ -120,6 +120,8 @@ Verify the production `quiz` export and Prisma migration status. Apply `20261202
 
 ## Android KPay and support chat rollout
 
+For Wave support, deploy the provider-aware API before updating Admin and Android. The existing payment tables already store provider and payment method. Confirm that all API instances use KPay for legacy options and portal drafts before enabling Wave in **Packages and recipients**. Verify both receiving accounts with the operator. If reverting to a KPay-only API, disable the Wave recipient first and keep the Wave review records available to staff.
+
 Verify the production quiz backup and Prisma status. Apply the Android KPay migration `20261129020000_android_payment_reference` and any pending approved stock FAQ migrations before deploying the API. Deploy the Admin CMS after API readiness, then build the private APK. This release keeps the installed clients’ existing difficulty contract. Leave the screenshot portal on its existing release. [Payment verification](PAYMENT_VERIFICATION.md) · [Support checks](CUSTOMER_SUPPORT_AI.md#manual-android-check)
 
 ## Membership policy rollout

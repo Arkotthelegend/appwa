@@ -334,7 +334,7 @@ private fun PracticeApp(
                     Screen.entries.forEach { route ->
                         composable(route.name) {
                             val state = latestState.value
-                            if (route == state.screen) key(route, state.run?.item?.id.takeIf { route == Screen.Question }) {
+                            if (route == state.screen) key(route, state.questionKey) {
                                 if (route == Screen.Login) {
                                     ReedLoginScreen(
                                         state, currentLanguage.value, updateLanguage.value,
@@ -433,7 +433,9 @@ private fun PracticeApp(
                                         val sections = learnerSectionLabels(route)
                                         val initial = when {
                                             route == Screen.Support -> state.supportSection
-                                            route == Screen.AccountAccess && (state.accountAccessFromSupportChat || state.upgradeTopicId != null) -> R.string.section_kpay_payments
+                                            route == Screen.AccountAccess && BuildConfig.KPAY_REFERENCE_SUBMISSION &&
+                                                (state.accountAccessFromSupportChat || state.upgradeTopicId != null ||
+                                                    (!state.offline && state.access?.access == "FREE")) -> R.string.section_kpay_payments
                                             else -> sections.firstOrNull() ?: 0
                                         }
                                         val destinationBody: @Composable () -> Unit = {

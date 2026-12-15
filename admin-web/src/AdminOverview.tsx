@@ -40,7 +40,7 @@ export function AdminOverview({
   const queues = [
     ...(dashboard.pendingPayments != null && onPayments ? [{
       key: 'payments',
-      label: lang === 'en' ? 'Pending KPay reviews' : 'စစ်ဆေးရန်ကျန် ငွေပေးချေမှုများ',
+      label: lang === 'en' ? 'Pending payment reviews' : 'စစ်ဆေးရန်ကျန် ငွေပေးချေမှုများ',
       icon: CreditCard,
       count: dashboard.pendingPayments,
       open: onPayments,

@@ -31,7 +31,7 @@ const ownerView = {
 } satisfies Prisma.PaymentSubmissionSelect;
 
 const referenceView = {
-  id: true, productSnapshot: true, claimedReference: true, status: true, customerFeedback: true,
+  id: true, paymentMethod: true, productSnapshot: true, claimedReference: true, status: true, customerFeedback: true,
   submittedAt: true,
 } satisfies Prisma.PaymentSubmissionSelect;
 
@@ -123,7 +123,7 @@ export class Payments {
 
   recipients() {
     return this.db.paymentRecipientAccount.findMany({ orderBy: { updatedAt: 'desc' }, take: 100, select: {
-      id: true, displayName: true, maskedIdentifier: true, isActive: true,
+      id: true, provider: true, displayName: true, maskedIdentifier: true, isActive: true,
     } });
   }
 
@@ -135,11 +135,11 @@ export class Payments {
       if (prior) return tx.paymentRecipientAccount.findUniqueOrThrow({ where: { id: prior.entityId } });
       const fields = { displayName: data.displayName, updatedBy: actor, isActive: data.isActive };
       const row = await tx.paymentRecipientAccount.upsert({
-        where: { provider_transferIdentifier: { provider: 'KPay', transferIdentifier: data.transferIdentifier } },
-        update: fields, create: { ...fields, transferIdentifier: data.transferIdentifier,
+        where: { provider_transferIdentifier: { provider: data.provider, transferIdentifier: data.transferIdentifier } },
+        update: fields, create: { ...fields, provider: data.provider, transferIdentifier: data.transferIdentifier,
           maskedIdentifier: '••••' + data.transferIdentifier.slice(-4) },
       });
-      if (data.isActive) await tx.paymentRecipientAccount.updateMany({ where: { id: { not: row.id }, isActive: true }, data: { isActive: false, updatedBy: actor } });
+      if (data.isActive) await tx.paymentRecipientAccount.updateMany({ where: { provider: data.provider, id: { not: row.id }, isActive: true }, data: { isActive: false, updatedBy: actor } });
       await paymentAudit(tx, actor, action, row.id, data.requestId, { isActive: data.isActive });
       return row;
     }, true);
@@ -150,25 +150,31 @@ export class Payments {
   }
 
   async referenceOptions(userId: string) {
-    const [products, recipient, now] = await Promise.all([
+    const [products, recipient, waveRecipient, now] = await Promise.all([
       this.db.premiumProduct.findMany({
         where: { isActive: true, scope: 'ALL' }, orderBy: { sku: 'asc' }, take: 250, include: productImage,
       }),
-      this.db.paymentRecipientAccount.findFirst({ where: { isActive: true }, orderBy: { updatedAt: 'desc' }, select: recipientSelect }),
+      this.db.paymentRecipientAccount.findFirst({
+        where: { isActive: true, provider: 'KPay' }, orderBy: { updatedAt: 'desc' }, select: recipientSelect,
+      }),
+      this.db.paymentRecipientAccount.findFirst({
+        where: { isActive: true, provider: 'Wave' }, orderBy: { updatedAt: 'desc' }, select: recipientSelect,
+      }),
       this.clock.now(this.db),
     ]);
     const owned = new Set(products.length ? (await this.db.userEntitlement.findMany({
       where: { ...activeGrant(now), userId, productId: { in: products.map(({ id }) => id) } },
       select: { productId: true },
     })).map(({ productId }) => productId) : []);
-    return { recipient, products: await Promise.all(products.map(async (product) => {
+    return { recipient, waveRecipient, products: await Promise.all(products.map(async (product) => {
       const { id, version, name, priceMmk, durationDays, descriptionMm, descriptionEn, image } = product;
       const alreadyPurchased = owned.has(id);
-      const quote = recipient && !alreadyPurchased ? await this.cursors.sign({ owner: userId, scope: quoteScope,
-        value: JSON.stringify({ productId: id, version, recipientId: recipient.id, snapshot: packageSnapshot(product) }),
+      const sign = (account: typeof recipient) => account && !alreadyPurchased ? this.cursors.sign({ owner: userId, scope: quoteScope,
+        value: JSON.stringify({ productId: id, version, recipientId: account.id, snapshot: packageSnapshot(product) }),
         expiresAt: now.getTime() + day,
       }) : null;
-      return { id, version, name, priceMmk, durationDays, descriptionMm, descriptionEn, hasImage: image !== null, alreadyPurchased, quote };
+      return { id, version, name, priceMmk, durationDays, descriptionMm, descriptionEn, hasImage: image !== null, alreadyPurchased,
+        quote: await sign(recipient), waveQuote: await sign(waveRecipient) };
     })) };
   }
 
@@ -203,8 +209,11 @@ export class Payments {
         })) {
         throw new ConflictException({ code: 'PLAN_ALREADY_PURCHASED', message: 'You already purchased this plan.' });
       }
+      const { provider } = await tx.paymentRecipientAccount.findUniqueOrThrow({
+        where: { id: terms.recipientId }, select: { provider: true },
+      });
       const row = await tx.paymentSubmission.create({
-        data: { userId, requestId: data.requestId, recipientId: terms.recipientId, productId: data.productId,
+        data: { userId, requestId: data.requestId, recipientId: terms.recipientId, paymentMethod: provider, productId: data.productId,
           amountExpectedMmk: terms.snapshot.priceMmk, productSnapshot: terms.snapshot, source,
           ...(claimedReference && { claimedReference, status: 'SUBMITTED', submittedAt: now }) },
         select: ownerView,
@@ -221,7 +230,7 @@ export class Payments {
     const product = await tx.premiumProduct.findFirst({ where: { id: data.productId, isActive: true } });
     if (!product) throw new NotFoundException('Package unavailable');
     if (product.version !== data.version) throw new ConflictException('Package changed. Refresh the package list before transferring.');
-    const recipient = await tx.paymentRecipientAccount.findFirst({ where: { isActive: true }, orderBy: { updatedAt: 'desc' }, select: { id: true } });
+    const recipient = await tx.paymentRecipientAccount.findFirst({ where: { isActive: true, provider: 'KPay' }, orderBy: { updatedAt: 'desc' }, select: { id: true } });
     return recipient && { recipientId: recipient.id, snapshot: packageSnapshot(product) };
   }
 
@@ -448,7 +457,7 @@ export class Payments {
             }
             if (row.source === 'ANDROID_REFERENCE') {
               if (!data.verifiedReference || data.verifiedReference !== row.claimedReference) {
-                throw new BadRequestException('The verified KPay reference must match the submitted reference');
+                throw new BadRequestException('The verified transfer reference must match the submitted reference');
               }
             } else if (!row.evidence.length) {
               throw new BadRequestException('Screenshot evidence must be available');

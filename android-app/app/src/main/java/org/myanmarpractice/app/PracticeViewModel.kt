@@ -118,7 +118,10 @@ data class PracticeState(
     val subjectNoteTopicId: String? = null,
     val grammarCatalog: GrammarCatalog? = null,
     val grammarSyncing: Boolean = false,
-)
+) {
+    val questionKey: String?
+        get() = if (screen == Screen.Question) run?.let { it.session.items.getOrNull(it.index)?.id } else null
+}
 
 @HiltViewModel
 class PracticeViewModel @Inject constructor(
@@ -1420,7 +1423,7 @@ class PracticeViewModel @Inject constructor(
             }
             val products = options?.products ?: repository.paymentProducts()
             mutable.update { it.copy(paymentReferenceUi = PaymentReferenceUi(products, history.items, history.next,
-                recipient = options?.recipient, needsRecipient = options != null)) }
+                recipient = options?.recipient, waveRecipient = options?.waveRecipient, needsRecipient = options != null)) }
         } catch (error: HttpException) {
             if (error.code() != 404) throw error
             mutable.update { it.copy(paymentReferenceUi = PaymentReferenceUi(error = R.string.payment_reference_unavailable)) }
@@ -1449,7 +1452,7 @@ class PracticeViewModel @Inject constructor(
             } == "PLAN_ALREADY_PURCHASED"
             if (alreadyPurchased) {
                 mutable.update { it.copy(paymentReferenceUi = current.copy(error = null, products = current.products?.map { product ->
-                    if (product.id == input.productId) product.copy(alreadyPurchased = true, quote = null) else product
+                    if (product.id == input.productId) product.copy(alreadyPurchased = true, quote = null, waveQuote = null) else product
                 })) }
                 return@perform
             }

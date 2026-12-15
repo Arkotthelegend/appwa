@@ -29,7 +29,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -60,17 +61,17 @@ import java.util.UUID
 data class PaymentProduct(
     val id: String, val name: String, val priceMmk: Int, val version: Int, val quote: String? = null,
     val durationDays: Int? = null, val descriptionMm: String? = null, val descriptionEn: String? = null,
-    val hasImage: Boolean = false, val alreadyPurchased: Boolean = false,
+    val hasImage: Boolean = false, val alreadyPurchased: Boolean = false, val waveQuote: String? = null,
 )
 data class PaymentRecipient(val displayName: String, val transferIdentifier: String)
-data class PaymentOptions(val products: List<PaymentProduct>, val recipient: PaymentRecipient?)
+data class PaymentOptions(val products: List<PaymentProduct>, val recipient: PaymentRecipient?, val waveRecipient: PaymentRecipient? = null)
 data class PaymentNotice(val id: String, val submissionId: String, val status: String, val feedback: String?)
 data class PaymentReferenceInput(
     val productId: String, val version: Int, val requestId: String, val claimedReference: String, val quote: String? = null,
 )
 data class PaymentReference(
     val id: String, val productName: String, val referenceEnding: String, val status: String,
-    val submittedAt: String, val customerFeedback: String?,
+    val submittedAt: String, val customerFeedback: String?, val paymentMethod: String? = null,
 )
 data class PaymentReferencePage(val items: List<PaymentReference>, val next: Int?)
 data class PaymentReferenceUi(
@@ -80,6 +81,7 @@ data class PaymentReferenceUi(
     @get:StringRes val error: Int? = null,
     val recipient: PaymentRecipient? = null,
     val needsRecipient: Boolean = false,
+    val waveRecipient: PaymentRecipient? = null,
 )
 
 @Composable
@@ -93,14 +95,19 @@ internal fun PaymentReferences(
     loadCover: suspend (PaymentProduct) -> Bitmap? = { null },
 ) {
     var productId by rememberSaveable(owner) { mutableStateOf<String?>(null) }
-    var reference by remember(owner) { mutableStateOf("") }
-    var requestId by remember(owner) { mutableStateOf(UUID.randomUUID().toString()) }
-    var sent by remember(owner) { mutableStateOf(false) }
+    var useWave by rememberSaveable(owner, payments.recipient, payments.waveRecipient) {
+        mutableStateOf(payments.recipient == null && payments.waveRecipient != null)
+    }
+    val recipient = if (useWave) payments.waveRecipient else payments.recipient
+    var reference by remember(owner, useWave, recipient) { mutableStateOf("") }
+    var requestId by remember(owner, useWave, recipient) { mutableStateOf(UUID.randomUUID().toString()) }
+    var sent by remember(owner, useWave, recipient) { mutableStateOf(false) }
     val enabled = !busy && !offline
     val products = payments.products
     val selected = products?.firstOrNull { it.id == productId } ?: products?.singleOrNull()
+    val quote = if (useWave) selected?.waveQuote else selected?.quote
     val canSubmit = enabled && selected?.alreadyPurchased == false &&
-        (!payments.needsRecipient || payments.recipient != null && selected.quote != null)
+        (!payments.needsRecipient || recipient != null && quote != null)
     val locale = LocalConfiguration.current.locales[0]
     val amount = remember(locale) { NumberFormat.getIntegerInstance(locale) }
 
@@ -147,32 +154,48 @@ internal fun PaymentReferences(
             }
             if (!selected.alreadyPurchased) {
                 Text(stringResource(R.string.payment_reference_description), style = MaterialTheme.typography.bodyMedium)
-                payments.recipient?.let { recipient ->
-                    val context = LocalContext.current
-                    val clipboardLabel = stringResource(R.string.payment_recipient_number)
-                    Text(stringResource(R.string.payment_recipient_name, recipient.displayName),
-                        style = MaterialTheme.typography.titleSmall)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            recipient.transferIdentifier,
-                            modifier = Modifier.weight(1f, fill = false),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        TextButton(onClick = {
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            clipboard.setPrimaryClip(ClipData.newPlainText(clipboardLabel, recipient.transferIdentifier))
-                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                                Toast.makeText(context, R.string.payment_recipient_copied, Toast.LENGTH_SHORT).show()
+                if (payments.needsRecipient) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FilterChip(selected = !useWave && payments.recipient != null,
+                            onClick = { useWave = false }, enabled = enabled && payments.recipient != null,
+                            label = { Text("KPay") })
+                        FilterChip(selected = useWave && payments.waveRecipient != null,
+                            onClick = { useWave = true }, enabled = enabled && payments.waveRecipient != null,
+                            label = { Text("Wave") })
+                    }
+                }
+                recipient?.let { account ->
+                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val context = LocalContext.current
+                            val clipboardLabel = stringResource(R.string.payment_recipient_number)
+                            Text(stringResource(R.string.payment_recipient_name, account.displayName),
+                                style = MaterialTheme.typography.titleSmall)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    account.transferIdentifier,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                OutlinedButton(onClick = {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    clipboard.setPrimaryClip(ClipData.newPlainText(clipboardLabel, account.transferIdentifier))
+                                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                                        Toast.makeText(context, R.string.payment_recipient_copied, Toast.LENGTH_SHORT).show()
+                                    }
+                                }) {
+                                    Text(stringResource(R.string.payment_recipient_copy))
+                                }
                             }
-                        }) {
-                            Text(stringResource(R.string.payment_recipient_copy))
                         }
                     }
                 }
-                if (payments.needsRecipient && payments.recipient == null) Text(stringResource(R.string.payment_recipient_unavailable))
+                if (payments.needsRecipient && recipient == null) Text(stringResource(R.string.payment_recipient_unavailable))
             }
             OutlinedTextField(
                 value = reference,
@@ -191,7 +214,7 @@ internal fun PaymentReferences(
                 shape = MaterialTheme.shapes.medium,
             )
             Action(stringResource(R.string.payment_reference_send), canSubmit && reference.trim().length >= 4, primary = true) {
-                submit(PaymentReferenceInput(selected.id, selected.version, requestId, reference.trim(), selected.quote)) {
+                submit(PaymentReferenceInput(selected.id, selected.version, requestId, reference.trim(), quote)) {
                     reference = ""
                     requestId = UUID.randomUUID().toString()
                     sent = true
@@ -220,7 +243,7 @@ internal fun PaymentReferences(
                         else -> R.string.review_submitted to StudyTone.Neutral
                     }
                     StudyTag(stringResource(status.first), status.second)
-                    Text(payment.productName, style = MaterialTheme.typography.titleSmall)
+                    Text(listOfNotNull(payment.paymentMethod, payment.productName).joinToString(" · "), style = MaterialTheme.typography.titleSmall)
                     Text(stringResource(R.string.payment_reference_entry, payment.referenceEnding, displayDate(payment.submittedAt)),
                         style = MaterialTheme.typography.bodySmall)
                     payment.customerFeedback?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }

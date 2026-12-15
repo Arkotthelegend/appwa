@@ -28,11 +28,11 @@ const copy = {
     unsafe: 'Ask about using Reed or checking your existing access. Leave out links, payment references, receipts and private details.',
     noReview: 'Your account has no payment review updates.',
     noAndroidReview: 'Your account has no Android payment review updates.',
-    paymentQuestion: 'How does KPay payment verification work?',
+    paymentQuestion: 'How does payment verification work?',
     review: 'Your latest payment review status is ',
     androidReview: 'Your latest Android payment review status is ',
-    premium: 'Premium access is active on your account. Open Account access for the current details.',
-    free: 'Your account currently has free access. Open Account access for the current details.',
+    premium: 'Premium access is active on your account. Open View Premium plan to check the remaining days.',
+    free: 'Your account currently has free access. Open Buy Premium on your profile if available.',
     premiumAi: 'Everyday AI is included with Premium. You can still use regular Reed chat.',
     plans: 'Free learners can practise Chapter 1 of every subject in Grades 10, 11, and 12 with no daily question limit. Premium unlocks all chapters and includes Everyday AI when available. Regular Reed chat is available on both plans.',
   },
@@ -49,11 +49,11 @@ const copy = {
     unsafe: 'Reed အသုံးပြုပုံ သို့မဟုတ် လက်ရှိ အသုံးပြုခွင့်အကြောင်း မေးနိုင်ပါသည်။ လင့်ခ်၊ ငွေလွှဲအမှတ်၊ ပြေစာနဲ့ ကိုယ်ရေးအချက်အလက်တွေ မထည့်ပါနဲ့။',
     noReview: 'သင့်အကောင့်အတွက် ငွေပေးချေမှု စစ်ဆေးချက် မရှိသေးပါ။',
     noAndroidReview: 'သင့်အကောင့်အတွက် Android မှ တင်ထားတဲ့ ငွေပေးချေမှု စစ်ဆေးချက် မရှိသေးပါ။',
-    paymentQuestion: 'KPay ငွေပေးချေမှု ဘယ်လို စစ်ဆေးပါသလဲ။',
+    paymentQuestion: 'ငွေပေးချေမှု ဘယ်လို စစ်ဆေးပါသလဲ။',
     review: 'သင့်ငွေပေးချေမှု နောက်ဆုံး စစ်ဆေးချက်မှာ ',
     androidReview: 'Android မှ တင်ထားတဲ့ သင့်ငွေပေးချေမှု နောက်ဆုံး စစ်ဆေးချက်မှာ ',
-    premium: 'သင့်အကောင့်မှာ Premium အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «အကောင့် အသုံးပြုခွင့်» မှာ ကြည့်နိုင်ပါတယ်။',
-    free: 'သင့်အကောင့်မှာ လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «အကောင့် အသုံးပြုခွင့်» မှာ ကြည့်နိုင်ပါတယ်။',
+    premium: 'သင့်အကောင့်မှာ Premium အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «Premium Plan ကြည့်ရန်» မှာ ကြည့်နိုင်ပါတယ်။',
+    free: 'သင့်အကောင့်မှာ လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «Premium ဝယ်ရန်» မှာ ကြည့်နိုင်ပါတယ်။',
     premiumAi: 'နေ့စဉ် AI ကို ပရီမီယံဖြင့် အသုံးပြုနိုင်ပါတယ်။ ပုံမှန် Reed စကားပြောစနစ်ကို အသုံးပြုနိုင်ပါတယ်။',
     plans: 'အခမဲ့ အကောင့်ဖြင့် တန်း ၁၀၊ ၁၁ နှင့် ၁၂ ရှိ ဘာသာရပ်တိုင်း၏ အခန်း ၁ ကို နေ့စဉ် ကန့်သတ်ချက်မရှိ လေ့ကျင့်နိုင်ပါတယ်။ Premium ဖြင့် အခန်းအားလုံးကို ဖွင့်နိုင်ပြီး ရရှိနိုင်ချိန်တွင် နေ့စဉ် AI ကို သုံးနိုင်ပါတယ်။ ပုံမှန် Reed စကားပြောစနစ်ကို အကောင့်နှစ်မျိုးလုံး သုံးနိုင်ပါတယ်။',
   },
@@ -88,7 +88,7 @@ const accountAccess = /\b(?:my premium|my access|am i premium|my entitlement|acc
 const membershipPlans = /\b(?:free (?:plan|tier|limit)|premium (?:plan|tier)|question (?:limit|allowance)|questions? per day|daily question|everyday ai|daily ai assist|free vs premium|premium vs free)\b|အခမဲ့.*(?:ပရီမီယံ|မေးခွန်း)|နေ့စဉ်\s*ai|မေးခွန်း.*ကန့်သတ်/u;
 const comparison = /\b(?:compare|versus|difference between|vs)\b|ဘာကွာ|ကွာခြား/u;
 const referencesCatalog = /\b(?:there|in (?:it|that|this subject))\b|အဲဒီ|ဒီဘာသာရပ်/u;
-const explicitReed = /\b(?:reed|the app|account access|timed exam|ranked competition|offline (?:library|pack)|question pack|support (?:chat|ticket)|kbzpay|kpay)\b|အက်ပ်|ပရီမီယံ|မေးခွန်းအစု/u;
+const explicitReed = /\b(?:reed|the app|account access|timed exam|ranked competition|offline (?:library|pack)|question pack|support (?:chat|ticket)|kbzpay|kpay|wave pay)\b|အက်ပ်|ပရီမီယံ|မေးခွန်းအစု/u;
 const smallTalk = /^(?:how are you(?: doing)?|how s it going|how is your day|နေကောင်းလား|နေကောင်းပါသလား)$/u;
 const thanks = /^(?:many thanks|thanks(?: a lot)?|thank you(?: so much)?|ကျေးဇူးတင်(?:ပါတယ်|ပါသည်)?|ကျေးဇူးပါ)$/u;
 const stillStuck = /^(?:still (?:stuck|broken|not working)|same (?:error|problem)|မရသေးဘူး|မရသေးပါဘူး)$/u;

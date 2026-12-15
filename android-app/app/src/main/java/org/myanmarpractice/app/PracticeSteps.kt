@@ -7,6 +7,14 @@ import androidx.compose.ui.res.stringResource
 
 internal fun Subject.chapterLabel() = name.removePrefix("Past Questions — ")
 
+// Past questions deliberately have no chapterNumber for access checks.
+private val numberedChapter = Regex("""^(?:Chapter|Unit)\s+(\d+)\b""", RegexOption.IGNORE_CASE)
+
+internal fun List<Subject>.inChapterOrder() = sortedBy { topic ->
+    topic.chapterNumber ?: numberedChapter.find(topic.chapterLabel())?.groupValues?.get(1)?.toIntOrNull()
+        ?: Int.MAX_VALUE
+}
+
 private val quizLabels = linkedMapOf(
     "SINGLE_CHOICE" to R.string.practice_single,
     "TRUE_FALSE" to R.string.practice_tf,

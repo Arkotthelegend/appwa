@@ -13,6 +13,31 @@ class PracticeRunTest {
         "2026-11-10T00:00:00Z", null, "2026-11-10T00:00:00Z", SessionStatus.ACTIVE, listOf(first, second), null)
     private val grade = Feedback(true, listOf("a"), "ရှင်းလင်းချက်", null)
 
+    @Test fun pastChaptersSortNumericallyWithoutChangingAccessOrFillingGaps() {
+        val chapters = listOf(1, 10, 11, 3, 9).map {
+            Subject("$it", "Past Questions — Chapter $it", locked = true)
+        }
+        val ordered = chapters.inChapterOrder()
+        assertEquals(listOf("1", "3", "9", "10", "11"), ordered.map { it.id })
+        assertEquals(chapters.toSet(), ordered.toSet())
+    }
+
+    @Test fun resumingAfterPremiumLossDoesNotReadAnEmptySession() {
+        val locked = session.copy(items = emptyList(), accessLocked = true)
+        val state = PracticeState(screen = Screen.AccessLocked, run = LearningRun(locked))
+        assertNull(state.questionKey)
+        assertNull(state.copy(screen = Screen.Results).questionKey)
+        assertEquals(second.id, state.copy(screen = Screen.Question, run = LearningRun(session, 1)).questionKey)
+    }
+
+    @Test fun premiumDaysRoundPartialDaysUpAndRespectUnlimitedPlans() {
+        val plan = AccessGrant("Plan", "ALL", null, "2026-12-17T12:00:00Z")
+        assertEquals(2, plan.daysLeft("2026-12-15T12:00:00Z"))
+        assertEquals(1, plan.daysLeft("2026-12-17T11:59:00Z"))
+        assertEquals(0, plan.daysLeft("2026-12-17T12:00:00Z"))
+        assertNull(plan.copy(expiresAt = null).daysLeft("2026-12-15T12:00:00Z"))
+    }
+
     @Test fun cannotSelectAChoiceFromAnotherQuestion() {
         assertEquals(emptySet<String>(), first.select("b", emptySet()))
     }

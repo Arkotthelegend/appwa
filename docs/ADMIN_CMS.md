@@ -1,5 +1,7 @@
 # Admin CMS
 
+For Android submissions, check the provider shown beside the recipient. Match the transfer against that KPay or Wave account. Portal screenshots use KPay. [Recipient setup](PAYMENT_SYSTEM.md#android-reference-submissions)
+
 ## First Super Admin
 
 Start the API and apply the database migrations as described in the [local setup](../README.md#local-setup). In the same Firebase project, create a separate user for the Super Admin. Register a Firebase Web app and copy its `projectId`, `apiKey`, and `appId` to the matching variables in `admin-web/.env` using `.env.example`. Use `http://localhost:3000` for `VITE_API_URL`.
@@ -27,7 +29,7 @@ Admin uses Reed’s gold accents, slate dark surfaces, and light palette. It fol
 
 Use **မြန်မာ** or **English** in the language selector. In Myanmar, question history shows each revision as **မူ** followed by its number. Use **စစ်ဆေးရန် ပို့ရန်** to submit a draft for review and **ထုတ်ဝေရန်** to publish an approved revision.
 
-**Work queues** (**လုပ်ဆောင်ရန်**) links to pending KPay payment reviews (Superadmin), open support tickets, unavailable Daily Exam grade alerts, questions awaiting review, approved questions ready to publish, and your assigned reports. The sidebar organizes the CMS into six focused workspaces (**Dashboard**, **Questions**, **Competitions**, **Payments**, **Support & Reports**, and **Accounts & Audit**) and shows the destinations available to your role. On a narrow screen, open the administration menu to see those groups.
+**Work queues** (**လုပ်ဆောင်ရန်**) links to pending payment reviews (Superadmin), open support tickets, unavailable Daily Exam grade alerts, questions awaiting review, approved questions ready to publish, and your assigned reports. The sidebar organizes the CMS into six focused workspaces (**Dashboard**, **Questions**, **Competitions**, **Payments**, **Support & Reports**, and **Accounts & Audit**) and shows the destinations available to your role. On a narrow screen, open the administration menu to see those groups.
 
 The selector updates the sign-in screen and the labels, statuses, dates and buttons in the open workspace. Reed keeps the selection in this browser. You can switch languages while reviewing a payment or editing a competition draft and keep the current form values. User-entered questions, names, notes and FAQ content appear in their original language.
 
@@ -103,24 +105,24 @@ Open **Payments → Packages and recipients → New package**. Use a 7-, 30-, or
 
 Add an optional PNG, JPEG, or WebP cover up to 1 MiB. Use the learner preview to check the cover, price and terms. Select **Show to learners** to publish the package when saving. Android lists active full Premium packages. Subject and question-pack offers remain available on the payment site.
 
-## Android KPay reference review
+## Android reference review
 
-Open **Payments → Submission method → KPay reference from Android**. Claim the submission and verify its reference from the receiving account before approving the Premium grant. Rejected references can carry feedback that the learner can read in Android. [Reviewer guide](PAYMENT_VERIFICATION.md)
+Open **Payments → Submission method → Reference from Android**. Claim the submission and verify its reference from the receiving account before approving the Premium grant. Rejected references can carry feedback that the learner can read in Android. [Reviewer guide](PAYMENT_VERIFICATION.md)
 
-## Android KPay review
+## Android review
 
 
 Open **Payments → Reviews**. Use **Status**, **Search**, and **Submission method** to find a payment. Expand **More filters** for account, reviewer, amount, reference, or date filters.
 
-Open an Android KPay submission to see its expected amount, reference, and recipient. **Take ownership** appears when the payment is unassigned and you can review it. An explanation appears for your own submission or one assigned to someone else. A Superadmin can assign a different reviewer under **Submission details**. Expand **Review history** for prior decisions.
+Open an Android submission to see its expected amount, reference, and recipient. **Take ownership** appears when the payment is unassigned and you can review it. An explanation appears for your own submission or one assigned to someone else. A Superadmin can assign a different reviewer under **Submission details**. Expand **Review history** for prior decisions.
 
-Compare the reference, amount and recipient with the receiving account’s official KPay history. If the transfer cannot be matched, choose **Put payment on hold**. When the transfer is verified, confirm the pre-filled amount, timestamp, and reference with the single verification checkbox (notes are optional on clean matches) and use **Verify transfer and grant Premium**. [Reviewer guide](PAYMENT_VERIFICATION.md)
+Compare the reference, amount and recipient with the receiving account’s official history. If the transfer cannot be matched, choose **Put payment on hold**. When the transfer is verified, confirm the pre-filled amount, timestamp, and reference with the single verification checkbox (notes are optional on clean matches) and use **Verify transfer and grant Premium**. [Reviewer guide](PAYMENT_VERIFICATION.md)
 
 ## Sales overview
 
 Superadmins can open **Payments → Sales overview** (**အရောင်းခြုံငုံသုံးသပ်ချက်**) or follow **Sales this month** from the Dashboard. Choose **This month**, **Last month**, **All time**, or enter a custom start and end date. Dates use Myanmar time and include both selected dates.
 
-**Verified sales** shows the gross MMK total for approved KPay payments from both Android references and screenshot submissions. **Purchases** counts individual approved payments. **Unique buyers** counts each account once for the selected period. Sales are grouped by the verified transfer date recorded at approval. Older approvals without a verified transfer date appear as **Undated** in **All time**.
+**Verified sales** shows the gross MMK total for approved payments from both Android references and screenshot submissions. **Purchases** counts individual approved payments. **Unique buyers** counts each account once for the selected period. Sales are grouped by the verified transfer date recorded at approval. Older approvals without a verified transfer date appear as **Undated** in **All time**.
 
 Use **Sales by plan** to see purchase counts and MMK totals. Select a plan to see its purchases, or choose **All purchases** for the full list. Select **Open review** for the original submission and return to the same sales filters and page with **Back to payments**.
 

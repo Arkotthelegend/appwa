@@ -1,5 +1,17 @@
 # Phase progress
 
+## Premium and wallets, December 15, 2026
+
+Backend and Admin TypeScript checks passed. Vitest passed 101 payment and local support tests across three files, with 12 database tests skipped. The Android emulator passed 13 payment and navigation tests.
+
+Windows working tree based on `3a8f732`. The Android debug build passed 36 unit tests, including partial days, expiry and unlimited plans. The wallet test uses simulated database records and signed quotes for both providers. PostgreSQL integration, hosted deployment and actual transfer review remain unverified. [Android checks](ANDROID_UX_AUDIT.md#premium-and-competitions-december-15-2026) · [Rollout order](DEPLOYMENT.md#android-kpay-and-support-chat-rollout)
+
+## Practice fixes, December 15, 2026
+
+Windows, debug working tree based on `3a8f732` · `gradlew.bat :app:testDebugUnitTest` passed all 35 tests, including numeric ordering with missing chapters and safe screen keys for empty locked sessions and results.
+
+Android now sorts numbered chapters online and offline. Resuming a fully locked session no longer requires reading a question to build the access screen. [Device checks](ANDROID_UX_AUDIT.md#practice-regression-checks-december-15-2026) remain pending.
+
 ## Notes menu layout fix and 3D subject icons, December 14, 2026
 
 - **UI fix (`GrammarScreens.kt`, `drawable-nodpi/reed_3d_note_*.webp`).** Replaced the non-wrapping `Row` in `NoteSubjectCard` with `FlowRow` (`itemVerticalAlignment = Alignment.CenterVertically`) so long titles such as **English Dialogues & Q&A** (`အင်္ဂလိပ်စာ ဖတ်စာနှင့် စကားပြော`) wrap cleanly without squishing the `Offline · Free` badge. Generated six cohesive gold-and-charcoal transparent 3D WebP icons (`reed_3d_note_grammar.webp`, `reed_3d_note_myanmar.webp`, `reed_3d_note_english.webp`, `reed_3d_note_physics.webp`, `reed_3d_note_chemistry.webp`, `reed_3d_note_economics.webp`) matching Reed's existing 3D icon set.

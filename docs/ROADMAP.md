@@ -1,5 +1,13 @@
 # Reed development roadmap
 
+## Premium and competition navigation, December 15, 2026
+
+Local changes add separate KPay and Wave recipients, a Profile shortcut for buying or viewing Premium, days remaining and a dedicated Study competition card. Hosted rollout and recipient configuration remain pending. [Phase checks](PHASE_PROGRESS.md#premium-and-wallets-december-15-2026) · [Android checks](ANDROID_UX_AUDIT.md#premium-and-competitions-december-15-2026)
+
+## Android practice fixes, December 15, 2026
+
+Local changes cover chapter order and resuming paused practice after Premium ends. [Verification record](PHASE_PROGRESS.md#practice-fixes-december-15-2026) · [Pending device checks](ANDROID_UX_AUDIT.md#practice-regression-checks-december-15-2026)
+
 ## Notes menu wrapping fix, 3D subject icons & Beta `0.1.43-beta (44)`
 
 December 14, 2026 · Fixed `NoteSubjectCard` badge squishing on long titles (`FlowRow` wrapping), added six cohesive gold-and-charcoal 3D WebP icons (`reed_3d_note_*.webp`) for all Notes categories, verified `7/7` `GrammarScreensTest` on `emulator-5588`, and built signed hosted Private Beta [Reed-0.1.43-beta-hosted.apk](../android-app/app/build/outputs/apk/beta/Reed-0.1.43-beta-hosted.apk) (`0.1.43-beta (44)`, SHA-256 `6DEE117C6DDCB00791D15AC3D50B8DAE628587AF01D4FA4528A403D81A41CDD7`). [Phase progress](PHASE_PROGRESS.md#notes-menu-layout-fix-and-3d-subject-icons-december-14-2026) · [Android UX audit](ANDROID_UX_AUDIT.md#notes-menu-icons-and-card-wrapping-december-14-2026)
@@ -68,7 +76,7 @@ Working tree changes based on `63d1c29` deliver the app-wide Grade (`G10`, `G11`
 
 ## KPay navigation from Support chat
 
-Direct purchase questions in English and Myanmar open **KPay payments** in supported Android builds. Back returns to the same conversation. The support API and Android checks ran locally. A signed-in run against the hosted API remains open. [Verification](PHASE_PROGRESS.md#december-8-2026-kpay-navigation-from-support-chat) · [Audit](PHASE8_AUDIT.md#december-8-2026-kpay-navigation-from-support-chat) · [Learner guide](ANDROID_APP.md#kpay-payments)
+Direct purchase questions in English and Myanmar open **KPay payments** in supported Android builds. Back returns to the same conversation. The support API and Android checks ran locally. A signed-in run against the hosted API remains open. [Verification](PHASE_PROGRESS.md#december-8-2026-kpay-navigation-from-support-chat) · [Audit](PHASE8_AUDIT.md#december-8-2026-kpay-navigation-from-support-chat) · [Learner guide](ANDROID_APP.md#payments)
 
 ## Admin roles, directory and Android Google sign-in
 

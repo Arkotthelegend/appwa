@@ -1,6 +1,6 @@
 # Reed documentation
 
-Reed is an Android learning app with a shared API, a staff CMS and manual KBZPay payment review. The private Android build accepts references from completed transfers, and a separate portal handles screenshot submissions. Start with Windows setup and the Android guide. [Local setup](LOCAL_SETUP.md) · [Android learner guide](ANDROID_APP.md) · [Development roadmap](ROADMAP.md)
+Reed is an Android learning app with a shared API, a staff CMS and manual KPay and Wave payment review. The private Android build accepts references from completed transfers, and a separate portal handles screenshot submissions. Start with Windows setup and the Android guide. [Local setup](LOCAL_SETUP.md) · [Android learner guide](ANDROID_APP.md) · [Development roadmap](ROADMAP.md)
 
 ## မြန်မာလို Client အစည်းအဝေး လမ်းညွှန်
 

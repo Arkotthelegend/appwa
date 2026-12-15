@@ -37,7 +37,7 @@ class OfflinePractice @Inject constructor(
                         .filter { it.startsWith("subsection:") }.map { it.removePrefix("subsection:") }
                         .filter { it.isNotBlank() }.distinct().sortedWith(compareBy({ it.substringAfterLast('.').toIntOrNull() }, { it })))
                 })
-            }.sortedWith(compareBy({ it.chapterNumber }, { it.name }))
+            }.sortedBy { it.name }.inChapterOrder()
     }
 
     suspend fun start(owner: String, packId: String, setup: Setup, count: Int): OfflineRun =

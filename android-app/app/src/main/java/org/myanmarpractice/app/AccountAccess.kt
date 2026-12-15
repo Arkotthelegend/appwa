@@ -42,8 +42,19 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import java.util.UUID
+import java.time.Duration
+import java.time.Instant
+import androidx.compose.ui.res.pluralStringResource
 
 data class AccessGrant(val name: String, val scope: String, val scopeLabel: String?, val expiresAt: String?)
+internal fun AccessGrant.daysLeft(checkedAt: String): Int? {
+    val end = expiresAt ?: return null
+    val remaining = Duration.between(Instant.parse(checkedAt), Instant.parse(end))
+    if (remaining.isNegative || remaining.isZero) return 0
+    val days = remaining.toDays()
+    return days.toInt() + if (remaining == Duration.ofDays(days)) 0 else 1
+}
+
 data class MembershipStatus(val enabled: Boolean, val premium: Boolean, val remaining: Int?, val resetsAt: String?)
 data class AccountAccess(
     val access: String, val checkedAt: String, val hadPremium: Boolean, val active: List<AccessGrant>,
@@ -92,6 +103,9 @@ internal fun AccountAccessScreen(state: PracticeState, vm: PracticeViewModel, se
     access?.active?.forEach { grant ->
         StudyPanel {
             Section(grant.name)
+            grant.daysLeft(access.checkedAt)?.let { days ->
+                StudyTag(pluralStringResource(R.plurals.premium_days_left, days, days), StudyTone.Gold)
+            }
             Text(when (grant.scope) {
                 "SUBJECT" -> stringResource(R.string.access_subject, grant.scopeLabel.orEmpty())
                 "PACK" -> stringResource(R.string.access_pack, grant.scopeLabel.orEmpty())

@@ -686,7 +686,11 @@ private fun MyReportsScreen(state: PracticeState, viewModel: PracticeViewModel, 
                     else -> stringResource(R.string.report_pending)
                 }
                 Text(stringResource(R.string.report_revision, reason, status, report.revision.number))
-                report.resolution?.let { Text(it) }
+                StaffReply(report.resolution, when (report.status) {
+                    "RESOLVED" -> StudyTone.Success
+                    "REJECTED", "DISMISSED" -> StudyTone.Error
+                    else -> StudyTone.Neutral
+                })
             }
         }
         if (state.nextReport != null) {

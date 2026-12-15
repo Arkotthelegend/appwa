@@ -1,5 +1,9 @@
 # Reed development roadmap
 
+## Staff messages in Support chat, December 15, 2026
+
+Learners can send feedback and check replies inside Support chat. Payment history and My reports highlight staff replies. The changes are local to the working tree based on `3a9ca4c`. Release and live staff verification remain open. [Implementation and tests](PHASE_PROGRESS.md#staff-messages-december-15-2026) · [Android checks](ANDROID_UX_AUDIT.md#staff-replies-december-15-2026)
+
 ## Premium and competition navigation, December 15, 2026
 
 Production API and both Admin sites deployed from `466a6cd`. Signed hosted private beta `0.1.44-beta (45)` includes the practice fixes, wallet selection, Premium shortcut, remaining days and Study competition card. Verified Wave recipient setup and live transfer review remain pending. [Release record](PHASE_PROGRESS.md#premium-and-wallets-december-15-2026) · [Android checks](ANDROID_UX_AUDIT.md#premium-and-competitions-december-15-2026)

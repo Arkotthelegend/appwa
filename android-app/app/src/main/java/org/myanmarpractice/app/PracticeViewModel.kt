@@ -1633,6 +1633,11 @@ class PracticeViewModel @Inject constructor(
         return ChatInput(id, row.requestId, row.question, language, null)
     }
 
+    fun refreshTickets() = perform {
+        val page = repository.tickets(owner())
+        mutable.update { it.copy(tickets = page.items, nextTicket = page.next, offline = false) }
+    }
+
     fun moreTickets() = perform {
         val offset = mutable.value.nextTicket ?: return@perform
         val page = repository.tickets(owner(), offset)

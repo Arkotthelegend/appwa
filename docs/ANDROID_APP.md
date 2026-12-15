@@ -99,6 +99,12 @@ Tap **English** or **မြန်မာ** at the top of Support chat to choose t
 
 Try regular chat first. Turn on Daily AI Assist only if your question is still unanswered. The switch reads **Daily AI Assist is on · Turn off** after confirmation. The control shows your remaining and total daily AI credits. The allowance resets at midnight UTC (6:30 a.m. in Myanmar). A matching FAQ, guide or built-in study answer costs zero credits. Each provider attempt uses one credit, including retries.
 
+### Message the Reed team
+
+In **Support chat**, tap **Message staff & view replies** above the chat box. Choose a category, describe the error or suggestion and tap **Send request**. This sends a ticket to staff and leaves your chatbot draft intact. Scroll below the form to read **Support reply**. Reopen the panel or use **Reload status** to check for updates.
+
+In **Payment history** and **My reports**, look for the **Support reply** panel below the details. Green marks an approval or resolution. Red marks a rejection or dismissal. The status text also identifies the outcome.
+
 In Help’s **Requests** tab, each request shows its topic, date, and current status above the original message. Staff responses appear below the message under **Support reply**. Tap **Reload status** by the section heading to check for updates, or **More requests** below the list to see older requests.
 
 To sign out, open **Account → Settings → Sign out** and confirm. Choose **Stay signed in** to return to Account.

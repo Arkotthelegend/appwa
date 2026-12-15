@@ -246,7 +246,7 @@ internal fun PaymentReferences(
                     Text(listOfNotNull(payment.paymentMethod, payment.productName).joinToString(" · "), style = MaterialTheme.typography.titleSmall)
                     Text(stringResource(R.string.payment_reference_entry, payment.referenceEnding, displayDate(payment.submittedAt)),
                         style = MaterialTheme.typography.bodySmall)
-                    payment.customerFeedback?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    StaffReply(payment.customerFeedback, status.second)
                 }
             }
         }

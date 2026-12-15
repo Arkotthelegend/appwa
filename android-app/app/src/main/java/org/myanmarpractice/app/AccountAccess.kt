@@ -162,10 +162,7 @@ internal fun SupportScreen(state: PracticeState, vm: PracticeViewModel, section:
     }
     var question by rememberSaveable { mutableStateOf("") }
     var showSingleMatch by rememberSaveable(question) { mutableStateOf(true) }
-    var category by rememberSaveable { mutableStateOf(HelpTopic.APP) }
-    var message by rememberSaveable { mutableStateOf("") }
-    var requestId by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
-    var requestSent by rememberSaveable { mutableStateOf(false) }
+    SupportRequestForm(section == R.string.section_new_request, state.busy, state.offline, vm::sendTicket)
 
     when (section) {
         R.string.section_topics -> {
@@ -201,51 +198,6 @@ internal fun SupportScreen(state: PracticeState, vm: PracticeViewModel, section:
                 }
             }
         }
-        R.string.section_new_request -> {
-            StudyPanel {
-                Section(stringResource(R.string.request_support))
-                OptionDropdown(
-                    stringResource(R.string.support_category), HelpTopic.entries, { it == category },
-                    { stringResource(it.ticketLabel) }, enabled = !state.busy, onSelect = {
-                        category = it
-                        requestId = UUID.randomUUID().toString()
-                        requestSent = false
-                    },
-                )
-                OutlinedTextField(
-                    value = message,
-                    onValueChange = {
-                        message = it.take(1000)
-                        requestId = UUID.randomUUID().toString()
-                        requestSent = false
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !state.busy,
-                    label = { Text(stringResource(R.string.support_problem)) },
-                    supportingText = { Text(stringResource(R.string.support_sensitive_info)) },
-                    shape = MaterialTheme.shapes.medium,
-                    minLines = 3,
-                    maxLines = 6,
-                )
-                if (state.offline) StudyTag(stringResource(R.string.support_online_required), StudyTone.Warning)
-                Action(stringResource(R.string.send_support_request), !state.busy && !state.offline && message.isNotBlank(), primary = true) {
-                    vm.sendTicket(TicketInput(requestId, category.name, message.trim())) {
-                        message = ""
-                        requestId = UUID.randomUUID().toString()
-                        requestSent = true
-                    }
-                }
-                if (requestSent) {
-                    val tint = StudyTone.Slate.colors()
-                    Text(
-                        stringResource(R.string.support_sent),
-                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        color = tint.ink,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-        }
         R.string.section_requests -> {
             SupportRequestHistory(state.tickets, state.nextTicket != null, !state.busy && !state.offline,
                 refresh = vm::support, loadMore = vm::moreTickets)
@@ -261,6 +213,64 @@ internal fun SupportScreen(state: PracticeState, vm: PracticeViewModel, section:
                     Text(stringResource(R.string.beta_diagnostics_description), style = MaterialTheme.typography.bodySmall)
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun SupportRequestForm(
+    visible: Boolean,
+    busy: Boolean,
+    offline: Boolean,
+    send: (TicketInput, () -> Unit) -> Unit,
+) {
+    var category by rememberSaveable { mutableStateOf(HelpTopic.APP) }
+    var message by rememberSaveable { mutableStateOf("") }
+    var requestId by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
+    var requestSent by rememberSaveable { mutableStateOf(false) }
+
+    if (!visible) return
+    StudyPanel {
+        Section(stringResource(R.string.request_support))
+        OptionDropdown(
+            stringResource(R.string.support_category), HelpTopic.entries, { it == category },
+            { stringResource(it.ticketLabel) }, enabled = !busy, onSelect = {
+                category = it
+                requestId = UUID.randomUUID().toString()
+                requestSent = false
+            },
+        )
+        OutlinedTextField(
+            value = message,
+            onValueChange = {
+                message = it.take(1000)
+                requestId = UUID.randomUUID().toString()
+                requestSent = false
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy,
+            label = { Text(stringResource(R.string.support_problem)) },
+            supportingText = { Text(stringResource(R.string.support_sensitive_info)) },
+            shape = MaterialTheme.shapes.medium,
+            minLines = 3,
+            maxLines = 6,
+        )
+        if (offline) StudyTag(stringResource(R.string.support_online_required), StudyTone.Warning)
+        Action(stringResource(R.string.send_support_request), !busy && !offline && message.isNotBlank(), primary = true) {
+            send(TicketInput(requestId, category.name, message.trim())) {
+                message = ""
+                requestId = UUID.randomUUID().toString()
+                requestSent = true
+            }
+        }
+        if (requestSent) {
+            val tint = StudyTone.Slate.colors()
+            Text(
+                stringResource(R.string.support_sent),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = tint.ink,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
@@ -414,20 +424,25 @@ private fun SupportTicketCard(ticket: SupportTicket) {
             }
             HorizontalDivider(color = divider)
             Text(ticket.message, style = typography.bodyMedium)
-            if (reply != null) {
-                val tint = StudyTone.Success.colors()
-                Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-                    color = tint.fill, contentColor = tint.ink) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                            PracticeSymbol(PracticeIcon.Chat, Modifier.size(18.dp))
-                            Text(stringResource(R.string.support_reply), Modifier.semantics { heading() },
-                                style = typography.titleSmall)
-                        }
-                        Text(reply, style = typography.bodyMedium)
-                    }
-                }
+            StaffReply(reply)
+        }
+    }
+}
+
+@Composable
+internal fun StaffReply(reply: String?, tone: StudyTone = StudyTone.Success) {
+    if (reply.isNullOrBlank()) return
+    val typography = MaterialTheme.typography
+    val tint = tone.colors()
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+        color = tint.fill, contentColor = tint.ink) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                PracticeSymbol(PracticeIcon.Chat, Modifier.size(18.dp))
+                Text(stringResource(R.string.support_reply), Modifier.semantics { heading() },
+                    style = typography.titleSmall)
             }
+            Text(reply, style = typography.bodyMedium)
         }
     }
 }

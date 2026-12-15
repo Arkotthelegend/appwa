@@ -39,6 +39,51 @@ import org.junit.Test
 class SupportChatUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun staffPanelRefreshesRepliesAndKeepsAnUnsentDraft() {
+        var refreshes = 0
+        val ticket = SupportTicket("one", "APP", "Bug", "Fixed today", "2026-12-15T01:02:03Z", "RESOLVED")
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                StaffContact(PracticeState(tickets = listOf(ticket)), false, { refreshes++ }, {}, { _, _ -> }, {})
+            }
+        }
+        val open = compose.onNodeWithText("Message staff & view replies")
+        open.performClick()
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("Suggestion")
+        compose.onNodeWithText("Close").performClick()
+        open.performClick()
+        compose.onNodeWithText("Suggestion").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Fixed today").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { assertEquals(2, refreshes) }
+    }
+
+    @Test fun sendsFeedbackToStaffAndClearsOnlyAfterSuccess() {
+        val attempts = mutableListOf<TicketInput>()
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    SupportRequestForm(true, busy = false, offline = false) { input, sent ->
+                        attempts += input
+                        if (attempts.size == 2) sent()
+                    }
+                }
+            }
+        }
+        val send = compose.onNodeWithText("Send request")
+        send.performScrollTo().assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("App froze")
+        send.performScrollTo().performClick()
+        compose.onNodeWithText("App froze").assertExists()
+        send.performScrollTo().performClick()
+        compose.onNodeWithText("Support request sent.").performScrollTo().assertIsDisplayed()
+        send.assertIsNotEnabled()
+        compose.runOnIdle {
+            assertEquals("APP", attempts.first().category)
+            assertEquals("App froze", attempts.first().message)
+            assertEquals(attempts.first(), attempts.last())
+        }
+    }
+
     @Test fun switchesReplyLanguageInEitherDirectionWhileKeepingTheTranscriptAndDraft() {
         val previousReply = "The previous reply stays in the conversation."
         var sentLanguage = ""

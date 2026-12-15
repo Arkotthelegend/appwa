@@ -8,6 +8,10 @@ When available, tap **Turn on Daily AI Assist → Turn on** (နေ့စဉ် 
 
 Try regular chat first. Turn on Daily AI Assist only if your question is still unanswered. The switch reads **Daily AI Assist is on · Turn off** after confirmation. The control shows your remaining and total daily AI credits. The allowance resets at midnight UTC (6:30 a.m. in Myanmar). A matching FAQ, guide or built-in study answer costs zero credits. Each provider attempt uses one credit, including retries.
 
+In **Support chat**, choose **Message staff & view replies** above the composer. The form sends feedback and errors directly to the staff ticket queue. Read responses below the form or tap **Reload status**. This works independently of Daily AI Assist.
+
+**အကူအညီ စကားပြောခန်း** မှာ စာရေးကွက်အပေါ်က **အဖွဲ့ထံ စာပို့ရန်နှင့် အကြောင်းပြန်ချက်များ ကြည့်ရန်** ကို နှိပ်ပါ။ အကြံပြုချက် သို့မဟုတ် ကြုံတွေ့ရတဲ့ အမှားကို ရေးပြီး ပို့ပါ။ ဖောင်အောက်မှာ အဖွဲ့ရဲ့ အကြောင်းပြန်ချက်ကို ဖတ်နိုင်ပါတယ်။ အသစ်ရှိမရှိ စစ်ဖို့ **အခြေအနေ ပြန်ဖွင့်ရန်** ကို နှိပ်ပါ။
+
 For staff replies, direct learners to **Account → Support → Help → Requests** (အကောင့် → အကူအညီရယူရန် → အကူအညီ → တောင်းဆိုမှုများ). The request status appears above the original message. A staff response appears under **Support reply** (အကူအညီအဖွဲ့၏ အကြောင်းပြန်ချက်). Use **Reload status** (အခြေအနေ ပြန်ဖွင့်ရန်) by the section heading to check for updates.
 
 **Old questions** skips chapters without published past questions. If Premium ends during a pause and every question is locked, direct the learner to **View account access**. Choose **End current practice** only if they want to finish the session.

@@ -1,5 +1,11 @@
 # Reed Android usability and performance audit
 
+## Staff replies, December 15, 2026
+
+Local Android debug 0.1.0 (1), working tree based on `3a9ca4c`, Medium Phone API 37 emulator. All eight SupportChatUiTest checks passed, including form retry, draft retention after reopening, reply refresh and large Myanmar text. Six of seven PaymentReferencesUiTest checks passed together, including labeled replies and hidden blank feedback. Android denied clipboard access while a System UI dialog held focus. After dismissing the dialog, the clipboard check passed in isolation.
+
+Physical device checks remain open. Sign in, send a ticket, answer it in Admin and reopen the panel. Check the green and red reply panels in Payment history and My reports in both themes and languages.
+
 ## Premium and competitions, December 15, 2026
 
 Windows release verification for `466a6cd` confirmed `org.myanmarpractice.app.beta`, version `0.1.44-beta`, code 45, hosted API `https://reed-v0z7.onrender.com/` and enabled payment submissions. APK Signature Scheme v2 passed with the same certificate as build 44 (`cfe2faa045282d4af4ce6be83b2e1f71da0247a05e66f4652998bae2538df5a0`). Physical-device upgrade and signed-in checks remain open. [Release record](PHASE_PROGRESS.md#premium-and-wallets-december-15-2026)

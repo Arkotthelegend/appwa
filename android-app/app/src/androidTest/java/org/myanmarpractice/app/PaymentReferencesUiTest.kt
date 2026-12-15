@@ -34,6 +34,20 @@ import org.junit.Test
 class PaymentReferencesUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun paymentHistoryLabelsStaffFeedbackAndSkipsBlankNotes() {
+        val row = PaymentReference("one", "Pro", "1234", "REJECTED", "2026-11-29T01:02:03Z", "Check the reference")
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    PaymentReferences(PaymentReferenceUi(products = emptyList(), history = listOf(row, row.copy(id = "two", customerFeedback = " "))),
+                        "owner", false, false, submit = { _, _ -> }, more = {})
+                }
+            }
+        }
+        compose.onNodeWithText("Support reply").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Check the reference").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun waveUsesItsOwnRecipientAndQuote() {
         var submitted: PaymentReferenceInput? = null
         val product = PaymentProduct("package", "Math Premium", 3000, 3, "kpay-token", waveQuote = "wave-token")

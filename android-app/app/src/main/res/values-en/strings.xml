@@ -316,8 +316,9 @@
     <string name="request_support">Request support</string>
     <string name="help_topics">Help topics</string>
     <string name="help_search">Ask about Reed</string>
+    <string name="support_staff">Message staff &amp; view replies</string>
     <string name="support_chat_title">Support chat</string>
-    <string name="support_chat_entry_summary">Ask about Reed and get help</string>
+    <string name="support_chat_entry_summary">Ask Reed or send feedback to staff</string>
     <string name="support_chat_welcome">Hi, I’m Reed!</string>
     <string name="support_chat_intro">Ask me about the app, your practice, or your account.</string>
     <string name="support_chat_assist_reminder">Try regular chat first. Use AI Assist only if your question is still unanswered.</string>
@@ -370,7 +371,7 @@
     <string name="support_reply">Support reply</string>
     <string name="support_sent">Support request sent.</string>
     <string name="support_sensitive_info">Leave out passwords, PINs, and one-time codes.</string>
-    <string name="support_problem">Describe the problem</string>
+    <string name="support_problem">Share feedback or describe an error</string>
     <string name="send_support_request">Send request</string>
     <string name="support_waiting">Waiting for a reply</string>
     <string name="more_support_requests">More requests</string>

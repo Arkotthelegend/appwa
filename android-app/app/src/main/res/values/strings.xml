@@ -314,8 +314,9 @@
     <string name="request_support">အကူအညီ တောင်းရန်</string>
     <string name="help_topics">အကူအညီ အကြောင်းအရာများ</string>
     <string name="help_search">Reed အကြောင်း မေးရန်</string>
+    <string name="support_staff">အဖွဲ့ထံ စာပို့ရန်နှင့် အကြောင်းပြန်ချက်များ ကြည့်ရန်</string>
     <string name="support_chat_title">အကူအညီ စကားပြောခန်း</string>
-    <string name="support_chat_entry_summary">Reed အသုံးပြုပုံ မေးမြန်းရန်</string>
+    <string name="support_chat_entry_summary">Reed ကို မေးရန် သို့မဟုတ် အဖွဲ့ထံ အကြံပြုချက်ပို့ရန်</string>
     <string name="support_chat_welcome">မင်္ဂလာပါ၊ Reed ပါ။</string>
     <string name="support_chat_intro">Reed အသုံးပြုပုံ၊ လေ့ကျင့်မှုနဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။</string>
     <string name="support_chat_assist_reminder">ပုံမှန်ချတ်မှာ အရင်မေးပါ။ အဖြေမရမှသာ နေ့စဉ် AI အကူအညီကို သုံးပါ။</string>
@@ -368,7 +369,7 @@
     <string name="support_reply">အကူအညီအဖွဲ့၏ အကြောင်းပြန်ချက်</string>
     <string name="support_sent">အကူအညီ တောင်းဆိုမှု ပေးပို့ပြီးပါပြီ။</string>
     <string name="support_sensitive_info">စကားဝှက်၊ PIN နဲ့ တစ်ကြိမ်သုံးကုဒ် (OTP) တွေ မထည့်ပါနဲ့။</string>
-    <string name="support_problem">ကြုံတွေ့နေရသည့် ပြဿနာကို ဖော်ပြပါ</string>
+    <string name="support_problem">အကြံပြုချက် သို့မဟုတ် ကြုံတွေ့ရသည့် အမှားကို ရေးပါ</string>
     <string name="send_support_request">တောင်းဆိုမှု ပေးပို့ရန်</string>
     <string name="support_waiting">အကြောင်းပြန်ချက်ကို စောင့်နေပါတယ်</string>
     <string name="more_support_requests">နောက်ထပ် တောင်းဆိုမှုများ</string>

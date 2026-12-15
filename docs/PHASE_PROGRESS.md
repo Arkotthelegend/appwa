@@ -1,5 +1,9 @@
 # Phase progress
 
+## Staff messages, December 15, 2026
+
+The Android working tree based on `3a9ca4c` shares the Help request form and ticket history with Support chat. Opening the staff panel online fetches the latest tickets. English and Myanmar support answers describe both routes. The existing ticket API and permissions are unchanged. On Windows, 99 backend tests in `support-local.test.ts` and 36 Android debug unit tests passed. [Android checks](ANDROID_UX_AUDIT.md#staff-replies-december-15-2026)
+
 ## Premium and wallets, December 15, 2026
 
 Released [466a6cd](https://github.com/AungPhyoeNaing/reed/commit/466a6cdb21961857078704fd1733db5484ca47af) from Windows. The full local backend rerun with one worker passed 179 tests with 103 skipped after a question-bank fixture timed out during concurrent builds. Android debug lint and beta assembly passed.

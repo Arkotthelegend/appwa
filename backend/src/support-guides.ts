@@ -218,8 +218,8 @@ export const supportGuides = {
     title: { en: 'Help and support', my: 'အကူအညီ' },
     feature: /\b(?:help|support|support chat|support ticket|contact reed)\b|အကူအညီ|ဆက်သွယ်/u,
     answer: {
-      en: 'Open Account → Support → Help → New request to message the Reed team. Open Requests to check replies. If Request support appears below a chat reply, tap it to open New request.',
-      my: 'အကောင့် → အကူအညီရယူရန် → အကူအညီ → တောင်းဆိုမှုအသစ်မှာ Reed အဖွဲ့ထံ စာပို့နိုင်ပါတယ်။ အကြောင်းပြန်ချက်ကို တောင်းဆိုမှုများမှာ ကြည့်ပါ။ စကားပြောခန်း အဖြေအောက်က အကူအညီ တောင်းရန်ကို နှိပ်ရင် တောင်းဆိုမှုအသစ်ကို ဖွင့်ပေးပါတယ်။',
+      en: 'In Support chat, tap Message staff & view replies above the text box. Send feedback or report an error, then check below the form for replies. You can also open Account → Support → Help → New request to message the Reed team. Open Requests to check replies.',
+      my: 'အကူအညီ စကားပြောခန်းမှာ စာရေးကွက်အပေါ်က အဖွဲ့ထံ စာပို့ရန်နှင့် အကြောင်းပြန်ချက်များ ကြည့်ရန်ကို နှိပ်ပါ။ အကြံပြုချက် သို့မဟုတ် အမှားကို ပို့ပြီး ဖောင်အောက်မှာ အကြောင်းပြန်ချက်ကို ကြည့်ပါ။ အကောင့် → အကူအညီရယူရန် → အကူအညီ → တောင်းဆိုမှုအသစ်မှာလည်း Reed အဖွဲ့ထံ စာပို့နိုင်ပါတယ်။ အကြောင်းပြန်ချက်ကို တောင်းဆိုမှုများမှာ ကြည့်ပါ။',
     },
     related: ['signin', 'access'],
   },

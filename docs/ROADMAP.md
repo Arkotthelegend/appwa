@@ -2,7 +2,7 @@
 
 ## Exam submission and Daily Exam entry, December 16, 2026
 
-Beta 47 waits for outstanding answers before submission. The API checks the final selection under the exam lock. The Daily Exam entry fix preserves the separate manual competition bank. Local tests passed. Production verification and a physical slow-network check remain open. [Release evidence](PHASE_PROGRESS.md#exam-submission-december-16-2026) · [Android audit](ANDROID_UX_AUDIT.md#exam-submission-december-16-2026)
+Beta 47 waits for outstanding answers before submission. The API checks the final selection under the exam lock. The Daily Exam entry fix preserves the separate manual competition bank. Production is live on [ffa24a9](https://github.com/AungPhyoeNaing/reed/commit/ffa24a97b67fc60537f9a7954b254928049f0f0f) with 31 migrations applied. Signed hosted beta 47 and API readiness were verified. A physical slow-network check remains open. [Release evidence](PHASE_PROGRESS.md#exam-submission-december-16-2026) · [Android audit](ANDROID_UX_AUDIT.md#exam-submission-december-16-2026)
 
 ## Staff messages in Support chat, December 15, 2026
 

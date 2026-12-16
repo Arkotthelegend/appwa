@@ -1,5 +1,13 @@
 # Reed Android usability and performance audit
 
+## Exam submission, December 16, 2026
+
+The original review of `4f125a5` found a possible race between rapid changes, refreshes and voluntary submission. Beta 47 serializes writes per question, retains the newest edit and waits for pending writes on Finish. It retries failed writes and reconciles mismatches with the API. The timer continues and only server-saved answers count at expiry. The queue is in memory and cannot recover unsent changes after process death.
+
+Signed hosted [0.1.46-beta (47)](../android-app/app/build/outputs/apk/beta/Reed-0.1.46-beta-hosted.apk), 16,016,871 bytes, APK SHA-256 `EE94A27476FB13FEB7032192313A443CF49D5092C16DCD6AA005DEA0BCF576F3`. Signature scheme v2 verified against the beta 46 signer. Package `org.myanmarpractice.app.beta` targets `https://reed-v0z7.onrender.com/` with Firebase, Google sign-in configuration and payment reference submission enabled. Debug lint completed successfully.
+
+Windows debug unit tests passed 43/43. Four new tests cover a blocked first save and independent question, retries and explicit clearing, reconciliation with reordered option lists, and switching sessions. [PostgreSQL and release checks](PHASE_PROGRESS.md#exam-submission-december-16-2026). Verify rapid changes followed by immediate submission on a physical phone with a slow connection. The separate dependency and performance findings remain open.
+
 ## Staff replies, December 15, 2026
 
 Windows verification of [build 46](PHASE_PROGRESS.md#staff-messages-december-15-2026) from `44ba2ff` confirmed package `org.myanmarpractice.app.beta`, version `0.1.45-beta`, API `https://reed-v0z7.onrender.com/`, Firebase and Google sign-in settings present, payment submissions enabled and APK Signature Scheme v2 verified. The certificate SHA-256 matches build 45 (`cfe2faa045282d4af4ce6be83b2e1f71da0247a05e66f4652998bae2538df5a0`).

@@ -677,9 +677,14 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       const second = (await api.post('/v1/exams').set(...candidate)
         .send({ ...examInput, questionCount: 1, requestId: randomUUID() }).expect(201)).body;
       const secondUrl = '/v1/exams/' + second.id;
+      const pending = { itemId: second.items[0].id, optionIds: [second.items[0].revision.options[0].id] };
+      await api.post(secondUrl + '/submit').set(...candidate).send({ expectedAnswers: [pending, pending] }).expect(400);
+      const mismatch = await api.post(secondUrl + '/submit').set(...candidate).send({ expectedAnswers: [pending] }).expect(409);
+      expect(mismatch.body.code).toBe('EXAM_ANSWERS_PENDING');
+      expect((await api.get(secondUrl).set(...candidate).expect(200)).body.result).toBeNull();
       now = new Date(second.deadline);
       const [firstSubmit, secondSubmit] = await Promise.all([
-        api.post(secondUrl + '/submit').set(...candidate).expect(201),
+        api.post(secondUrl + '/submit').set(...candidate).send({ expectedAnswers: [pending] }).expect(201),
         api.post(secondUrl + '/submit').set(...candidate).expect(201),
       ]);
       expect(firstSubmit.body).toEqual(secondSubmit.body);
@@ -935,9 +940,13 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
         await api.put('/v1/exams/' + session.id + '/answers/' + item.id).set(...authHeaders(ranked[index]!))
           .send({ optionIds: [item.revision.options[index === 1 ? 1 : 0].id] }).expect(200);
       }
+      const examSubmit = '/v1/exams/' + first.body.id + '/submit';
+      await api.post(examSubmit).set(...learner)
+        .send({ expectedAnswers: [{ itemId: activeItem.id, optionIds: [] }] }).expect(409);
+      const checkedSubmit = { expectedAnswers: [{ itemId: activeItem.id, optionIds: [activeItem.revision.options[0].id] }] };
       const submits = await Promise.all([
         api.post(url + '/submit').set(...learner).expect(201),
-        api.post('/v1/exams/' + first.body.id + '/submit').set(...learner).expect(201),
+        api.post(examSubmit).set(...learner).send(checkedSubmit).expect(201),
       ]);
       expect(submits[0]!.body).toMatchObject({ entry: { status: 'VERIFIED', score: 2 }, ratingStatus: 'PENDING' });
       expect(submits[1]!.body.items[0].feedback).toBeNull();
@@ -1138,6 +1147,10 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     expect(head.publishedRevision?.topicId).toBe(prefix + '03');
     const outcome = (await api.get('/v1/practice/sessions/' + prefix + '08').set(...authHeaders('upgrade')).expect(200)).body;
     expect(outcome).toMatchObject({ total: 1, answered: 1, correct: 1 });
+    // The Phase 1 fixture predates chapter access. Verify the gate before assigning its free chapter.
+    await api.put('/v1/practice/sessions/' + prefix + '08' + '/items/' + prefix + '09' + '/answer')
+      .set(...authHeaders('upgrade')).send({ optionId: prefix + '06' }).expect(403);
+    await db.topic.update({ where: { id: prefix + '03' }, data: { chapterNumber: 1 } });
     const repeated = (await api.put('/v1/practice/sessions/' + prefix + '08' + '/items/' + prefix + '09' + '/answer')
       .set(...authHeaders('upgrade')).send({ optionId: prefix + '06' }).expect(200)).body;
     expect(repeated.isCorrect).toBe(true);

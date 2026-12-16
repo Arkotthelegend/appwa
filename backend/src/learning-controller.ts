@@ -4,7 +4,7 @@ import { AuthGuard, CurrentUser, type Identity } from './auth';
 import { CompetitionRateLimit } from './competition-controller';
 import {
   activeQuery, BodyContract, bookmarkInput, collectionInput, collectionQuery, countQuery, examAnswerInput,
-  examInput, id, read, topicQuery,
+  examInput, examSubmitInput, id, read, topicQuery,
 } from './contracts';
 import { Curriculum } from './curriculum';
 import { Database } from './database';
@@ -101,9 +101,11 @@ export class LearningController {
   }
 
   @Post('exams/:id/submit')
-  submitExam(@CurrentUser() user: Identity, @Param('id') sessionId: string) {
+  @BodyContract(examSubmitInput, false)
+  submitExam(@CurrentUser() user: Identity, @Param('id') sessionId: string, @Body() body: unknown) {
     this.rate.check(user.id, 'exam');
-    return this.sessions.submitExam(user.id, read(id, sessionId));
+    const { expectedAnswers } = read(examSubmitInput, body ?? {});
+    return this.sessions.submitExam(user.id, read(id, sessionId), expectedAnswers);
   }
 
   @Get('exams/:id/result')

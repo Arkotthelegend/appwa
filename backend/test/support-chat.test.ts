@@ -316,7 +316,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     ['en', 'Where can I see my progress?', /Study.*Your progress/s],
     ['my', 'Leaderboard ဘယ်မှာကြည့်ရမလဲ', /အကောင့်.*အဆင့်စာရင်း/s],
     ['en', 'Where can I find ranked competitions?', /Study.*Ranked competitions/s],
-    ['en', 'Where do I open Help?', /Account.*Help.*Request support/s],
+    ['en', 'Where do I open Help?', /Account.*Help.*New request/s],
     ['en', 'Where can I check my account access?', /Subscriptions.*Current plan/],
     ['en', 'How do I buy a subject?', /Buy Premium.*voucher reference.*Staff verify/s],
     ['en', 'How do I pay with KPay?', /Buy Premium.*voucher reference.*Staff verify/s],
@@ -352,7 +352,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     const conversationId = randomUUID();
     await send('evaluationFollowUp', 'How do I buy a subject?', conversationId).expect(201);
     const afterPayment = await send('evaluationFollowUp', 'What happens after payment?', conversationId).expect(201);
-    expect(afterPayment.body.answer).toMatch(/staff reviewer.*payment history/s);
+    expect(afterPayment.body.answer).toMatch(/Staff verify.*Payment history/s);
     const followUp = await send('evaluationFollowUp', 'How long does approval take?', conversationId).expect(201);
     expect(followUp.body.answer).toMatch(/no published review time/i);
     expect((await send('evaluationFollowUp', 'How long does it take?').expect(201)).body.answer).toMatch(/Which Reed feature/);
@@ -390,7 +390,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
         conversationId: randomUUID(), requestId: randomUUID(), message, language: 'en',
       }).expect(201)).body;
     expect(await from('help')).toMatchObject({ source: 'GUIDE', answer: expect.stringMatching(/^On Help/) });
-    expect(await from('invalid')).toMatchObject({ source: 'GUIDE', answer: expect.stringMatching(/^Open Account/) });
+    expect(await from('invalid')).toMatchObject({ source: 'GUIDE', answer: expect.stringMatching(/^In Support chat.*Account.*Help.*New request/s) });
   });
 
   it('reads the verified learner’s latest review and uses Android scope only when asked', async () => {

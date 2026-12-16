@@ -14,6 +14,10 @@ Enable the Firebase Google provider and register the intended APK’s package an
 
 Apply `20261204020000_scheduled_competitions` and `20261205000000_scheduled_competition_scale` after reviewing the database backup. Deploy the matching Render API and confirm `/health/ready` before publishing Render Admin and the Firebase `hosting:admin` target. Verify multiple same-day scheduled slots, the optional entry cutoff, capacity up to 1,000, Free and Premium admission, and ranked GitHub repository import (`rankedOnly: true`). The local 250-user burst rehearsal passed after adding in-process per-event entry serialization paired with advisory locks, scoped token caching, and Android jitter retries; run a staging load rehearsal against representative Supabase pooling latency before large production openings. Record rate limits, error rates, p95 latency, database connections and Android timer and answer-save behavior. [Competition rules](COMPETITIONS.md) · [First production rollout](PHASE_PROGRESS.md#scheduled-competition-production-rollout)
 
+## Exam answer verification and Daily Exam entry
+
+For beta 47, export the production quiz schema, restore it into an isolated database and verify both pending migrations there. Apply `20261216000000_subscription_labels` and `20261216010000_daily_exam_public_bank` before deploying the API. Confirm the Daily Exam trigger checks the exact public paper item and position, and the manual competition branch still requires ranked questions. Deploy the API with optional submission checks, verify readiness and distribute the matching signed beta. Existing clients can still submit with an empty body.
+
 ## Curriculum and autonomous Daily Exam rollout
 
 1. Back up the `quiz` schema and confirm Prisma migration status. Apply `20261208000000_curriculum_and_daily_exam`.

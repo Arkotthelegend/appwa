@@ -34,8 +34,10 @@ describe('chapter practice', () => {
     try {
       await db.$transaction(async (tx) => {
         const user = randomUUID();
-        const { id: subjectId } = await tx.subject.create({ data: { name: randomUUID(), schoolGrade: 'G12', curriculumSubject: 'PHYSICS', applicability: 'COMMON' } });
-        const chapter = (chapterNumber: number) => tx.topic.create({ data: { subjectId, name: String(chapterNumber), chapterNumber } });
+        const slot = { schoolGrade: 'G12', curriculumSubject: 'PHYSICS' } as const;
+        const { id: subjectId } = await tx.subject.findFirst({ where: slot })
+          ?? await tx.subject.create({ data: { name: randomUUID(), ...slot, applicability: 'COMMON' } });
+        const chapter = (chapterNumber: number) => tx.topic.create({ data: { subjectId, name: randomUUID(), chapterNumber } });
         const { id } = await chapter(1);
         const locked = await chapter(2);
         const add = async (type: QuestionType, tags: string[], topicId = id, rankedOnly = false) => {
@@ -52,11 +54,11 @@ describe('chapter practice', () => {
         await add('TRUE_FALSE', ['subsection:2.1'], locked.id);
         await add('SINGLE_CHOICE', ['subsection:1.3'], id, true);
         const current = await topics(tx, user, subjectId, undefined, 'CURRENT');
-        expect(current[0]).toMatchObject({ locked: false, practiceOptions: expect.arrayContaining([
+        expect(current.find(topic => topic.id === id)).toMatchObject({ locked: false, practiceOptions: expect.arrayContaining([
           { type: 'SINGLE_CHOICE', subsections: ['1.1'] }, { type: 'TRUE_FALSE', subsections: ['1.2'] },
         ]) });
-        expect(current[1]).toMatchObject({ locked: true, practiceOptions: [] });
-        expect(await topics(tx, user, subjectId, undefined, 'PAST')).toMatchObject([
+        expect(current.find(topic => topic.id === locked.id)).toMatchObject({ locked: true, practiceOptions: [] });
+        expect((await topics(tx, user, subjectId, undefined, 'PAST')).filter(topic => topic.id === id || topic.id === locked.id)).toMatchObject([
           { id, practiceOptions: [{ type: 'TRUE_FALSE', subsections: [] }] },
         ]);
         for (const [query, expected] of [

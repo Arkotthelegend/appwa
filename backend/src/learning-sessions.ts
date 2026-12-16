@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, GoneException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { LearningMode, Prisma } from '@prisma/client';
 import type { z } from 'zod';
-import type { examInput } from './contracts';
+import type { examInput, examSubmitInput } from './contracts';
 import { Curriculum } from './curriculum';
 import { Database } from './database';
 import { catalogLabel, chooseRevisions, retryRevisions } from './learning-catalog';
@@ -146,12 +146,22 @@ export class LearningSessions {
     return state;
   }
 
-  submitExam(userId: string, id: string) {
+  submitExam(userId: string, id: string, expected?: z.infer<typeof examSubmitInput>['expectedAnswers']) {
     return this.exam(userId, id, async (tx, session, now, alreadyCompleted) => {
       if (alreadyCompleted && session.competitionEntry) {
         await tx.competitionSignal.createMany({
           data: { entryId: session.competitionEntry.id, kind: 'SUBMISSION_REPLAY' }, skipDuplicates: true,
         });
+      }
+      // The exam lock covers both this precondition and grading. A submit never writes answers.
+      if (!session.completedAt && expected?.length) {
+        const items = new Map(session.items.map(item => [item.id, item]));
+        for (const { itemId, optionIds } of expected) {
+          const saved = items.get(itemId)?.examSelections;
+          if (!saved || saved.length !== optionIds.length || saved.some(row => !optionIds.includes(row.optionId))) {
+            throw new ConflictException({ code: 'EXAM_ANSWERS_PENDING', message: 'Save your latest choices before submitting.' });
+          }
+        }
       }
       if (!session.completedAt) await this.finalizeExam(tx, session, now);
       return this.view(tx, session, now);

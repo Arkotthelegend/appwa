@@ -1,5 +1,9 @@
 # Reed customer support chat
 
+For timed, Daily and ranked exams on beta 47, ask learners to stay in the app, reconnect and retry submission if a save fails. The timer continues. Only answers saved on the server by the deadline count.
+
+အချိန်ကန့်သတ် စာမေးပွဲ၊ နေ့စဉ် စာမေးပွဲနဲ့ အဆင့်သတ်မှတ် ပြိုင်ပွဲတွေမှာ အဖြေသိမ်းမရရင် အက်ပ်ထဲမှာ ဆက်နေပြီး အင်တာနက်ပြန်ချိတ်ကာ အချိန်မကုန်မီ ပြန်အပ်ပါ။ အချိန်ဆက်လက်ကုန်နေပြီး သတ်မှတ်ချိန်မတိုင်မီ ဆာဗာမှာ သိမ်းပြီးတဲ့ အဖြေတွေကိုပဲ အမှတ်တွက်ပါတယ်။
+
 Open **Account → Support → Support chat** or **Account → Support → Help → Topics → Support chat**. Ask in Myanmar Unicode, English, or a mix. Chat starts in the app language. Tap **English** or **မြန်မာ** at the top of Support chat to change the language of new answers and suggestions. The choice carries across conversations while you stay signed in during the current app session. Earlier replies stay in their original language. A pending turn in the open chat retries in the language it was sent with. Help and its built-in FAQs remain available offline. Reconnect and retry the pending turn to send it with the original request ID.
 
 Support chat ထိပ်က **English** သို့မဟုတ် **မြန်မာ** ကို နှိပ်ပြီး နောက်အဖြေတွေရဲ့ ဘာသာစကား ပြောင်းနိုင်ပါတယ်။ ရေးလက်စ စာနဲ့ အရင်က ပြောထားတဲ့ စကားတွေ ဆက်ရှိနေပါမယ်။

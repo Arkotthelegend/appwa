@@ -234,7 +234,8 @@ interface PracticeApi {
         @Body input: ExamAnswerInput): LearningSession
 
     @POST("v1/exams/{id}/submit")
-    suspend fun submitExam(@Header("Authorization") bearer: String, @Path("id") id: String): LearningSession
+    suspend fun submitExam(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body input: ExamSubmission): LearningSession
 
     @GET("v1/progress/summary")
     suspend fun summary(@Header("Authorization") bearer: String): LearningSummary

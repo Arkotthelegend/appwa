@@ -137,7 +137,7 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `POST /v1/exams` | Start or retry an exam using its request UUID |
 | `GET /v1/exams/:id` | Restore saved choices, flags, timing and status |
 | `PUT /v1/exams/:id/answers/:itemId` | Record a visit, save an answer, or change its review mark |
-| `POST /v1/exams/:id/submit` | Finalize an exam and return the persisted result |
+| `POST /v1/exams/:id/submit` | Finalize an exam and return the persisted result. Optional JSON body `{"expectedAnswers":[{"itemId":"<UUID>","optionIds":["<UUID>"]}]}` checks up to 200 distinct items, each with 0–8 distinct options. Under the session lock, a mismatch returns `409 EXAM_ANSWERS_PENDING` without grading. Empty selections mean cleared answers. Order is irrelevant. The check never writes answers. Omitted items and bodyless clients use stored answers. Already completed or expired sessions return the server result. |
 | `GET /v1/exams/:id/result` | Detailed finalized exam result |
 | `GET /v1/progress` | Cumulative `{ subject, answered, correct }` per subject |
 | `GET /v1/progress/summary` | Totals, distinct questions, last practice, daily goal and streak. The completed-session count includes only sessions with at least one question. |

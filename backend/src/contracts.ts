@@ -64,6 +64,10 @@ export const countQuery = z.strictObject({
   difficulties: z.string().transform((value) => value.split(',')).pipe(uniqueList(difficulty, 3)).optional(),
 });
 export const examAnswerInput = z.strictObject({ optionIds: uniqueList(id, 8).optional(), marked: z.boolean().optional() });
+export const examSubmitInput = z.strictObject({
+  expectedAnswers: z.array(z.strictObject({ itemId: id, optionIds: uniqueList(id, 8) })).max(200)
+    .refine(rows => new Set(rows.map(row => row.itemId)).size === rows.length, 'Duplicate exam item').optional(),
+});
 export const collectionQuery = z.strictObject({ subjectId: id.optional(), topicId: id.optional(), after: id.optional() });
 export const bookmarkInput = z.strictObject({ questionId: id });
 export const activeQuery = z.strictObject({ mode: z.enum(['PRACTICE', 'EXAM']) });
@@ -85,5 +89,5 @@ export function read<T>(schema: z.ZodType<T>, input: unknown): T {
 }
 
 type SwaggerSchema = Extract<ApiBodyOptions, { schema: unknown }>['schema'];
-export const BodyContract = (schema: z.ZodType) =>
-  ApiBody({ schema: z.toJSONSchema(schema, { target: 'openapi-3.0', io: 'input', unrepresentable: 'any' }) as SwaggerSchema });
+export const BodyContract = (schema: z.ZodType, required = true) =>
+  ApiBody({ required, schema: z.toJSONSchema(schema, { target: 'openapi-3.0', io: 'input', unrepresentable: 'any' }) as SwaggerSchema });

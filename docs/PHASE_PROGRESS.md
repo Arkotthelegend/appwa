@@ -1,5 +1,13 @@
 # Phase progress
 
+## Exam submission, December 16, 2026
+
+Windows working tree based on `4f125a5`. The Android queue coalesces edits per question and preserves the last selection across refreshes. Submit waits for saves and retries failed choices. An optional API precondition verifies submitted choices against persisted selections under the existing lock. On a mismatch the client refreshes, retries differences and submits once more. Server expiry and bodyless clients retain existing semantics. [API](API.md) · [Android evidence](ANDROID_UX_AUDIT.md#exam-submission-december-16-2026)
+
+On disposable PostgreSQL 17, the first full integration run exposed a mismatch between public Daily Exam generation and the ranked-only entry trigger. Migration `20261216010000_daily_exam_public_bank` aligns the bank while checking the exact frozen question and position. Prerelease tests passed 283 cases, including Daily Exam concurrency, ranked submission and the legacy upgrade fixture, with the optional full-bank rehearsal skipped. The chapter test now tolerates a curriculum slot already seeded by the Daily Exam suite. Stale Help and payment expectations were updated to the current navigation.
+
+The 16:35 Myanmar time quiz export restored locally with 29 applied migrations. Both pending migrations succeeded on the restored copy. Six stock FAQ answers referenced the old label before migration, zero afterwards. Five historical checksums differed only by line endings. The historical GitHub import checksum differed independently, but columns, constraints and indexes matched the clean migration database. No applied migration was rewritten.
+
 ## Staff messages, December 15, 2026
 
 [Render production](https://dashboard.render.com/web/srv-dbtbertckfvc73ec75u0/deploys/dep-dcggijkipgvc73fi5ghg) went live on [44ba2ff](https://github.com/AungPhyoeNaing/reed/commit/44ba2ff16f60a5192b53a63611ebb19976e5707d). GET requests to `/health`, `/health/live` and `/health/ready` returned 200. Unauthenticated requests to `/v1/support/tickets` and `/v1/support/conversations` returned 401. Only the API guidance needed deployment. No database or Admin changes were required.

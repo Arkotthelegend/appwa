@@ -40,6 +40,8 @@ If Premium ends while practice is paused and all questions are locked, resuming 
 
 While connected, open **Today → Timed exam**. Choose a grade or subject and use **Choose chapters**. Select one or more chapters or leave all boxes clear for all accessible chapters. Tap **Continue**, set the duration, then tap **Start exam**. The palette shows five states with symbols and accessibility descriptions. Open a palette item or use Previous and Next. Selecting an answer, clearing it, or toggling a review mark saves that change to the server. Manual submission shows an answered, unanswered and marked count before confirmation.
 
+In beta 47 and later, changing an answer quickly keeps your latest choice visible. When you submit a timed exam, Daily Exam or ranked event, Reed waits for outstanding saves and retries failed changes. If you see an unsaved-answer warning, reconnect and retry before the deadline. Stay in the app until you see the result. At expiry the server scores only the answers it received in time.
+
 The timer continues through interruptions. Android resynchronizes on foreground entry and checks the active exam periodically while visible. After reopening, an encrypted Firebase refresh token can restore sign-in, and the backend restores the exam and saved choices. The app returns to the saved item when Android restores the activity state. Otherwise it opens the first unvisited exam item. If sign-in expired, sign in again with the same account. The countdown uses elapsed device time anchored to the server's deadline and time. At zero, the app asks the server for the result.
 
 ## Progress and collections

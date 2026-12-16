@@ -148,8 +148,8 @@ class PracticeRepository @Inject constructor(
     suspend fun session(mode: Mode, id: String) = sessions.authorized {
         if (mode == Mode.EXAM) api.examState(it, id) else api.practiceState(it, id)
     }
-    suspend fun finish(mode: Mode, id: String) = retryTransient {
-        sessions.authorized { if (mode == Mode.EXAM) api.submitExam(it, id) else api.finishPractice(it, id) }
+    suspend fun finish(mode: Mode, id: String, submission: ExamSubmission = ExamSubmission(emptyList())) = retryTransient {
+        sessions.authorized { if (mode == Mode.EXAM) api.submitExam(it, id, submission) else api.finishPractice(it, id) }
     }
     suspend fun saveExam(id: String, itemId: String, input: ExamAnswerInput) =
         retryTransient { sessions.authorized { api.saveExam(it, id, itemId, input) } }

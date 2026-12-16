@@ -1,5 +1,9 @@
 # Reed development roadmap
 
+## Exam submission and Daily Exam entry, December 16, 2026
+
+Beta 47 waits for outstanding answers before submission. The API checks the final selection under the exam lock. The Daily Exam entry fix preserves the separate manual competition bank. Local tests passed. Production verification and a physical slow-network check remain open. [Release evidence](PHASE_PROGRESS.md#exam-submission-december-16-2026) · [Android audit](ANDROID_UX_AUDIT.md#exam-submission-december-16-2026)
+
 ## Staff messages in Support chat, December 15, 2026
 
 Learners can send feedback and check replies inside Support chat. Payment history and My reports highlight staff replies. Render is live on `44ba2ff` and signed private beta `0.1.45-beta (46)` is ready. A signed-in staff exchange on a physical device remains open. [Implementation and tests](PHASE_PROGRESS.md#staff-messages-december-15-2026) · [Android checks](ANDROID_UX_AUDIT.md#staff-replies-december-15-2026)

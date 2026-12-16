@@ -4,7 +4,7 @@
 
 An objective-question practice platform for Android learners. Learners can download question packs, practice offline, and synchronize saved answers and bookmarks when connectivity returns. Online learners can take server-timed exams, track progress by subject and topic, and enter ranked competitions. The multi-admin CMS supports independent review, explanations, diagrams, learner reports and customer support. Each attempt retains the published revision used to grade it.
 
-The private Android build accepts a transaction reference from a completed KBZPay transfer under **Account → Profile → Account access**. CMS reviewers verify the transfer before granting Premium. The standalone portal continues to handle screenshot submissions. [Payment setup](docs/PAYMENT_SYSTEM.md) · [Deployment](docs/DEPLOYMENT.md) · [Google Play assumptions](docs/GOOGLE_PLAY_COMPLIANCE.md)
+The private Android build accepts a transaction reference from a completed KBZPay transfer under **Account → Profile → Buy Premium → Payments**. CMS reviewers verify the transfer before granting Premium. The standalone portal continues to handle screenshot submissions. [Payment setup](docs/PAYMENT_SYSTEM.md) · [Deployment](docs/DEPLOYMENT.md) · [Google Play assumptions](docs/GOOGLE_PLAY_COMPLIANCE.md)
 
 | Directory | Contents |
 | --- | --- |

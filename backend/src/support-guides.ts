@@ -78,8 +78,8 @@ export const supportGuides = {
     title: { en: 'Download offline questions', my: 'အော့ဖ်လိုင်း မေးခွန်းများ' },
     feature: /\b(?:download|offline|question pack)\b|အော့ဖ်လိုင်း|ဒေါင်းလုဒ်|မေးခွန်းအစု/u,
     answer: {
-      en: '1. While online, open Study → Offline library.\n2. Open Find packs, choose a question pack and tap Download.\n3. While offline, open Offline library on Today and select the pack in Downloaded. To continue an active offline session, tap Resume offline practice on Today.',
-      my: '၁။ အင်တာနက် ချိတ်ထားချိန်မှာ လေ့လာရန် → အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပါ။\n၂။ မေးခွန်းအုပ် ရှာရန်ကို ဖွင့်ပြီး အစုတစ်ခုကို ရွေးကာ ဒေါင်းလုဒ်လုပ်ရန်ကို နှိပ်ပါ။\n၃။ အင်တာနက်မရှိချိန်မှာ ယနေ့က အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပြီး ဒေါင်းလုဒ်များထဲက အစုကို ရွေးပါ။ မပြီးသေးတဲ့ လေ့ကျင့်မှုကို ဆက်လုပ်ဖို့ ယနေ့မှာ အော့ဖ်လိုင်း လေ့ကျင့်မှု ဆက်ရန်ကို နှိပ်ပါ။',
+      en: '1. While online, open Study → Offline library.\n2. Open Find packs and choose a subject. Tap Download all for the whole subject or pick one part. Confirm Download.\n3. While offline, open Offline library on Today and select the subject and pack in Downloaded, then tap Practice. To continue an active offline session, tap Resume offline practice on Today.',
+      my: '၁။ အင်တာနက် ချိတ်ထားချိန်မှာ လေ့လာရန် → အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပါ။\n၂။ မေးခွန်းအုပ် ရှာရန်မှာ ဘာသာရပ်ရွေးပြီး အားလုံး ဒေါင်းလုဒ်လုပ်ရန်ကို နှိပ်ပါ သို့မဟုတ် အစုတစ်ခုကို ရွေးပါ။ ပြီးရင် ဒေါင်းလုဒ်လုပ်ရန်ကို နှိပ်ပါ။\n၃။ အင်တာနက်မရှိချိန်မှာ ယနေ့က အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပြီး ဒေါင်းလုဒ်များမှာ ဘာသာရပ်နဲ့ အစုကို ရွေးပြီး လေ့ကျင့်ရန်ကို နှိပ်ပါ။ မပြီးသေးတဲ့ လေ့ကျင့်မှုကို ဆက်လုပ်ဖို့ ယနေ့မှာ အော့ဖ်လိုင်း လေ့ကျင့်မှု ဆက်ရန်ကို နှိပ်ပါ။',
     },
     related: ['practice', 'progress'],
   },
@@ -185,11 +185,11 @@ export const supportGuides = {
   },
   access: {
     screen: 'AccountAccess',
-    title: { en: 'Account access', my: 'အကောင့် အသုံးပြုခွင့်' },
-    feature: /\b(?:account access|premium access|subscription|entitlement)\b|အကောင့်\s*အသုံးပြုခွင့်|ပရီမီယံ\s*အသုံးပြုခွင့်/u,
+    title: { en: 'Subscriptions', my: 'စာရင်းသွင်းမှုများ' },
+    feature: /\b(?:account access|premium access|subscriptions?|current plan|entitlement)\b|အကောင့်\s*အသုံးပြုခွင့်|ပရီမီယံ\s*အသုံးပြုခွင့်|စာရင်းသွင်းမှုများ|လက်ရှိအစီအစဉ်/u,
     answer: {
-      en: 'Open Account → Profile → Buy Premium or View Premium plan to see your current access.',
-      my: 'လက်ရှိ အသုံးပြုခွင့်ကို အကောင့် → ကိုယ်ရေးအချက်အလက် → Premium ဝယ်ရန် သို့မဟုတ် Premium Plan ကြည့်ရန်မှာ ကြည့်ပါ။',
+      en: 'Go to Account → Profile and select Buy Premium or View Premium plan. On the Subscriptions screen, check your plan details. If you see tabs, select Current plan.',
+      my: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → Premium ဝယ်ရန် သို့မဟုတ် Premium Plan ကြည့်ရန်မှတစ်ဆင့် စာရင်းသွင်းမှုများကို ဖွင့်ပါ။ တဘ်များရှိလျှင် လက်ရှိအစီအစဉ်ကို ရွေးပါ။',
     },
     related: ['payment', 'signin', 'support'],
   },
@@ -377,7 +377,7 @@ const shorts: Partial<Record<GuideId, readonly string[]>> = {
   progress: ['progress', 'my progress', 'your progress', 'result', 'results', 'history', 'တိုးတက်မှု', 'လေ့ကျင့်မှု မှတ်တမ်း'],
   leaderboard: ['leaderboard', 'leaderboards', 'standings', 'အဆင့်စာရင်း', 'အဆင့်ဇယား'],
   ranked: ['ranked', 'competition', 'competitions', 'ranked competitions', 'ပြိုင်ပွဲ'],
-  access: ['premium', 'reed premium', 'premium access', 'account access', 'is reed free', 'ပရီမီယံ', 'အကောင့် အသုံးပြုခွင့်'],
+  access: ['premium', 'reed premium', 'premium access', 'account access', 'subscriptions', 'current plan', 'စာရင်းသွင်းမှုများ', 'လက်ရှိအစီအစဉ်', 'is reed free', 'ပရီမီယံ', 'အကောင့် အသုံးပြုခွင့်'],
   register: ['register', 'sign up', 'create account', 'create an account', 'အကောင့်ဖွင့်', 'စာရင်းသွင်း'],
   signin: ['login', 'sign in', 'အကောင့်ဝင်'],
   support: ['help', 'support', 'help me', 'support chat', 'အကူအညီ', 'အကူအညီလိုတယ်'],
@@ -486,8 +486,8 @@ export function guideAnswer(id: GuideId, language: FaqLanguage, message: string,
     ? 'အကောင့် → ကိုယ်ရေးအချက်အလက် → Premium ဝယ်ရန် သို့မဟုတ် Premium Plan ကြည့်ရန်မှာ အသုံးပြုခွင့် ပြန်စစ်ရန်ကို နှိပ်ပြီး ငွေပေးချေမှု မှတ်တမ်းကို ကြည့်ပါ။ မှတ်တမ်းအပိုင်း မပေါ်ရင် အကောင့် → အကူအညီရယူရန် → အကူအညီ → အကြောင်းအရာများထဲက ငွေပေးချေမှု စစ်ဆေးချက်ကို ဖွင့်ပါ။'
     : 'Open Account → Profile → Buy Premium or View Premium plan, tap Check access again, then look under Payment history. If that section is unavailable, go to Account → Support → Help → Topics and open Review status.';
   if (id === 'payment' && missingPaymentForm.test(message)) return language === 'my'
-    ? 'ငွေပေးချေမှု တင်သွင်းရန် ခလုတ်က သီးသန့် Android beta မှာ ရနိုင်ပါတယ်။ အင်တာနက်ချိတ်ပြီး အကောင့် အသုံးပြုခွင့်မှာ အသုံးပြုခွင့် ပြန်စစ်ရန်ကို နှိပ်ပါ။ ပုံစံ သို့မဟုတ် ပရီမီယံ အစီအစဉ် မပေါ်သေးရင် အကူအညီထဲက တောင်းဆိုမှုအသစ်ကနေ Reed အဖွဲ့ကို မေးပါ။'
-    : 'Submit a payment is available in the private Android beta. Go online and tap Check access again in Account access. If the form or your Premium package still does not appear, open Help → New request and tell Reed support what you see.';
+    ? 'ငွေပေးချေမှု တင်သွင်းရန် ခလုတ်က သီးသန့် Android beta မှာ ရနိုင်ပါတယ်။ အင်တာနက်ချိတ်ပြီး စာရင်းသွင်းမှုများမှာ အသုံးပြုခွင့် ပြန်စစ်ရန်ကို နှိပ်ပါ။ ပုံစံ သို့မဟုတ် ပရီမီယံ အစီအစဉ် မပေါ်သေးရင် အကူအညီထဲက တောင်းဆိုမှုအသစ်ကနေ Reed အဖွဲ့ကို မေးပါ။'
+    : 'Submit a payment is available in the private Android beta. Go online and tap Check access again in Subscriptions. If the form or your Premium package still does not appear, open Help → New request and tell Reed support what you see.';
   if (id === 'support' && entry === 'help') return language === 'my'
     ? 'အကူအညီ စာမျက်နှာရဲ့ အကူအညီ တောင်းရန် အပိုင်းမှာ Reed အဖွဲ့ထံ စာပို့နိုင်ပါတယ်။'
     : 'On Help, use the Request support section to send the Reed team a message.';

@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -29,7 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -165,24 +167,29 @@ internal fun PaymentReferences(
                     }
                 }
                 recipient?.let { account ->
-                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            val context = LocalContext.current
-                            val clipboardLabel = stringResource(R.string.payment_recipient_number)
-                            Text(stringResource(R.string.payment_recipient_name, account.displayName),
-                                style = MaterialTheme.typography.titleSmall)
+                    val context = LocalContext.current
+                    val clipboardLabel = stringResource(R.string.payment_recipient_number)
+                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surface, border = panelEdge()) {
+                        Column {
                             Row(
+                                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryFixed)
+                                    .padding(ReedLayout.cardPadding),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(ReedLayout.cardPadding),
                             ) {
-                                Text(
-                                    account.transferIdentifier,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                    style = MaterialTheme.typography.titleSmall,
-                                )
-                                OutlinedButton(onClick = {
+                                Image(painterResource(R.drawable.reed_3d_wallet), contentDescription = null,
+                                    modifier = Modifier.size(54.dp))
+                                Text(stringResource(R.string.payment_recipient_name, account.displayName),
+                                    Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryFixed)
+                            }
+                            Column(Modifier.padding(ReedLayout.cardPadding),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(clipboardLabel, style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(account.transferIdentifier, style = MaterialTheme.typography.headlineSmall)
+                                Button(modifier = Modifier.fillMaxWidth(), onClick = {
                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                     clipboard.setPrimaryClip(ClipData.newPlainText(clipboardLabel, account.transferIdentifier))
                                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {

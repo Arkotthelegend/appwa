@@ -506,6 +506,7 @@ class PracticeViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val updated = repository.updateCurriculum(owner, grade, combination)
+                catalogRequest?.cancel()
                 val allPacks = mutable.value.local.packs.filter {
                     it.matchesCurriculum(updated.schoolGrade, updated.subjectCombination)
                 }
@@ -523,7 +524,8 @@ class PracticeViewModel @Inject constructor(
                         collectionSubject = null,
                         collectionTopic = null,
                         nextCollection = null,
-                        local = it.local.copy(packs = allPacks, catalog = emptyList(), catalogNext = null, selectedPack = null),
+                        local = it.local.copy(packs = allPacks, catalog = emptyList(), catalogNext = null,
+                            catalogLoaded = false, catalogFailed = false, catalogLoading = false, selectedPack = null),
                         dailyExam = it.dailyExam.copy(today = null, leaderboard = null, result = null),
                     )
                 }
@@ -1653,33 +1655,43 @@ class PracticeViewModel @Inject constructor(
     fun offlineLibrary() = requireCurriculumThen { perform { openOfflineLibrary() } }
 
     private suspend fun openOfflineLibrary(past: Boolean = false) {
+        catalogRequest?.cancel()
         mutable.update { it.copy(screen = Screen.OfflineLibrary, run = null, offlineRun = false,
             setup = Setup(Mode.PRACTICE, past = past),
-            local = it.local.copy(preview = null, catalogLoading = false)) }
+            local = it.local.copy(preview = null, catalogLoading = false, catalogFailed = false,
+                catalogLoaded = false, catalog = emptyList(), catalogNext = null)) }
         val owner = owner()
         updateActive(owner)
         val bytes = downloads.bytes(owner)
         updateLocal(owner) { it.copy(bytes = bytes) }
-        if (offlineSettings.connected()) loadCatalog(mutable.value.local.catalogQuery)
     }
 
-    fun loadCatalog(query: String, more: Boolean = false) {
-        val owner = mutable.value.account?.id ?: return
-        val next = if (more) mutable.value.local.catalogNext ?: return else null
-        val search = query.trim().take(120)
+    fun loadCatalog() {
+        val state = mutable.value
+        val owner = state.account?.id ?: return
+        val local = state.local
+        if (local.catalogLoading) return
+        val resume = local.catalogFailed && local.catalogNext != null
         catalogRequest?.cancel()
-        mutable.update { it.copy(local = it.local.copy(catalogLoading = true, catalogFailed = false, catalogQuery = search,
-            catalog = if (more) it.local.catalog else emptyList(), catalogNext = if (more) next else null)) }
+        updateLocal(owner) { it.copy(catalogLoading = true, catalogFailed = false, catalogLoaded = false,
+            catalog = if (resume) local.catalog else emptyList(), catalogNext = if (resume) local.catalogNext else null) }
         catalogRequest = viewModelScope.launch {
             try {
-                val page = withTimeoutOrNull(15_000) { downloads.catalog(owner, next, search.ifEmpty { null }) }
-                    ?: throw OfflineDataError("SYNC_FAILED")
-                updateLocal(owner) {
-                    it.copy(catalog = if (more) it.catalog + page.items else page.items, catalogNext = page.next, catalogLoading = false)
+                loadPackIndex(
+                    start = if (resume) local.catalogNext else null,
+                    initial = if (resume) local.catalog else emptyList(),
+                    fetch = { after ->
+                        withTimeoutOrNull(15_000) { downloads.catalog(owner, after, null) }
+                            ?: throw OfflineDataError("SYNC_FAILED")
+                    },
+                ) { items, next ->
+                    updateLocal(owner) { it.copy(catalog = items, catalogNext = next,
+                        catalogLoaded = next == null, catalogLoading = next != null) }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: SignInRequired) {
+                updateLocal(owner) { it.copy(catalogFailed = true, catalogLoading = false) }
                 if (mutable.value.account?.id == owner && repository.localAccount() == null) {
                     reset()
                     mutable.update { it.copy(error = R.string.sign_in_again) }
@@ -1704,6 +1716,16 @@ class PracticeViewModel @Inject constructor(
     fun downloadPack(id: String, name: String) = perform(diagnostic = ReedTelemetry.Diagnostic.OFFLINE_DOWNLOAD) {
         offlineWork.download(owner(), id, name)
         closePreview()
+    }
+
+    fun downloadSubject(parts: List<PackCatalogItem>) = perform(diagnostic = ReedTelemetry.Diagnostic.OFFLINE_DOWNLOAD) {
+        val owner = owner()
+        for (part in parts) {
+            if (mutable.value.account?.id != owner) return@perform
+            val name = listOfNotNull(part.subjectName, part.topicName,
+                if (part.parts > 1) "${part.part}/${part.parts}" else null).joinToString(" · ")
+            offlineWork.download(owner, part.id, name)
+        }
     }
 
     fun cancelDownload(id: String) = perform { offlineWork.cancelDownload(owner(), id) }
@@ -1732,7 +1754,7 @@ class PracticeViewModel @Inject constructor(
             catch (_: IOException) { /* A valid local authorization can survive a network outage. */ }
             catch (error: HttpException) { if (error.code() < 500) throw error }
         }
-        val past = mutable.value.setup.past
+        val past = mutable.value.setup.past || pack.topicName?.startsWith("Past Questions — ") == true
         val topics = offlinePractice.topics(owner, pack.id, past)
         mutable.update { it.copy(screen = Screen.OfflineSetup,
             setup = Setup(Mode.PRACTICE, Subject(pack.subjectId, pack.subjectName), past = past),

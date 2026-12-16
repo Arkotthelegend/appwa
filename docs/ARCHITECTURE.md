@@ -16,7 +16,7 @@ flowchart LR
 
 ## Manual payment and premium access
 
-Private Android builds send KPay references to NestJS under the learner’s Firebase identity. The separate React portal uses the same identity and APIs for screenshot submissions, with NestJS mediating private Supabase evidence uploads and reads. PostgreSQL snapshots package terms for both paths. CMS approval after independent KBZPay verification atomically records the decision and creates the entitlement. The learning API uses that entitlement for catalog, sessions, collections, assets, and pack access. Android's Account access screen reads the same entitlement state, and the client checks expiring authorizations for downloaded Premium content. Support has built-in FAQs, owner-scoped review status, and a ticket queue for staff. [Payments](PAYMENT_SYSTEM.md) · [Premium access](PREMIUM_ENTITLEMENTS.md)
+Private Android builds send KPay references to NestJS under the learner’s Firebase identity. The separate React portal uses the same identity and APIs for screenshot submissions, with NestJS mediating private Supabase evidence uploads and reads. PostgreSQL snapshots package terms for both paths. CMS approval after independent KBZPay verification atomically records the decision and creates the entitlement. The learning API uses that entitlement for catalog, sessions, collections, assets, and pack access. Android's Subscriptions screen reads the same entitlement state, and the client checks expiring authorizations for downloaded Premium content. Support has built-in FAQs, owner-scoped review status, and a ticket queue for staff. [Payments](PAYMENT_SYSTEM.md) · [Premium access](PREMIUM_ENTITLEMENTS.md)
 
 ## Content and publication
 

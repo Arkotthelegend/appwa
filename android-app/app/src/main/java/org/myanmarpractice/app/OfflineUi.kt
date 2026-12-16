@@ -14,7 +14,7 @@ data class OfflineUi(
     val active: Boolean = false,
     val catalog: List<PackCatalogItem> = emptyList(),
     val catalogNext: String? = null,
-    val catalogQuery: String = "",
+    val catalogLoaded: Boolean = false,
     val catalogLoading: Boolean = false,
     val catalogFailed: Boolean = false,
     val preview: PackManifest? = null,

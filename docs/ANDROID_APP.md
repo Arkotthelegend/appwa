@@ -34,7 +34,7 @@ Select an answer, then tap **Save answer** at the bottom. The question reveals i
 
 **Old questions** lists available chapters in numerical order. If a chapter has no published past questions, the list skips its number.
 
-If Premium ends while practice is paused and all questions are locked, resuming opens the access screen. Choose **View account access** to check your plan or **End current practice** to finish the session.
+If Premium ends while practice is paused and all questions are locked, resuming opens the access screen. Choose **View subscriptions** to check your plan or **End current practice** to finish the session.
 
 ## Pressure exam
 
@@ -67,11 +67,15 @@ The API 37 emulator smoke test captured the [learner dashboard](screenshots/phas
 
 ## Offline Library
 
-Sign in while connected, then open **Study → Offline library**. Open **Find packs** (မေးခွန်းအုပ် ရှာရန်) to search by subject or topic. **Downloaded** (ဒေါင်းလုဒ်များ) shows installed packs and download progress. **Manage** (စီမံရန်) holds answer sync, storage use and the Wi-Fi-only setting.
+Sign in while connected, then open **Study → Offline library**. Open **Find packs** (မေးခွန်းအုပ် ရှာရန်) to browse subjects or search by subject or topic. Select a subject, then use **Chapter packs** (အခန်းအလိုက်) for a specific chapter or **Subject packs** (ဘာသာရပ်အလိုက်) for the same questions grouped across chapters. Clear a topic search to see both options. Each page shows up to five choices. Use **Next** and **Prev** to move between pages, or **Change** to choose another subject.
+
+Tap a pack to check its question count and download size, then tap **Download**. Large collections have numbered parts of up to 60 questions each. To save the subject in one go, select **Download all** (အားလုံး ဒေါင်းလုဒ်လုပ်ရန်), check the pack and question counts, then confirm **Download**. This covers the whole subject even during a chapter search. Reed queues chapter parts and skips installed parts that are current and still authorized, plus active transfers. If the catalog is incomplete, use **Try again** first. **Refresh** checks for newly published packs. **Try again** continues an interrupted catalog load. Find packs includes published practice questions available to your grade, subject combination and plan. Ranked-only questions stay online.
+
+In **Downloaded** (ဒေါင်းလုဒ်များ), choose a subject and open a chapter or subject pack to practice, check for updates or delete it. Search and paging work offline. **View transfers** shows queued and unfinished downloads. Stop or retry any part there. **Manage** (စီမံရန်) holds answer sync, storage use and the Wi-Fi-only setting.
 
 While offline, the main action on **Today** is **Resume offline practice** if an offline session is active. Otherwise it opens **Offline library** (အော့ဖ်လိုင်း မေးခွန်းများ). An existing exam stays visible with **Connection required** and can be opened after reconnecting. Its server deadline continues to run.
 
-Choose **လေ့ကျင့်ရန်** on an installed pack. Pick a topic and question count. Answers receive immediate local feedback and are queued for the server. Open the library's history, bookmarks or wrong-answer review while disconnected. A finished result remains accessible after pack deletion. In **Manage**, **ယခု ချိတ်ဆက်ရန်** schedules synchronization whenever a connection is available. [Offline behavior and account policy](OFFLINE_SYNC.md)
+Tap an installed part and choose **Practice** (လေ့ကျင့်ရန်). Pick a topic and question count. Answers receive immediate local feedback and are queued for the server. Open the library's history, bookmarks or wrong-answer review while disconnected. A finished result remains accessible after pack deletion. In **Manage**, **ယခု ချိတ်ဆက်ရန်** schedules synchronization whenever a connection is available. [Offline behavior and account policy](OFFLINE_SYNC.md)
 
 An offline result shows **Saved on this phone · Waiting to sync** until Reed confirms that session's upload. The label updates to **Synced to your account** after confirmation. If it shows **Saved on this phone · Sync needs review**, open **Help** on the result. When online, send a support request with the subject and approximate practice time. Use Back in Help to return to the result.
 
@@ -85,15 +89,19 @@ The leaderboard puts your rank and score together. On the first page, **Top rank
 
 ## Account access and support
 
+On the Payments tab, the wallet card shows the selected recipient’s name above the recipient number. Verify both before transferring. **Copy** copies only the number.
+
 Open **Account → Profile → Add profile photo** (အကောင့် → ကိုယ်ရေးအချက်အလက် → ကိုယ်ရေးပုံ ထည့်ရန်) and pick an image. Reed saves a centered square crop to your account. Tap the profile picture to open it. Pinch or use **+** and **−** to zoom, and drag to move around the enlarged photo. Double-tap to zoom in or return to the full image. Tap **Close** (ပိတ်ရန်) or use Android Back to return to your profile. A photo already displayed on the profile can also be viewed offline. Use **Change profile photo** (ကိုယ်ရေးပုံ ပြောင်းရန်) to replace it or **Remove photo** (ပုံ ဖယ်ရန်) and confirm to restore the default icon. Connect to the internet to load or update the photo.
 
 Turn on **Show my photo in rankings** (အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ပြရန်) to let other signed-in learners see your photo beside your name wherever you appear on the Daily, Weekly, or Elo leaderboards. The switch starts off for each new or replacement photo. When you turn it off or remove the photo, refreshed rankings show the default icon. [Leaderboard refresh behavior](LEADERBOARDS.md)
 
 You can ask Support chat in short phrases such as “quiz no wifi” or “login မရဘူး”. If Reed offers two topics, reply “first” or “second” (“ပထမ” or “ဒုတိယ”). For a study break, try “study plan” or “၁၂ × ၃”.
 
-Open **Account → Profile → Buy Premium** (Premium ဝယ်ရန်) for packages in the private build. With active access, **View Premium plan** (Premium Plan ကြည့်ရန်) opens your grants. Remaining days are measured from the last server check, rounding partial days up. Select **Check access again** to refresh. Offline or in builds without purchasing, **Account access** can appear instead.
+A gold crown on your profile photo and a **Premium member** (Premium အဖွဲ့ဝင်) badge identify active Premium membership. The crown on the **Buy Premium** card illustrates the offer.
 
-At the bottom of **Study**, the separate **Ranked competitions** card opens Daily Exam, scheduled events and rankings. Use **Account → Support → Help**. Open **Topics** for FAQs, **New request** (တောင်းဆိုမှုအသစ်) to send a message, and **Requests** (တောင်းဆိုမှုများ) to check replies. Help also includes FAQs that work offline. For an online conversation, open **Support chat** from Account’s Support tab or Help’s Topics tab. [Customer support](CUSTOMER_SUPPORT_AI.md) · [Premium entitlements](PREMIUM_ENTITLEMENTS.md)
+Open **Account → Profile → Buy Premium** (Premium ဝယ်ရန်) for packages in the private build. With active access, **View Premium plan** (Premium Plan ကြည့်ရန်) opens your grants. Remaining days are measured from the last server check, rounding partial days up. Select **Check access again** to refresh. Offline or in builds without purchasing, **Subscriptions** (စာရင်းသွင်းမှုများ) can appear instead. On the Subscriptions screen, **Current plan** (လက်ရှိအစီအစဉ်) shows your grants in builds with a Payments tab.
+
+At the bottom of **Study**, the **Ranked competitions** card with the trophy opens Daily Exam, scheduled events and rankings. Use **Account → Support → Help**. Open **Topics** for FAQs, **New request** (တောင်းဆိုမှုအသစ်) to send a message, and **Requests** (တောင်းဆိုမှုများ) to check replies. Help also includes FAQs that work offline. For an online conversation, open **Support chat** from Account’s Support tab or Help’s Topics tab. [Customer support](CUSTOMER_SUPPORT_AI.md) · [Premium entitlements](PREMIUM_ENTITLEMENTS.md)
 
 Tap **English** or **မြန်မာ** at the top of Support chat to choose the language of your next reply. You can switch mid-conversation and keep your draft and chat history. Ask Support chat “What’s new in Reed?”, how to submit or check a KPay payment, how to hide your photo from rankings, or how to review a result. Keep your transaction reference out of chat. Tap **Turn on Daily AI Assist → Turn on** when available to help Reed match unclear questions to its approved answers. Reed may share your current question and help topic titles with its AI provider. Leave out private details. You can ask a follow-up about a Reed feature in the same chat. [Customer support](CUSTOMER_SUPPORT_AI.md)
 
@@ -114,7 +122,7 @@ To sign out, open **Account → Settings → Sign out** and confirm. Choose **St
 
 Ask Support chat “How do I pay?” or “ငွေဘယ်လိုပေးရမလဲ” to open **Payments** (ငွေပေးချေမှု) in builds with that tab. Use Back to return to the same conversation and read the instructions. Questions about a payment you already made are answered in chat.
 
-Open **Buy Premium** or **View Premium plan → Payments**. Under **Choose a Premium package** (Premium အစီအစဉ် ရွေးရန်), swipe sideways to compare packages by price and duration. Tap a package cover image to open it and zoom. Pinch, double-tap, or use **+** and **−**, then drag to see more of the enlarged image. Tap the package card to select it, read its details and choose KPay or Wave. Only configured methods are enabled. Tap **Copy** (ကူးယူရန်) beside the recipient number and paste it into the selected wallet. Check the recipient name, transfer number and amount before transferring. After paying, enter the reference from the voucher and tap **Send for review** (စစ်ဆေးရန် ပို့ရန်). Use **Check access again** to refresh the payment and access status. Keep your PIN and one-time verification codes private.
+Open **Buy Premium** or **View Premium plan → Payments**. Under **Choose a Premium package** (Premium အစီအစဉ် ရွေးရန်), swipe sideways to compare packages by price and duration. Tap a package cover image to open it and zoom. Pinch, double-tap, or use **+** and **−**, then drag to see more of the enlarged image. Tap the package card to select it, read its details and choose KPay or Wave. Only configured methods are enabled. Tap **Copy** (ကူးယူရန်) below the recipient number and paste it into the selected wallet. Check the recipient name, transfer number and amount before transferring. After paying, enter the reference from the voucher and tap **Send for review** (စစ်ဆေးရန် ပို့ရန်). Use **Check access again** to refresh the payment and access status. Keep your PIN and one-time verification codes private.
 
 If your subscription in the Reed Telegram Mini App is still active, select a package to open the form, paste your numeric Telegram ID into **Transfer reference or Telegram ID** (ငွေလွှဲအမှတ် သို့မဟုတ် Telegram ID), and tap **Send for review**. Staff will check your subscription. No new payment is needed.
 
@@ -161,7 +169,7 @@ After two seconds of continuous app-wide loading, Reed opens a full-screen study
 
 ## Learning Profile and grade filtering
 
-Under **Account → Profile**, configure **Learning Profile** by selecting one school grade (**Grade 10**, **Grade 11**, or **Grade 12**) and one subject combination (**Biology Combination** or **Economics Combination**). Saving persists to your authenticated account across reinstalls and devices. Changing an existing selection asks for confirmation and is blocked while an active timed exam or Daily Exam sitting is in progress. Learners without a configured profile are prompted once when starting Practice, Timed Exam, Daily Exam, Ranked Competitions, or Offline Library and automatically continue to the selected destination after saving.
+Under **Account → Profile**, use the books card to configure **Learning Profile** by selecting one school grade (**Grade 10**, **Grade 11**, or **Grade 12**) and one subject combination (**Biology Combination** or **Economics Combination**). Saving persists to your authenticated account across reinstalls and devices. Changing an existing selection asks for confirmation and is blocked while an active timed exam or Daily Exam sitting is in progress. Learners without a configured profile are prompted once when starting Practice, Timed Exam, Daily Exam, Ranked Competitions, or Offline Library and automatically continue to the selected destination after saving.
 
 ## Daily Exam
 

@@ -77,6 +77,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -186,7 +187,11 @@ internal fun LearningHome(
                         BuildConfig.KPAY_REFERENCE_SUBMISSION && !state.offline && state.access != null -> R.string.buy_premium
                         else -> R.string.account_access
                     }
-                    FeaturedLink(HomeLink(premiumAction, R.drawable.reed_3d_key, vm::accountAccess), !state.busy)
+                    if (premiumAction == R.string.buy_premium) {
+                        BuyPremiumCard(!state.busy, vm::accountAccess)
+                    } else {
+                        FeaturedLink(HomeLink(premiumAction, R.drawable.reed_3d_key, vm::accountAccess), !state.busy)
+                    }
                     HomeLinks(!state.busy, listOf(
                         HomeLink(R.string.daily_leaderboard_title, R.drawable.reed_3d_daily_leaderboard) { vm.openDailyExamLeaderboard() },
                         HomeLink(R.string.leaderboard, R.drawable.reed_3d_trophy) { vm.competitionBoard(fromAccount = true) },
@@ -524,7 +529,58 @@ internal fun StudyMenu(
         HomeLink(R.string.history, R.drawable.reed_3d_history, openHistory),
         HomeLink(R.string.offline_library, R.drawable.reed_3d_download, openLibrary),
     ))
-    FeaturedLink(HomeLink(R.string.ranked_competitions, R.drawable.reed_3d_trophy, openCompetitions), enabled)
+    Surface(
+        onClick = openCompetitions, enabled = enabled, modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge, border = panelEdge(),
+    ) {
+        Column {
+            CompetitionCardHeader(stringResource(R.string.ranked_competitions), R.drawable.reed_3d_trophy)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = ReedLayout.inset, vertical = ReedLayout.cardPadding),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "${stringResource(R.string.section_events)} \u2022 ${stringResource(R.string.section_rankings)}",
+                    Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                )
+                NavigationChevron()
+            }
+        }
+    }
+}
+
+@Composable
+internal fun BuyPremiumCard(enabled: Boolean, open: () -> Unit) {
+    Surface(
+        onClick = open, enabled = enabled, modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge, border = BorderStroke(1.dp, ReedPalette.Primary),
+        contentColor = ReedPalette.TextPrimary,
+    ) {
+        Column(
+            Modifier.background(Brush.linearGradient(listOf(ReedPalette.SurfaceElevated, ReedPalette.Background)))
+                .padding(ReedLayout.inset),
+            verticalArrangement = Arrangement.spacedBy(ReedLayout.cardPadding),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(ReedLayout.cardPadding)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReedLayout.gap)) {
+                    Text(stringResource(R.string.upgrade_premium), style = MaterialTheme.typography.titleLarge,
+                        color = ReedPalette.DarkPrimary)
+                    Text(stringResource(R.string.premium_all_chapters), style = MaterialTheme.typography.bodyMedium)
+                }
+                Image(painterResource(R.drawable.reed_3d_crown), contentDescription = null,
+                    modifier = Modifier.size(if (LocalDensity.current.fontScale > 1.3f) 52.dp else 88.dp))
+            }
+            Surface(color = ReedPalette.DarkPrimary, contentColor = ReedPalette.Background,
+                shape = MaterialTheme.shapes.large) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.buy_premium), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    NavigationChevron()
+                }
+            }
+        }
+    }
 }
 
 @Composable

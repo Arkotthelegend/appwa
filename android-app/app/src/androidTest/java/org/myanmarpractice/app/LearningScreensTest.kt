@@ -39,6 +39,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
@@ -658,6 +659,91 @@ class LearningScreensTest {
         compose.onNodeWithText("အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။").assertExists()
         compose.onNodeWithText("ပြန်ကြိုးစားရန်").performClick()
         compose.onNodeWithText("မေးခွန်းများ စဖြေပြီးပါက ဤနေရာတွင် တိုးတက်ချက် ပေါ်လာပါမည်။").assertExists()
+    }
+
+    @Test fun findPacksSeparatesSubjectsAndChaptersAndOpensLaterPages() {
+        val chapters = (1..7).map { PackCatalogItem("t.$it.0.v2", "math", "Mathematics",
+            "$it", "Chapter $it", 5, 1, 1, curriculumSubject = "MATHEMATICS") }
+        val whole = chapters.first().copy(id = "s.math.0.v2", topicId = null, topicName = null, count = 35)
+        val other = listOf("Myanmar", "English", "Chemistry", "Physics").map {
+            PackCatalogItem("s.$it.0.v2", it, it, null, null, 15, 1, 1, curriculumSubject = it.uppercase())
+        }
+        var opened = ""
+        var queued = emptyList<PackCatalogItem>()
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                ScreenColumn(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    PackBrowser(OfflineUi(catalog = chapters + whole + other, catalogLoaded = true),
+                        false, false, {}, { opened = it }, { queued = it })
+                }
+            }
+        }
+        capturePreview("find-subjects.png")
+        compose.onNodeWithText("Mathematics").performScrollTo().performClick()
+        compose.onNodeWithText("Chapter 6").assertDoesNotExist()
+        capturePreview("find-chapters.png")
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Chapter 7").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals("t.7.0.v2", opened) }
+        compose.onNodeWithText("Subject packs").performClick()
+        compose.onNodeWithText("Chapter 7").assertDoesNotExist()
+        compose.onNodeWithText("Questions · 35").performClick()
+        compose.runOnIdle { assertEquals(whole.id, opened) }
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("ter 6")
+        compose.onNodeWithText("Chapter 6").assertIsDisplayed()
+        compose.onNodeWithText("Chapter 1").assertDoesNotExist()
+        compose.onNodeWithText("Download all").performScrollTo().performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.runOnIdle { assertEquals(emptyList<PackCatalogItem>(), queued) }
+        compose.onNodeWithText("Download all").performClick()
+        compose.onNodeWithText("Download").performClick()
+        compose.runOnIdle { assertEquals(chapters, queued) }
+    }
+
+    @Test fun savedPacksBrowseBySubjectAndChapterWithoutNetwork() {
+        val chapters = (1..7).map { OfflinePack("me", "t.$it.0.v2", "math", "Mathematics",
+            "Chapter $it", "version", "cursor", 15, 2048, 1000) }
+        val whole = chapters.first().copy(id = "s.math.1.v2", topicName = null)
+        var opened = ""
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                ScreenColumn(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    DownloadedDirectory(chapters + whole, emptyList(), true, { opened = it.id }, {}, {})
+                }
+            }
+        }
+        compose.onNodeWithText("Mathematics").performClick()
+        compose.onNodeWithText("Chapter 7").assertDoesNotExist()
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Chapter 7").performClick()
+        compose.onNodeWithText("Practice").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(chapters.last().id, opened) }
+        capturePreview("saved-chapters.png")
+        compose.onNodeWithText("Subject packs").performScrollTo().performClick()
+        compose.onNodeWithText("Chapter 7").assertDoesNotExist()
+        compose.onNodeWithText("Part 2", substring = true).performClick()
+        compose.onNodeWithText("Practice").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(whole.id, opened) }
+    }
+
+    @Test fun premiumCardOpensPlansAndBadgeTracksMembership() {
+        val member = mutableStateOf(false)
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())) {
+                    val access = if (member.value) AccountAccess("PREMIUM", "2026-12-16T00:00:00Z", true, emptyList()) else null
+                    LearnerProfileCard(PracticeState(account = Account("learner", "May Thida"), access = access),
+                        choosePhoto = {}, removePhoto = {}, retryPhoto = {}, changeSharing = {})
+                    if (!member.value) BuyPremiumCard(true) { member.value = true }
+                }
+            }
+        }
+        compose.onNodeWithText("Premium member").assertDoesNotExist()
+        compose.onNodeWithText("Buy Premium").performScrollTo().assertIsDisplayed()
+        capturePreview("buy-premium.png")
+        compose.onNodeWithText("Buy Premium").performClick()
+        compose.onNodeWithText("Premium member").performScrollTo().assertIsDisplayed()
+        capturePreview("premium-member.png")
     }
 
     @Test fun learnerProfileShowsRealStatsInBothLanguagesAtLargeTextSize() {

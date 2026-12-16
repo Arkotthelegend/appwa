@@ -114,6 +114,8 @@ describe('default chat without provider access', () => {
     ['Where do I submit my KPay reference for review?', 'en', /Submit a payment.*Send for review/],
     ['I’ve already paid, what’s next?', 'en', /Submit a payment.*Send for review/],
     ['KPay ပြေစာက ငွေလွှဲအမှတ် ဘယ်လိုထည့်ရမလဲ', 'my', /တင်သွင်းရန်.*စစ်ဆေးရန် ပို့ရန်/],
+    ['Subscriptions', 'en', /Subscriptions.*Current plan/],
+    ['လက်ရှိအစီအစဉ်', 'my', /စာရင်းသွင်းမှုများ.*လက်ရှိအစီအစဉ်/],
     ['How do I check my KPay payment status?', 'en', /Check access again.*Payment history.*Review status/],
     ['KPay ငွေပေးချေမှု အခြေအနေ ဘယ်မှာကြည့်ရမလဲ', 'my', /အသုံးပြုခွင့် ပြန်စစ်ရန်.*ငွေပေးချေမှု မှတ်တမ်း/],
     ['I can’t see Submit a KPay payment', 'en', /private Android beta.*New request/],

@@ -92,40 +92,49 @@ private fun curriculumSubtitle(gradeWire: String?, combinationWire: String?): St
 }
 
 @Composable
+internal fun CompetitionCardHeader(
+    title: String,
+    @androidx.annotation.DrawableRes artwork: Int,
+    badge: (@Composable () -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    val header = Brush.horizontalGradient(listOf(colors.primaryFixed, colors.primaryFixedDim))
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().background(header)
+            .padding(horizontal = ReedLayout.inset, vertical = ReedLayout.cardPadding),
+    ) {
+        val showArtwork = maxWidth >= 220.dp * LocalDensity.current.fontScale
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReedLayout.gap)) {
+                Text(
+                    title,
+                    Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onPrimaryFixed,
+                )
+                badge?.invoke()
+            }
+            if (showArtwork) {
+                Image(painterResource(artwork), contentDescription = null,
+                    modifier = Modifier.size(88.dp))
+            }
+        }
+    }
+}
+
+@Composable
 private fun DailyExamCard(
     badge: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val header = Brush.horizontalGradient(listOf(colors.primaryFixed, colors.primaryFixedDim))
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, border = panelEdge()) {
         Column {
-            BoxWithConstraints(
-                Modifier.fillMaxWidth().background(header)
-                    .padding(horizontal = ReedLayout.inset, vertical = ReedLayout.cardPadding),
-            ) {
-                val showArtwork = maxWidth >= 220.dp * LocalDensity.current.fontScale
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap),
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReedLayout.gap)) {
-                        Text(
-                            stringResource(R.string.daily_exam_title),
-                            Modifier.semantics { heading() },
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.onPrimaryFixed,
-                        )
-                        badge?.invoke()
-                    }
-                    if (showArtwork) {
-                        Image(painterResource(R.drawable.reed_3d_stopwatch), contentDescription = null,
-                            modifier = Modifier.size(88.dp))
-                    }
-                }
-            }
+            CompetitionCardHeader(stringResource(R.string.daily_exam_title), R.drawable.reed_3d_stopwatch, badge)
             Column(
                 Modifier.fillMaxWidth().padding(ReedLayout.inset),
                 verticalArrangement = Arrangement.spacedBy(ReedLayout.gap),

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -53,6 +54,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -97,12 +99,23 @@ internal fun LearningProfileCard(state: PracticeState, vm: PracticeViewModel, ed
 
     val enabled = !state.busy && !state.curriculumSaving && !state.offline
 
-    StudyPanel {
-        Section(stringResource(R.string.learning_profile_title))
+    StudyPanel(featured = !editFromToday) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ReedLayout.cardPadding)) {
+            if (!editFromToday) {
+                Image(painterResource(R.drawable.reed_3d_books), contentDescription = null,
+                    modifier = Modifier.size(if (editing) 52.dp else 72.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Section(stringResource(R.string.learning_profile_title))
+                if (!editing && hasProfile) {
+                    StudyTag(stringResource(currentGrade.label), StudyTone.Gold)
+                    Text(stringResource(currentCombination.label), style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         if (!editing && hasProfile) {
-            Text(stringResource(currentGrade.label), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(currentCombination.label), style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (state.offline) {
                 Text(stringResource(R.string.curriculum_offline_notice), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -331,6 +344,7 @@ internal fun LearnerProfileCard(
     val enabled = state.account != null && !state.offline && !state.profilePhotoBusy && !state.busy
     val name = state.account?.displayName?.trim().orEmpty()
     val accent = if (colors.isReedDark) ReedPalette.DarkPrimary else ReedPalette.Primary
+    val premium = state.access?.access == "PREMIUM"
     val heroInk = ReedPalette.TextPrimary
     val heroMuted = ReedPalette.TextSecondary
     val heroRule = heroInk.copy(alpha = .14f)
@@ -361,9 +375,16 @@ internal fun LearnerProfileCard(
                         onClickLabel = stringResource(R.string.view_profile_photo),
                         onClick = { showPhoto = true },
                     )
-                    Box(Modifier.size(80.dp).clip(CircleShape).then(viewPhoto)
-                        .border(2.dp, accent, CircleShape).padding(3.dp)) {
-                        ProfileAvatar(photo?.bitmap, Modifier.fillMaxSize())
+                    Box {
+                        Box(Modifier.size(80.dp).clip(CircleShape).then(viewPhoto)
+                            .border(if (premium) 4.dp else 2.dp, accent, CircleShape)
+                            .padding(if (premium) 6.dp else 3.dp)) {
+                            ProfileAvatar(photo?.bitmap, Modifier.fillMaxSize())
+                        }
+                        if (premium) {
+                            Image(painterResource(R.drawable.reed_3d_crown), contentDescription = null,
+                                modifier = Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = (-12).dp).size(36.dp))
+                        }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         val displayName = if (name.isBlank()) stringResource(R.string.learner_profile) else name
@@ -376,6 +397,12 @@ internal fun LearnerProfileCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (premium) {
+                            Surface(shape = CircleShape, color = ReedPalette.DarkPrimary, contentColor = ReedPalette.Background) {
+                                Text(stringResource(R.string.premium_member), Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                    style = type.labelLarge, fontWeight = FontWeight.Bold)
+                            }
+                        }
                         if (name.isBlank()) {
                             Text(stringResource(R.string.no_display_name_set),
                                 style = type.bodySmall, color = heroMuted)

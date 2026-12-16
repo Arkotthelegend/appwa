@@ -42,8 +42,9 @@ class OfflineFlowTest {
         }
         tap("လေ့လာရန်", scroll = false)
         tap("အော့ဖ်လိုင်း မေးခွန်းများ")
-        val delete = hasText("ဖျက်ရန်") and hasClickAction()
-        if (compose.onAllNodes(delete).fetchSemanticsNodes().isNotEmpty()) {
+        val saved = hasText("သင်္ချာ") and hasClickAction()
+        if (compose.onAllNodes(saved).fetchSemanticsNodes().isNotEmpty()) {
+            openSavedPack()
             tap("ဖျက်ရန်")
             compose.onNodeWithTag("offline-delete-confirm").performClick()
             waitFor(hasText("မေးခွန်းအစု မရှိသေးပါ။", substring = true))
@@ -54,18 +55,21 @@ class OfflineFlowTest {
             wifi.performScrollTo().performClick()
         }
         tap("မေးခွန်းအုပ် ရှာရန်", scroll = false)
+        waitFor(hasSetTextAction())
         compose.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("သင်္ချာ")
-        tap("ရှာရန်")
-        tap("သင်္ချာ · မေးခွန်း 3 ခု")
+        tap("သင်္ချာ")
+        tap("ဘာသာရပ်အလိုက်")
+        tap("မေးခွန်း 3 ခု")
         tap("ဒေါင်းလုဒ်လုပ်ရန်", scroll = false)
         tap("ဒေါင်းလုဒ်များ", scroll = false)
-        waitFor(hasText("လေ့ကျင့်ရန်") and isEnabled(), 60_000)
+        waitFor(saved and isEnabled(), 60_000)
 
         try {
             network(false)
             tap("စီမံရန်", scroll = false)
             waitFor(hasText("အင်တာနက် ပြန်ရလျှင် ဆက်ပို့ပါမည်။"))
             tap("ဒေါင်းလုဒ်များ", scroll = false)
+            openSavedPack()
             tap("လေ့ကျင့်ရန်")
             pickOneQuestion()
             tap("အော့ဖ်လိုင်း လေ့ကျင့်မှု စတင်ရန်")
@@ -81,6 +85,7 @@ class OfflineFlowTest {
             tap("နောက်ထပ် လေ့ကျင့်ရန်")
             waitFor(hasText("ပို့ရန် 4 ခု · စစ်ဆေးရန် 0 ခု"))
             // Keep a second draft for a cold-start check after instrumentation exits.
+            openSavedPack()
             tap("လေ့ကျင့်ရန်")
             pickOneQuestion()
             tap("အော့ဖ်လိုင်း လေ့ကျင့်မှု စတင်ရန်")
@@ -101,11 +106,18 @@ class OfflineFlowTest {
         tap("နောက်ထပ် လေ့ကျင့်ရန်")
         waitFor(hasText("ပို့ရန် 0 ခု · စစ်ဆေးရန် 0 ခု"), 75_000)
         tap("ယခု ချိတ်ဆက်ရန်")
+        tap("ဒေါင်းလုဒ်များ", scroll = false)
+        openSavedPack()
         tap("ဖျက်ရန်")
         compose.onNodeWithTag("offline-delete-confirm").performClick()
-        waitFor(hasText("မေးခွန်းအစု မရှိသေးပါ။ အင်တာနက်ချိတ်ပြီး အောက်မှ ဒေါင်းလုဒ်လုပ်ပါ။"))
+        waitFor(hasText("မေးခွန်းအစု မရှိသေးပါ။ အင်တာနက်ချိတ်ပြီး မေးခွန်းအုပ် ရှာရန်ကို ဖွင့်ပါ။"))
         openCompletedMathResult()
         waitFor(hasText(synced))
+    }
+
+    private fun openSavedPack() {
+        tap("သင်္ချာ")
+        tap("သင်္ချာ")
     }
 
     private fun openCompletedMathResult() {

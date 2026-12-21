@@ -37,11 +37,18 @@ data class OfflineQuestion(
     val isPremium: Boolean = false,
     val practiceTags: List<String>? = null,
 ) {
+    val practiceType get() = if (type == "SINGLE_CHOICE" && "fill-blank" in practiceTags.orEmpty()) "FILL_BLANK" else type
+    fun blankChoice(text: String): String {
+        require(practiceType == "FILL_BLANK" && text.isNotBlank())
+        fun normalize(s: String) = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFC)
+            .trim().lowercase().replace(Regex("\\s+"), " ").trimEnd('.', '!', '?').trim()
+        return (options.find { it.isCorrect && normalize(it.text) == normalize(text) } ?: options.first { !it.isCorrect }).id
+    }
     val pastQuestion get() = practiceTags?.contains("past-question") ?: topic.name.startsWith("Past Questions — ")
     fun matches(setup: Setup) = pastQuestion == setup.past && topic.id in setup.topicIds &&
-        type == setup.quizType && (setup.subsection == null || "subsection:${setup.subsection}" in practiceTags.orEmpty())
+        practiceType == setup.quizType && (setup.subsection == null || "subsection:${setup.subsection}" in practiceTags.orEmpty())
 
-    fun question() = Question(id, prompt, options.map { Choice(it.id, it.text) }, questionId, type, image?.diagram())
+    fun question() = Question(id, prompt, options.map { Choice(it.id, it.text) }, questionId, type, image?.diagram(), practiceType == "FILL_BLANK")
     fun correct(selected: List<String>): Boolean {
         require(selected.isNotEmpty() && selected.toSet().size == selected.size)
         require(type == "MULTIPLE_CHOICE" || selected.size == 1)

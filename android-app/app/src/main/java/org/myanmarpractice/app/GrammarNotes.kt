@@ -29,6 +29,7 @@ data class GrammarTopic(
     @SerializedName("title") val title: String = "",
     @SerializedName("rule") val rule: String? = null,
     @SerializedName("noteBlocks") val noteBlocks: List<GrammarNoteBlock> = emptyList(),
+    @SerializedName("exerciseCount") val exerciseCount: Int = 0,
     @SerializedName("items") val items: List<GrammarItem> = emptyList(),
 )
 
@@ -152,6 +153,10 @@ internal fun visiblePageNumbers(currentPage: Int, totalPages: Int): List<Int?> {
 internal fun selectGrammarCatalog(local: GrammarCatalog, remote: GrammarCatalog?): GrammarCatalog =
     if (remote != null && remote.topics.isNotEmpty()) remote else local
 
+internal fun GrammarCatalog.notesOnly() = copy(topics = topics.map {
+    it.copy(exerciseCount = maxOf(it.exerciseCount, it.items.size), items = emptyList())
+})
+
 internal object GrammarNotesStore {
     private const val CACHE_FILE = "grammar_notes_cache.json"
 
@@ -168,26 +173,32 @@ internal object GrammarNotesStore {
                 }.getOrNull()?.takeIf { it.topics.isNotEmpty() }
             } else null
 
+            if (fromDisk?.topics?.any { it.items.isNotEmpty() } == true) {
+                // Older releases cached the answer key alongside public notes.
+                cacheFile.delete()
+            }
             fromDisk ?: context.assets.open("grammar_notes.json").bufferedReader(Charsets.UTF_8).use(::parseGrammarCatalog)
         }
-        cached = loaded
-        return loaded
+        val notes = loaded.notesOnly()
+        cached = notes
+        return notes
     }
 
     suspend fun saveSynced(context: Context, remote: GrammarCatalog): GrammarCatalog {
         val current = load(context)
         val selected = selectGrammarCatalog(current, remote)
         if (selected === current || remote.topics.isEmpty()) return current
+        val notes = selected.notesOnly()
         withContext(Dispatchers.IO) {
             val cacheFile = File(context.filesDir, CACHE_FILE)
             val tempFile = File(context.filesDir, "$CACHE_FILE.tmp")
-            tempFile.writeText(Gson().toJson(selected), Charsets.UTF_8)
+            tempFile.writeText(Gson().toJson(notes), Charsets.UTF_8)
             if (!tempFile.renameTo(cacheFile)) {
-                cacheFile.writeText(Gson().toJson(selected), Charsets.UTF_8)
+                cacheFile.writeText(Gson().toJson(notes), Charsets.UTF_8)
                 tempFile.delete()
             }
         }
-        cached = selected
+        cached = notes
         return selected
     }
 }

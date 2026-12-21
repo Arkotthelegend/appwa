@@ -8,6 +8,7 @@ import { id, contentText } from './workflow-contracts';
 export const nameInput = z.strictObject({ name: contentText(120) });
 export const topicInput = nameInput.extend({ chapterNumber: z.number().int().min(1).max(999).nullable().optional() });
 export const subjectInput = z.strictObject({
+  sortOrder: z.number().int().min(0).max(9999).optional(),
   name: contentText(120),
   schoolGrade: z.enum(SchoolGrade).nullable().optional(),
   curriculumSubject: z.enum(CurriculumSubject).nullable().optional(),
@@ -19,12 +20,13 @@ export const subjectInput = z.strictObject({
   'Provide both schoolGrade and curriculumSubject together, or leave both empty',
 );
 export const subjectPatchInput = z.strictObject({
+  sortOrder: z.number().int().min(0).max(9999).optional(),
   name: contentText(120).optional(),
   schoolGrade: z.enum(SchoolGrade).nullable().optional(),
   curriculumSubject: z.enum(CurriculumSubject).nullable().optional(),
 }).refine(
-  ({ name, schoolGrade, curriculumSubject }) =>
-    name !== undefined || schoolGrade !== undefined || curriculumSubject !== undefined,
+  ({ name, schoolGrade, curriculumSubject, sortOrder }) =>
+    sortOrder !== undefined || name !== undefined || schoolGrade !== undefined || curriculumSubject !== undefined,
   'Provide at least one field to update',
 ).refine(
   ({ schoolGrade, curriculumSubject }) =>
@@ -40,7 +42,7 @@ const bank = z.enum(['CURRENT', 'PAST']).optional();
 export const topicQuery = z.strictObject({ bank });
 const practiceFilters = {
   bank,
-  quizType: z.enum(['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE']).optional(),
+  quizType: z.enum(['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE', 'FILL_BLANK']).optional(),
   subsection: z.string().trim().min(1).max(200).optional(),
 };
 const filters = {

@@ -29,10 +29,18 @@ class OfflinePractice @Inject constructor(
         dao.questions(owner, pack).filter { it.topicId in setup.topicIds && question(it.payload).matches(setup) }
 
     suspend fun topics(owner: String, pack: String, past: Boolean = false): List<Subject> {
-        access.require(requireNotNull(dao.pack(owner, pack)))
-        return dao.questions(owner, pack).map { question(it.payload) }.filter { it.pastQuestion == past }
+        val installed = requireNotNull(dao.pack(owner, pack))
+        access.require(installed)
+        // Apply the current syllabus to packs downloaded before the catalog change.
+        val excluded = if (past || installed.schoolGrade != "G12") null else when (installed.subjectName.substringAfterLast(' ')) {
+            "Mathematics", "သင်္ချာ" -> 2
+            "Economics", "ဘောဂဗေဒ" -> 6
+            else -> null
+        }
+        return dao.questions(owner, pack).map { question(it.payload) }
+            .filter { it.pastQuestion == past && (excluded == null || it.topic.chapterNumber != excluded) }
             .groupBy { it.topic.id }.values.map { rows ->
-                rows.first().topic.copy(practiceOptions = rows.groupBy { it.type }.map { (type, items) ->
+                rows.first().topic.copy(practiceOptions = rows.groupBy { it.practiceType }.map { (type, items) ->
                     PracticeOption(type, items.flatMap { it.practiceTags.orEmpty() }
                         .filter { it.startsWith("subsection:") }.map { it.removePrefix("subsection:") }
                         .filter { it.isNotBlank() }.distinct().sortedWith(compareBy({ it.substringAfterLast('.').toIntOrNull() }, { it })))
@@ -104,13 +112,13 @@ class OfflinePractice @Inject constructor(
         view(owned(owner, id))
     }
 
-    suspend fun answer(owner: String, id: String, itemId: String): OfflineRun = db.withTransaction {
+    suspend fun answer(owner: String, id: String, itemId: String, text: String? = null): OfflineRun = db.withTransaction {
         val session = owned(owner, id)
         val rows = dao.items(owner, id)
         val pack = ensureReadable(session, rows)
         val item = rows.getOrNull(session.currentIndex)
         if (session.completedAt == null && item?.id == itemId && item.answeredAt == null) {
-            val selected = ids(session.draft)
+            val selected = if (text != null) listOf(question(item.payload).blankChoice(text)) else ids(session.draft)
             val correct = question(item.payload).correct(selected)
             val now = (pack?.let(access::startedAt) ?: System.currentTimeMillis()).coerceAtLeast(session.startedAt)
             dao.saveSessionItem(item.copy(selected = gson.toJson(selected), correct = correct, answeredAt = now))

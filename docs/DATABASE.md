@@ -6,9 +6,11 @@ Migration `20261205010000_daily_competition_maker` extends `"CompetitionEvent_wi
 
 Apply migrations from `backend/` with `DATABASE_URL` and `DIRECT_URL` pointing to the private `quiz` schema.
 
+Migration `20261221000000_subject_order` adds `Subject.sortOrder` and assigns the starting curriculum order to existing subjects. New subjects default to 100.
+
 ## Grammar notes
 
-Migration `20261212000000_grammar_notes` adds standalone `GrammarTopic` and `GrammarItem` tables (plus `GrammarGroup` and `GrammarTopicStatus` enums) completely decoupled from `Subject`, `Topic`, `Question`, `PracticeSession`, and `QuestionBank` reset scripts. Run `npm run db:seed-grammar-notes` from `backend/` to idempotently upsert the bundled 86 topics and 2,548 self-check items from `android-app/app/src/main/assets/grammar_notes.json` while preserving subsequent Admin edits.
+Migration `20261212000000_grammar_notes` adds standalone `GrammarTopic` and `GrammarItem` tables (plus `GrammarGroup` and `GrammarTopicStatus` enums) completely decoupled from `Subject`, `Topic`, `Question`, `PracticeSession`, and `QuestionBank` reset scripts. Run `npm run db:seed-grammar-notes` from `backend/` on an empty catalog to load 86 topics and 2,527 distinct exercises from `backend/prisma/grammar_notes.json`. Review existing CMS changes first because seeding updates notes and ordering. The default `scripts/export-grammar-notes.mjs` export writes the complete server seed and a separate Android asset containing only public notes and counts.
 
 ## Two admin roles and Google sign-in FAQ
 

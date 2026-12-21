@@ -1,5 +1,19 @@
 # Phase progress
 
+## Hosted beta 49, December 21, 2026
+
+The Firebase-mode Admin build and hosting target verification passed on Windows. Both Admin hosts returned HTTP 200. Before rollout the hosted API readiness and Grammar endpoints returned HTTP 429. The readiness response reported `x-render-routing: hibernate-rate-limited`. Production Supabase and Render connections were unavailable. The migration, API, Render Admin and Firebase Admin updates remain pending. Restore readiness and apply the [deployment sequence](DEPLOYMENT.md) before distributing beta 49.
+
+The Grammar exporter reproduced the server catalog and public Android asset in an isolated directory from source commit `7f63e7c`. Both matched the release files. [Signed build details](ANDROID_UX_AUDIT.md#hosted-beta-49-december-21-2026).
+
+## Client practice audit, December 21, 2026
+
+Windows working tree based on `0938ffc`. The API and admin production builds and TypeScript checks passed. A disposable PostgreSQL 17 instance upgraded the populated Phase 1 fixture through all 32 migrations, including `20261221000000_subject_order`. The final backend run passed 285 tests. The optional full-bank rehearsal was skipped. The fresh run used `RUN_DB_TESTS=1`, `RUN_UPGRADE_TEST=1` and Vitest timeouts of 30 seconds per test and 60 seconds per hook after a payment case exceeded five seconds during parallel build activity.
+
+Coverage included subject order validation, both chapter exclusions with retained past papers, typed answer grading, daily correct counts, Free and full Premium Grammar responses, offline access and payment regressions. A legacy subject without grade metadata initially lost offline access. The corrected filter passed the regression test. A separate local Grammar seed loaded 86 topics and 2,527 unique items, skipping 21 duplicates.
+
+[Android results](ANDROID_UX_AUDIT.md#client-practice-audit-december-21-2026) · [Release sequence](DEPLOYMENT.md). No production changes. Confirm real notification delivery, CMS ordering with staff credentials and signed-in device behavior before rollout. Admin broadcasts and subscription emails remain outside this change.
+
 ## Compact home beta 48, December 18, 2026
 
 On Windows, the working tree based on fc9103c passed :app:assembleBeta including vital lint. The hosted API returned ok on /health/ready on retry. No backend deployment was made. The APK upgraded beta 47 on the Medium Phone API 37 emulator and launched successfully. [APK verification](ANDROID_UX_AUDIT.md#compact-home-beta-48-december-18-2026)

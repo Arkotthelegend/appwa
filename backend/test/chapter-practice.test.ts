@@ -2,7 +2,8 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { PrismaClient, type QuestionType } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
-import { countQuery, startInput } from '../src/contracts';
+import { blankChoice } from '../src/practice';
+import { countQuery, startInput, subjectPatchInput } from '../src/contracts';
 import { available, chooseRevisions, practiceOptions, topics } from '../src/learning-catalog';
 
 describe('chapter practice', () => {
@@ -22,10 +23,22 @@ describe('chapter practice', () => {
   it('validates selection on count and start and retains older clients', () => {
     const ids = { subjectId: randomUUID(), requestId: randomUUID() };
     expect(startInput.parse(ids)).toEqual(ids);
-    for (const fields of [{ quizType: 'FILL_BLANK' }, { bank: 'ANY' }, { subsection: ' ' }]) {
+    expect(startInput.parse({ ...ids, quizType: 'FILL_BLANK' }).quizType).toBe('FILL_BLANK');
+    expect(countQuery.parse({ subjectId: ids.subjectId, quizType: 'FILL_BLANK' }).quizType).toBe('FILL_BLANK');
+    for (const fields of [{ quizType: 'ESSAY' }, { bank: 'ANY' }, { subsection: ' ' }]) {
       expect(startInput.safeParse({ ...ids, ...fields }).success).toBe(false);
       expect(countQuery.safeParse({ subjectId: ids.subjectId, ...fields }).success).toBe(false);
     }
+  });
+
+  it('keeps typed blanks separate and grades the complete word', () => {
+    expect(practiceOptions([{ type: 'SINGLE_CHOICE', tags: ['fill-blank', 'subsection:A'] }]))
+      .toEqual([{ type: 'FILL_BLANK', subsections: ['A'] }]);
+    const options = [{ id: 'yes', text: 'Blue sky', isCorrect: true }, { id: 'no', text: 'Green', isCorrect: false }];
+    expect(blankChoice(options, '  BLUE  sky! ')).toBe('yes');
+    expect(blankChoice(options, 'sky')).toBe('no');
+    expect(subjectPatchInput.parse({ sortOrder: 0 })).toEqual({ sortOrder: 0 });
+    expect(subjectPatchInput.safeParse({ sortOrder: -1 }).success).toBe(false);
   });
 
   it.skipIf(process.env.RUN_DB_TESTS !== '1')('keeps chapter options, counts and session selection aligned', async () => {
@@ -49,6 +62,7 @@ describe('chapter practice', () => {
         };
         const a = await add('SINGLE_CHOICE', ['subsection:1.1']);
         const b = await add('SINGLE_CHOICE', []);
+        const blank = await add('SINGLE_CHOICE', ['fill-blank']);
         const c = await add('TRUE_FALSE', ['subsection:1.2']);
         const past = await add('TRUE_FALSE', ['past-question']);
         await add('TRUE_FALSE', ['subsection:2.1'], locked.id);
@@ -62,7 +76,8 @@ describe('chapter practice', () => {
           { id, practiceOptions: [{ type: 'TRUE_FALSE', subsections: [] }] },
         ]);
         for (const [query, expected] of [
-          [{}, [a, b, c, past]],
+          [{}, [a, b, c, past, blank]],
+          [{ bank: 'CURRENT', quizType: 'FILL_BLANK' }, [blank]],
           [{ bank: 'CURRENT', quizType: 'SINGLE_CHOICE' }, [a, b]],
           [{ bank: 'CURRENT', quizType: 'SINGLE_CHOICE', subsection: '1.1' }, [a]],
           [{ bank: 'CURRENT', quizType: 'TRUE_FALSE' }, [c]],
@@ -71,6 +86,15 @@ describe('chapter practice', () => {
           const filters = { subjectId, topicIds: [id], ...query };
           expect(await available(tx, user, filters)).toBe(expected.length);
           expect((await chooseRevisions(tx, user, filters, 50)).map(r => r.id).sort()).toEqual([...expected].sort());
+        }
+        for (const [curriculumSubject, chapterNumber] of [['MATHEMATICS', 2], ['ECONOMICS', 6]] as const) {
+          const s = await tx.subject.findFirst({ where: { schoolGrade: 'G12', curriculumSubject } })
+            ?? await tx.subject.create({ data: { schoolGrade: 'G12', curriculumSubject, name: randomUUID() } });
+          const topic = await tx.topic.create({ data: { subjectId: s.id, name: randomUUID(), chapterNumber } });
+          await add('SINGLE_CHOICE', [], topic.id);
+          await add('SINGLE_CHOICE', ['past-question'], topic.id);
+          expect((await topics(tx, user, s.id, undefined, 'CURRENT')).some(row => row.id === topic.id)).toBe(false);
+          expect((await topics(tx, user, s.id, undefined, 'PAST')).some(row => row.id === topic.id)).toBe(true);
         }
         throw rollback;
       }, { timeout: 15000 });

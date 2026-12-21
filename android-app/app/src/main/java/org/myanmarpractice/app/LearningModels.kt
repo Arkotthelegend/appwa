@@ -24,6 +24,13 @@ data class Setup(
         else -> "CURRENT"
     }
 
+    val sessionCount: Int get() = minOf(if (mode == Mode.EXAM) count else 50, available ?: 0).coerceAtLeast(0)
+
+    fun skipType(topic: Subject?) = mode == Mode.PRACTICE &&
+        (subject?.curriculumSubject == "MATHEMATICS" ||
+            (subject?.curriculumSubject == null && subject?.name?.substringAfterLast(' ') in setOf("Mathematics", "သင်္ချာ"))) &&
+        topic?.practiceOptions?.singleOrNull()?.type == "SINGLE_CHOICE"
+
     fun chapter(id: String? = null) = copy(topicIds = setOfNotNull(id), quizType = null,
         subsection = null, available = null)
 }
@@ -151,6 +158,7 @@ data class LearningSummary(
     val todayAnswered: Int,
     val dailyGoal: Int,
     val studyStreak: Int,
+    val todayCorrect: Int? = null,
 ) {
     val dailyProgress: Float
         get() = (todayAnswered.toFloat() / dailyGoal.coerceAtLeast(1)).coerceIn(0f, 1f)

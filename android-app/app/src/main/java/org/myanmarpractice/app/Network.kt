@@ -71,6 +71,7 @@ data class Choice(val id: String, val text: String)
 data class Question(
     val id: String, val prompt: String, val options: List<Choice>,
     val questionId: String? = null, val type: String? = null, val image: Diagram? = null,
+    val fillBlank: Boolean = false,
 )
 data class Diagram(val id: String, val alt: String)
 data class PracticeItem(val id: String, val revision: Question)
@@ -83,7 +84,7 @@ data class PracticeInput(val subjectId: String, val requestId: String, val quest
     val topicIds: List<String>, val allowMultiple: Boolean = true,
     val retrySessionId: String? = null,
     val bank: String? = null, val quizType: String? = null, val subsection: String? = null)
-data class AnswerInput(val optionIds: List<String>)
+data class AnswerInput(val optionIds: List<String>?, val text: String? = null)
 data class ReportInput(val revisionId: String, val reason: String, val details: String?)
 data class ReportedRevision(val questionId: String, val prompt: String, val number: Int)
 data class LearnerReport(

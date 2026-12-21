@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -55,12 +56,13 @@ data class LearningRun(
     val session: LearningSession,
     val index: Int = 0,
     val draft: Set<String> = emptySet(),
+    val typed: String = "",
 ) {
     val item get() = session.items[index]
     val isLast get() = index == session.items.lastIndex
     fun move(to: Int): LearningRun =
         if (to !in session.items.indices || (session.mode == Mode.PRACTICE && item.feedback == null)) this
-        else copy(index = to, draft = emptySet())
+        else copy(index = to, draft = emptySet(), typed = "")
 }
 
 data class PracticeState(
@@ -379,6 +381,7 @@ class PracticeViewModel @Inject constructor(
         if (offlineSettings.connected()) refreshDashboard()
     }
 
+    private var grammarExpiryJob: Job? = null
     private var grammarSyncJob: Job? = null
 
     fun openMyanmarNotes(topicId: String? = null) {
@@ -415,15 +418,32 @@ class PracticeViewModel @Inject constructor(
         if (!force && grammarSyncJob?.isActive == true) return
         grammarSyncJob?.cancel()
         grammarSyncJob = viewModelScope.launch {
-            val local = mutable.value.grammarCatalog ?: GrammarNotesStore.load(context)
-            mutable.update { it.copy(grammarCatalog = local) }
             val ownerId = mutable.value.account?.id ?: return@launch
+            val local = GrammarNotesStore.load(context)
+            mutable.update { if (it.account?.id == ownerId) it.copy(grammarCatalog = local) else it }
             if (!offlineSettings.connected()) return@launch
             mutable.update { it.copy(grammarSyncing = true) }
             try {
+                updateAccess(ownerId)
                 val remote = repository.grammarNotes(ownerId)
                 val merged = GrammarNotesStore.saveSynced(context, remote)
-                mutable.update { it.copy(grammarCatalog = merged) }
+                mutable.update {
+                    if (it.account?.id == ownerId) it.copy(grammarCatalog = if (it.access?.fullPremium == true) merged else merged.notesOnly())
+                    else it
+                }
+                val access = mutable.value.access
+                if (access?.fullPremium == true && merged.topics.any { it.items.isNotEmpty() }) {
+                    val full = access.active.filter { it.scope == "ALL" }
+                    if (full.all { it.expiresAt != null }) {
+                        val expiry = full.maxOf { java.time.Instant.parse(it.expiresAt).toEpochMilli() }
+                        val remaining = expiry - java.time.Instant.parse(access.checkedAt).toEpochMilli()
+                        grammarExpiryJob?.cancel()
+                        grammarExpiryJob = viewModelScope.launch {
+                            delay(remaining.coerceAtLeast(0))
+                            mutable.update { if (it.grammarCatalog === merged) it.copy(grammarCatalog = merged.notesOnly()) else it }
+                        }
+                    }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -609,7 +629,8 @@ class PracticeViewModel @Inject constructor(
     fun toggleTopic(id: String) {
         if (mutable.value.busy || mutable.value.topics.any { it.id == id && it.locked }) return
         mutable.update {
-            it.copy(setup = if (it.setup.mode == Mode.PRACTICE) it.setup.chapter(id)
+            it.copy(setup = if (it.setup.mode == Mode.PRACTICE) it.setup.chapter(id).copy(
+                quizType = "SINGLE_CHOICE".takeIf { _ -> it.setup.skipType(it.topics.find { topic -> topic.id == id }) })
                 else it.setup.copy(topicIds = it.setup.topicIds.toggle(id), available = null))
         }
     }
@@ -635,6 +656,8 @@ class PracticeViewModel @Inject constructor(
         when {
             state.screen == Screen.OfflineSetup && setup.available != null ->
                 mutable.update { it.copy(setup = setup.copy(available = null, subsection = null)) }
+            setup.skipType(state.topics.find { it.id in setup.topicIds }) ->
+                mutable.update { it.copy(setup = setup.chapter()) }
             setup.quizType != null -> mutable.update { it.copy(setup = setup.copy(quizType = null, subsection = null)) }
             setup.mode == Mode.PRACTICE && setup.topicIds.isNotEmpty() -> mutable.update { it.copy(setup = setup.chapter()) }
             state.screen == Screen.OfflineSetup -> perform { openOfflineLibrary(setup.past) }
@@ -660,7 +683,7 @@ class PracticeViewModel @Inject constructor(
     fun start() = perform {
         val setup = mutable.value.setup
         val subject = requireNotNull(setup.subject)
-        val count = minOf(setup.count, setup.available ?: setup.count).coerceAtLeast(1)
+        val count = setup.sessionCount.takeIf { it > 0 } ?: return@perform
         val input = LearningInput(subject.id, "", count, setup.topicIds.toList(),
             setup.minutes.takeIf { setup.mode == Mode.EXAM }, bank = setup.bank,
             quizType = setup.quizType, subsection = setup.subsection)
@@ -733,15 +756,24 @@ class PracticeViewModel @Inject constructor(
         }
     }
 
+    fun typeAnswer(text: String) {
+        mutable.update { state ->
+            val run = state.run
+            if (state.busy || run == null || !run.item.revision.fillBlank || run.item.feedback != null || text.length > 400) state
+            else state.copy(run = run.copy(typed = text))
+        }
+    }
+
     fun answer() = perform {
         val run = mutable.value.run ?: return@perform
-        if (run.session.mode != Mode.PRACTICE || run.item.feedback != null || run.draft.isEmpty()) return@perform
+        val text = run.typed.takeIf { run.item.revision.fillBlank }
+        if (run.session.mode != Mode.PRACTICE || run.item.feedback != null || (text?.isBlank() ?: run.draft.isEmpty())) return@perform
         if (mutable.value.offlineRun) {
-            localWrite { offlinePractice.answer(it, run.session.id, run.item.id) }
+            localWrite { offlinePractice.answer(it, run.session.id, run.item.id, text) }
             mutable.value.run?.item?.feedback?.isCorrect?.let(::announcePracticeGrade)
             return@perform
         }
-        val grade = repository.answer(run.session.id, run.item.id, run.draft.toList())
+        val grade = repository.answer(run.session.id, run.item.id, run.draft.toList(), text)
         val item = run.item.copy(visited = true, selectedIds = run.draft.toList(), feedback = Feedback(
             grade.isCorrect, grade.correctOptionIds ?: listOf(grade.correctOptionId), grade.explanation, grade.explanationImage,
         ))
@@ -928,6 +960,16 @@ class PracticeViewModel @Inject constructor(
     private fun remember(run: LearningRun) {
         saved["session"] = run.session.id
         saved["item"] = run.session.items.getOrNull(run.index)?.id
+    }
+
+    fun openExamReminder() {
+        viewModelScope.launch {
+            // Never interrupt a sitting or confirm entry on the learner’s behalf.
+            val ready = withTimeoutOrNull(15_000) {
+                state.first { !it.busy && it.account != null }
+            }
+            if (ready?.screen == Screen.Home) openDailyExamDetails()
+        }
     }
 
     fun openDailyExamDetails() = requireCurriculumThen {
@@ -1279,7 +1321,7 @@ class PracticeViewModel @Inject constructor(
         if (offlineSettings.connected()) {
             refreshAccess(owner)
             offlineWork.enqueueSync(owner)
-            if (current.screen == Screen.Home && current.offline) refreshDashboard()
+            if (current.screen == Screen.Home && !current.busy) refreshDashboard()
         } else mutable.update { it.copy(offline = true) }
         if (current.offlineRun) current.run?.let { watchOfflineAccess(owner, it.session.id) }
     }
@@ -1299,7 +1341,7 @@ class PracticeViewModel @Inject constructor(
     private suspend fun updateAccess(owner: String) {
         val access = repository.access(owner)
         if (access.access != "PREMIUM") downloads.clearAuthorizations(owner)
-        mutable.update { if (it.account?.id == owner) it.copy(access = access) else it }
+        mutable.update { if (it.account?.id == owner) it.copy(access = access, grammarCatalog = if (access.fullPremium) it.grammarCatalog else it.grammarCatalog?.notesOnly()) else it }
     }
 
     private suspend fun refreshPaymentNotices(owner: String) {
@@ -1757,7 +1799,7 @@ class PracticeViewModel @Inject constructor(
     fun startOffline() = perform {
         val state = mutable.value
         val pack = state.local.selectedPack ?: return@perform
-        val count = minOf(state.setup.count, state.setup.available ?: state.setup.count).coerceAtLeast(1)
+        val count = state.setup.sessionCount.takeIf { it > 0 } ?: return@perform
         localWrite { offlinePractice.start(it, pack.id, state.setup, count) }
         practiceCueEvents.tryEmit(PracticeCue.Start)
     }
@@ -1844,6 +1886,8 @@ class PracticeViewModel @Inject constructor(
     fun retry() { retryWork?.let { perform(work = it) } }
 
     private fun reset() {
+        grammarExpiryJob?.cancel()
+        grammarSyncJob?.cancel()
         localObservation?.cancel()
         networkObservation?.cancel()
         catalogRequest?.cancel()

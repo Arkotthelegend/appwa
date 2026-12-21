@@ -75,7 +75,7 @@ export function formatPublishedCatalog(topics: PublishedTopicRow[]) {
 export class GrammarNotes {
   constructor(@Inject(Database) private readonly db: Database) {}
 
-  async publishedCatalog() {
+  async publishedCatalog(exercises: boolean) {
     const topics = await this.db.grammarTopic.findMany({
       where: { status: 'PUBLISHED' },
       orderBy: [{ group: 'asc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
@@ -92,7 +92,10 @@ export class GrammarNotes {
         },
       },
     });
-    return formatPublishedCatalog(topics);
+    const catalog = formatPublishedCatalog(topics);
+    return { ...catalog, topics: catalog.topics.map(topic => ({
+      ...topic, exerciseCount: topic.items.length, items: exercises ? topic.items : [],
+    })) };
   }
 
   async adminListTopics(filter: GrammarAdminListQuery) {

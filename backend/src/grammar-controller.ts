@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthGuard, CurrentUser, type Identity, PermissionGuard, Requires } from './auth';
 import { BodyContract, id, read } from './contracts';
 import * as grammarContracts from './grammar-contracts';
+import { Entitlements } from './entitlements';
 import { GrammarNotes } from './grammar-notes';
 import { permissions as p } from './permissions';
 
@@ -11,12 +12,14 @@ import { permissions as p } from './permissions';
 @UseGuards(AuthGuard)
 @Controller('v1/grammar-notes')
 export class GrammarNotesController {
-  constructor(@Inject(GrammarNotes) private readonly grammar: GrammarNotes) {}
+  constructor(@Inject(GrammarNotes) private readonly grammar: GrammarNotes,
+    @Inject(Entitlements) private readonly entitlements: Entitlements) {}
 
   @Get()
   @ApiOperation({ summary: 'Return published offline-syncable Grammar notes and self-check items' })
-  list() {
-    return this.grammar.publishedCatalog();
+  async list(@CurrentUser() user: Identity) {
+    const grants = await this.entitlements.mine(user.id);
+    return this.grammar.publishedCatalog(grants.active.some(grant => grant.scope === 'ALL'));
   }
 }
 

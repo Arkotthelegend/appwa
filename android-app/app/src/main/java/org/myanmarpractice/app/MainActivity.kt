@@ -100,9 +100,15 @@ import kotlin.math.abs
 class MainActivity : ComponentActivity() {
     private val viewModel: PracticeViewModel by viewModels()
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == OPEN_EXAM) viewModel.openExamReminder()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_MyanmarPractice)
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && intent.action == OPEN_EXAM) viewModel.openExamReminder()
         val playWelcome = savedInstanceState == null && ValueAnimator.areAnimatorsEnabled()
         val display = getSharedPreferences("display", MODE_PRIVATE)
         val savedDarkTheme = if (display.contains("dark_theme")) display.getBoolean("dark_theme", false) else null

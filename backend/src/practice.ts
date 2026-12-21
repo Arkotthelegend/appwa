@@ -20,6 +20,16 @@ export const sessionView = {
   items: { orderBy: { position: 'asc' }, select: itemView },
 } satisfies Prisma.PracticeSessionSelect;
 
+// Reuse option IDs for sync, retries and history. A miss maps to a non-key option;
+// the practice UI only displays the answer key, never a substitute for the typed text.
+export function blankChoice(options: { id: string; text: string; isCorrect: boolean }[], input: string) {
+  const normalize = (s: string) => s.normalize().trim().toLowerCase().replace(/\s+/gu, ' ').replace(/[.!?]+$/u, '').trim();
+  const match = options.find(o => o.isCorrect && normalize(o.text) === normalize(input));
+  const selected = match ?? options.find(o => !o.isCorrect);
+  if (!selected) throw new BadRequestException('Invalid answer key');
+  return selected.id;
+}
+
 export function gradeOption<T extends { id: string; isCorrect: boolean }>(options: T[], optionId: string) {
   const selected = options.find((option) => option.id === optionId);
   if (!selected) throw new BadRequestException('That option does not belong to this question');
@@ -64,7 +74,7 @@ export class Practice {
           ...publicPublication, ...bankScope(bank), ...(allowMultiple ? {} : { type: { not: 'MULTIPLE_CHOICE' } }),
         } } } },
       },
-      orderBy: { name: 'asc' },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
       select: { id: true, name: true, schoolGrade: true, curriculumSubject: true, applicability: true },
     });
   }
@@ -141,7 +151,7 @@ export class Practice {
     return revisions;
   }
 
-  answer(userId: string, sessionId: string, itemId: string, optionIds: string[]) {
+  answer(userId: string, sessionId: string, itemId: string, response: string[] | string) {
     return this.db.serializable(async (tx) => {
       const item = await tx.practiceItem.findFirst({
         where: { id: itemId, sessionId, session: { userId, mode: 'PRACTICE', source: 'ONLINE' } },
@@ -149,8 +159,8 @@ export class Practice {
           session: { select: { subjectId: true, completedAt: true } },
           answer: { include: { selections: { select: { optionId: true } } } },
           revision: { select: {
-            type: true, explanation: true, explanationImage: { select: { id: true, alt: true } },
-            options: { orderBy: { position: 'asc' }, select: { id: true, isCorrect: true } },
+            type: true, tags: true, explanation: true, explanationImage: { select: { id: true, alt: true } },
+            options: { orderBy: { position: 'asc' }, select: { id: true, text: true, isCorrect: true } },
           } },
         },
       });
@@ -158,6 +168,10 @@ export class Practice {
       if (!await tx.questionRevision.count({ where: { id: item.revisionId, AND: await readableRevision(tx, userId) } })) {
         throw new ForbiddenException({ code: 'PREMIUM_LOCKED', message: 'This question requires active account access' });
       }
+      if (typeof response === 'string' && (item.revision.type !== 'SINGLE_CHOICE' || !item.revision.tags.includes('fill-blank'))) {
+        throw new BadRequestException('Select an option for this question');
+      }
+      const optionIds = typeof response === 'string' ? [blankChoice(item.revision.options, response)] : response;
       const correctOptionIds = item.revision.options.filter((option) => option.isCorrect).map((option) => option.id);
       if (!correctOptionIds[0]) throw new Error('A published revision has no correct option');
       if (item.answer) {

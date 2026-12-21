@@ -17,6 +17,7 @@ internal fun List<Subject>.inChapterOrder() = sortedBy { topic ->
 
 private val quizLabels = linkedMapOf(
     "SINGLE_CHOICE" to R.string.practice_single,
+    "FILL_BLANK" to R.string.practice_blank,
     "TRUE_FALSE" to R.string.practice_tf,
     "MULTIPLE_CHOICE" to R.string.practice_multiple,
 )
@@ -49,7 +50,6 @@ internal fun PracticeSteps(
         quizLabels.forEach { (value, label) ->
             if (value in options) Action(stringResource(label), !state.busy) { chooseType(value) }
         }
-        Action(stringResource(R.string.practice_blank_later), enabled = false) {}
         if (options.isEmpty()) Text(stringResource(R.string.no_matching_questions))
     } else {
         Section(stringResource(quizLabels.getValue(type)))

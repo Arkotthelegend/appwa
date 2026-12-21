@@ -32,18 +32,19 @@ class LocalLearningFlowTest {
         val email = args.getString("localLearnerEmail")
         val password = args.getString("localLearnerPassword")
         assumeTrue("Use a dedicated learner on a seeded local API", !email.isNullOrBlank() && !password.isNullOrBlank())
-        waitFor(hasSetTextAction() or hasText("ပုံမှန် လေ့ကျင့်ရန်"))
+        waitFor(hasSetTextAction() or hasText("ဘာသာရပ် ရွေးပါ"))
         if (compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()) {
             compose.onAllNodes(hasSetTextAction())[0].performTextReplacement(requireNotNull(email))
             compose.onAllNodes(hasSetTextAction())[1].performTextReplacement(requireNotNull(password))
             tap("အကောင့်ဝင်ရန်")
         }
-        val startPractice = "ပုံမှန် လေ့ကျင့်ရန်"
+        val startPractice = "ဘာသာရပ် ရွေးပါ"
         waitFor(hasText(startPractice) and isEnabled())
         screenshot("phase3-home.png")
         tap(startPractice)
-        selectMath()
-        pickFirstNumber("question-count-picker")
+        tap("သင်္ချာ")
+        tap("အခြေခံ တွက်ချက်မှု")
+        tap("အခန်းတစ်ခုလုံး")
         tap("လေ့ကျင့်မှု စတင်ရန်")
         selectFirstChoice()
         tap("အဖြေ သိမ်းရန်", scroll = false)

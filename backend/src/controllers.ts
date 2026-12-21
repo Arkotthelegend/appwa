@@ -200,6 +200,7 @@ export class AdminController {
     const input = read(subjectInput, body);
     const data = {
       name: input.name,
+      ...(input.sortOrder !== undefined && { sortOrder: input.sortOrder }),
       ...(input.schoolGrade && input.curriculumSubject ? {
         schoolGrade: input.schoolGrade,
         curriculumSubject: input.curriculumSubject,
@@ -216,6 +217,7 @@ export class AdminController {
     const where = { id: read(id, subjectId) };
     const input = read(subjectPatchInput, body);
     const data: Prisma.SubjectUpdateInput = {
+      ...(input.sortOrder !== undefined && { sortOrder: input.sortOrder }),
       ...(input.name !== undefined && { name: input.name }),
       ...(input.schoolGrade === null && input.curriculumSubject === null && {
         schoolGrade: null,
@@ -550,7 +552,7 @@ export class PracticeController {
   ) {
     const input = read(answerInput, body);
     return this.practice.answer(user.id, read(id, sessionId), read(id, itemId),
-      'optionIds' in input ? input.optionIds : [input.optionId]);
+      'text' in input ? input.text : 'optionIds' in input ? input.optionIds : [input.optionId]);
   }
 
   @Get('practice/sessions/:sessionId/items/:itemId/assets/:assetId')

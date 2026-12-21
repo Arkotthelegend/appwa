@@ -140,8 +140,8 @@ class PracticeRepository @Inject constructor(
         return session(Mode.PRACTICE, session.id)
     }
 
-    suspend fun answer(sessionId: String, itemId: String, optionIds: List<String>) =
-        sessions.authorized { api.answer(it, sessionId, itemId, AnswerInput(optionIds)) }
+    suspend fun answer(sessionId: String, itemId: String, optionIds: List<String>, text: String? = null) =
+        sessions.authorized { api.answer(it, sessionId, itemId, AnswerInput(optionIds.takeIf { text == null }, text)) }
 
     suspend fun startExam(input: LearningInput) = sessions.authorized { api.startExam(it, input) }
     suspend fun active(mode: Mode) = sessions.authorized { api.active(it, mode).session }

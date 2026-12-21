@@ -79,10 +79,10 @@ class GrammarNotesTest {
 
         assertEquals(55, standard.size)
         assertEquals(53, standard.count { it.noteBlocks.isNotEmpty() })
-        assertEquals(2316, standard.sumOf { it.items.size })
+        assertEquals(2316, standard.sumOf { it.exerciseCount })
 
         assertEquals(31, pastExam.size)
-        assertEquals(232, pastExam.sumOf { it.items.size })
+        assertEquals(232, pastExam.sumOf { it.exerciseCount })
 
         val inversion = standard.first { it.id == "inversion_full_verb" }
         assertTrue(inversion.noteBlocks.isNotEmpty())
@@ -90,7 +90,7 @@ class GrammarNotesTest {
         catalog.topics.forEach { topic ->
             assertTrue("Blank id", topic.id.isNotBlank())
             assertTrue("Blank title for ${topic.id}", topic.title.isNotBlank())
-            assertTrue("Empty items for ${topic.id}", topic.items.isNotEmpty())
+            assertTrue(topic.exerciseCount > 0 && topic.items.isEmpty())
             topic.items.forEach { item ->
                 assertTrue("Blank question in ${topic.id}", item.q.isNotBlank())
                 assertTrue("Blank answer in ${topic.id}", item.a.isNotBlank())

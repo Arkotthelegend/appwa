@@ -294,9 +294,7 @@ internal fun OfflineSetup(state: PracticeState, vm: PracticeViewModel) {
     }
     PracticeSummary(state)
     StudyPanel {
-        val counts = PracticeQuestionCounts
-        NumberWheelPicker(stringResource(R.string.question_count), counts, minOf(state.setup.count, counts.last()),
-            modifier = Modifier.testTag("question-count-picker"), enabled = !state.busy) { vm.changeLimits(count = it) }
+        Text(stringResource(R.string.practice_size, state.setup.sessionCount))
         state.setup.available?.let {
             StudyTag(stringResource(R.string.downloaded_question_count, it), if (it > 0) StudyTone.Slate else StudyTone.Warning)
         }

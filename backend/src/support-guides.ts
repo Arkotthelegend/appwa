@@ -18,7 +18,7 @@ export const supportGuides = {
     title: { en: 'About Reed', my: 'Reed အကြောင်း' },
     feature: /\b(?:about reed|reed app|reed features)\b|reed\s*(?:အကြောင်း|ဆိုတာ)/u,
     answer: {
-      en: 'Reed is an Android study app for learners in Myanmar. You can practise objective questions by subject and topic, take timed exams, download question packs for offline use, review your mistakes, and read offline Grammar, Myanmar, Physics, Chemistry, Economics, and English notes. On Today, tap Start practice to begin, or open Notes for free offline cards and reading notes.',
+      en: 'Reed is an Android study app for learners in Myanmar. You can practise objective questions by subject and topic, take timed exams, download question packs for offline use, review your mistakes, and read offline Grammar, Myanmar, Physics, Chemistry, Economics, and English notes. On Today, tap Choose a subject to begin, or open Notes for free offline cards and reading notes.',
       my: 'Reed ဟာ မြန်မာနိုင်ငံက သင်ယူသူတွေအတွက် Android လေ့ကျင့်ရေးအက်ပ်ပါ။ ဘာသာရပ်နဲ့ အခန်းအလိုက် မေးခွန်းတွေကို လေ့ကျင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်သလို အင်တာနက်မရှိချိန် လေ့ကျင့်ဖို့ မေးခွန်းအစုတွေကို ဒေါင်းလုဒ်လုပ်ထားနိုင်ပါတယ်။ မှတ်စု (Notes) ထဲမှာ Grammar၊ မြန်မာစာ၊ ရူပဗေဒ၊ ဓာတုဗေဒ၊ ဘောဂဗေဒနဲ့ အင်္ဂလိပ်စာ မှတ်စုတွေကို အင်တာနက်မလိုဘဲ ဖတ်နိုင်ပါတယ်။',
     },
     related: ['practice', 'grammarNotes', 'offline'],
@@ -28,8 +28,8 @@ export const supportGuides = {
     title: { en: 'What’s new in Reed', my: 'Reed ရဲ့ လုပ်ဆောင်ချက်အသစ်များ' },
     feature: /^(?:what s new|what is new|new features|recent changes)$|\b(?:what(?: s| is) new in (?:reed|the (?:reed )?app)|reed (?:new features|recent changes)|new reed features|what changed (?:in|on) (?:reed|the (?:reed )?app|(?:the )?today tab)|what(?: s| is) on (?:the )?today tab)\b|reed.{0,16}(?:ဘာအသစ်|ဘာတွေ\s*ပြောင်း|လုပ်ဆောင်ချက်\s*အသစ်)/u,
     answer: {
-      en: 'On Today, the gold Daily Exam card shows the schedule and the action available now. Tap your photo at the top to open Profile. The trophy beside your name shows your Elo when available. Under Today’s practice, tap Start practice to open the subject grid, or open Timed exam. Find recent sessions in Study → History, and open Notes → Grammar for offline tap-to-reveal grammar notes. In Account → Profile, the calendar opens Daily Leaderboard and the trophy opens Leaderboard.',
-      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အချိန်ဇယားနဲ့ လက်ရှိ သုံးနိုင်တဲ့ ခလုတ်ကို ပြပါတယ်။ အပေါ်က ကိုယ်ရေးပုံကို နှိပ်ရင် Profile ပွင့်ပါတယ်။ Elo ရှိရင် နာမည်ဘေးက ဆုဖလားပုံနဲ့အတူ ပြပါတယ်။ ယနေ့ လေ့ကျင့်မှုမှာ Start practice ကို နှိပ်ပြီး ဘာသာရပ်ကတ်တွေကို ဖွင့်နိုင်ပါတယ်။ အရင်လေ့ကျင့်မှုတွေကို လေ့လာရန် → မှတ်တမ်းမှာ ကြည့်ပါ။ မှတ်စု → Grammar မှာ အော့ဖ်လိုင်း Grammar မှတ်စုတွေကို တစ်ကြောင်းချင်း ထောက်ကြည့်နိုင်ပါတယ်။ အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ပြက္ခဒိန်ပုံက နေ့စဉ် အဆင့်ဇယားကို ဖွင့်ပြီး ဖလားပုံက အဆင့်စာရင်းကို ဖွင့်ပါတယ်။',
+      en: 'On Today, the gold Daily Exam card shows the schedule and the action available now. Tap your photo at the top to open Profile. The trophy beside your name shows your Elo when available. Tap Choose a subject at the top. Tap Today’s practice for daily statistics, Resume practice to continue, or Timed exam below. Find recent sessions in Study → History, and open Notes → Grammar for free notes and Premium self-checks. In Account → Profile, the calendar opens Daily Leaderboard and the trophy opens Leaderboard.',
+      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အချိန်ဇယားနဲ့ လက်ရှိ သုံးနိုင်တဲ့ ခလုတ်ကို ပြပါတယ်။ အပေါ်က ကိုယ်ရေးပုံကို နှိပ်ရင် Profile ပွင့်ပါတယ်။ Elo ရှိရင် နာမည်ဘေးက ဆုဖလားပုံနဲ့အတူ ပြပါတယ်။ အပေါ်ဆုံးက ဘာသာရပ် ရွေးပါ ကို နှိပ်ပါ။ ယနေ့ လေ့ကျင့်မှုမှာ စာရင်းအင်းကြည့်နိုင်ပြီး အောက်မှာ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်ပါတယ်။ အရင်လေ့ကျင့်မှုတွေကို လေ့လာရန် → မှတ်တမ်းမှာ ကြည့်ပါ။ မှတ်စု → Grammar မှာ မှတ်စုကို အခမဲ့ဖတ်နိုင်ပြီး ကိုယ်တိုင်ဖြေဆိုဖို့ Premium အပြည့်လိုပါတယ်။ အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ပြက္ခဒိန်ပုံက နေ့စဉ် အဆင့်ဇယားကို ဖွင့်ပြီး ဖလားပုံက အဆင့်စာရင်းကို ဖွင့်ပါတယ်။',
     },
     related: ['dailyExam', 'grammarNotes', 'learningProfile', 'practiceHistory'],
   },
@@ -54,12 +54,12 @@ export const supportGuides = {
     related: ['signin', 'access', 'practice'],
   },
   practice: {
-    screen: 'Today → Start practice → Subject → Chapter → Quiz type → Whole chapter or subsection → Setup',
+    screen: 'Today → Choose a subject → Chapter → Quiz type → Whole chapter or subsection → Setup',
     title: { en: 'Start a practice quiz', my: 'လေ့ကျင့်မှု စတင်ရန်' },
     feature: /\b(?:quiz|normal practice|regular practice|practice|practise)\b|ပုံမှန်\s*လေ့ကျင့်|စ\s*ဖြေ/u,
     answer: {
-      en: '1. On Today, tap Start practice. To change grade or combination, tap your photo and open Learning Profile.\n2. Tap a card in the subject grid, choose one chapter and a quiz type, then choose Whole chapter or an available subsection.\n3. Choose a question count and tap Start practice. For Grade 12 past papers, start from Old questions. Typed fill-in-the-blank practice is coming soon.',
-      my: '၁။ ယနေ့မှာ Start practice ကို နှိပ်ပါ။ အတန်းနဲ့ ဘာသာတွဲပြောင်းဖို့ ကိုယ်ရေးပုံကိုနှိပ်ပြီး Learning Profile ကို ဖွင့်ပါ။\n၂။ ဘာသာရပ်ကတ်ကို နှိပ်ပြီး အခန်းတစ်ခန်းနဲ့ မေးခွန်းအမျိုးအစားကို ရွေးပါ။ အခန်းတစ်ခုလုံး သို့မဟုတ် ရနိုင်တဲ့ အခန်းခွဲကို ရွေးပါ။\n၃။ မေးခွန်းအရေအတွက် ရွေးပြီး လေ့ကျင့်မှု စတင်ရန် ကို နှိပ်ပါ။ Grade 12 စာမေးပွဲဟောင်းတွေအတွက် မေးခွန်းဟောင်း မှာ စတင်ပါ။ ကွက်လပ်ဖြည့်ကို နောက်ပိုင်းမှာ သုံးနိုင်ပါမယ်။',
+      en: '1. On Today, tap Choose a subject. To change grade or combination, tap your photo and open Learning Profile.\n2. Tap a card in the subject grid, choose one chapter and a quiz type, then choose Whole chapter or an available subsection.\n3. Mathematics skips the quiz type when only MCQ is available. Reed selects up to 50 questions. Tap Start practice. For Grade 12 past papers, start from Old questions. For Fill in the Blank, type the full word including any initial letter.',
+      my: '၁။ ယနေ့မှာ ဘာသာရပ် ရွေးပါ ကို နှိပ်ပါ။ အတန်းနဲ့ ဘာသာတွဲပြောင်းဖို့ ကိုယ်ရေးပုံကိုနှိပ်ပြီး Learning Profile ကို ဖွင့်ပါ။\n၂။ ဘာသာရပ်ကတ်ကို နှိပ်ပြီး အခန်းတစ်ခန်းနဲ့ မေးခွန်းအမျိုးအစားကို ရွေးပါ။ အခန်းတစ်ခုလုံး သို့မဟုတ် ရနိုင်တဲ့ အခန်းခွဲကို ရွေးပါ။\n၃။ သင်္ချာမှာ MCQ တစ်မျိုးတည်းရှိရင် အလိုအလျောက်ရွေးပါတယ်။ မေးခွန်း ၅၀ အထိ အလိုအလျောက်ရွေးပေးပါတယ်။ လေ့ကျင့်မှု စတင်ရန် ကို နှိပ်ပါ။ Grade 12 စာမေးပွဲဟောင်းတွေအတွက် မေးခွန်းဟောင်း မှာ စတင်ပါ။ ကွက်လပ်ဖြည့်မှာ ပေးထားတဲ့ အစစာလုံးအပါအဝင် စကားလုံးအပြည့် ရေးပါ။',
     },
     related: ['exam', 'offline', 'progress'],
   },
@@ -178,8 +178,8 @@ export const supportGuides = {
     title: { en: 'Daily Exam', my: 'နေ့စဉ် စာမေးပွဲ' },
     feature: /\b(?:daily exam|gold exam card)\b|နေ့စဉ်\s*စာမေးပွဲ/u,
     answer: {
-      en: 'On Today, open the gold Daily Exam card. View Details shows the schedule and rules. Use Join Daily Exam during entry or Resume exam for an active sitting. By default, entry opens at 6:00 PM Myanmar time and closes at 6:05 PM. The default paper has 18 questions across six subjects in 60 seconds. Every admitted learner receives the full configured exam duration. Both Free and Premium learners get one attempt per Myanmar date, with grade-separated Daily Leaderboards.',
-      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အသေးစိတ်ကြည့်ရန်ကို နှိပ်ပြီး အချိန်ဇယားနဲ့ စည်းမျဉ်းတွေကို ကြည့်ပါ။ ဝင်ခွင့်ဖွင့်ချိန်မှာ ဝင်ဖြေနိုင်ပြီး မပြီးသေးတဲ့ စာမေးပွဲကို ဆက်ဖြေနိုင်ပါတယ်။ ပုံမှန်အားဖြင့် နေ့စဉ် မြန်မာစံတော်ချိန် ညနေ ၆:၀၀ နာရီတွင် စတင်ဖွင့်လှစ်ပြီး ၆:၀၅ နာရီအထိ ဝင်ရောက်ဖြေဆိုနိုင်ပါသည် (ပုံသေ ၆ ဘာသာစလုံးမှ မေးခွန်း ၁၈ ပုဒ်၊ ဖြေဆိုချိန် စက္ကန့် ၆၀)။ ဝင်ရောက်ခွင့်ရသူတိုင်း သတ်မှတ်ထားတဲ့ ဖြေဆိုချိန်အပြည့် ရရှိပါမည်။ Free နှင့် Premium နှစ်မျိုးလုံး မြန်မာရက်စွဲတစ်ရက်လျှင် ၁ ကြိမ် ဖြေဆိုနိုင်ပြီး အတန်းအလိုက် နေ့စဉ် အဆင့်ဇယား ပြသပေးပါသည်။',
+      en: 'On Today, open the gold Daily Exam card. Tap the card for details. Before entry, tap Remind me and allow notifications. Delivery needs a connection and may be delayed. Use Join Daily Exam during entry or Resume exam for an active sitting. By default, entry opens at 6:00 PM Myanmar time and closes at 6:05 PM. The default paper has 18 questions across six subjects in 60 seconds. Every admitted learner receives the full configured exam duration. Both Free and Premium learners get one attempt per Myanmar date, with grade-separated Daily Leaderboards.',
+      my: 'မစခင် သတိပေးရန် ကိုနှိပ်ပြီး အသိပေးချက် ခွင့်ပြုပါ။ အင်တာနက်လိုအပ်ပြီး နောက်ကျနိုင်ပါတယ်။ ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အသေးစိတ်ကြည့်ရန်ကို နှိပ်ပြီး အချိန်ဇယားနဲ့ စည်းမျဉ်းတွေကို ကြည့်ပါ။ ဝင်ခွင့်ဖွင့်ချိန်မှာ ဝင်ဖြေနိုင်ပြီး မပြီးသေးတဲ့ စာမေးပွဲကို ဆက်ဖြေနိုင်ပါတယ်။ ပုံမှန်အားဖြင့် နေ့စဉ် မြန်မာစံတော်ချိန် ညနေ ၆:၀၀ နာရီတွင် စတင်ဖွင့်လှစ်ပြီး ၆:၀၅ နာရီအထိ ဝင်ရောက်ဖြေဆိုနိုင်ပါသည် (ပုံသေ ၆ ဘာသာစလုံးမှ မေးခွန်း ၁၈ ပုဒ်၊ ဖြေဆိုချိန် စက္ကန့် ၆၀)။ ဝင်ရောက်ခွင့်ရသူတိုင်း သတ်မှတ်ထားတဲ့ ဖြေဆိုချိန်အပြည့် ရရှိပါမည်။ Free နှင့် Premium နှစ်မျိုးလုံး မြန်မာရက်စွဲတစ်ရက်လျှင် ၁ ကြိမ် ဖြေဆိုနိုင်ပြီး အတန်းအလိုက် နေ့စဉ် အဆင့်ဇယား ပြသပေးပါသည်။',
     },
     related: ['learningProfile', 'leaderboard', 'ranked'],
   },
@@ -258,8 +258,8 @@ export const supportGuides = {
     title: { en: 'Question selection in the current app', my: 'လက်ရှိအက်ပ်မှာ မေးခွန်း ရွေးချယ်ရန်' },
     feature: /\b(?:difficulty (?:filter|level|setting)|(?:question|practice|quiz|exam) difficulty|(?:choose|change|select|set|find).{0,20}difficulty|(?:easy|medium|hard) (?:mode|level|filter))\b|အခက်အခဲ\s*အဆင့်|အခက်အခဲ.{0,16}(?:ဘယ်မှာ|ရွေး|ပျောက်)/u,
     answer: {
-      en: 'The difficulty filter was removed in newer builds. For practice, select a chapter, quiz type and Whole chapter or a subsection, then set your question count. In Timed exam, leave the boxes clear for All available chapters.',
-      my: 'ဗားရှင်းအသစ်မှာ အခက်အခဲအဆင့် ရွေးချယ်မှုကို ဖယ်ထားပါတယ်။ လေ့ကျင့်ဖို့ အခန်းတစ်ခန်း၊ မေးခွန်းအမျိုးအစား၊ အခန်းတစ်ခုလုံး သို့မဟုတ် အခန်းခွဲနဲ့ မေးခွန်းအရေအတွက်ကို ရွေးပါ။ အချိန်ကန့်သတ် စာမေးပွဲမှာသာ အသုံးပြုနိုင်သော အခန်းအားလုံး ပါစေချင်ရင် မခြစ်ဘဲ ဆက်ရန်ကို နှိပ်ပါ။',
+      en: 'The difficulty filter was removed in newer builds. For practice, select a chapter, quiz type and Whole chapter or a subsection, then start with up to 50 questions. In Timed exam, leave the boxes clear for All available chapters.',
+      my: 'ဗားရှင်းအသစ်မှာ အခက်အခဲအဆင့် ရွေးချယ်မှုကို ဖယ်ထားပါတယ်။ လေ့ကျင့်ဖို့ အခန်းတစ်ခန်း၊ မေးခွန်းအမျိုးအစား၊ အခန်းတစ်ခုလုံး သို့မဟုတ် အခန်းခွဲကို ရွေးပါ။ မေးခွန်း ၅၀ အထိ အလိုအလျောက် ရွေးပေးပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲမှာသာ အသုံးပြုနိုင်သော အခန်းအားလုံး ပါစေချင်ရင် မခြစ်ဘဲ ဆက်ရန်ကို နှိပ်ပါ။',
     },
     related: ['chapters', 'practice', 'exam'],
   },
@@ -338,8 +338,8 @@ export const supportGuides = {
     title: { en: 'Grammar notes', my: 'Grammar မှတ်စုများ' },
     feature: /\b(?:grammar notes?|notes tab|english grammar)\b|grammar\s*(?:မှတ်စု|သဒ္ဒါ)|မှတ်စု\s*(?:တဘ်|ကဏ္ဍ)/u,
     answer: {
-      en: 'Open the Notes tab and tap Grammar. Choose a category from Grammar Topics or Past Exam, read the note, and tap each sentence’s Tap to view answer card to check the rewrite after thinking of your answer. Grammar notes work offline, are free for all learners, and do not affect your practice quota or leaderboards.',
-      my: 'မှတ်စု (Notes) တဘ်ကို ဖွင့်ပြီး Grammar ကို နှိပ်ပါ။ Grammar ခေါင်းစဉ်များ သို့မဟုတ် မေးခွန်းဟောင်းထဲက အမျိုးအစားတစ်ခုကို ရွေးပြီး မှတ်စုဖတ်နိုင်သလို စာကြောင်းတစ်ကြောင်းချင်းစီကို စိတ်ထဲက စမ်းဖြေပြီးမှ «အဖြေကြည့်ရန် နှိပ်ပါ» ကို ထောက်ကြည့်နိုင်ပါတယ်။ အင်တာနက်မလိုဘဲ အားလုံး အခမဲ့ ဖတ်နိုင်ပြီး လေ့ကျင့်မှုနဲ့ အဆင့်စာရင်းတွေနဲ့ မသက်ဆိုင်ပါ။',
+      en: 'Open the Notes tab and choose Grammar. Self-check and Past Exam exercises require full Premium. Connect and refresh, choose a topic, then select Tap to view answer. Reading notes and rules is free offline.',
+      my: 'မှတ်စု → Grammar မှာ မှတ်စုနဲ့ စည်းမျဉ်းတွေကို အင်တာနက်မလိုဘဲ အခမဲ့ ဖတ်နိုင်ပါတယ်။ ကိုယ်တိုင်ဖြေဆိုရန်နဲ့ မေးခွန်းဟောင်း လေ့ကျင့်ရန် Premium အပြည့် လိုပါတယ်။ အင်တာနက်ချိတ်ပြီး ပြန်လည်ရယူကာ ခေါင်းစဉ်ရွေးပြီး အဖြေကြည့်ရန် နှိပ်ပါ။',
     },
     related: ['about', 'offline'],
   },

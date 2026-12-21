@@ -129,14 +129,22 @@ internal fun CompetitionCardHeader(
 
 @Composable
 private fun DailyExamCard(
+    openDetails: () -> Unit,
     badge: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, border = panelEdge()) {
+    Surface(onClick = openDetails, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
         Column {
-            CompetitionCardHeader(stringResource(R.string.daily_exam_title), R.drawable.reed_3d_stopwatch, badge)
+            Row(Modifier.fillMaxWidth().padding(horizontal = ReedLayout.inset).padding(top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PracticeSymbol(PracticeIcon.Calendar)
+                Text(stringResource(R.string.daily_exam_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                badge?.invoke()
+                NavigationChevron()
+            }
             Column(
-                Modifier.fillMaxWidth().padding(ReedLayout.inset),
+                Modifier.fillMaxWidth().padding(horizontal = ReedLayout.inset, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(ReedLayout.gap),
                 content = content,
             )
@@ -158,6 +166,7 @@ internal fun DailyExamTodayCard(
     openDetails: () -> Unit,
     resumeExam: () -> Unit,
     openLeaderboard: (DailyExamLeaderboardRequest) -> Unit,
+    refresh: () -> Unit = {},
 ) {
     val summary = state.dailyExam.today
     val account = state.account
@@ -165,7 +174,7 @@ internal fun DailyExamTodayCard(
     val enabled = !state.busy && online
 
     if (account != null && !account.hasCurriculum && account.curriculumRequired) {
-        DailyExamCard {
+        DailyExamCard(openDetails) {
             Text(stringResource(R.string.daily_exam_setup_needed), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Action(stringResource(R.string.choose_grade_and_combination), !state.busy, primary = false) {
                 openDetails()
@@ -175,7 +184,7 @@ internal fun DailyExamTodayCard(
     }
 
     if (summary == null) {
-        DailyExamCard {
+        DailyExamCard(openDetails) {
             if (state.offline) {
                 Text(stringResource(R.string.competition_online_required))
             } else {
@@ -195,7 +204,10 @@ internal fun DailyExamTodayCard(
         rememberTargetCountdown(target, summary.serverNow, state.dailyExam.todayAnchorElapsedMs)
     } else null
 
-    DailyExamCard(badge = {
+    LaunchedEffect(startCountdown == 0L, closeCountdown == 0L, summary.serverNow) {
+        if (enabled && (startCountdown == 0L || closeCountdown == 0L)) refresh()
+    }
+    DailyExamCard(openDetails, badge = {
         if (summary.canEnter || summary.canResume) {
             StudyTag(stringResource(R.string.daily_exam_live_badge), StudyTone.Warning)
         } else if (summary.hasParticipated && summary.score != null) {
@@ -205,11 +217,6 @@ internal fun DailyExamTodayCard(
         if (subtitle != null) {
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-
-        Text(
-            stringResource(R.string.daily_exam_specs, summary.questionCount, summary.durationSeconds),
-            style = MaterialTheme.typography.bodyMedium,
-        )
 
         when {
             summary.canResume -> {
@@ -255,13 +262,7 @@ internal fun DailyExamTodayCard(
                     formatYangonTime(summary.startsAt),
                     formatYangonTime(summary.entryClosesAt),
                 ))
-                startCountdown?.let {
-                    Text(
-                        stringResource(R.string.daily_exam_starts_in, formatDurationClock(it)),
-                        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                    )
-                }
-                Action(stringResource(R.string.view_details), enabled, icon = PracticeIcon.Calendar, click = openDetails)
+                state.account?.let { ExamReminder(summary, it.id, enabled) }
             }
             summary.status == "CANCELLED" -> {
                 Text(summary.unavailableReason ?: stringResource(R.string.daily_exam_cancelled),

@@ -43,6 +43,9 @@ export function choiceIssues(type: QuestionType, choices: { text: string; isCorr
 }
 
 export const questionInput = questionFields.superRefine(({ type, options, tags }, context) => {
+  if (tags.includes('fill-blank') && type !== 'SINGLE_CHOICE') {
+    context.addIssue({ code: 'custom', path: ['tags'], message: 'Fill in the blank requires one correct answer' });
+  }
   for (const message of choiceIssues(type, options)) context.addIssue({ code: 'custom', path: ['options'], message });
   if (new Set(tags.map((tag) => tag.toLowerCase())).size !== tags.length) {
     context.addIssue({ code: 'custom', path: ['tags'], message: 'Tags must be distinct' });
@@ -102,6 +105,7 @@ export const explanationInput = z.discriminatedUnion('action', [
 export const roleInput = z.strictObject({ roleCode: z.enum(assignableRoles) });
 export const assigneeQuery = z.strictObject({ kind: z.enum(['explanation', 'report']), after: id.optional() });
 export const answerInput = z.union([
+  z.strictObject({ text: contentText(400) }),
   z.strictObject({ optionId: id }),
   z.strictObject({ optionIds: z.array(id).min(1).max(8).refine((choices) => new Set(choices).size === choices.length, 'Do not repeat choices') }),
 ]);

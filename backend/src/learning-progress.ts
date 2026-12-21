@@ -48,9 +48,9 @@ export class LearningProgress {
           count(DISTINCT "questionId")::int AS "uniqueQuestions", max("answeredAt") AS "lastPracticedAt"
         FROM (${attempts(userId)}) activity
       `,
-      this.db.$queryRaw<{ day: string; answered: number }[]>`
+      this.db.$queryRaw<{ day: string; answered: number; correct: number }[]>`
         SELECT to_char("answeredAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Yangon', 'YYYY-MM-DD') AS day,
-          count(*)::int AS answered FROM (${attempts(userId)}) activity GROUP BY day
+          count(*)::int AS answered, count(*) FILTER (WHERE "isCorrect")::int AS correct FROM (${attempts(userId)}) activity GROUP BY day
       `,
       this.db.practiceSession.count({
         where: { userId, completedAt: { not: null }, competitionEventId: null, items: { some: {} } },
@@ -59,6 +59,7 @@ export class LearningProgress {
     const stat = stats[0]!;
     return { ...stat, completedSessions, incorrect: stat.answered - stat.correct,
       accuracy: stat.answered ? stat.correct / stat.answered : 0,
+      todayCorrect: days.find((day) => day.day === today)?.correct ?? 0,
       todayAnswered: days.find((day) => day.day === today)?.answered ?? 0,
       dailyGoal: 10, studyStreak: studyStreak(today, days.map(({ day }) => day)),
     };

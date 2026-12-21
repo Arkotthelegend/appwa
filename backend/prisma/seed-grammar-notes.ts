@@ -17,7 +17,7 @@ type AssetCatalog = {
 function fileArg(argv: string[]) {
   const index = argv.indexOf('--file');
   if (index >= 0 && argv[index + 1]) return resolve(argv[index + 1]!);
-  return resolve(process.cwd(), '../android-app/app/src/main/assets/grammar_notes.json');
+  return resolve(process.cwd(), 'prisma/grammar_notes.json');
 }
 
 async function seedGrammarNotes() {

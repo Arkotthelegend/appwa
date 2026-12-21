@@ -32,6 +32,7 @@ export type CurriculumSubject = 'MYANMAR' | 'ENGLISH' | 'MATHEMATICS' | 'PHYSICS
 export type CurriculumApplicability = 'COMMON' | 'BIO' | 'ECO';
 export type ImageAsset = { id: string; alt: string };
 export type Subject = {
+  sortOrder?: number;
   id: string;
   name: string;
   schoolGrade?: SchoolGrade | null;

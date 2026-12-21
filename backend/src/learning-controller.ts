@@ -39,7 +39,7 @@ export class LearningController {
 
   @Get('questions/available-count')
   @ApiQuery({ name: 'bank', required: false, enum: ['CURRENT', 'PAST'] })
-  @ApiQuery({ name: 'quizType', required: false, enum: ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE'] })
+  @ApiQuery({ name: 'quizType', required: false, enum: ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE', 'FILL_BLANK'] })
   @ApiQuery({ name: 'subsection', required: false, type: String })
   @ApiQuery({ name: 'subjectId', type: String })
   @ApiQuery({ name: 'topicIds', type: String, required: false, description: 'Comma-separated topic UUIDs' })

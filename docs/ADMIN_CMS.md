@@ -138,13 +138,19 @@ Open **Daily Exam** in the Competition workspace (`DailyExamAutomation.tsx`) to:
 - Update the global Daily Exam schedule configuration (enabled switch, Myanmar `startTime`, `entryWindowMinutes`, `examDurationSeconds`, `questionsPerSubject`, scoring/Elo weights) with optimistic `version` locking and confirmation notes recorded in `AdminAuditLog`.
 - Inspect per-grade/subject published MCQ readiness (`GET /v1/admin/daily-exam/readiness`), preview upcoming papers, view `SCHEDULED` / `UNAVAILABLE` / `CANCELLED` / `FINAL` occurrences, inspect participant results, retry `UNAVAILABLE` grade generation, cancel problematic occurrences, invalidate entries, view `DailyExamSchedulerRun` history, or trigger an immediate scheduler tick.
 
+## Subject order and typed practice
+
+In Catalog edit **Display order** for each subject and save. Lower numbers appear first in Android. Equal numbers sort by name. Existing subjects begin with Myanmar, English, Mathematics, Chemistry, Physics and the learner’s elective. New subjects default to 100.
+
+For an English initial-letter question, author a single-choice question with a cue such as “The sky is b___.” Mark the complete word “blue” correct, provide a plausible distractor for choice-based clients and exams, and add the exact tag `fill-blank`. Publish through the usual review process. Practice shows a text field and checks the full word. Untagged questions remain MCQs. The GitHub importer still defers raw blank files.
+
 ## Grammar notes
 
 Open **Content → Grammar notes** (`GrammarDesk.tsx`) to manage the standalone offline-syncable Grammar categories, structured note blocks, and tap-to-reveal self-check sentences shown in Android's **Notes → Grammar** flow:
 
 - Staff with `question.read` can browse and inspect topics filtered by group (`STANDARD` vs `PAST_EXAM`), status (`PUBLISHED`, `DRAFT`, `ARCHIVED`), or search query.
 - Staff with `question.create` can create new Grammar topics, edit title/rule/group/sort order/publication status, delete topics, edit and preview ordered note blocks (`heading`, `paragraph`, `example`, `bullet` with `**bold**` markers), add/edit/delete individual prompt-and-answer sentences, or bulk-import up to 500 JSON items (`{ q, a }` or `{ prompt, answer }`) with duplicate skipping.
-- Only `PUBLISHED` topics are served by `GET /v1/grammar-notes` for Android synchronization; drafts and archived topics remain hidden from learners.
+- Only full Premium accounts receive exercises. Only `PUBLISHED` topics are served by `GET /v1/grammar-notes` for Android synchronization; drafts and archived topics remain hidden from learners.
 
 ## Chapter numbers
 

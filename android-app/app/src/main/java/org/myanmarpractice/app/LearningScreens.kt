@@ -356,8 +356,9 @@ private fun TodayScreen(state: PracticeState, vm: PracticeViewModel) {
     if (state.offline) StudyPanel(tone = StudyTone.Warning) {
         Text(stringResource(R.string.home_offline_message))
     }
-    DailyExamTodayCard(state, vm::openDailyExamDetails, vm::joinDailyExam, vm::openDailyExamLeaderboard)
-    TodayPracticeActions(state, vm::subjects, vm::resume, vm::resumeOffline, vm::offlineLibrary)
+    TodayPracticeActions(state, vm::subjects, vm::resume, vm::resumeOffline, vm::offlineLibrary) {
+        DailyExamTodayCard(state, vm::openDailyExamDetails, vm::joinDailyExam, vm::openDailyExamLeaderboard, vm::home)
+    }
 }
 
 @Composable
@@ -367,6 +368,7 @@ internal fun TodayPracticeActions(
     resumeSession: (Mode) -> Unit,
     resumeOffline: () -> Unit,
     openOfflineLibrary: () -> Unit,
+    daily: @Composable () -> Unit = {},
 ) {
     val online = !state.offline
     val exam = state.activeExam?.let {
@@ -390,14 +392,14 @@ internal fun TodayPracticeActions(
         exam != null && state.activeExam?.result == null -> exam
         else -> practice
     }
+    Action(stringResource(R.string.choose_subject), online && !state.busy && !state.curriculumSaving,
+        primary = true, icon = PracticeIcon.Notebook) { startSession(Mode.PRACTICE) }
+    daily()
     StudyPanel(featured = true) {
         state.summary?.let { DailyPractice(it) } ?: Section(stringResource(R.string.todays_practice))
         if (primary != null) {
             Action(primary.label, !state.busy && primary.enabled, primary = true, icon = primary.icon, click = primary.open)
         }
-        Action(stringResource(R.string.start_regular_practice), online && !state.busy && !state.curriculumSaving,
-            primary = primary == null, icon = PracticeIcon.Play) { startSession(Mode.PRACTICE) }
-        Action(timed.label, !state.busy && online, icon = timed.icon, click = timed.open)
     }
     val otherActions = listOfNotNull(exam, practice, offline).filter { it !== primary }
     if (otherActions.isNotEmpty()) DividedList {
@@ -420,31 +422,48 @@ internal fun TodayPracticeActions(
             }
         }
     }
+    val tone = StudyTone.Success.colors()
+    Surface(onClick = timed.open, enabled = !state.busy && online, modifier = Modifier.fillMaxWidth(),
+        color = tone.fill, contentColor = tone.ink, shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, tone.ink.copy(alpha = .45f))) {
+        Row(Modifier.heightIn(min = ReedLayout.actionHeight).padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically) {
+            PracticeSymbol(timed.icon)
+            Text(timed.label, style = MaterialTheme.typography.titleMedium)
+        }
+    }
 }
 
 private data class TodayAction(val label: String, val icon: PracticeIcon, val enabled: Boolean = true, val open: () -> Unit)
 
 @Composable
 private fun DailyPractice(summary: LearningSummary) {
-    val colors = MaterialTheme.colorScheme
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val showRing = maxWidth >= 200.dp * LocalDensity.current.fontScale
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ReedLayout.groupGap)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.todays_practice), style = MaterialTheme.typography.titleMedium)
-                val progressLabel = stringResource(R.string.daily_question_count, summary.todayAnswered, summary.dailyGoal)
-                Text("${summary.todayAnswered} / ${summary.dailyGoal}", Modifier.clearAndSetSemantics { contentDescription = progressLabel },
-                    style = MaterialTheme.typography.displaySmall)
-                if (summary.studyStreak > 0) {
-                    Text(stringResource(R.string.study_streak_days, summary.studyStreak),
-                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
-            }
-            if (showRing) {
-                StudyProgressRing(summary.dailyProgress, Modifier.size(56.dp))
-            }
+    var show by rememberSaveable { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { show = true }.heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.todays_practice), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.daily_stats), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary)
         }
+        NavigationChevron()
     }
+    if (show) AlertDialog(onDismissRequest = { show = false },
+        title = { Text(stringResource(R.string.todays_practice)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val n = summary.todayAnswered
+                val correct = summary.todayCorrect
+                if (correct != null) {
+                    Text(stringResource(R.string.overall_answer_counts, n, correct, n - correct))
+                    if (n > 0) Text(stringResource(R.string.profile_accuracy) + " · " + (100.0 * correct / n).roundToInt() + "%")
+                } else Text(stringResource(R.string.daily_total, n))
+                if (summary.studyStreak > 0) Text(stringResource(R.string.study_streak_days, summary.studyStreak))
+                Text(stringResource(R.string.daily_scope), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = { show = false }) { Text(stringResource(R.string.close)) } })
 }
 
 @Composable
@@ -736,22 +755,21 @@ internal fun SessionSetup(state: PracticeState, vm: PracticeViewModel) {
         setup.subject?.let { Text(it.name, color = StudyBannerTint) }
     }
     if (setup.mode == Mode.PRACTICE) PracticeSummary(state)
-    StudyPanel {
+    if (setup.mode == Mode.EXAM) StudyPanel {
         NumberWheelPicker(stringResource(R.string.question_count), counts, minOf(setup.count, counts.last()),
             modifier = Modifier.testTag("question-count-picker"), enabled = !state.busy) { vm.changeLimits(count = it) }
-        if (setup.mode == Mode.EXAM) {
-            NumberWheelPicker(stringResource(R.string.exam_minutes), PracticeExamMinutes, setup.minutes,
-                modifier = Modifier.testTag("exam-duration-picker"), enabled = !state.busy) { vm.changeLimits(minutes = it) }
-            Text(stringResource(R.string.exam_deadline_instruction), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        NumberWheelPicker(stringResource(R.string.exam_minutes), PracticeExamMinutes, setup.minutes,
+            modifier = Modifier.testTag("exam-duration-picker"), enabled = !state.busy) { vm.changeLimits(minutes = it) }
+        Text(stringResource(R.string.exam_deadline_instruction), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     setup.available?.let {
-        StudyPanel(tone = if (it < setup.count) StudyTone.Warning else StudyTone.Success) {
+        StudyPanel(tone = if (it == 0 || (setup.mode == Mode.EXAM && it < setup.count)) StudyTone.Warning else StudyTone.Success) {
             Text(when {
                 it == 0 -> stringResource(R.string.no_matching_questions)
                 else -> stringResource(R.string.available_questions, it)
             })
-            if (it in 1 until setup.count) Text(stringResource(R.string.start_available_questions, it))
+            if (setup.mode == Mode.PRACTICE && it > 0) Text(stringResource(R.string.practice_size, setup.sessionCount))
+            if (setup.mode == Mode.EXAM && it in 1 until setup.count) Text(stringResource(R.string.start_available_questions, it))
         }
     }
     Action(if (setup.mode == Mode.EXAM) stringResource(R.string.start_exam) else stringResource(R.string.start_practice_session),
@@ -853,7 +871,11 @@ internal fun LearningQuestion(run: LearningRun, state: PracticeState, vm: Practi
                     StudyTag(stringResource(R.string.select_all_answers), StudyTone.Brand)
                 }
                 val selected = if (exam || item.feedback != null) item.selectedIds.toSet() else run.draft
-                AnswerChoices(item, selected, enabled && item.feedback == null, animateSelection = !exam, onSelect = vm::select)
+                if (!exam && item.revision.fillBlank && item.feedback == null) {
+                    androidx.compose.material3.OutlinedTextField(value = run.typed, onValueChange = vm::typeAnswer,
+                        modifier = Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
+                        label = { Text(stringResource(R.string.blank_answer)) })
+                } else AnswerChoices(item, selected, enabled && item.feedback == null, animateSelection = !exam, onSelect = vm::select)
                 if (exam) {
                     SwitchRow(stringResource(R.string.mark_for_review), item.marked, enabled, highlight = true) { vm.mark() }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -940,7 +962,7 @@ internal fun PracticeQuestionAction(run: LearningRun, busy: Boolean, save: () ->
             val gutter = if (maxWidth >= 560.dp) 28.dp else 16.dp
             Box(Modifier.padding(horizontal = gutter, vertical = 8.dp)) {
                 StudyPrimaryButton(
-                    stringResource(label), !busy && (graded || run.draft.isNotEmpty()),
+                    stringResource(label), !busy && (graded || run.draft.isNotEmpty() || run.typed.isNotBlank()),
                     if (!graded) PracticeIcon.Check else if (run.isLast) PracticeIcon.Progress else PracticeIcon.Play,
                     if (graded) next else save,
                 )
@@ -1043,6 +1065,7 @@ internal fun AnswerChoices(
     val colors = MaterialTheme.colorScheme
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         item.revision.options.forEachIndexed { index, option ->
+            if (item.revision.fillBlank && option.id !in item.feedback?.correctOptionIds.orEmpty()) return@forEachIndexed
             val checked = option.id in selected
             val correct = option.id in item.feedback?.correctOptionIds.orEmpty()
             val incorrect = checked && item.feedback != null && !correct

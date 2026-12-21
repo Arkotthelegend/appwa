@@ -393,6 +393,8 @@ internal fun NoteTopicCard(number: Int, topic: GrammarTopic, countLabel: Int = R
                     }
                     if (topic.items.isNotEmpty()) {
                         StudyTag(stringResource(countLabel, topic.items.size), StudyTone.Neutral)
+                    } else if (topic.exerciseCount > 0) {
+                        StudyTag("Premium", StudyTone.Gold)
                     }
                 }
             }
@@ -407,7 +409,7 @@ internal fun GrammarDetailScreen(
     modifier: Modifier = Modifier,
     catalogOverride: GrammarCatalog? = null,
 ) {
-    NoteDetailScreen(topicId, rememberGrammarCatalog(catalogOverride), modifier)
+    NoteDetailScreen(topicId, rememberGrammarCatalog(catalogOverride), modifier, grammar = true)
 }
 
 @Composable
@@ -416,6 +418,7 @@ internal fun NoteDetailScreen(
     catalog: GrammarCatalog?,
     modifier: Modifier,
     countLabel: Int = R.string.grammar_item_count,
+    grammar: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     var revealedIndices by rememberSaveable(topicId) { mutableStateOf(arrayListOf<Int>()) }
@@ -514,6 +517,12 @@ internal fun NoteDetailScreen(
                 }
             } else {
                 HorizontalDivider(color = colors.outlineVariant)
+            }
+
+            if (grammar && !hasItems && topic.exerciseCount > 0) {
+                Text(stringResource(R.string.grammar_locked), modifier = Modifier.padding(gutter),
+                    color = colors.primary, style = MaterialTheme.typography.bodyMedium)
+                if (!hasNote) return@Column
             }
 
             if (effectiveTab == 0 && hasNote) {

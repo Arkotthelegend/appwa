@@ -78,7 +78,7 @@ export class Questions {
 
   async catalog() {
     const [subjects, counts] = await Promise.all([
-      this.db.subject.findMany({ orderBy: { name: 'asc' }, include: { topics: { orderBy: { name: 'asc' } } } }),
+      this.db.subject.findMany({ orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }], include: { topics: { orderBy: { name: 'asc' } } } }),
       this.db.$queryRaw<{ subjectId: string; publishedPublicCount: number; publishedRankedCount: number }[]>`
         SELECT t."subjectId",
           count(*) FILTER (WHERE NOT q."rankedOnly")::int AS "publishedPublicCount",

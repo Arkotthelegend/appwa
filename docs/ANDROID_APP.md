@@ -12,7 +12,7 @@ Under **Study → Ranked competitions**, open a scheduled event to see the Myanm
 | **Today** (ယနေ့) | Start or resume practice, open offline practice when disconnected, start or resume a timed exam while connected, and choose a subject for your saved grade. |
 | **Study** (လေ့လာရန်) | A compact menu for wrong-answer review, bookmarks, progress, history, the offline library, and ranked competitions. |
 | **Old questions** (မေးခွန်းဟောင်း) | Grade 12 only. Practise past papers by subject, chapter or unit, and quiz type. |
-| **Notes** (မှတ်စု) | Free offline **Grammar** notes and self-check cards, **Myanmar** vocabulary and figures of speech by grade, plus **Physics**, **Chemistry**, **Economics**, and **English Dialogues & Q&A** notes by grade. |
+| **Notes** (မှတ်စု) | Free offline **Grammar** notes and full Premium self-check cards, **Myanmar** vocabulary and figures of speech by grade, plus **Physics**, **Chemistry**, **Economics**, and **English Dialogues & Q&A** notes by grade. |
 | **Account** (အကောင့်) | **Profile** shows your photo and opens Buy Premium or View Premium plan, Daily Leaderboard and Leaderboard. **Settings** contains practice sounds and sign-out. **Support** opens Help, Support chat and My reports. |
 
 ## Free and Premium
@@ -23,16 +23,16 @@ Download Chapter 1 packs for unlimited offline practice. Later chapters require 
 
 ## Normal practice
 
-Under **Today → Today’s practice**, tap **Start practice** to see subjects for your saved grade and combination. To change either, tap your photo and open **Learning Profile → Change**. Complete setup if prompted on first use.
+At the top of **Today**, tap **Choose a subject** to see subjects for your saved grade and combination. To change either, tap your photo and open **Learning Profile → Change**. Complete setup if prompted on first use.
 
-1. Choose a subject, then tap one chapter or unit.
-2. Choose **Single choice**, **True or false** or **Select multiple answers** where available. **Fill in the blank (coming soon)** is disabled. Questions with a blank and answer choices stay under **Single choice**.
+1. Choose a subject, then tap one chapter or unit. Grade 12 current practice omits Mathematics Chapter 2 and Economics Chapter 6. Past questions and earlier results remain available.
+2. Select **Multiple Choice (MCQ)**, **True / False**, **Select multiple answers** or **Fill in the Blank** where available. Mathematics skips this step when only MCQ is available. For typed blanks enter the full word or phrase, including any initial letter in the prompt.
 3. Choose **Whole chapter** or one listed subsection such as **1.1**, **1.2** or a named Myanmar lesson. Only sections containing accessible questions of the chosen type appear. Whole chapter includes questions without a subsection too.
-4. Check the available count, set the question count and tap **Start practice**. Back lets you revise one step at a time.
+4. Check the session size and tap **Start practice**. Reed uses the available questions up to 50 per session. Back lets you revise one step at a time.
 
 With Grade 12 selected, open **Old questions** in the main navigation for published past questions. The same selection steps, subject combination and chapter access apply. Today’s normal practice excludes these questions. For downloaded past questions use **Old questions → Offline practice** and choose a pack containing past questions. Refresh older packs online to see subsection choices.
 
-Select an answer, then tap **Save answer** at the bottom. The question reveals its feedback and explanation, and the bottom button changes to **Next question** or **View result**. The progress strip shows how much of the session you have answered. Select all applicable answers for multiple-choice questions. Bookmark or report a question from its screen. You can finish early and see which items were unanswered. If you leave a session active, **Today** offers a shortcut to resume it. History also opens active sessions or detailed completed results. In Myanmar, results use **ရမှတ်** for the score and **အဖြေမှန်နှုန်း** for accuracy.
+Select or type an answer, then tap **Save answer** at the bottom. The question reveals its feedback and explanation, and the bottom button changes to **Next question** or **View result**. The progress strip shows how much of the session you have answered. Select all applicable answers for multiple-choice questions. Bookmark or report a question from its screen. You can finish early and see which items were unanswered. If you leave a session active, **Today** offers a shortcut to resume it. History also opens active sessions or detailed completed results. In Myanmar, results use **ရမှတ်** for the score and **အဖြေမှန်နှုန်း** for accuracy.
 
 **Old questions** lists available chapters in numerical order. If a chapter has no published past questions, the list skips its number.
 
@@ -63,7 +63,7 @@ The app follows the system theme until you choose light or dark mode with the he
 
 Reed requests a 90 Hz refresh rate on displays with a 90 Hz mode at the current resolution. Other displays use Android's default refresh-rate selection. Android and the phone's display and battery settings determine the active rate.
 
-Reed uses a Binance-inspired yellow and charcoal palette across its Android screens. Dark mode uses neutral charcoal reading surfaces and translucent featured panels and navigation. Primary actions use bright yellow with dark text in both themes. The theme toggle has a subtly recessed icon. The Daily Exam card on Today has a gold header with a stopwatch. The schedule and exam action sit on a surface that follows your light or dark theme. The practice card groups your daily goal, Start practice and Timed exam. A selected answer has a gold outline. After grading, symbols and text identify correct answers and incorrect selections. The timed exam keeps its countdown, answered count, and question list above the scrolling question on taller displays at standard text sizes. On shorter displays and at larger text sizes, those controls scroll with the question. The timer highlights the final minute in orange. The light theme uses white and neutral-gray surfaces, with a darker gold for text links and outlined controls.
+Reed uses a Binance-inspired yellow and charcoal palette across its Android screens. Dark mode uses neutral charcoal reading surfaces and translucent featured panels and navigation. Primary actions use bright yellow with dark text in both themes. The theme toggle has a subtly recessed icon. Below **Choose a subject**, the compact Daily Exam card has a gold border. Tap **Today’s practice** to see synced answers for the Myanmar day, correct and incorrect counts, accuracy and streak. Totals include timed exams. **Resume practice** continues an active session. **Timed exam** has its own green button and keeps the question count and duration controls. A selected answer has a gold outline. After grading, symbols and text identify correct answers and incorrect selections. The timed exam keeps its countdown, answered count, and question list above the scrolling question on taller displays at standard text sizes. On shorter displays and at larger text sizes, those controls scroll with the question. The timer highlights the final minute in orange. The light theme uses white and neutral-gray surfaces, with a darker gold for text links and outlined controls.
 
 **Account → Settings → Practice sounds** (လေ့ကျင့်မှု အသံများ) is off by default. Turn it on to hear a short cue when you start regular practice from setup, add or remove a bookmark on a practice question, save a graded answer, or finish practice. Downloaded practice uses the same cues. The phone must be in normal sound mode. Feedback also appears on screen. Timed exams use the on-screen timer and palette.
 
@@ -79,7 +79,7 @@ In **Downloaded** (ဒေါင်းလုဒ်များ), choose a subject
 
 While offline, the main action on **Today** is **Resume offline practice** if an offline session is active. Otherwise it opens **Offline library** (အော့ဖ်လိုင်း မေးခွန်းများ). An existing exam stays visible with **Connection required** and can be opened after reconnecting. Its server deadline continues to run.
 
-Tap an installed part and choose **Practice** (လေ့ကျင့်ရန်). Pick a topic and question count. Answers receive immediate local feedback and are queued for the server. Open the library's history, bookmarks or wrong-answer review while disconnected. A finished result remains accessible after pack deletion. In **Manage**, **ယခု ချိတ်ဆက်ရန်** schedules synchronization whenever a connection is available. [Offline behavior and account policy](OFFLINE_SYNC.md)
+Tap an installed part and choose **Practice** (လေ့ကျင့်ရန်). Choose a chapter, format if prompted and scope. Sessions use up to 50 questions in that part. Refresh existing packs for updated chapters and typed blanks. Answers receive immediate local feedback and are queued for the server. Open the library's history, bookmarks or wrong-answer review while disconnected. A finished result remains accessible after pack deletion. In **Manage**, **ယခု ချိတ်ဆက်ရန်** schedules synchronization whenever a connection is available. [Offline behavior and account policy](OFFLINE_SYNC.md)
 
 An offline result shows **Saved on this phone · Waiting to sync** until Reed confirms that session's upload. The label updates to **Synced to your account** after confirmation. If it shows **Saved on this phone · Sync needs review**, open **Help** on the result. When online, send a support request with the subject and approximate practice time. Use Back in Help to return to the result.
 
@@ -161,11 +161,11 @@ Open **Notes** and choose **English Dialogues & Q&A** (အင်္ဂလိပ�
 
 ## Notes and Grammar
 
-Open **Notes → Grammar** (မှတ်စု → Grammar) to browse English grammar notes offline and free of charge, independent of practice quota, exams, or leaderboards. Switch between **Grammar Topics** (55 categories, 53 with structured notes and 2,316 rewrite items) and **Past Exam** (31 categories, 232 items), filter by topic title or rule, and step through categories **8 per page** with **Prev / Next** or numbered page pills.
+Open **Notes → Grammar** (မှတ်စု → Grammar) to browse English grammar notes offline and free of charge, independent of practice quota, exams, or leaderboards. Switch between **Grammar Topics** (55 categories, 53 with structured notes and 2,295 distinct seeded rewrite items) and **Past Exam** (31 categories, 232 items), filter by topic title or rule, and step through categories **8 per page** with **Prev / Next** or numbered page pills.
 
-Inside a category with a note, use the **Note** and **Self-check** tabs to switch cleanly between reading the structured note (or tapping **Start self-check**) and checking sentences **5 per page**. On **Self-check**, think of the answer mentally and tap **Tap to view answer** (အဖြေကြည့်ရန် နှိပ်ပါ) on any line to reveal or hide its answer—or use **Show page** / **Hide page** and bottom pagination controls.
+The exercises require an active full Premium grant. Connect and refresh to load them each time you open Grammar. Inside a category with a note, use the **Note** and **Self-check** tabs to switch cleanly between reading the structured note (or tapping **Start self-check**) and checking sentences **5 per page**. On **Self-check**, think of the answer mentally and tap **Tap to view answer** (အဖြေကြည့်ရန် နှိပ်ပါ) on any line to reveal or hide its answer—or use **Show page** / **Hide page** and bottom pagination controls.
 
-When signed in and online, opening **Notes → Grammar** (or tapping **Refresh**) syncs published updates from `GET /v1/grammar-notes` into local device storage (`grammar_notes_cache.json`). While offline or if the backend has no seeded Grammar topics yet, Android keeps using the bundled `assets/grammar_notes.json` catalog.
+When signed in and online, opening **Notes → Grammar** (or tapping **Refresh**) syncs public notes from `GET /v1/grammar-notes` into local device storage (`grammar_notes_cache.json`). While offline or if the backend has no seeded Grammar topics yet, Android keeps using the bundled `assets/grammar_notes.json` catalog.
 
 ## Longer loading waits
 
@@ -176,6 +176,8 @@ After two seconds of continuous app-wide loading, Reed opens a full-screen study
 Under **Account → Profile**, use the books card to configure **Learning Profile** by selecting one school grade (**Grade 10**, **Grade 11**, or **Grade 12**) and one subject combination (**Biology Combination** or **Economics Combination**). Saving persists to your authenticated account across reinstalls and devices. Changing an existing selection asks for confirmation and is blocked while an active timed exam or Daily Exam sitting is in progress. Learners without a configured profile are prompted once when starting Practice, Timed Exam, Daily Exam, Ranked Competitions, or Offline Library and automatically continue to the selected destination after saving.
 
 ## Daily Exam
+
+Before entry, tap **Remind me** on Today and allow notifications if prompted. **Cancel reminder** turns it off. The reminder applies only to that exam on this device. Android may delay it. Reed checks online that entry is still open before notifying you. Tap the card for details and confirm entry to join. An active attempt offers Resume, and the leaderboard is available after entry closes.
 
 Open **Account → Profile → Daily Leaderboard** (**နေ့စဉ် အဆင့်ဇယား**) using the yellow and charcoal calendar icon to see your grade’s Daily Exam standings. The gold trophy opens **Leaderboard** (**အဆင့်စာရင်း**).
 

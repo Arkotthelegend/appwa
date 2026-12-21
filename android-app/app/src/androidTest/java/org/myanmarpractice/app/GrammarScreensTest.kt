@@ -69,6 +69,18 @@ class GrammarScreensTest {
         ),
     )
 
+    @Test fun freeGrammarShowsTheNoteAndLocksTheExercise() {
+        val notes = pagedDetailCatalog.notesOnly()
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                GrammarDetailScreen(notes.topics.first().id, catalogOverride = notes)
+            }
+        }
+        compose.onNodeWithText("Self-check exercises require full Premium.", substring = true).assertExists()
+        compose.onNodeWithText("Sentence prompt 1.").assertDoesNotExist()
+        compose.onNodeWithText("Active to Passive Voice").assertExists()
+    }
+
     @Test fun notesMenuShowsGrammarCardAndOpensTopics() {
         var opened = false
         compose.setContent {

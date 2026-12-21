@@ -595,6 +595,10 @@ export function QuestionEditor({
           <div className="field-grid">
             <label>
               <span>{t('tagsLabel')}</span>
+              {form.type === 'SINGLE_CHOICE' && <small className="block">
+                {lang === 'en' ? 'For typed practice, add the fill-blank tag and mark the full word or phrase as correct.'
+                  : 'စကားလုံးအပြည့် ရိုက်ဖြေစေရန် fill-blank tag ထည့်ပါ။ အဖြေမှန်တွင် စကားလုံးအပြည့်ရေးပါ။'}
+              </small>}
               <input
                 maxLength={560}
                 placeholder={t('tagsPlaceholder')}

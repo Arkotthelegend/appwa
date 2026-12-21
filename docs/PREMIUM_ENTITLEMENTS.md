@@ -21,3 +21,7 @@ Revocation may take effect only when the offline permit expires or the device re
 ## Full-access membership
 
 Chapter 1 is free across all three grades and has unlimited attempts. An active `ALL` grant unlocks every published chapter. Existing subject and pack grants unlock content within their purchased scope for the agreed term. An unclassified topic requires a grant until staff confirm its chapter. The Android KPay tab offers full-access packages. With the membership policy enabled, full access also qualifies for Everyday AI when configured.
+
+## Grammar self-check
+
+Only a current ALL grant unlocks Grammar exercises. Notes and rules stay free offline. The API strips prompts and answers for other users. The app stores public notes on disk and holds authorized exercises in memory.

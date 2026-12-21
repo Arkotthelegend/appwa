@@ -13,16 +13,19 @@ function SubjectForm({
   label,
   name = '',
   schoolGrade = '',
+  sortOrder = 100,
   curriculumSubject = '',
   save,
 }: {
   label: string;
+  sortOrder?: number;
   name?: string;
   schoolGrade?: SchoolGrade | '';
   curriculumSubject?: CurriculumSubject | '';
-  save: (payload: { name: string; schoolGrade: SchoolGrade | null; curriculumSubject: CurriculumSubject | null }) => Promise<void>;
+  save: (payload: { name: string; sortOrder: number; schoolGrade: SchoolGrade | null; curriculumSubject: CurriculumSubject | null }) => Promise<void>;
 }) {
-  const { t, localize } = useI18n();
+  const { t, localize, lang } = useI18n();
+  const [order, setOrder] = useState(String(sortOrder));
   const [value, setValue] = useState(name);
   const [grade, setGrade] = useState<SchoolGrade | ''>(schoolGrade);
   const [subjectKey, setSubjectKey] = useState<CurriculumSubject | ''>(curriculumSubject);
@@ -30,7 +33,7 @@ function SubjectForm({
   const [error, setError] = useState('');
 
   const partial = (Boolean(grade) && !subjectKey) || (!grade && Boolean(subjectKey));
-  const unchanged = value.trim() === name && grade === schoolGrade && subjectKey === curriculumSubject;
+  const unchanged = Number(order) === sortOrder && value.trim() === name && grade === schoolGrade && subjectKey === curriculumSubject;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,11 +46,13 @@ function SubjectForm({
     try {
       await save({
         name: value.trim(),
+        sortOrder: Number(order),
         schoolGrade: grade || null,
         curriculumSubject: subjectKey || null,
       });
       if (!name) {
         setValue('');
+        setOrder('100');
         setGrade('');
         setSubjectKey('');
       }
@@ -69,6 +74,10 @@ function SubjectForm({
           placeholder={`${label}…`}
           onChange={(event) => setValue(event.target.value)}
         />
+      </label>
+      <label className="w-36">
+        <span>{lang === 'en' ? 'Display order' : 'ပြသမည့်အစဉ်'}</span>
+        <input type="number" min={0} max={9999} required value={order} onChange={event => setOrder(event.target.value)} />
       </label>
       <label className="min-w-[8.5rem]">
         <span>{localize('အတန်း')}</span>
@@ -196,7 +205,7 @@ export function Catalog({
   async function saveSubject(
     path: string,
     method: string,
-    payload: { name: string; schoolGrade: SchoolGrade | null; curriculumSubject: CurriculumSubject | null },
+    payload: { name: string; sortOrder: number; schoolGrade: SchoolGrade | null; curriculumSubject: CurriculumSubject | null },
   ) {
     await api(path, { method, body: payload });
     await reload();
@@ -351,7 +360,8 @@ export function Catalog({
               {writable && (
                 <div className="grid gap-3 p-3 bg-card rounded-lg border border-slate-200/70 mb-2">
                   <SubjectForm
-                    key={`${subject.name}:${subject.schoolGrade ?? ''}:${subject.curriculumSubject ?? ''}`}
+                    sortOrder={subject.sortOrder ?? 100}
+                    key={`${subject.sortOrder}:${subject.name}:${subject.schoolGrade ?? ''}:${subject.curriculumSubject ?? ''}`}
                     label={t('editSubjectNameLabel')}
                     name={subject.name}
                     schoolGrade={subject.schoolGrade ?? ''}

@@ -1,5 +1,19 @@
 # Reed Android usability and performance audit
 
+## Hosted beta 49, December 21, 2026
+
+Windows build from the client practice changes based on `0938ffc`. [Reed 0.1.48-beta](../android-app/app/build/outputs/apk/beta/Reed-0.1.48-beta-hosted.apk) uses package `org.myanmarpractice.app.beta`, version code 49 and `https://reed-v0z7.onrender.com/`. Firebase, Google sign-in and payment reference submission were configured. APK SHA-256 `bf44ea0e0d98c665f008c6017372dee18eacf223644d6616dff38107011a86cf`. The v2 signature verified against the existing beta certificate `cfe2faa045282d4af4ce6be83b2e1f71da0247a05e66f4652998bae2538df5a0`.
+
+The read-only Medium Phone API 37 emulator upgraded from beta code 40 to 49 in place and launched MainActivity cold in 3,697 ms. No live learner session or physical device was tested. [Production status](PHASE_PROGRESS.md#hosted-beta-49-december-21-2026).
+
+## Client practice audit, December 21, 2026
+
+On Windows, the working tree based on `0938ffc` produced debug 0.1.0 (code 1) and its test APK. SHA-256 for the app was `92B288BD163EFACF2827E94BB09A5FE2D3ADC4D4E10A611C63301D96AB7AC4E5`. All 47 JVM tests passed, including practice sizing, Mathematics selection, blank normalization and cache redaction. Android lint reported 0 errors, 74 warnings and 1 hint.
+
+A temporary read-only API 37 emulator already contained debug code 40. After installing the matching APKs with debug downgrade enabled, an instrumentation launch timed out during startup. A repeat passed six Compose tests covering the Today actions and statistics, subject cards, chapter and type filtering, practice grading controls, Premium self-check pagination and the Free Grammar lock. A separate cold launch reached MainActivity in 6,929 ms. These are component checks and one emulator launch.
+
+Physical phone testing, full signed-in navigation, offline resumption of a typed question, delivery under battery restrictions and denial of notification permission remain open. No signed beta or production rollout was performed.
+
 ## Compact home beta 48, December 18, 2026
 
 Signed hosted [0.1.47-beta (48)](../android-app/app/build/outputs/apk/beta/Reed-0.1.47-beta-hosted.apk) from the Windows working tree based on fc9103c. APK SHA-256 7350BD758F8388186A9C44AD1B1837978BD7553FC7C505D09C9DE51386BCCCF7. The v2 signature verified and the certificate matched beta 47. Package org.myanmarpractice.app.beta uses https://reed-v0z7.onrender.com/ with Firebase, Google sign-in and payment references configured. Verified version 47 before installation, 48 after an in-place update, and a successful cold launch on the API 37 emulator. No live account or physical phone was tested.

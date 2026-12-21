@@ -2,7 +2,7 @@ import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundExce
 import { Prisma, type CurriculumApplicability, type CurriculumSubject, type Difficulty, type SchoolGrade } from '@prisma/client';
 import { Curriculum } from './curriculum';
 import { Database } from './database';
-import { catalogLabel, publicPublication } from './learning-catalog';
+import { currentChapters, currentChaptersSql, catalogLabel, publicPublication } from './learning-catalog';
 import { OfflineCursors, sha256 } from './offline-cursors';
 import { packSize } from './offline-contracts';
 import { activeGrant, freeChapterSql, readableRevision, readableSql } from './entitlements';
@@ -33,6 +33,7 @@ export class OfflinePacks {
         JOIN "Topic" t ON r."topicId" = t.id
         JOIN "Subject" s ON s.id = t."subjectId"
         WHERE r.status = 'PUBLISHED' AND NOT q."rankedOnly"
+          AND (${currentChaptersSql} OR 'past-question' = ANY(r.tags))
           AND ${this.curriculum.subjectSqlFor(Prisma.sql`s`, profile)}
           AND ${readableSql(owner, Prisma.sql`q`, Prisma.sql`t`)}
           ${difficulty ? Prisma.sql`AND r.difficulty = ${difficulty}::"Difficulty"` : Prisma.empty}
@@ -111,7 +112,7 @@ export class OfflinePacks {
     const subject = kind.endsWith('s') ? await this.db.subject.findUnique({ where: { id: entity }, select: subjectSelect }) : topic?.subject;
     if (!subject) throw new NotFoundException('Offline pack not found');
     await this.curriculum.assertSubjectEligible(this.db, owner, subject.id);
-    const where = { ...publicPublication, AND: [premium ? { OR: [{ topic: { chapterNumber: null } }, { topic: { chapterNumber: { gt: 1 } } }] } : { topic: { chapterNumber: 1 } },
+    const where = { ...publicPublication, AND: [{ OR: [currentChapters, { tags: { has: 'past-question' } }] }, premium ? { OR: [{ topic: { chapterNumber: null } }, { topic: { chapterNumber: { gt: 1 } } }] } : { topic: { chapterNumber: 1 } },
         await readableRevision(this.db, owner)],
       topic: { subjectId: subject.id }, ...(topic && { topicId: topic.id }), ...(difficulty && { difficulty }) } satisfies Prisma.QuestionRevisionWhereInput;
     return { where, subject, topic: topic ? { id: topic.id, name: topic.name } : null, skip: Number(part) * packSize };
@@ -139,7 +140,7 @@ export class OfflinePacks {
     const image = (ref: { id: string; alt: string } | null) => ref ? { ...ref, ...metadata.get(ref.id)! } : null;
     const entries: PackEntry[] = revisions.map(({ updatedAt: _updatedAt, question: _question, tags, ...revision }) => {
       const payload = JSON.stringify({ ...revision,
-        practiceTags: tags.filter((tag) => tag === 'past-question' || tag.startsWith('subsection:')),
+        practiceTags: tags.filter((tag) => tag === 'fill-blank' || tag === 'past-question' || tag.startsWith('subsection:')),
         ...(id.startsWith('p') && { isPremium: true }),
         image: image(revision.image), explanationImage: image(revision.explanationImage) });
       return { revisionId: revision.id, bytes: Buffer.byteLength(payload), checksum: sha256(payload), payload };

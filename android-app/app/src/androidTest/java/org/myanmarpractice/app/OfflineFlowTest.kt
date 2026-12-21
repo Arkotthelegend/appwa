@@ -71,7 +71,7 @@ class OfflineFlowTest {
             tap("ဒေါင်းလုဒ်များ", scroll = false)
             openSavedPack()
             tap("လေ့ကျင့်ရန်")
-            pickOneQuestion()
+            selectChapter()
             tap("အော့ဖ်လိုင်း လေ့ကျင့်မှု စတင်ရန်")
             waitFor(choice)
             compose.onAllNodes(choice)[0].performScrollTo().performClick()
@@ -87,7 +87,7 @@ class OfflineFlowTest {
             // Keep a second draft for a cold-start check after instrumentation exits.
             openSavedPack()
             tap("လေ့ကျင့်ရန်")
-            pickOneQuestion()
+            selectChapter()
             tap("အော့ဖ်လိုင်း လေ့ကျင့်မှု စတင်ရန်")
             waitFor(choice)
             compose.onAllNodes(choice)[0].performScrollTo().performClick()
@@ -135,10 +135,9 @@ class OfflineFlowTest {
         node.performClick()
     }
 
-    private fun pickOneQuestion() {
-        compose.onNodeWithTag("question-count-picker").performScrollTo().performClick()
-        compose.onNodeWithTag("number-wheel").performScrollToIndex(0)
-        compose.onNodeWithText("အတည်ပြုရန်").performClick()
+    private fun selectChapter() {
+        tap("အခြေခံ တွက်ချက်မှု")
+        tap("အခန်းတစ်ခုလုံး")
     }
 
     private fun waitFor(matcher: SemanticsMatcher, timeout: Long = 30_000) {

@@ -248,7 +248,8 @@ describe('GrammarNotes service', () => {
     );
     expect(bulk).toEqual({ added: 1, skipped: 2, totalItems: 2 });
 
-    const published = await service.publishedCatalog();
+    expect((await service.publishedCatalog(false)).topics[0]).toMatchObject({ items: [], exerciseCount: 2 });
+    const published = await service.publishedCatalog(true);
     expect(published.topics).toHaveLength(2);
     expect(published.topics[0]?.items).toEqual([
       { q: 'He smoked.', a: 'He used to smoke.' },
@@ -256,7 +257,7 @@ describe('GrammarNotes service', () => {
     ]);
 
     await service.updateTopic('admin-1', t1.id, { status: 'DRAFT' });
-    expect((await service.publishedCatalog()).topics).toHaveLength(1);
+    expect((await service.publishedCatalog(true)).topics).toHaveLength(1);
 
     await service.deleteItem('admin-1', t1.id, added.id);
     expect((await service.adminGetTopic(t1.id)).items).toHaveLength(1);

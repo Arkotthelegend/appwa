@@ -3,7 +3,8 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 const DEFAULT_SOURCE_DIR = 'C:\\Users\\stephen\\Documents\\ChatGPT\\New project\\reference';
-const DEFAULT_OUT_PATH = 'android-app/app/src/main/assets/grammar_notes.json';
+const DEFAULT_OUT_PATH = 'backend/prisma/grammar_notes.json';
+const ANDROID_NOTES = 'android-app/app/src/main/assets/grammar_notes.json';
 
 const PAST_EXAM_TITLE_FIXES = new Map([
   ['Introductory phases', 'Introductory Phrases'],
@@ -230,8 +231,15 @@ function main() {
     topics,
   };
 
-  mkdirSync(dirname(outPath), { recursive: true });
-  writeFileSync(outPath, `${JSON.stringify(catalog, null, 2)}\n`, 'utf8');
+  const save = (path, data) => {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+  };
+  const notes = { ...catalog, topics: topics.map(topic => ({
+    ...topic, items: [], exerciseCount: topic.items.length,
+  })) };
+  save(outPath, outPath === resolve(ANDROID_NOTES) ? notes : catalog);
+  if (outPath === resolve(DEFAULT_OUT_PATH)) save(ANDROID_NOTES, notes);
 
   console.log(
     JSON.stringify({

@@ -28,7 +28,7 @@ Authenticated requests to `/v1/leaderboards/daily`, `/weekly`, and `/elo` with `
 Deploy the API before updating Android. Older clients can omit all new filters to keep their existing catalog and session behavior. No schema migration is needed.
 
 - `GET /v1/subjects` and `GET /v1/subjects/:id/topics` accept optional `bank=CURRENT` or `bank=PAST`. CURRENT excludes revisions tagged `past-question`. PAST requires that tag and a G12 subject. With a bank specified, topics include `practiceOptions`, an array of `{ type, subsections: string[] }` drawn from accessible public revisions. Locked topics have an empty array.
-- `GET /v1/questions/available-count` and `POST /v1/practice/sessions` accept the same optional `bank`, plus `quizType` (SINGLE_CHOICE, TRUE_FALSE or MULTIPLE_CHOICE) and `subsection` (a nonempty label of up to 200 characters). Send one topic in `topicIds` for normal chapter practice. Omit subsection for the whole chapter. Otherwise the exact `subsection:<label>` tag is required. Counts and fresh sessions retain curriculum, access and ranked exclusions. A retry uses the original missed items.
+- `GET /v1/questions/available-count` and `POST /v1/practice/sessions` accept the same optional `bank`, plus `quizType` (SINGLE_CHOICE, TRUE_FALSE, MULTIPLE_CHOICE or FILL_BLANK) and `subsection` (a nonempty label of up to 200 characters). Send one topic in `topicIds` for normal chapter practice. Omit subsection for the whole chapter. Otherwise the exact `subsection:<label>` tag is required. Counts and fresh sessions retain curriculum, access and ranked exclusions. CURRENT and refreshed offline packs omit Grade 12 Mathematics Chapter 2 and Economics Chapter 6 except past questions. FILL_BLANK selects SINGLE_CHOICE revisions tagged `fill-blank`. The MCQ filter excludes those revisions. Practice session detail sets `revision.fillBlank` on typed questions. The answer endpoint accepts `{ "text": "blue" }` (1–400 characters) for these questions. Grading ignores case, repeated whitespace and trailing periods, question marks and exclamation marks. Only the corresponding correct or incorrect option ID is stored. Timed exams retain the authored choices. A retry uses the original missed items.
 - Exam and collection requests keep their prior contracts. Typed blanks are unavailable.
 
 `GET /v1/subjects/:id/topics` returns published topics with `id`, `name`, nullable `chapterNumber`, and `locked`. A topic is locked when the learner can read none of its published practice questions. Free reads Chapter 1 and any content covered by existing scoped grants. An active full-access grant reads all published chapters. The curriculum profile still determines which subjects are browsable in a single session.
@@ -86,7 +86,7 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | --- | --- |
 | `GET /v1/me` | User UUID, assigned permissions, and `superadmin` role indicator |
 | `GET /v1/admin/dashboard` | Subject and question counts, revision totals by status, operational triage alerts (`pendingPayments`, `openTickets`, `unavailableDailyExams`), and account activity |
-| `GET /v1/admin/catalog` | Subjects, their topics, and published question counts (`publishedPublicCount`, `publishedRankedCount`) |
+| `GET /v1/admin/catalog` | Subjects ordered by `sortOrder` then name, their topics, and published question counts (`publishedPublicCount`, `publishedRankedCount`) |
 | `POST /v1/admin/subjects` | Create a subject with `{ name }` |
 | `PATCH /v1/admin/subjects/:subjectId` | Rename a subject |
 | `POST /v1/admin/subjects/:subjectId/topics` | Create a topic with `{ name }` |
@@ -140,7 +140,7 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `POST /v1/exams/:id/submit` | Finalize an exam and return the persisted result. Optional JSON body `{"expectedAnswers":[{"itemId":"<UUID>","optionIds":["<UUID>"]}]}` checks up to 200 distinct items, each with 0–8 distinct options. Under the session lock, a mismatch returns `409 EXAM_ANSWERS_PENDING` without grading. Empty selections mean cleared answers. Order is irrelevant. The check never writes answers. Omitted items and bodyless clients use stored answers. Already completed or expired sessions return the server result. |
 | `GET /v1/exams/:id/result` | Detailed finalized exam result |
 | `GET /v1/progress` | Cumulative `{ subject, answered, correct }` per subject |
-| `GET /v1/progress/summary` | Totals, distinct questions, last practice, daily goal and streak. The completed-session count includes only sessions with at least one question. |
+| `GET /v1/progress/summary` | Totals, distinct questions, last practice, daily goal, streak, `todayAnswered` and `todayCorrect` by Myanmar date. The completed-session count includes only sessions with at least one question. |
 | `GET /v1/progress/subjects` and `/v1/progress/topics` | Grade counts and accuracy for attempted subjects and topics |
 | `GET /v1/progress/history?after=…` | Session history with cursor pagination. Only sessions with at least one question appear. |
 | `GET /v1/bookmarks` | Owner's saved questions, optionally filtered by subject |
@@ -219,7 +219,7 @@ HTTP 409 with `PACK_CHANGED` requests a new manifest. HTTP 409 with `SYNC_CURSOR
 
 ## Grammar notes
 
-`GET /v1/grammar-notes` requires Firebase authentication (no entitlement restriction) and returns `{ version, topics }` containing all `PUBLISHED` Grammar categories, structured `noteBlocks`, and `{ q, a }` self-check items for offline caching on Android.
+`GET /v1/grammar-notes` requires Firebase authentication and returns published topics, rules, `noteBlocks` and `exerciseCount` for all learners. Only active ALL grants receive `items` with prompts and answers. Others receive an empty array.
 
 Admin routes under `/v1/admin/grammar-notes` require `question.read` for reads (`GET /topics`, `GET /topics/:id`) and `question.create` for writes (`POST /topics`, `PATCH /topics/:id`, `DELETE /topics/:id`, `POST /topics/:id/items`, `POST /topics/:id/items/bulk`, `PATCH /topics/:id/items/:itemId`, `DELETE /topics/:id/items/:itemId`).
 
@@ -310,3 +310,6 @@ When `CURRICULUM_REQUIRED=true` (the default), `GET /v1/me` includes nullable `s
 | `GET /v1/admin/daily-exam/runs`; `POST /v1/admin/daily-exam/run-now` | Inspect scheduler execution logs or trigger immediate tick |
 | `POST /v1/internal/daily-exam/tick` | External scheduler entrypoint protected by Bearer `DAILY_EXAM_SCHEDULER_SECRET` |
 
+## Subject ordering
+
+Admin subject POST and PATCH accept optional integer `sortOrder` from 0 to 9999 under the existing catalog permission. Default 100. Catalog and learner subjects use ascending order then name.

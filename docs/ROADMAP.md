@@ -1,5 +1,13 @@
 # Reed development roadmap
 
+## Hosted beta 49, December 21, 2026
+
+Signed hosted beta 49 passed an upgrade and cold launch. Production remains pending. Render returned HTTP 429 before rollout. [Deployment checks](PHASE_PROGRESS.md#hosted-beta-49-december-21-2026) · [APK verification](ANDROID_UX_AUDIT.md#hosted-beta-49-december-21-2026)
+
+## Client practice audit, December 21, 2026
+
+Local verification passed for the Today and practice changes, CMS subject order, syllabus exclusions, typed blanks and Premium Grammar. The reminder is implemented. Device delivery, signed-in acceptance and rollout are open. [API, migration and build results](PHASE_PROGRESS.md#client-practice-audit-december-21-2026) · [Android checks and limits](ANDROID_UX_AUDIT.md#client-practice-audit-december-21-2026)
+
 ## Compact home beta 48, December 18, 2026
 
 Signed hosted beta 48 passed an in-place upgrade from beta 47 and a cold launch on API 37. Signed-in physical-device verification remains open. [Build record](PHASE_PROGRESS.md#compact-home-beta-48-december-18-2026) · [Signature and APK](ANDROID_UX_AUDIT.md#compact-home-beta-48-december-18-2026)

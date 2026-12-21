@@ -672,7 +672,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       expect(expired.items[multi.position].feedback).toMatchObject({ isCorrect: true, explanation: 'Original explanation' });
       expect(expired.items[multi.position].revision.id).toBe(published.id);
       expect((await api.get('/v1/progress/summary').set(...candidate).expect(200)).body)
-        .toMatchObject({ answered: 2, correct: 1, completedSessions: 1, todayAnswered: 2, studyStreak: 1 });
+        .toMatchObject({ answered: 2, correct: 1, completedSessions: 1, todayAnswered: 2, todayCorrect: 1, studyStreak: 1 });
 
       const second = (await api.post('/v1/exams').set(...candidate)
         .send({ ...examInput, questionCount: 1, requestId: randomUUID() }).expect(201)).body;

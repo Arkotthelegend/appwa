@@ -83,3 +83,6 @@ Daily Exam adds an autonomous, grade-aware competition track alongside manual `D
 - **Entry & Scoring:** Both Free and Premium learners receive 1 attempt per Myanmar calendar day with zero deduction from daily Free practice allowance. Concurrent ordinary timed exam sittings block entry (`ACTIVE_EXAM_EXISTS`). Scoring uses the shared `LearningSessions` transaction path, marks entries `VERIFIED` immediately, and keeps answers hidden (`reveal=false`) until submission/expiry.
 - **Finalization & Scheduler:** `DailyExamScheduler` uses `pg_try_advisory_xact_lock`, logs `DailyExamSchedulerRun` records, pre-generates today and next-day papers, and finalizes expired/unsubmitted entries in bounded 50-entry batches (`PROVISIONAL` → `FINAL`) independently of learner traffic via `POST /v1/internal/daily-exam/tick` plus a 5-second throttled API fallback (`maybeRecover`). [Daily Exam API](API.md#learning-profile-and-daily-exam) · [Leaderboard rules](LEADERBOARDS.md)
 
+## Android Daily Exam reminder
+
+A learner can opt in on Today before entry. WorkManager schedules one local reminder per account on that device. Android 13 and later require notification permission. At delivery Reed checks the signed-in account, start time and live entry eligibility online. OS delays or loss of connectivity may prevent delivery. Tapping a notification does not enter an exam automatically.

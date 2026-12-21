@@ -26,7 +26,7 @@ const detailView = {
       answer: { select: { isCorrect: true, selections: selectionView } },
       examSelections: selectionView,
       revision: { select: {
-        ...itemView.revision.select, explanation: true, explanationImage: { select: { id: true, alt: true } },
+        ...itemView.revision.select, tags: true, explanation: true, explanationImage: { select: { id: true, alt: true } },
         options: { ...itemView.revision.select.options, select: { id: true, text: true, isCorrect: true } },
       } },
     },
@@ -283,13 +283,15 @@ export class LearningSessions {
     const accessLocked = Boolean(allowed && session.items.some((item) => !allowed.has(item.revisionId)));
     const items = session.items.filter((item) => !allowed || allowed.has(item.revisionId))
       .map(({ id, position, revision, visited, marked, examSelections, answer }) => {
-      const { options, explanation, explanationImage, ...question } = revision;
+      const { options, tags, explanation, explanationImage, ...question } = revision;
       const selectedIds = (answer?.selections ?? (completedAt ? [] : examSelections)).map(({ optionId }) => optionId);
       const reveal = !isRanked && (mode === 'EXAM' ? Boolean(completedAt) : Boolean(answer || completedAt));
       return {
         id, position, visited: visited || Boolean(answer), marked, selectedIds,
         bookmarked: bookmarkedIds.has(question.questionId),
-        revision: { ...question, options: options.map(({ id, text }) => ({ id, text })) },
+        revision: { ...question,
+          ...(mode === 'PRACTICE' && question.type === 'SINGLE_CHOICE' && tags?.includes('fill-blank') && { fillBlank: true }),
+          options: options.map(({ id, text }) => ({ id, text })) },
         feedback: reveal ? {
           isCorrect: answer?.isCorrect ?? null, correctOptionIds: options.filter(({ isCorrect }) => isCorrect).map(({ id }) => id),
           explanation, explanationImage,

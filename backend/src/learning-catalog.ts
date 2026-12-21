@@ -9,15 +9,33 @@ export const publicPublication = { status: 'PUBLISHED', publishedFor: { isNot: n
 
 export type PracticeBank = LearningFilters['bank'];
 
+// The current one-mark syllabus excludes these chapters. Preserve past papers and history.
+export const currentChapters: Prisma.QuestionRevisionWhereInput = {
+  OR: [
+    { topic: { chapterNumber: null } },
+    { topic: { subject: { schoolGrade: null } } },
+    { topic: { subject: { curriculumSubject: null } } },
+    { NOT: [
+      { topic: { chapterNumber: 2, subject: { schoolGrade: 'G12', curriculumSubject: 'MATHEMATICS' } } },
+      { topic: { chapterNumber: 6, subject: { schoolGrade: 'G12', curriculumSubject: 'ECONOMICS' } } },
+    ] },
+  ],
+};
+export const currentChaptersSql = Prisma.sql`(
+  s."schoolGrade" = 'G12' AND ((s."curriculumSubject" = 'MATHEMATICS' AND t."chapterNumber" = 2)
+    OR (s."curriculumSubject" = 'ECONOMICS' AND t."chapterNumber" = 6))
+) IS NOT TRUE`;
+
 export function bankScope(bank: PracticeBank): Prisma.QuestionRevisionWhereInput {
   if (!bank) return {};
   const past = { tags: { has: 'past-question' } };
-  return bank === 'PAST' ? { ...past, topic: { subject: { schoolGrade: 'G12' } } } : { NOT: past };
+  return bank === 'PAST' ? { ...past, topic: { subject: { schoolGrade: 'G12' } } } : { AND: [currentChapters, { NOT: past }] };
 }
 
 export function practiceOptions(rows: { type: string; tags: string[] }[]) {
   const types = new Map<string, Set<string>>();
-  for (const { type, tags } of rows) {
+  for (const { type: raw, tags } of rows) {
+    const type = raw === 'SINGLE_CHOICE' && tags.includes('fill-blank') ? 'FILL_BLANK' : raw;
     const sections = types.get(type) ?? new Set<string>();
     for (const tag of tags) if (tag.startsWith('subsection:') && tag.slice(11).trim()) sections.add(tag.slice(11));
     types.set(type, sections);
@@ -37,7 +55,7 @@ export async function topics(tx: Prisma.TransactionClient, userId: string, subje
       orderBy: [{ chapterNumber: 'asc' }, { name: 'asc' }],
       select: {
         ...catalogLabel, chapterNumber: true,
-        revisions: { where: { ...scope, AND: readable }, select: { type: true, tags: true } },
+        revisions: { where: { AND: [scope, readable] }, select: { type: true, tags: true } },
       },
     });
     return chapters.map(({ revisions, ...topic }) => ({
@@ -69,9 +87,11 @@ export async function available(tx: Prisma.TransactionClient, userId: string, fi
       ...publicPublication, topic: { subjectId: filters.subjectId },
       AND: [
         await readableRevision(tx, userId), bankScope(filters.bank),
+        ...(filters.quizType === 'FILL_BLANK' ? [{ tags: { has: 'fill-blank' } }]
+          : filters.quizType === 'SINGLE_CHOICE' ? [{ NOT: { tags: { has: 'fill-blank' } } }] : []),
         ...(filters.subsection ? [{ tags: { has: 'subsection:' + filters.subsection } }] : []),
       ],
-      ...(filters.quizType && { type: filters.quizType }),
+      ...(filters.quizType && { type: filters.quizType === 'FILL_BLANK' ? 'SINGLE_CHOICE' : filters.quizType }),
       ...(filters.topicIds?.length && { topicId: { in: filters.topicIds } }),
       ...(filters.difficulties?.length && { difficulty: { in: filters.difficulties } }),
     },
@@ -148,8 +168,10 @@ export async function chooseRevisions(
       ${filters.topicIds?.length ? Prisma.sql`AND t.id IN (${Prisma.join(filters.topicIds.map((id) => Prisma.sql`${id}::uuid`))})` : Prisma.empty}
       ${filters.difficulties?.length ? Prisma.sql`AND r.difficulty IN (${Prisma.join(filters.difficulties.map((d) => Prisma.sql`${d}::"Difficulty"`))})` : Prisma.empty}
       ${filters.bank === 'PAST' ? Prisma.sql`AND s."schoolGrade" = 'G12' AND 'past-question' = ANY(r.tags)`
-        : filters.bank === 'CURRENT' ? Prisma.sql`AND NOT ('past-question' = ANY(r.tags))` : Prisma.empty}
-      ${filters.quizType ? Prisma.sql`AND r.type = ${filters.quizType}::"QuestionType"` : Prisma.empty}
+        : filters.bank === 'CURRENT' ? Prisma.sql`AND ${currentChaptersSql} AND NOT ('past-question' = ANY(r.tags))` : Prisma.empty}
+      ${filters.quizType ? Prisma.sql`AND r.type = ${filters.quizType === 'FILL_BLANK' ? 'SINGLE_CHOICE' : filters.quizType}::"QuestionType"` : Prisma.empty}
+      ${filters.quizType === 'FILL_BLANK' ? Prisma.sql`AND 'fill-blank' = ANY(r.tags)`
+        : filters.quizType === 'SINGLE_CHOICE' ? Prisma.sql`AND NOT ('fill-blank' = ANY(r.tags))` : Prisma.empty}
       ${filters.subsection ? Prisma.sql`AND ${'subsection:' + filters.subsection} = ANY(r.tags)` : Prisma.empty}
       ${questionId ? Prisma.sql`AND q.id = ${questionId}::uuid` : Prisma.empty}
       ${allowMultiple ? Prisma.empty : Prisma.sql`AND r.type <> 'MULTIPLE_CHOICE'`}

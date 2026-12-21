@@ -308,7 +308,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
 
   const scenarios = [
     ['en', 'Where do I start a quiz?', /Today.*Start practice/s],
-    ['my', 'Quiz ကို ဘယ်နေရာက စဖြေရမလဲ။', /ယနေ့.*Start practice/s],
+    ['my', 'Quiz ကို ဘယ်နေရာက စဖြေရမလဲ။', /ယနေ့.*ဘာသာရပ် ရွေးပါ/s],
     ['en', 'Where do I start a timed exam?', /Today.*Timed exam.*Start exam/s],
     ['my', 'Timed exam ကို ဘယ်မှာ စရမလဲ', /ယနေ့.*အချိန်ကန့်သတ် စာမေးပွဲ/s],
     ['en', 'How do I downlod offine questions?', /Study.*Find packs/s],

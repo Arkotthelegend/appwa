@@ -626,6 +626,13 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
       expect((await topics()).body).toMatchObject([
         { chapterNumber: 1, locked: false }, { chapterNumber: 2, locked: false },
       ]);
+      const slug = randomUUID();
+      await db.grammarTopic.create({ data: { slug, title: 'Grammar', rule: 'Free rule',
+        items: { create: [{ position: 0, prompt: 'Premium exercise', answer: 'Protected answer' }] } } });
+      const grammar = async (headers: typeof learner) => (await api().get('/v1/grammar-notes').set(...headers).expect(200))
+        .body.topics.find((t: { id: string }) => t.id === slug);
+      expect(await grammar(auth('stranger'))).toMatchObject({ rule: 'Free rule', exerciseCount: 1, items: [] });
+      expect(await grammar(learner)).toMatchObject({ rule: 'Free rule', items: [{ q: 'Premium exercise', a: 'Protected answer' }] });
       const monthlyOption = async () => (await api().get(route + '/options').set(...learner).expect(200))
         .body.products.find((item: { id: string }) => item.id === product.id);
       expect(await monthlyOption()).toMatchObject({ alreadyPurchased: true, quote: null });
@@ -654,6 +661,31 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
       clock.mockRestore();
       env.MEMBERSHIP_POLICY_ENABLED = original;
       await db.supportAiConfig.update({ where: aiWhere, data: aiState });
+    }
+  });
+
+  it('starts and grades typed practice without mixing the questions into MCQ', async () => {
+    const actor = auth('stranger');
+    const topic = await db.topic.create({ data: { name: 'Unit 1', chapterNumber: 1,
+      subject: { create: { name: prefix + ' English', sortOrder: 17 } } } });
+    const q = await db.question.create({ data: { topicId: topic.id } });
+    const rev = await db.questionRevision.create({ data: {
+      topicId: topic.id, questionId: q.id, prompt: 'The sky is b___.', number: 1, tags: ['fill-blank'],
+      explanation: '', type: 'SINGLE_CHOICE', status: 'PUBLISHED', publishedAt: new Date(), approvedAt: new Date(),
+      options: { create: [{ text: 'blue', position: 0, isCorrect: true }, { text: 'black', position: 1, isCorrect: false }] },
+    } });
+    await db.question.update({ where: { id: q.id }, data: { publishedRevisionId: rev.id, headRevisionId: rev.id } });
+    const filter = { subjectId: topic.subjectId, bank: 'CURRENT', quizType: 'FILL_BLANK' };
+    expect((await api().get('/v1/questions/available-count').set(...actor)
+      .query({ ...filter, quizType: 'SINGLE_CHOICE' }).expect(200)).body.count).toBe(0);
+    for (const [text, correct] of [[' BLUE! ', true], ['red', false]]) {
+      const session = (await api().post('/v1/practice/sessions').set(...actor)
+        .send({ ...filter, requestId: randomUUID(), questionCount: 1 }).expect(201)).body;
+      const path = '/v1/practice/sessions/' + session.id;
+      const state = (await api().get(path + '/state').set(...actor).expect(200)).body;
+      expect(state.items[0].revision.fillBlank).toBe(true);
+      const grade = await api().put(path + '/items/' + state.items[0].id + '/answer').set(...actor).send({ text }).expect(200);
+      expect(grade.body.isCorrect).toBe(correct);
     }
   });
 });

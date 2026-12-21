@@ -109,3 +109,7 @@ On API 28 and newer, downloads can request unmetered Wi-Fi explicitly. A debug l
 | Room storage and local practice | `Cache.kt`, `OfflineStorage.kt`, `OfflinePractice.kt` |
 | Downloads, networking and account-scoped work | `OfflineApi.kt`, `OfflineDownloads.kt`, `OfflineWork.kt`, `Network.kt`, `SavedSignIn.kt` |
 | Navigation, offline screens and shared practice UI | `PracticeViewModel.kt`, `MainActivity.kt`, `OfflineUi.kt`, `OfflineScreens.kt`, `LearningScreens.kt` |
+
+## Practice selection
+
+Current packs omit Grade 12 Mathematics Chapter 2 and Economics Chapter 6, retaining past questions. Refresh old packs. Typed blanks use the `fill-blank` practice tag, normalize the full answer locally and sync the corresponding option ID. Typed text stays on the device. Practice automatically selects up to 50 available items per part.

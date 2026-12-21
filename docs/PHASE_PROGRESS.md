@@ -1,5 +1,15 @@
 # Phase progress
 
+## Production subject order, December 21, 2026
+
+At 23:37 Myanmar time, the Windows checkout of `a4d9676c897f32abdd34e38d40d800ee877e9761` applied `20261221000000_subject_order` to production using Prisma. The migration was the sole pending migration. Before deployment, the check found zero active timed exams and zero Daily Exam entries in progress. Prisma then reported 32 applied, no failed migrations and an up-to-date schema. The applied SQL checksum matched the checkout. All three grades had the intended subject ordering, with Myanmar 10, English 20, Mathematics 30, Chemistry 40, Physics 50 and both electives 60.
+
+PostgreSQL 17 exported the `quiz` schema in custom format to the restricted local backup folder. Archive `quiz-before-subject-order.dump`, 7,884,083 bytes, SHA-256 `1d2a6f0b8fc5cdc7ca49cbc71b20d70cc577fb6cd06d5a42f38037488b87fab9`. The table of contents, disposable restore, 31 prior migrations, sampled row digests and 11 table counts matched. The migration rehearsal and isolated API readiness check passed. The disposable containers and temporary database settings were removed.
+
+Production counts before and after matched for 21 subjects, 30,040 questions, 7 users, 9 payment submissions, 7 entitlements, 86 Grammar topics, 2,527 Grammar items, 18 practice sessions, 18 answers, 0 competition entries and 6 support tickets. No Grammar reseeding, payment changes or live scored attempts.
+
+Render access remains pending. The existing API returned 429 on the first post-migration probes. On retry, /health, /health/live and /health/ready returned 200 with status ok. Anonymous requests to /v1/subjects, /v1/grammar-notes, /v1/daily-exam/today and /v1/offline/packs returned 401. These results cover the existing deployment only. The last recorded API deployment was dep-dch68m8u01pc7385gug0 (ffa24a9) and Admin was dep-dcgetimgekts73epaptg (466a6cd). Both Admin hosts returned 200 and served `index-DDex7qU4.js`. The verified local Firebase Admin build produced `index-DmPD7-gH.js`. The payment portal was untouched. Deploy the API and then both Admin sites from the verified revision in the [release sequence](DEPLOYMENT.md).
+
 ## Hosted beta 49, December 21, 2026
 
 The Firebase-mode Admin build and hosting target verification passed on Windows. Both Admin hosts returned HTTP 200. Before rollout the hosted API readiness and Grammar endpoints returned HTTP 429. The readiness response reported `x-render-routing: hibernate-rate-limited`. Production Supabase and Render connections were unavailable. The migration, API, Render Admin and Firebase Admin updates remain pending. At 17:46 Myanmar time both health probes returned 200 and signed-out Grammar and subjects requests returned 401 on the existing service. Release commit [ef6baa0](https://github.com/AungPhyoeNaing/reed/commit/ef6baa07803d1a81eb084d13da3130c978364b4b) was pushed with Render skipped. Apply the [deployment sequence](DEPLOYMENT.md) before distributing beta 49.

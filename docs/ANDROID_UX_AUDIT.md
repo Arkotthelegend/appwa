@@ -1,5 +1,11 @@
 # Reed Android usability and performance audit
 
+## Production subject order, December 21, 2026
+
+Rechecked both copies of signed beta 49 against the [recorded APK and certificate hashes](#hosted-beta-49-december-21-2026). No Android changes or new build. With the migrated disposable restore and API from `a4d9676`, Grade 12 Economics-combination subjects appeared in curriculum order. A local display-order change reached the learner subject list. Free Chapter 1 and later chapter restrictions, full-grant access and the Grade 12 Mathematics Chapter 2 and Economics Chapter 6 exclusions passed. The Free Grammar catalog had no exercise payloads. The Premium catalog had 2,527 exercises. The snapshot contained no published revisions tagged `fill-blank`.
+
+These were isolated service checks. Live signed-in Free and Premium sessions, Admin-to-device ordering, typed content, Daily Exam reminders and physical-device checks remain open. [Production migration](PHASE_PROGRESS.md#production-subject-order-december-21-2026).
+
 ## Hosted beta 49, December 21, 2026
 
 Windows build from the client practice changes based on `0938ffc`. [Reed 0.1.48-beta](../android-app/app/build/outputs/apk/beta/Reed-0.1.48-beta-hosted.apk) uses package `org.myanmarpractice.app.beta`, version code 49 and `https://reed-v0z7.onrender.com/`. Firebase, Google sign-in and payment reference submission were configured. APK SHA-256 `bf44ea0e0d98c665f008c6017372dee18eacf223644d6616dff38107011a86cf`. The v2 signature verified against the existing beta certificate `cfe2faa045282d4af4ce6be83b2e1f71da0247a05e66f4652998bae2538df5a0`.

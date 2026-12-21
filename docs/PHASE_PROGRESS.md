@@ -1,5 +1,11 @@
 # Phase progress
 
+## Beta 53 rollout, December 22, 2026
+
+Released `d5dbf9d` on [Render API](https://dashboard.render.com/web/srv-dbtbertckfvc73ec75u0/deploys/dep-dckodkmk1f9s73a74u6g). GET /health, /health/live and /health/ready returned 200 ok. Anonymous requests to /v1/subjects, /v1/grammar-notes, /v1/daily-exam/today and /v1/offline/packs returned 401.
+
+[Render Admin](https://dashboard.render.com/static/srv-dbtc6jgae00c73aam3jg/deploys/dep-dckoeetg1s2s73fdq0j0) and [Firebase Admin](https://reed-774b9.web.app) both served HTTP 200 and index-KWyoB1b0.js matching the local Firebase build byte for byte. Firebase target verification passed. Payment entry script text matched the Firebase build despite different filenames. No payment deployment or database migration.
+
 ## Notes redesign, December 22, 2026
 
 Android 0.1.52-beta (53), Windows working tree based on `9393cd3` including the beta 52 changes. Signed `Reed-0.1.52-beta-hosted.apk` targets https://reed-v0z7.onrender.com/. The final APK is 15,943,375 bytes, SHA-256 `d0c702e2c05d379276e376e3f9ef5671b2cf0cbb83de6ab67fc8d9121f54af86`. The v2 signature matched the previous beta signer. The Infinix X678B upgraded from 52 in place and retained sign-in.

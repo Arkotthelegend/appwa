@@ -1,5 +1,9 @@
 # Reed development roadmap
 
+## Beta 53 rollout, December 22, 2026
+
+[Production verification](PHASE_PROGRESS.md#beta-53-rollout-december-22-2026) for `d5dbf9d` passed on Render API, Render Admin and Firebase Admin. See the [Android verification scope](ANDROID_UX_AUDIT.md#beta-53-rollout-december-22-2026).
+
 ## Notes redesign, December 22, 2026
 
 Beta 53 updates all six Notes subjects, including section search, dialogue layouts, scrollable lesson headings and answer counts. [Physical and emulator checks](ANDROID_UX_AUDIT.md#notes-redesign-december-22-2026) · [Signed build](PHASE_PROGRESS.md#notes-redesign-december-22-2026) · [Learner guide](ANDROID_APP.md#finding-and-reading-notes)

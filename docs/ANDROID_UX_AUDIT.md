@@ -1,5 +1,9 @@
 # Reed Android usability and performance audit
 
+## Beta 53 rollout, December 22, 2026
+
+Reverified the beta 53 APK for `d5dbf9d` with Android Build Tools 36.0.0 on Windows. The v2 signature passed and the delivery copy matched the SHA-256 in [phase progress](PHASE_PROGRESS.md#notes-redesign-december-22-2026). Phone checks below preceded the API rollout. Post-deploy checks covered public health endpoints, authentication boundaries and web assets.
+
 ## Notes redesign, December 22, 2026
 
 On the Infinix X678B (API 34), signed beta 53 upgraded beta 52 in place. Reviewed the English UI in dark and light modes and restored dark mode. Checked the six-subject menu, Past Simple note and locked Direct Indirect exercise, Grade 11 Myanmar Drama answer, English dialogue turns and Grade 12 Q&A, Physics chapter previews and five revealed formulas, Chemistry definition and Grade 12 Economics definition in Myanmar script. No practice or exam entries were created by these checks.

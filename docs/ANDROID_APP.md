@@ -1,5 +1,7 @@
 # Android learning app
 
+The app interface is in English, including after an upgrade. Support chat still offers English and Myanmar replies. At the top of the main tabs, tap your photo or the person icon to open **Account → Profile**. Long names shorten to fit. The trophy shows your Elo rating when available. Use the far-right button to switch between light and dark mode.
+
 On a configured Android build, choose **Continue with Google** and select your Google account. Returning learners should use the original sign-in method to reopen their existing progress. [Google sign-in setup](FIREBASE_SETUP.md#android-google-sign-in)
 
 
@@ -7,7 +9,7 @@ Under **Study → Ranked competitions**, open a scheduled event to see the Myanm
 
 | Tab | What you can open |
 | --- | --- |
-| **Today** (ယနေ့) | Start or resume practice, open offline practice when disconnected, start or resume a timed exam while connected, and choose your grade and subject. |
+| **Today** (ယနေ့) | Start or resume practice, open offline practice when disconnected, start or resume a timed exam while connected, and choose a subject for your saved grade. |
 | **Study** (လေ့လာရန်) | A compact menu for wrong-answer review, bookmarks, progress, history, the offline library, and ranked competitions. |
 | **Old questions** (မေးခွန်းဟောင်း) | Grade 12 only. Practise past papers by subject, chapter or unit, and quiz type. |
 | **Notes** (မှတ်စု) | Free offline **Grammar** notes and self-check cards, **Myanmar** vocabulary and figures of speech by grade, plus **Physics**, **Chemistry**, **Economics**, and **English Dialogues & Q&A** notes by grade. |
@@ -21,7 +23,7 @@ Download Chapter 1 packs for unlimited offline practice. Later chapters require 
 
 ## Normal practice
 
-Under **Today → Today’s practice**, tap **G10**, **G11**, or **G12**. Your saved grade opens its subject cards directly. If you tap a different grade, confirm the grade change to keep your current subject combination and open the new grid. If you have yet to set a combination, choose one when prompted.
+Under **Today → Today’s practice**, tap **Start practice** to see subjects for your saved grade and combination. To change either, tap your photo and open **Learning Profile → Change**. Complete setup if prompted on first use.
 
 1. Choose a subject, then tap one chapter or unit.
 2. Choose **Single choice**, **True or false** or **Select multiple answers** where available. **Fill in the blank (coming soon)** is disabled. Questions with a blank and answer choices stay under **Single choice**.
@@ -61,7 +63,7 @@ The app follows the system theme until you choose light or dark mode with the he
 
 Reed requests a 90 Hz refresh rate on displays with a 90 Hz mode at the current resolution. Other displays use Android's default refresh-rate selection. Android and the phone's display and battery settings determine the active rate.
 
-Reed uses a Binance-inspired yellow and charcoal palette across its Android screens. Dark mode uses neutral charcoal reading surfaces and translucent featured panels and navigation. Primary actions use bright yellow with dark text in both themes. The theme toggle has a subtly recessed icon. The Daily Exam card on Today has a gold header with a stopwatch. The schedule and exam action sit on a surface that follows your light or dark theme. The practice card groups your daily goal, grade shortcuts and timed exam. A selected answer has a gold outline. After grading, symbols and text identify correct answers and incorrect selections. The timed exam keeps its countdown, answered count, and question list above the scrolling question on taller displays at standard text sizes. On shorter displays and at larger text sizes, those controls scroll with the question. The timer highlights the final minute in orange. The light theme uses white and neutral-gray surfaces, with a darker gold for text links and outlined controls.
+Reed uses a Binance-inspired yellow and charcoal palette across its Android screens. Dark mode uses neutral charcoal reading surfaces and translucent featured panels and navigation. Primary actions use bright yellow with dark text in both themes. The theme toggle has a subtly recessed icon. The Daily Exam card on Today has a gold header with a stopwatch. The schedule and exam action sit on a surface that follows your light or dark theme. The practice card groups your daily goal, Start practice and Timed exam. A selected answer has a gold outline. After grading, symbols and text identify correct answers and incorrect selections. The timed exam keeps its countdown, answered count, and question list above the scrolling question on taller displays at standard text sizes. On shorter displays and at larger text sizes, those controls scroll with the question. The timer highlights the final minute in orange. The light theme uses white and neutral-gray surfaces, with a darker gold for text links and outlined controls.
 
 **Account → Settings → Practice sounds** (လေ့ကျင့်မှု အသံများ) is off by default. Turn it on to hear a short cue when you start regular practice from setup, add or remove a bookmark on a practice question, save a graded answer, or finish practice. Downloaded practice uses the same cues. The phone must be in normal sound mode. Feedback also appears on screen. Timed exams use the on-screen timer and palette.
 
@@ -95,7 +97,7 @@ On the Payments tab, the wallet card shows the selected recipient’s name above
 
 Open **Account → Profile → Add profile photo** (အကောင့် → ကိုယ်ရေးအချက်အလက် → ကိုယ်ရေးပုံ ထည့်ရန်) and pick an image. Reed saves a centered square crop to your account. Tap the profile picture to open it. Pinch or use **+** and **−** to zoom, and drag to move around the enlarged photo. Double-tap to zoom in or return to the full image. Tap **Close** (ပိတ်ရန်) or use Android Back to return to your profile. A photo already displayed on the profile can also be viewed offline. Use **Change profile photo** (ကိုယ်ရေးပုံ ပြောင်းရန်) to replace it or **Remove photo** (ပုံ ဖယ်ရန်) and confirm to restore the default icon. Connect to the internet to load or update the photo.
 
-Turn on **Show my photo in rankings** (အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ပြရန်) to let other signed-in learners see your photo beside your name wherever you appear on the Daily, Weekly, or Elo leaderboards. The switch starts off for each new or replacement photo. When you turn it off or remove the photo, refreshed rankings show the default icon. [Leaderboard refresh behavior](LEADERBOARDS.md)
+New and replacement photos are private. This build has no ranking photo switch. If a photo was already shared, replace or remove it to hide it when rankings refresh. [Leaderboard refresh behavior](LEADERBOARDS.md)
 
 You can ask Support chat in short phrases such as “quiz no wifi” or “login မရဘူး”. If Reed offers two topics, reply “first” or “second” (“ပထမ” or “ဒုတိယ”). For a study break, try “study plan” or “၁၂ × ၃”.
 
@@ -167,7 +169,7 @@ When signed in and online, opening **Notes → Grammar** (or tapping **Refresh**
 
 ## Longer loading waits
 
-After two seconds of continuous app-wide loading, Reed opens a full-screen study break with a looping bot animation and encouragement in your selected language. Choose **Return to screen** to dismiss the study break while the request continues. The screen follows Reed’s light or dark theme and closes as soon as the request finishes. The illustration stays still when Android animations are disabled. Downloads, answer sync, question diagrams and competition results show encouragement in their loading area.
+After two seconds of continuous app-wide loading, Reed opens a full-screen study break with a looping bot animation and encouragement in English. Choose **Return to screen** to dismiss the study break while the request continues. The screen follows Reed’s light or dark theme and closes as soon as the request finishes. The illustration stays still when Android animations are disabled. Downloads, answer sync, question diagrams and competition results show encouragement in their loading area.
 
 ## Learning Profile and grade filtering
 

@@ -11,6 +11,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -29,6 +30,7 @@ internal fun LearnerSections(
     @StringRes initialSection: Int = labels.firstOrNull() ?: 0,
     study: Boolean = false,
     enabled: Boolean = true,
+    selection: MutableIntState? = null,
     content: @Composable ColumnScope.(Int) -> Unit,
 ) {
     if (labels.isEmpty()) {
@@ -36,7 +38,7 @@ internal fun LearnerSections(
         return
     }
 
-    var selected by rememberSaveable(initialSection) { mutableIntStateOf(initialSection) }
+    var selected by selection ?: rememberSaveable(initialSection) { mutableIntStateOf(initialSection) }
     val pages = rememberSaveableStateHolder()
     val activeSection = selected
     Column(modifier.fillMaxWidth()) {

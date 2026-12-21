@@ -18,7 +18,7 @@ export const supportGuides = {
     title: { en: 'About Reed', my: 'Reed အကြောင်း' },
     feature: /\b(?:about reed|reed app|reed features)\b|reed\s*(?:အကြောင်း|ဆိုတာ)/u,
     answer: {
-      en: 'Reed is an Android study app for learners in Myanmar. You can practise objective questions by subject and topic, take timed exams, download question packs for offline use, review your mistakes, and read offline Grammar, Myanmar, Physics, Chemistry, Economics, and English notes. On Today, tap G10, G11, or G12 to begin, or open Notes for free offline cards and reading notes.',
+      en: 'Reed is an Android study app for learners in Myanmar. You can practise objective questions by subject and topic, take timed exams, download question packs for offline use, review your mistakes, and read offline Grammar, Myanmar, Physics, Chemistry, Economics, and English notes. On Today, tap Start practice to begin, or open Notes for free offline cards and reading notes.',
       my: 'Reed ဟာ မြန်မာနိုင်ငံက သင်ယူသူတွေအတွက် Android လေ့ကျင့်ရေးအက်ပ်ပါ။ ဘာသာရပ်နဲ့ အခန်းအလိုက် မေးခွန်းတွေကို လေ့ကျင့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်သလို အင်တာနက်မရှိချိန် လေ့ကျင့်ဖို့ မေးခွန်းအစုတွေကို ဒေါင်းလုဒ်လုပ်ထားနိုင်ပါတယ်။ မှတ်စု (Notes) ထဲမှာ Grammar၊ မြန်မာစာ၊ ရူပဗေဒ၊ ဓာတုဗေဒ၊ ဘောဂဗေဒနဲ့ အင်္ဂလိပ်စာ မှတ်စုတွေကို အင်တာနက်မလိုဘဲ ဖတ်နိုင်ပါတယ်။',
     },
     related: ['practice', 'grammarNotes', 'offline'],
@@ -28,8 +28,8 @@ export const supportGuides = {
     title: { en: 'What’s new in Reed', my: 'Reed ရဲ့ လုပ်ဆောင်ချက်အသစ်များ' },
     feature: /^(?:what s new|what is new|new features|recent changes)$|\b(?:what(?: s| is) new in (?:reed|the (?:reed )?app)|reed (?:new features|recent changes)|new reed features|what changed (?:in|on) (?:reed|the (?:reed )?app|(?:the )?today tab)|what(?: s| is) on (?:the )?today tab)\b|reed.{0,16}(?:ဘာအသစ်|ဘာတွေ\s*ပြောင်း|လုပ်ဆောင်ချက်\s*အသစ်)/u,
     answer: {
-      en: 'On Today, the gold Daily Exam card shows the schedule and the action available now. Under Today’s practice, tap G10, G11, or G12 to open the subject grid, or open Timed exam. Find recent sessions in Study → History, and open Notes → Grammar for offline tap-to-reveal grammar notes. In Account → Profile, the calendar opens Daily Leaderboard and the trophy opens Leaderboard.',
-      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အချိန်ဇယားနဲ့ လက်ရှိ သုံးနိုင်တဲ့ ခလုတ်ကို ပြပါတယ်။ ယနေ့ လေ့ကျင့်မှုမှာ G10၊ G11 သို့မဟုတ် G12 ကို နှိပ်ပြီး ဘာသာရပ်ကတ်တွေကို ဖွင့်နိုင်ပါတယ်။ အရင်လေ့ကျင့်မှုတွေကို လေ့လာရန် → မှတ်တမ်းမှာ ကြည့်ပါ။ မှတ်စု → Grammar မှာ အော့ဖ်လိုင်း Grammar မှတ်စုတွေကို တစ်ကြောင်းချင်း ထောက်ကြည့်နိုင်ပါတယ်။ အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ပြက္ခဒိန်ပုံက နေ့စဉ် အဆင့်ဇယားကို ဖွင့်ပြီး ဖလားပုံက အဆင့်စာရင်းကို ဖွင့်ပါတယ်။',
+      en: 'On Today, the gold Daily Exam card shows the schedule and the action available now. Tap your photo at the top to open Profile. The trophy beside your name shows your Elo when available. Under Today’s practice, tap Start practice to open the subject grid, or open Timed exam. Find recent sessions in Study → History, and open Notes → Grammar for offline tap-to-reveal grammar notes. In Account → Profile, the calendar opens Daily Leaderboard and the trophy opens Leaderboard.',
+      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အချိန်ဇယားနဲ့ လက်ရှိ သုံးနိုင်တဲ့ ခလုတ်ကို ပြပါတယ်။ အပေါ်က ကိုယ်ရေးပုံကို နှိပ်ရင် Profile ပွင့်ပါတယ်။ Elo ရှိရင် နာမည်ဘေးက ဆုဖလားပုံနဲ့အတူ ပြပါတယ်။ ယနေ့ လေ့ကျင့်မှုမှာ Start practice ကို နှိပ်ပြီး ဘာသာရပ်ကတ်တွေကို ဖွင့်နိုင်ပါတယ်။ အရင်လေ့ကျင့်မှုတွေကို လေ့လာရန် → မှတ်တမ်းမှာ ကြည့်ပါ။ မှတ်စု → Grammar မှာ အော့ဖ်လိုင်း Grammar မှတ်စုတွေကို တစ်ကြောင်းချင်း ထောက်ကြည့်နိုင်ပါတယ်။ အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ပြက္ခဒိန်ပုံက နေ့စဉ် အဆင့်ဇယားကို ဖွင့်ပြီး ဖလားပုံက အဆင့်စာရင်းကို ဖွင့်ပါတယ်။',
     },
     related: ['dailyExam', 'grammarNotes', 'learningProfile', 'practiceHistory'],
   },
@@ -54,12 +54,12 @@ export const supportGuides = {
     related: ['signin', 'access', 'practice'],
   },
   practice: {
-    screen: 'Today → Subject → Chapter → Quiz type → Whole chapter or subsection → Setup',
+    screen: 'Today → Start practice → Subject → Chapter → Quiz type → Whole chapter or subsection → Setup',
     title: { en: 'Start a practice quiz', my: 'လေ့ကျင့်မှု စတင်ရန်' },
     feature: /\b(?:quiz|normal practice|regular practice|practice|practise)\b|ပုံမှန်\s*လေ့ကျင့်|စ\s*ဖြေ/u,
     answer: {
-      en: '1. On Today, tap G10, G11, or G12. Confirm a grade change when prompted.\n2. Tap a card in the subject grid, choose one chapter and a quiz type, then choose Whole chapter or an available subsection.\n3. Choose a question count and tap Start practice. For Grade 12 past papers, start from Old questions. Typed fill-in-the-blank practice is coming soon.',
-      my: '၁။ ယနေ့မှာ G10၊ G11 သို့မဟုတ် G12 ကို နှိပ်ပါ။ အတန်းပြောင်းရင် အတည်ပြုပါ။\n၂။ ဘာသာရပ်ကတ်ကို နှိပ်ပြီး အခန်းတစ်ခန်းနဲ့ မေးခွန်းအမျိုးအစားကို ရွေးပါ။ အခန်းတစ်ခုလုံး သို့မဟုတ် ရနိုင်တဲ့ အခန်းခွဲကို ရွေးပါ။\n၃။ မေးခွန်းအရေအတွက် ရွေးပြီး လေ့ကျင့်မှု စတင်ရန် ကို နှိပ်ပါ။ Grade 12 စာမေးပွဲဟောင်းတွေအတွက် မေးခွန်းဟောင်း မှာ စတင်ပါ။ ကွက်လပ်ဖြည့်ကို နောက်ပိုင်းမှာ သုံးနိုင်ပါမယ်။',
+      en: '1. On Today, tap Start practice. To change grade or combination, tap your photo and open Learning Profile.\n2. Tap a card in the subject grid, choose one chapter and a quiz type, then choose Whole chapter or an available subsection.\n3. Choose a question count and tap Start practice. For Grade 12 past papers, start from Old questions. Typed fill-in-the-blank practice is coming soon.',
+      my: '၁။ ယနေ့မှာ Start practice ကို နှိပ်ပါ။ အတန်းနဲ့ ဘာသာတွဲပြောင်းဖို့ ကိုယ်ရေးပုံကိုနှိပ်ပြီး Learning Profile ကို ဖွင့်ပါ။\n၂။ ဘာသာရပ်ကတ်ကို နှိပ်ပြီး အခန်းတစ်ခန်းနဲ့ မေးခွန်းအမျိုးအစားကို ရွေးပါ။ အခန်းတစ်ခုလုံး သို့မဟုတ် ရနိုင်တဲ့ အခန်းခွဲကို ရွေးပါ။\n၃။ မေးခွန်းအရေအတွက် ရွေးပြီး လေ့ကျင့်မှု စတင်ရန် ကို နှိပ်ပါ။ Grade 12 စာမေးပွဲဟောင်းတွေအတွက် မေးခွန်းဟောင်း မှာ စတင်ပါ။ ကွက်လပ်ဖြည့်ကို နောက်ပိုင်းမှာ သုံးနိုင်ပါမယ်။',
     },
     related: ['exam', 'offline', 'progress'],
   },
@@ -168,8 +168,8 @@ export const supportGuides = {
     title: { en: 'Grade and Subject Combination', my: 'အတန်းနှင့် ဘာသာတွဲ' },
     feature: /\b(?:learning profile|subject combination|biology combination|economics combination|(?:choose|set|switch|change|select) (?:my |your |a )?grade)\b|အတန်း.{0,14}(?:ရွေး|ပြောင်း|သတ်မှတ်)|ဘာသာတွဲ|သင်ယူမှု\s*အချက်အလက်/u,
     answer: {
-      en: 'On Today, tap G10, G11, or G12 to open practice for that grade. To edit your subject combination, open Account → Profile → Learning Profile. Select your grade (Grade 10, Grade 11, or Grade 12) and subject combination (Biology Combination or Economics Combination). Your selection syncs to your account across devices and filters subjects, practice, timed exams, Daily Exam, and offline packs. You cannot change your profile during an active exam.',
-      my: 'ယနေ့မှာ G10၊ G11 သို့မဟုတ် G12 ကို နှိပ်ပါ။ အကောင့် → ကိုယ်ရေးအချက်အလက် → သင်ယူမှု အချက်အလက်ကနေလည်း သင်၏အတန်း (Grade 10, Grade 11, Grade 12) နှင့် ဘာသာတွဲ (Bio တွဲ သို့မဟုတ် Eco တွဲ) ကို ရွေးချယ်ပါ။ ရွေးချယ်မှုသည် စက်အားလုံးတွင် သင့်အကောင့်နှင့် ချိတ်ဆက်သိမ်းဆည်းပေးပြီး ဘာသာရပ်များ၊ လေ့ကျင့်မှု၊ အချိန်ကန့်သတ် စာမေးပွဲ၊ နေ့စဉ် စာမေးပွဲနှင့် အော့ဖ်လိုင်း မေးခွန်းများကို စစ်ထုတ်ပေးပါသည်။ စာမေးပွဲ ဖြေဆိုနေစဉ်အတွင်း ပြောင်းလဲ၍ မရပါ။',
+      en: 'Tap your photo at the top or open Account → Profile → Learning Profile. Select your grade (Grade 10, Grade 11, or Grade 12) and subject combination (Biology Combination or Economics Combination). Your selection syncs to your account across devices and filters subjects, practice, timed exams, Daily Exam, and offline packs. You cannot change your profile during an active exam.',
+      my: 'အပေါ်က ကိုယ်ရေးပုံကို နှိပ်ပြီး Profile → Learning Profile မှာ သင်၏အတန်း (Grade 10, Grade 11, Grade 12) နှင့် ဘာသာတွဲ (Bio တွဲ သို့မဟုတ် Eco တွဲ) ကို ရွေးချယ်ပါ။ ရွေးချယ်မှုသည် စက်အားလုံးတွင် သင့်အကောင့်နှင့် ချိတ်ဆက်သိမ်းဆည်းပေးပြီး ဘာသာရပ်များ၊ လေ့ကျင့်မှု၊ အချိန်ကန့်သတ် စာမေးပွဲ၊ နေ့စဉ် စာမေးပွဲနှင့် အော့ဖ်လိုင်း မေးခွန်းများကို စစ်ထုတ်ပေးပါသည်။ စာမေးပွဲ ဖြေဆိုနေစဉ်အတွင်း ပြောင်းလဲ၍ မရပါ။',
     },
     related: ['dailyExam', 'practice', 'offline'],
   },
@@ -268,8 +268,8 @@ export const supportGuides = {
     title: { en: 'Profile photo', my: 'ကိုယ်ရေးပုံ' },
     feature: /\b(?:profile (?:photo|picture|image|pic)|avatars?|leaderboard (?:photo|picture)|(?:photo|picture).{0,22}(?:leaderboards?|rankings))\b|ကိုယ်ရေး\s*(?:ပုံ|ဓာတ်ပုံ)|ပရိုဖိုင်\s*(?:ပုံ|ဓာတ်ပုံ)/u,
     answer: {
-      en: 'While online, open Account → Profile and tap Add profile photo or Change profile photo. Choose an image. If the photo controls are missing, your installed build may not include them. New and replacement photos start with sharing off. Turn on Show my photo in rankings to share it with other signed-in learners on Daily, Weekly and Elo leaderboards. Turn the switch off to hide it when rankings refresh, or tap Remove photo and confirm to remove it from your account.',
-      my: 'အင်တာနက် ချိတ်ပြီး အကောင့် → ကိုယ်ရေးအချက်အလက်ကို ဖွင့်ပါ။ ကိုယ်ရေးပုံ ထည့်ရန် သို့မဟုတ် ကိုယ်ရေးပုံ ပြောင်းရန်ကို နှိပ်ပြီး ပုံရွေးပါ။ ပုံခလုတ်တွေ မပေါ်ရင် သင့်ဗားရှင်းမှာ မပါသေးတာ ဖြစ်နိုင်ပါတယ်။ ပုံအသစ်ထည့်တိုင်း မျှဝေမှု ပိတ်ထားပါတယ်။ နေ့စဉ်၊ အပတ်စဉ်နဲ့ Elo အဆင့်စာရင်းမှာ အကောင့်ဝင်ထားတဲ့ အခြားသင်ယူသူတွေကို ပြချင်ရင် အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ပြရန်ကို ဖွင့်ပါ။ ပြန်ပိတ်ရင် အဆင့်စာရင်း အသစ်ပြန်ဖွင့်တဲ့အခါ မူလပုံ ပြပါမယ်။ အကောင့်ကနေ ဖယ်ချင်ရင် ပုံ ဖယ်ရန်ကို နှိပ်ပြီး အတည်ပြုပါ။',
+      en: 'While online, open Account → Profile and tap Add profile photo or Change profile photo. Choose an image. New and replacement photos start with sharing off. There is no sharing switch in this build. To hide a previously shared photo from Daily, Weekly and Elo leaderboards, replace it or tap Remove photo and confirm. Rankings update on refresh.',
+      my: 'အင်တာနက် ချိတ်ပြီး အကောင့် → ကိုယ်ရေးအချက်အလက်ကို ဖွင့်ပါ။ ကိုယ်ရေးပုံ ထည့်ရန် သို့မဟုတ် ကိုယ်ရေးပုံ ပြောင်းရန်ကို နှိပ်ပြီး ပုံရွေးပါ။ ပုံအသစ်ထည့်တိုင်း မျှဝေမှု ပိတ်ထားပါတယ်။ ဒီဗားရှင်းမှာ မျှဝေဖို့ ခလုတ်မပါပါ။ အရင်မျှဝေထားတဲ့ပုံကို ဖျောက်ဖို့ Change profile photo နဲ့ ပုံပြောင်းပါ။ ဒါမှမဟုတ် Remove photo ကိုနှိပ်ပြီး အတည်ပြုပါ။ အဆင့်စာရင်း အသစ်ပြန်ဖွင့်တဲ့အခါ မူလပုံ ပြပါမယ်။',
     },
     related: ['access', 'support'],
   },

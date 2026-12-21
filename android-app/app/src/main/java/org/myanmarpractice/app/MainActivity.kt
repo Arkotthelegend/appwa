@@ -45,6 +45,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -68,7 +69,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -122,10 +126,6 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             var showingWelcome by remember { mutableStateOf(playWelcome) }
-            var language by remember {
-                val saved = display.getString("language", null)
-                mutableStateOf(AppLanguage.entries.firstOrNull { it.tag == saved } ?: AppLanguage.Myanmar)
-            }
             var darkThemeOverride by remember { mutableStateOf(savedDarkTheme) }
             var soundsEnabled by remember { mutableStateOf(display.getBoolean("practice_sounds", false)) }
             LaunchedEffect(soundsEnabled) {
@@ -137,7 +137,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(showingWelcome, darkTheme) {
                 if (!showingWelcome) applyReedSystemBars(darkTheme)
             }
-            PracticeTheme(language, dark = darkTheme) {
+            PracticeTheme(AppLanguage.English, dark = darkTheme) {
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) {
                     if (playWelcome) {
@@ -156,15 +156,11 @@ class MainActivity : ComponentActivity() {
                         ReedWelcomeScreen()
                     } else {
                         PracticeApp(
-                            state, viewModel, language,
+                            state, viewModel,
                             soundsEnabled = soundsEnabled,
                             setSoundsEnabled = { enabled ->
                                 soundsEnabled = enabled
                                 display.edit().putBoolean("practice_sounds", enabled).apply()
-                            },
-                            chooseLanguage = { selected ->
-                                language = selected
-                                display.edit().putString("language", selected.tag).apply()
                             },
                             toggleTheme = {
                                 val selected = !darkTheme
@@ -217,20 +213,20 @@ class MainActivity : ComponentActivity() {
 private fun PracticeApp(
     state: PracticeState,
     viewModel: PracticeViewModel,
-    language: AppLanguage,
     soundsEnabled: Boolean,
     setSoundsEnabled: (Boolean) -> Unit,
-    chooseLanguage: (AppLanguage) -> Unit,
     toggleTheme: () -> Unit,
 ) {
     val nav = rememberNavController()
     val latestState = rememberUpdatedState(state)
-    val currentLanguage = rememberUpdatedState(language)
-    val updateLanguage = rememberUpdatedState(chooseLanguage)
     val updateTheme = rememberUpdatedState(toggleTheme)
     val currentSoundsEnabled = rememberUpdatedState(soundsEnabled)
     val updateSounds = rememberUpdatedState(setSoundsEnabled)
     var leavePractice by rememberSaveable { mutableStateOf(false) }
+    val accountSection = rememberSaveable(state.account?.id) { mutableIntStateOf(R.string.section_profile) }
+    LaunchedEffect(state.account?.id, state.offline) {
+        if (state.account != null && !state.offline) viewModel.refreshProfilePhoto()
+    }
     var homeTab by rememberSaveable { mutableStateOf(HomeTab.Today) }
     var tabHistory by rememberSaveable { mutableStateOf(arrayListOf<HomeTab>()) }
     val showPast = state.account?.parsedGrade == SchoolGrade.G12
@@ -337,7 +333,7 @@ private fun PracticeApp(
                             if (route == state.screen) key(route, state.questionKey) {
                                 if (route == Screen.Login) {
                                     ReedLoginScreen(
-                                        state, currentLanguage.value, updateLanguage.value,
+                                        state,
                                         viewModel::login, viewModel::register,
                                         viewModel::clearAuthenticationError, viewModel::retry,
                                         updateTheme.value,
@@ -345,7 +341,10 @@ private fun PracticeApp(
                                     )
                                 } else Column(Modifier.fillMaxSize()) {
                                     if (route != Screen.SupportChat) {
-                                        PracticeHeader(route, state.busy, currentLanguage.value, updateLanguage.value, updateTheme.value) {
+                                        PracticeHeader(state, updateTheme.value, openProfile = {
+                                            accountSection.intValue = R.string.section_profile
+                                            selectTab(HomeTab.Account)
+                                        }) {
                                             if (route == Screen.Question) leavePractice = true else navigateBack.value()
                                         }
                                     }
@@ -368,7 +367,9 @@ private fun PracticeApp(
                                                         ) { tab ->
                                                             tabState.SaveableStateProvider(tab.name) {
                                                                 val sections = if (tab == HomeTab.Account) AccountSections else emptyList()
-                                                                LearnerSections(Modifier.fillMaxSize(), labels = sections, enabled = !state.busy) { section ->
+                                                                LearnerSections(Modifier.fillMaxSize(), labels = sections,
+                                                                    selection = if (tab == HomeTab.Account) accountSection else null,
+                                                                    enabled = !state.busy) { section ->
                                                                     LearningStatus(state, viewModel::retry)
                                                                     LearningHome(state, viewModel, tab, section, currentSoundsEnabled.value, updateSounds.value)
                                                                 }
@@ -558,31 +559,47 @@ internal fun ScreenLazyColumn(modifier: Modifier, study: Boolean = false, conten
 }
 
 @Composable
-private fun PracticeHeader(
-    route: Screen,
-    busy: Boolean,
-    language: AppLanguage,
-    selectLanguage: (AppLanguage) -> Unit,
+internal fun PracticeHeader(
+    state: PracticeState,
     toggleTheme: () -> Unit,
+    openProfile: () -> Unit,
     back: () -> Unit,
 ) {
+    val route = state.screen
+    val busy = state.busy
     if (route == Screen.Home) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Image(painterResource(R.drawable.reed_logo), contentDescription = null,
-                    modifier = Modifier.size(28.dp).clip(MaterialTheme.shapes.small))
-                Text(stringResource(R.string.app_name), Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                ThemeToggle(toggleTheme)
-                OptionDropdown(stringResource(R.string.language), AppLanguage.entries, { it == language },
-                    { stringResource(it.label) }, compact = true, onSelect = selectLanguage)
+        val profile = stringResource(R.string.section_profile)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(Modifier.size(48.dp).clip(CircleShape)
+                .clickable(enabled = !busy, role = Role.Button, onClick = openProfile)
+                .semantics { contentDescription = profile }, contentAlignment = Alignment.Center) {
+                ProfileAvatar(state.profilePhoto?.bitmap, Modifier.size(40.dp))
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(state.account?.displayName?.takeIf { it.isNotBlank() } ?: profile,
+                    Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                state.competitive.profile?.rating?.let { rating ->
+                    val label = stringResource(R.string.current_elo, rating)
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                        Row(Modifier.semantics { contentDescription = label }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            PracticeSymbol(PracticeIcon.Trophy, Modifier.size(18.dp))
+                            Text(rating.toString(), style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+            ThemeToggle(toggleTheme)
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     } else {
         val frame = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
         val row = if (route in studyRoutes) frame else frame.padding(vertical = 6.dp)

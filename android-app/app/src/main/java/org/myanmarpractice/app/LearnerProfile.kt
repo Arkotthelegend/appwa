@@ -23,14 +23,12 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,7 +37,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,15 +68,11 @@ internal fun LearnerProfile(state: PracticeState, vm: PracticeViewModel) {
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         uri?.let { vm.uploadProfilePhoto(resolver, it) }
     }
-    LaunchedEffect(state.account?.id, state.offline) {
-        if (!state.offline) vm.refreshProfilePhoto()
-    }
     LearnerProfileCard(
         state = state,
         choosePhoto = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
         removePhoto = vm::removeProfilePhoto,
         retryPhoto = vm::refreshProfilePhoto,
-        changeSharing = vm::setRankingPhotoVisibility,
     )
     LearningProfileCard(state, vm)
 }
@@ -196,8 +189,8 @@ internal fun CurriculumSetupScreen(state: PracticeState, vm: PracticeViewModel) 
         return
     }
     val account = state.account
-    var selectedGrade by rememberSaveable(account?.id, state.practiceGradePreset) {
-        mutableStateOf(state.practiceGradePreset ?: account?.parsedGrade)
+    var selectedGrade by rememberSaveable(account?.id) {
+        mutableStateOf(account?.parsedGrade)
     }
     var selectedCombination by rememberSaveable(account?.id) { mutableStateOf(account?.parsedCombination) }
     var validationError by rememberSaveable { mutableStateOf(false) }
@@ -224,7 +217,6 @@ internal fun CurriculumSetupScreen(state: PracticeState, vm: PracticeViewModel) 
             saving = state.curriculumSaving,
             enabled = enabled,
             showCancel = true,
-            gradeLocked = state.practiceGradePreset != null,
             onCancel = vm::cancelCurriculumSetup,
             onSave = {
                 val g = selectedGrade
@@ -252,34 +244,29 @@ private fun CurriculumSelectorForm(
     showCancel: Boolean,
     onCancel: () -> Unit,
     onSave: () -> Unit,
-    gradeLocked: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
 
-    if (gradeLocked && selectedGrade != null) {
-        Text(stringResource(selectedGrade.label), style = type.titleMedium)
-    } else {
-        Text(stringResource(R.string.choose_your_grade), style = type.titleMedium)
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap),
-            verticalArrangement = Arrangement.spacedBy(ReedLayout.gap),
-        ) {
-            SchoolGrade.entries.forEach { grade ->
-                val selected = selectedGrade == grade
-                FilterChip(
-                    selected = selected,
-                    onClick = { onSelectGrade(grade) },
-                    enabled = enabled,
-                    label = { Text(stringResource(grade.label)) },
-                    modifier = Modifier.heightIn(min = ReedLayout.touch),
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = colors.primaryContainer,
-                        selectedLabelColor = colors.onPrimaryContainer,
-                    ),
-                )
-            }
+    Text(stringResource(R.string.choose_your_grade), style = type.titleMedium)
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap),
+        verticalArrangement = Arrangement.spacedBy(ReedLayout.gap),
+    ) {
+        SchoolGrade.entries.forEach { grade ->
+            val selected = selectedGrade == grade
+            FilterChip(
+                selected = selected,
+                onClick = { onSelectGrade(grade) },
+                enabled = enabled,
+                label = { Text(stringResource(grade.label)) },
+                modifier = Modifier.heightIn(min = ReedLayout.touch),
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = colors.primaryContainer,
+                    selectedLabelColor = colors.onPrimaryContainer,
+                ),
+            )
         }
     }
 
@@ -332,7 +319,7 @@ private fun CurriculumSelectorForm(
 
 @Composable
 internal fun LearnerProfileCard(
-    state: PracticeState, choosePhoto: () -> Unit, removePhoto: () -> Unit, retryPhoto: () -> Unit, changeSharing: (Boolean) -> Unit,
+    state: PracticeState, choosePhoto: () -> Unit, removePhoto: () -> Unit, retryPhoto: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -440,23 +427,6 @@ internal fun LearnerProfileCard(
                 }
 
                 if (photo != null) {
-                    if (photo.version != null) {
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                                .toggleable(photo.shared, enabled = enabled, role = Role.Switch,
-                                    onValueChange = changeSharing).padding(vertical = ReedLayout.gap),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(stringResource(R.string.profile_photo_share_rankings),
-                                    style = type.bodyLarge)
-                                Text(stringResource(R.string.profile_photo_rankings_visibility),
-                                    color = colors.onSurfaceVariant, style = type.bodySmall)
-                            }
-                            Switch(checked = photo.shared, onCheckedChange = null, enabled = enabled)
-                        }
-                    }
                     TextButton(
                         enabled = enabled,
                         onClick = { confirmRemoval = true },

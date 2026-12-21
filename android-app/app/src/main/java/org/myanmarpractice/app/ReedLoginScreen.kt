@@ -53,8 +53,6 @@ internal class LoginPasswordDraft : ViewModel() {
 @Composable
 internal fun ReedLoginScreen(
     state: PracticeState,
-    language: AppLanguage,
-    selectLanguage: (AppLanguage) -> Unit,
     login: (String, String) -> Unit,
     register: (String, String) -> Unit,
     clearError: () -> Unit,
@@ -109,13 +107,7 @@ internal fun ReedLoginScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (showBanner) Arrangement.End else Arrangement.SpaceBetween) {
                 if (!showBanner) Image(painterResource(R.drawable.reed_logo), null, Modifier.size(32.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ThemeToggle(toggleTheme)
-                    OptionDropdown(
-                        stringResource(R.string.language), AppLanguage.entries, { it == language },
-                        { stringResource(it.label) }, compact = true, onSelect = selectLanguage,
-                    )
-                }
+                ThemeToggle(toggleTheme)
             }
             if (showBanner) ReedLoginBanner()
             Surface(

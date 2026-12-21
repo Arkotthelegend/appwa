@@ -351,48 +351,13 @@ private fun AccountSettingsCard(
 }
 
 @Composable
-internal fun TodayGreeting(displayName: String?) {
-    StudyBanner(primary = true, illustration = R.drawable.reed_3d_books) {
-        Title(displayName?.let { stringResource(R.string.welcome_name, it) } ?: stringResource(R.string.welcome))
-    }
-}
-
-@Composable
 private fun TodayScreen(state: PracticeState, vm: PracticeViewModel) {
-    TodayGreeting(state.account?.displayName)
     if (state.error != null && !state.canRetry) Action(stringResource(R.string.reload_home), !state.busy, click = vm::home)
     if (state.offline) StudyPanel(tone = StudyTone.Warning) {
         Text(stringResource(R.string.home_offline_message))
     }
     DailyExamTodayCard(state, vm::openDailyExamDetails, vm::joinDailyExam, vm::openDailyExamLeaderboard)
-    var gradeToConfirm by rememberSaveable { mutableStateOf<SchoolGrade?>(null) }
-    TodayPracticeActions(state, vm::subjects, vm::resume, vm::resumeOffline, vm::offlineLibrary) { grade ->
-        if (state.account?.hasCurriculum == true && state.account.parsedGrade != grade) {
-            gradeToConfirm = grade
-        } else {
-            vm.practiceForGrade(grade)
-        }
-    }
-    val combination = state.account?.parsedCombination
-    gradeToConfirm?.let { grade ->
-        if (combination != null) {
-            StudyDialog(
-                onDismissRequest = { gradeToConfirm = null },
-                title = { Text(stringResource(R.string.curriculum_change_confirm_title)) },
-                text = { Text(stringResource(R.string.curriculum_change_confirm_body,
-                    stringResource(grade.label), stringResource(combination.label))) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        gradeToConfirm = null
-                        vm.practiceForGrade(grade)
-                    }) { Text(stringResource(R.string.save_changes)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { gradeToConfirm = null }) { Text(stringResource(R.string.cancel)) }
-                },
-            )
-        }
-    }
+    TodayPracticeActions(state, vm::subjects, vm::resume, vm::resumeOffline, vm::offlineLibrary)
 }
 
 @Composable
@@ -402,7 +367,6 @@ internal fun TodayPracticeActions(
     resumeSession: (Mode) -> Unit,
     resumeOffline: () -> Unit,
     openOfflineLibrary: () -> Unit,
-    chooseGrade: (SchoolGrade) -> Unit,
 ) {
     val online = !state.offline
     val exam = state.activeExam?.let {
@@ -431,38 +395,9 @@ internal fun TodayPracticeActions(
         if (primary != null) {
             Action(primary.label, !state.busy && primary.enabled, primary = true, icon = primary.icon, click = primary.open)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap)) {
-            SchoolGrade.entries.forEach { grade ->
-                val current = grade == state.account?.parsedGrade
-                val colors = MaterialTheme.colorScheme
-                val label = stringResource(grade.label)
-                Surface(
-                    onClick = { chooseGrade(grade) },
-                    enabled = online && !state.busy && !state.curriculumSaving,
-                    modifier = Modifier.weight(1f).heightIn(min = ReedLayout.actionHeight)
-                        .semantics { contentDescription = label },
-                    shape = MaterialTheme.shapes.medium,
-                    color = if (current) colors.primaryContainer else colors.surface,
-                    contentColor = if (current) colors.onPrimaryContainer else colors.onSurface,
-                    border = panelEdge(),
-                ) {
-                    Box(Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                        Text(grade.wire, style = MaterialTheme.typography.titleMedium)
-                    }
-                }
-            }
-        }
+        Action(stringResource(R.string.start_regular_practice), online && !state.busy && !state.curriculumSaving,
+            primary = primary == null, icon = PracticeIcon.Play) { startSession(Mode.PRACTICE) }
         Action(timed.label, !state.busy && online, icon = timed.icon, click = timed.open)
-    }
-    state.competitive.profile?.rating?.let { rating ->
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = ReedLayout.gap),
-            horizontalArrangement = Arrangement.spacedBy(ReedLayout.groupGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PracticeSymbol(PracticeIcon.Trophy)
-            Text(stringResource(R.string.current_elo, rating), style = MaterialTheme.typography.titleMedium)
-        }
     }
     val otherActions = listOfNotNull(exam, practice, offline).filter { it !== primary }
     if (otherActions.isNotEmpty()) DividedList {

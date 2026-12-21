@@ -246,8 +246,27 @@ class LearningScreensTest {
         }
     }
 
+    @Test fun longNameLeavesRoomForRatingAndThemeOnNarrowScreens() {
+        val name = "သီရိမင်္ဂလာ A very long display name for a narrow screen"
+        val state = PracticeState(screen = Screen.Home, account = Account("id", name))
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                Column(Modifier.width(320.dp)) {
+                    PracticeHeader(state.copy(competitive = state.competitive.copy(
+                        profile = CompetitiveProfile(null, 1570, 1, null, emptyList(), emptyList()))),
+                        {}, {}, {})
+                }
+            }
+        }
+        val text = compose.onNodeWithText(name).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val elo = compose.onNodeWithText("1570").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val theme = compose.onNodeWithContentDescription("Dark mode").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(true, text.right <= elo.left && elo.right <= theme.left)
+    }
+
     @Test fun todayKeepsThePracticeActionAvailableWhenTheThemeChanges() {
-        val grades = mutableListOf<SchoolGrade>()
+        val modes = mutableListOf<Mode>()
+        var profileOpened = false
         val state = PracticeState(summary = LearningSummary(
             answered = 12, correct = 9, incorrect = 3, uniqueQuestions = 12,
             lastPracticedAt = null, accuracy = .75, completedSessions = 2,
@@ -259,14 +278,12 @@ class LearningScreensTest {
                 PracticeBackdrop {
                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
                         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                            Box(Modifier.fillMaxWidth().padding(horizontal = ReedLayout.inset),
-                                contentAlignment = Alignment.CenterEnd) {
-                                ThemeToggle { dark = !dark }
-                            }
+                            PracticeHeader(state.copy(screen = Screen.Home, account = Account("id", "Su"),
+                                competitive = state.competitive.copy(profile = CompetitiveProfile(null, 1234, 1, null, emptyList(), emptyList()))),
+                                { dark = !dark }, { profileOpened = true }, {})
                             ScreenColumn(Modifier.weight(1f)) {
-                                TodayGreeting("Su")
                                 DailyExamTodayCard(state, {}, {}, {})
-                                TodayPracticeActions(state, {}, {}, {}, {}) { grades.add(it) }
+                                TodayPracticeActions(state, { modes.add(it) }, {}, {}, {})
                             }
                             HomeNavigation(HomeTab.Today) {}
                         }
@@ -277,14 +294,19 @@ class LearningScreensTest {
 
         val toggle = compose.onNodeWithContentDescription("Dark mode").assertIsOn()
         compose.onNodeWithText("Daily Exam").assertIsDisplayed()
-        val grade10 = compose.onNodeWithText("G10")
+        compose.onNodeWithText("Su").assertIsDisplayed()
+        compose.onNodeWithText("1234").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Profile").performClick()
+        compose.onNodeWithText("G10").assertDoesNotExist()
         capturePreview("dark-today.png")
-        grade10.performScrollTo().performClick()
+        compose.onNodeWithText("Start practice").performScrollTo().performClick()
         toggle.performClick().assertIsOff()
         capturePreview("light-today.png")
-        compose.onNodeWithText("G11").performScrollTo().assertIsDisplayed().performClick()
-        compose.onNodeWithText("G12").performScrollTo().assertIsDisplayed().performClick()
-        compose.runOnIdle { assertEquals(SchoolGrade.entries.toList(), grades) }
+        compose.onNodeWithText("Timed exam").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(true, profileOpened)
+            assertEquals(listOf(Mode.PRACTICE, Mode.EXAM), modes)
+        }
     }
 
     @Test fun subjectCardsShareRowsAndOpenTheTappedSubject() {
@@ -733,7 +755,7 @@ class LearningScreensTest {
                 Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())) {
                     val access = if (member.value) AccountAccess("PREMIUM", "2026-12-16T00:00:00Z", true, emptyList()) else null
                     LearnerProfileCard(PracticeState(account = Account("learner", "May Thida"), access = access),
-                        choosePhoto = {}, removePhoto = {}, retryPhoto = {}, changeSharing = {})
+                        choosePhoto = {}, removePhoto = {}, retryPhoto = {})
                     if (!member.value) BuyPremiumCard(true) { member.value = true }
                 }
             }
@@ -755,7 +777,7 @@ class LearningScreensTest {
                 CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
                     Column(Modifier.width(320.dp).verticalScroll(rememberScrollState())) {
                         LearnerProfileCard(PracticeState(account = Account("learner", "မေသီတာ"), summary = summary),
-                            choosePhoto = {}, removePhoto = {}, retryPhoto = {}, changeSharing = {})
+                            choosePhoto = {}, removePhoto = {}, retryPhoto = {})
                         ProfileDailyProgress(summary)
                     }
                 }

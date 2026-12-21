@@ -16,7 +16,7 @@ Clients may request 1–100 rows with bounded offset, an independent current-use
 
 Daily and weekly ranking work is bounded by event capacity. Elo paging uses the season ranking index and obtains the learner's own position by counting preceding ratings. Responses are private and use `Cache-Control: no-store`. For a larger service, measure rank queries and introduce versioned, season and period ranking snapshots with indexed cursors and cached public rows. A persistent worker can reconcile closed events independently of request traffic.
 
-Android shows each learner's shared thumbnail in the podium and ordered list, with a default icon for other rows. Turn on **Account → Profile → Show my photo in rankings** to share the current photo. A new upload or turning off sharing removes the thumbnail from subsequent responses, including archived boards. An open board updates the images on its next successful refresh. Photos are only shared with signed-in viewers who request the board. [Photo API](API.md#profile-photos)
+Android shows each learner's shared thumbnail in the podium and ordered list, with a default icon for other rows. The current Android build has no photo sharing switch. Previous choices persist. Replacing or removing a shared photo in **Account → Profile** clears it from subsequent responses, including archived boards. An open board updates the images on its next successful refresh. Photos are only shared with signed-in viewers who request the board. [Photo API](API.md#profile-photos)
 
 ## Autonomous Daily Exam standings
 

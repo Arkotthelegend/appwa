@@ -1,5 +1,13 @@
 # Reed Android usability and performance audit
 
+## Compact home beta 48, December 18, 2026
+
+Signed hosted [0.1.47-beta (48)](../android-app/app/build/outputs/apk/beta/Reed-0.1.47-beta-hosted.apk) from the Windows working tree based on fc9103c. APK SHA-256 7350BD758F8388186A9C44AD1B1837978BD7553FC7C505D09C9DE51386BCCCF7. The v2 signature verified and the certificate matched beta 47. Package org.myanmarpractice.app.beta uses https://reed-v0z7.onrender.com/ with Firebase, Google sign-in and payment references configured. Verified version 47 before installation, 48 after an in-place update, and a successful cold launch on the API 37 emulator. No live account or physical phone was tested.
+
+## Compact home, December 17, 2026
+
+Android 0.1.0 debug on Medium Phone API 37, Windows working tree based on fc9103c. Compose fixtures verified the avatar callback, Elo, theme switching, practice and exam actions, offline priority, navigation and photo controls without a sharing switch. At 320 dp a long mixed-script name left room for the score and toggle. [Light preview](evidence/2026-12-17/reed-light-today.png) · [Dark preview](evidence/2026-12-17/reed-dark-today.png). The name and score are sample data. A signed-in physical-device check of live photo and Elo loading and switching from Account Settings to Profile remains open.
+
 ## Exam submission, December 16, 2026
 
 The original review of `4f125a5` found a possible race between rapid changes, refreshes and voluntary submission. Beta 47 serializes writes per question, retains the newest edit and waits for pending writes on Finish. It retries failed writes and reconciles mismatches with the API. The timer continues and only server-saved answers count at expiry. The queue is in memory and cannot recover unsent changes after process death.

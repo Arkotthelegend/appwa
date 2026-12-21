@@ -1,5 +1,13 @@
 # Reed development roadmap
 
+## Compact home beta 48, December 18, 2026
+
+Signed hosted beta 48 passed an in-place upgrade from beta 47 and a cold launch on API 37. Signed-in physical-device verification remains open. [Build record](PHASE_PROGRESS.md#compact-home-beta-48-december-18-2026) · [Signature and APK](ANDROID_UX_AUDIT.md#compact-home-beta-48-december-18-2026)
+
+## Compact home, December 17, 2026
+
+The English Android interface puts the profile shortcut and Elo beside the learner’s name. Today opens practice for the saved grade and combination. Profile owns edits and no longer offers a ranking photo switch. Local debug verification passed. See the December 18 upgrade result above. [Test results](PHASE_PROGRESS.md#compact-home-december-17-2026) · [Screenshots and coverage](ANDROID_UX_AUDIT.md#compact-home-december-17-2026)
+
 ## Exam submission and Daily Exam entry, December 16, 2026
 
 Beta 47 waits for outstanding answers before submission. The API checks the final selection under the exam lock. The Daily Exam entry fix preserves the separate manual competition bank. Production is live on [ffa24a9](https://github.com/AungPhyoeNaing/reed/commit/ffa24a97b67fc60537f9a7954b254928049f0f0f) with 31 migrations applied. Signed hosted beta 47 and API readiness were verified. A physical slow-network check remains open. [Release evidence](PHASE_PROGRESS.md#exam-submission-december-16-2026) · [Android audit](ANDROID_UX_AUDIT.md#exam-submission-december-16-2026)

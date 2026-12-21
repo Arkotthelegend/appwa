@@ -11,8 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -43,8 +41,7 @@ class ProfilePhotoTest {
         var removals = 0
         compose.setContent {
             PracticeTheme(AppLanguage.English) {
-                LearnerProfileCard(profile.value, choosePhoto = { picks++ }, removePhoto = { removals++ }, retryPhoto = {},
-                    changeSharing = { shared -> profile.value = profile.value.copy(profilePhoto = profile.value.profilePhoto?.copy(shared = shared)) })
+                LearnerProfileCard(profile.value, choosePhoto = { picks++ }, removePhoto = { removals++ }, retryPhoto = {})
             }
         }
         compose.onNodeWithText("Show my photo in rankings").assertDoesNotExist()
@@ -76,8 +73,7 @@ class ProfilePhotoTest {
         compose.onNodeWithText("Close").performClick()
         preview.assertDoesNotExist()
         val sharing = compose.onNodeWithText("Show my photo in rankings")
-        sharing.assertIsOff().performClick().assertIsOn()
-        sharing.performClick().assertIsOff()
+        sharing.assertDoesNotExist()
         compose.onNodeWithText("Change profile photo").performClick()
         compose.onNodeWithText("Remove photo").performClick()
         compose.onNodeWithText("Keep photo").performClick()
@@ -94,7 +90,7 @@ class ProfilePhotoTest {
         }
         compose.onNodeWithText("Change profile photo").assertIsNotEnabled()
         compose.onNodeWithText("Remove photo").assertIsNotEnabled()
-        sharing.assertIsNotEnabled()
+        sharing.assertDoesNotExist()
         compose.onNodeWithText("Connect to the internet to update your profile photo.").assertExists()
         avatar.performClick()
         preview.assertExists()

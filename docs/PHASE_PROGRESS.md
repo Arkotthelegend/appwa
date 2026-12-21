@@ -1,5 +1,13 @@
 # Phase progress
 
+## Compact home beta 48, December 18, 2026
+
+On Windows, the working tree based on fc9103c passed :app:assembleBeta including vital lint. The hosted API returned ok on /health/ready on retry. No backend deployment was made. The APK upgraded beta 47 on the Medium Phone API 37 emulator and launched successfully. [APK verification](ANDROID_UX_AUDIT.md#compact-home-beta-48-december-18-2026)
+
+## Compact home, December 17, 2026
+
+On Windows with the working tree based on fc9103c, Android 0.1.0 debug passed 43 unit tests and 10 targeted connected tests on Medium Phone API 37. A separate instrumentation run passed the narrow header case and repeated the Today theme test with previews enabled. The English and Myanmar support guide suite passed 101 tests. The 62 PostgreSQL chat cases were skipped without a test database. No hosted deployment or physical device run. [Android audit](ANDROID_UX_AUDIT.md#compact-home-december-17-2026)
+
 ## Exam submission, December 16, 2026
 
 [Render deployment](https://dashboard.render.com/web/srv-dbtbertckfvc73ec75u0/deploys/dep-dch68m8u01pc7385gug0) went live at 16:44 Myanmar time from [ffa24a9](https://github.com/AungPhyoeNaing/reed/commit/ffa24a97b67fc60537f9a7954b254928049f0f0f). Prisma reported 31 applied migrations on Supabase. Checksums matched for `20261216000000_subscription_labels` and `20261216010000_daily_exam_public_bank`. Verified the corrected bank and paper position checks and zero remaining old FAQ labels. No exams were in progress immediately before migration. The temporary database restore and temporary connection file were removed after verification.

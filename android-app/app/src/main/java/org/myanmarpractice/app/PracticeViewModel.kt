@@ -70,7 +70,6 @@ data class PracticeState(
     val offline: Boolean = false,
     val canRetry: Boolean = false,
     val account: Account? = null,
-    val practiceGradePreset: SchoolGrade? = null,
     val profilePhoto: ProfilePhoto? = null,
     val profilePhotoBusy: Boolean = false,
     @get:StringRes val profilePhotoError: Int? = null,
@@ -461,6 +460,19 @@ class PracticeViewModel @Inject constructor(
             show(exam)
             return@coroutineScope
         }
+        launch {
+            try {
+                val profile = competitions.profile()
+                mutable.update {
+                    if (it.account?.id == owner && it.screen == Screen.Home)
+                        it.copy(competitive = it.competitive.copy(profile = profile)) else it
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // A missing rating must not put practice or Daily Exam offline.
+            }
+        }
         val practice = async { repository.active(Mode.PRACTICE) }
         val summary = async { repository.summary() }
         val history = async { repository.history(null) }
@@ -489,36 +501,18 @@ class PracticeViewModel @Inject constructor(
         val account = mutable.value.account
         if (account != null && !account.hasCurriculum && account.curriculumRequired) {
             pendingCurriculumAction = action
-            mutable.update { it.copy(screen = Screen.CurriculumSetup, practiceGradePreset = null, error = null, canRetry = false) }
+            mutable.update { it.copy(screen = Screen.CurriculumSetup, error = null, canRetry = false) }
             return
         }
         action()
     }
 
-    fun practiceForGrade(grade: SchoolGrade) {
-        val state = mutable.value
-        val account = state.account ?: return
-        if (state.busy || state.offline || state.curriculumSaving) return
-        val combination = account.parsedCombination
-        when {
-            combination == null -> {
-                pendingCurriculumAction = { subjects(Mode.PRACTICE) }
-                mutable.update {
-                    it.copy(screen = Screen.CurriculumSetup, practiceGradePreset = grade, error = null, canRetry = false)
-                }
-            }
-            account.parsedGrade == grade -> subjects(Mode.PRACTICE)
-            else -> saveCurriculum(grade, combination) { subjects(Mode.PRACTICE) }
-        }
-    }
-
     fun cancelCurriculumSetup() {
         pendingCurriculumAction = null
-        mutable.update { it.copy(practiceGradePreset = null) }
         home()
     }
 
-    fun saveCurriculum(grade: SchoolGrade, combination: SubjectCombination, onSaved: (() -> Unit)? = null) {
+    fun saveCurriculum(grade: SchoolGrade, combination: SubjectCombination) {
         if (mutable.value.busy || mutable.value.curriculumSaving) return
         val owner = mutable.value.account?.id ?: return
         mutable.update { it.copy(curriculumSaving = true, error = null, canRetry = false) }
@@ -529,12 +523,11 @@ class PracticeViewModel @Inject constructor(
                 val allPacks = mutable.value.local.packs.filter {
                     it.matchesCurriculum(updated.schoolGrade, updated.subjectCombination)
                 }
-                val action = onSaved ?: pendingCurriculumAction
+                val action = pendingCurriculumAction
                 pendingCurriculumAction = null
                 mutable.update {
                     it.copy(
                         account = updated,
-                        practiceGradePreset = null,
                         curriculumSaving = false,
                         subjects = emptyList(), pastSubjects = null,
                         topics = emptyList(),
@@ -1894,7 +1887,7 @@ class PracticeViewModel @Inject constructor(
                     return@launch
                 }
                 if (errorCode == "PROFILE_REQUIRED") {
-                    mutable.update { it.copy(screen = Screen.CurriculumSetup, practiceGradePreset = null, error = null, canRetry = false) }
+                    mutable.update { it.copy(screen = Screen.CurriculumSetup, error = null, canRetry = false) }
                     return@launch
                 }
                 if (errorCode == "DAILY_QUESTION_LIMIT") {

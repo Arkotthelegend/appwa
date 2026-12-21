@@ -98,8 +98,8 @@ describe('default chat without provider access', () => {
     ['login မရဘူး', 'my', /အကောင့်/], ['အသံမကြားဘူး', 'my', /အသံတိတ်/],
     ['How do I remove my profile picture?', 'en', /Remove photo and confirm/],
     ['ကိုယ်ရေးပုံ ဘယ်လိုပြောင်းရမလဲ', 'my', /ကိုယ်ရေးပုံ ပြောင်းရန်/],
-    ['Can I show my photo on the leaderboard?', 'en', /Show my photo in rankings/],
-    ['အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ဘယ်လိုပြရမလဲ', 'my', /အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ပြရန်/],
+    ['Can I show my photo on the leaderboard?', 'en', /no sharing switch/],
+    ['အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ဘယ်လိုပြရမလဲ', 'my', /မျှဝေဖို့ ခလုတ်မပါ/],
     ['quiz no wifi', 'en', /Find packs/], ['လိုင်းမရှိဘဲ ဖြေလို့ရလား', 'my', /အော့ဖ်လိုင်း/],
     ['What is spaced repetition?', 'en', /three days/], ['စာကျက်ချိန်ဇယား', 'my', /မိနစ်/],
     ['၁၂ × ၃', 'my', /၃၆/], ['1 / 3', 'en', /≈ 0.333333/], ['8 / 0', 'en', /undefined/],
@@ -126,7 +126,7 @@ describe('default chat without provider access', () => {
     ['အခက်အခဲအဆင့် ဘယ်မှာ ရွေးရမလဲ', 'my', /ရွေးချယ်မှုကို ဖယ်ထားပါတယ်.*အခန်း/],
     ['How do I review my quiz results?', 'en', /Study → History.*Summary.*Questions.*Question list.*Show questions to practice again/],
     ['လေ့ကျင့်မှုရလဒ်ထဲက မေးခွန်းများ ပြန်ကြည့်ချင်တယ်', 'my', /မှတ်တမ်း.*အနှစ်ချုပ်.*မေးခွန်းများ.*မေးခွန်းစာရင်း/],
-    ['Can I hide my photo from the leaderboards?', 'en', /sharing off.*Daily, Weekly and Elo.*hide it when rankings refresh/],
+    ['Can I hide my photo from the leaderboards?', 'en', /sharing off.*Daily, Weekly and Elo.*Remove photo.*refresh/],
     ['အဆင့်စာရင်းမှာ ကိုယ်ရေးပုံ ဖျောက်ချင်တယ်', 'my', /မျှဝေမှု ပိတ်ထား.*အဆင့်စာရင်း အသစ်ပြန်ဖွင့်/],
     ['What does A moment to grow mean?', 'en', /two seconds.*Return to screen/],
     ['ပိုမိုတိုးတက်ဖို့ ခဏတာ ဆိုတာဘာလဲ', 'my', /နှစ်စက္ကန့်.*မျက်နှာပြင်သို့ ပြန်သွားမည်/],
@@ -136,10 +136,10 @@ describe('default chat without provider access', () => {
     ['နေ့စဉ် စာမေးပွဲ ဘယ်လို ဝင်ဖြေရမလဲ', 'my', /ယနေ့.*အသေးစိတ်ကြည့်ရန်.*၆:၀၅/],
     ['Where are my daily exam results?', 'en', /calendar with a gold podium.*selected grade and exam date.*trophy/],
     ['နေ့စဉ် အဆင့်ဇယား ဘယ်မှာလဲ', 'my', /ပြက္ခဒိန်ပုံ.*ဖလားပုံ/],
-    ['Where can I choose a subject?', 'en', /On Today, tap G10/],
-    ['How do I choose a subject combination?', 'en', /G10.*Economics Combination/],
-    ['How do I choose my grade?', 'en', /On Today, tap G10.*Biology Combination/],
-    ['အတန်း ဘယ်လိုပြောင်းရမလဲ', 'my', /ယနေ့.*G10/],
+    ['Where can I choose a subject?', 'en', /On Today, tap Start practice/],
+    ['How do I choose a subject combination?', 'en', /Learning Profile.*Economics Combination/],
+    ['How do I choose my grade?', 'en', /Learning Profile.*Biology Combination/],
+    ['အတန်း ဘယ်လိုပြောင်းရမလဲ', 'my', /Learning Profile.*Bio/],
     ['What’s new in Reed?', 'en', /gold Daily Exam card.*Study → History.*calendar.*trophy/],
     ['Reed မှာ ဘာတွေ ပြောင်းသွားလဲ', 'my', /ရွှေရောင်.*မှတ်တမ်း.*ပြက္ခဒိန်ပုံ.*ဖလားပုံ/],
     ['Where are Myanmar notes?', 'en', /Notes → Myanmar.*Grade 10.*Figures of speech.*Grade 12.*offline/],
@@ -163,7 +163,7 @@ describe('default chat without provider access', () => {
     ['ပိုက်ဆံ ဘယ်လိုပေးမလဲရှင့်', 'my', /ပရီမီယံ အစီအစဉ်.*KPay သို့မဟုတ် Wave/],
     ['ဒီ app မှာ Premiumဝယ်ချင်ပါတယ်', 'my', /ပရီမီယံ အစီအစဉ်.*ငွေလက်ခံသူ/],
     ['ပရီ မီ ယံ ယူချင်လို့ ငွေ ဘယ်က ပေးလို့ ရမလဲရှင်', 'my', /ပရီမီယံ အစီအစဉ်.*KPay/],
-    ['ဘယ်လို မေးခွန်းလေ့ကျင့်ရမလဲ', 'my', /ယနေ့.*G10/s],
+    ['ဘယ်လို မေးခွန်းလေ့ကျင့်ရမလဲ', 'my', /ယနေ့.*Start practice/s],
     ['ဒီ app မှာ မေး ခွန်းတွေကို ဘယ် က စ ဖြေရမလဲဗျ', 'my', /ဘာသာရပ်ကတ်.*အခန်းတစ်ခန်း.*မေးခွန်းအမျိုးအစား.*အခန်းခွဲ/s],
     ['Quiz ကို ဘယ်လိုဖြေရလဲ', 'my', /လေ့ကျင့်မှု စတင်ရန်/],
     ['admin နဲ့ ဘယ်လိုဆက်သွယ်ရမလဲ ၊ ဘယ်လို အကူအညီတောင်းရမလဲ', 'my', /အကူအညီ.*တောင်းဆိုမှုအသစ်.*Reed အဖွဲ့/],
@@ -187,7 +187,7 @@ describe('default chat without provider access', () => {
   });
 
   it('does not mistake an unrelated Burmese practice question for app navigation', async () => {
-    expect((await fixture()('ဂစ်တာ ဘယ်လိုလေ့ကျင့်ရမလဲ', 'my'))?.answer).not.toContain('G10');
+    expect((await fixture()('ဂစ်တာ ဘယ်လိုလေ့ကျင့်ရမလဲ', 'my'))?.answer).not.toContain('Start practice');
   });
 
   it.each(['My payment code is Q7X4.', 'Voucher code: A1B2', 'ငွေလွှဲအမှတ်: A1B2'])(

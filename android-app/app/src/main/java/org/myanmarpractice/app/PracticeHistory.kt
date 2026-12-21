@@ -57,7 +57,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private val shortSessionDate = DateTimeFormatter.ofPattern("d MMM").withZone(ZoneId.of("Asia/Yangon"))
+private val shortSessionDate = DateTimeFormatter.ofPattern("d MMM").withZone(yangonZone)
 
 internal enum class HistoryPeriod(val label: Int, private val days: Long? = null) {
     AllTime(R.string.history_all_time),
@@ -82,7 +82,7 @@ internal fun PracticeHistoryScreen(
     var mode by rememberSaveable { mutableStateOf<Mode?>(null) }
     var period by rememberSaveable { mutableStateOf(HistoryPeriod.AllTime) }
     val listState = rememberLazyListState()
-    val zone = ZoneId.of("Asia/Yangon")
+    val zone = yangonZone
     val start = period.start(LocalDate.now(zone), zone)
     val records = state.history.filter { record ->
         (mode == null || record.mode == mode) &&

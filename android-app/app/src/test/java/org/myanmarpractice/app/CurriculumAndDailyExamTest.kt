@@ -7,6 +7,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CurriculumAndDailyExamTest {
+    @Test fun yangonClockUsesTwelveHoursAcrossDayBoundariesAndLanguages() {
+        val midnight = "2026-12-21T17:30:00Z"
+        assertEquals("22 Dec 2026, 12:00 AM", formatYangonDateTime(midnight, java.util.Locale.US))
+        assertEquals("11:59 PM", formatYangonTime("2026-12-21T17:29:00Z"))
+        assertEquals("12:00 PM", formatYangonTime("2026-12-22T05:30:00Z"))
+        assertEquals("6:05 PM", formatYangonTime("2026-12-22T18:05:00+06:30"))
+        assertTrue(formatYangonDateTime(midnight, java.util.Locale.forLanguageTag("my")).endsWith("12:00 AM"))
+    }
+
 
     @Test
     fun accountCurriculumParsingReflectsConfiguredAndUnconfiguredStates() {

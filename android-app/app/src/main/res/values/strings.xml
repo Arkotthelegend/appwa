@@ -615,7 +615,7 @@
     <string name="daily_exam_live_badge">ယခု ဖွင့်လှစ်နေသည်</string>
     <string name="daily_exam_completed_badge">ဖြေဆိုပြီး</string>
     <string name="daily_exam_setup_needed">နေ့စဉ် စာမေးပွဲ ပါဝင်ရန် အတန်းနှင့် ဘာသာတွဲ ရွေးချယ်ပါ။</string>
-    <string name="daily_exam_default_schedule">နေ့စဉ် ညနေ ၆:၀၀ — ၆:၀၅ (မြန်မာစံတော်ချိန်)</string>
+    <string name="daily_exam_default_schedule">နေ့စဉ် 6:00 PM — 6:05 PM (မြန်မာစံတော်ချိန်)</string>
     <string name="daily_exam_specs">မေးခွန်း %1$d ပုဒ် · %2$d စက္ကန့်</string>
     <string name="daily_exam_window_today">ယနေ့ · %1$s — %2$s</string>
     <string name="daily_exam_starts_in">စတင်ရန် %1$s</string>

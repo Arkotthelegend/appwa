@@ -1,5 +1,17 @@
 # Reed Android usability and performance audit
 
+## Android beta 51, December 22, 2026
+
+Windows, API 37 Medium Phone read-only emulator, beta 51 sources. Reviewed the English dark and light Today previews. The default schedule now opens details from the card without a duplicate button. Daily Exam shares the Ranked competitions header and uses the calendar artwork. Today’s practice keeps daily statistics separate from the resume action. The green Timed exam control uses the stopwatch and opens setup.
+
+Eight connected debug checks passed for Today actions and theme switching, offline resume priority, Ranked competitions navigation, competition scheduling, practice history, Grammar topic and exercise pagination and the large-text bilingual pagination regression. No physical phone, signed-in live exam or live reminder was tested. [Build record](PHASE_PROGRESS.md#android-beta-51-december-22-2026).
+
+## Android beta 50, December 22, 2026
+
+Windows, read-only Medium Phone API 37 emulator, beta 50 sources based on `459f63b`. The Today test now renders the real subject-first action order. Reviewed light and dark captures with a gold calendar, schedule row and green timer dial. The timed action opened exam mode. The Grammar topic and self-check tests passed. At 320 dp, 150% text and 120 pages, English and Myanmar navigation labels fit one line with every character visible. The selected page scrolled into view while both buttons remained reachable. The test measures the rendered line because Compose can report a paragraph spanning the whole available width.
+
+Competition and history checks also passed. No physical-device or signed-in production session was used. [Build record](PHASE_PROGRESS.md#android-beta-50-december-22-2026).
+
 ## Beta 49 production rollout, December 21, 2026
 
 The [production API and both Admin sites](PHASE_PROGRESS.md#beta-49-production-rollout-december-21-2026) are live on the beta 49 release sources. The Downloads APK still matches the [verified signed build](#hosted-beta-49-december-21-2026). No rebuild or Play Store release. Earlier isolated checks are recorded [below](#production-subject-order-december-21-2026).

@@ -267,6 +267,7 @@ class LearningScreensTest {
     @Test fun todayKeepsThePracticeActionAvailableWhenTheThemeChanges() {
         val modes = mutableListOf<Mode>()
         var profileOpened = false
+        var dailyOpened = false
         val state = PracticeState(summary = LearningSummary(
             answered = 12, correct = 9, incorrect = 3, uniqueQuestions = 12,
             lastPracticedAt = null, accuracy = .75, completedSessions = 2,
@@ -282,8 +283,9 @@ class LearningScreensTest {
                                 competitive = state.competitive.copy(profile = CompetitiveProfile(null, 1234, 1, null, emptyList(), emptyList()))),
                                 { dark = !dark }, { profileOpened = true }, {})
                             ScreenColumn(Modifier.weight(1f)) {
-                                DailyExamTodayCard(state, {}, {}, {})
-                                TodayPracticeActions(state, { modes.add(it) }, {}, {}, {})
+                                TodayPracticeActions(state, { modes.add(it) }, {}, {}, {}) {
+                                    DailyExamTodayCard(state, { dailyOpened = true }, {}, {})
+                                }
                             }
                             HomeNavigation(HomeTab.Today) {}
                         }
@@ -293,7 +295,8 @@ class LearningScreensTest {
         }
 
         val toggle = compose.onNodeWithContentDescription("Dark mode").assertIsOn()
-        compose.onNodeWithText("Daily Exam").assertIsDisplayed()
+        compose.onNodeWithText("Daily Exam").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(true, dailyOpened) }
         compose.onNodeWithText("Su").assertIsDisplayed()
         compose.onNodeWithText("1234").assertIsDisplayed()
         compose.onNodeWithContentDescription("Profile").performClick()

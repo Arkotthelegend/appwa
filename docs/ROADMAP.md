@@ -1,5 +1,13 @@
 # Reed development roadmap
 
+## Android beta 51, December 22, 2026
+
+The Today tab now uses the Ranked competitions header for Daily Exam, a chart for daily statistics and a gold stopwatch for Timed exam. [Android build](PHASE_PROGRESS.md#android-beta-51-december-22-2026) · [Screen checks](ANDROID_UX_AUDIT.md#android-beta-51-december-22-2026)
+
+## Android beta 50, December 22, 2026
+
+Android beta 50 refreshes the Today exam controls, keeps Grammar navigation visible on narrow screens and uses a 12-hour Yangon clock. [Verification](PHASE_PROGRESS.md#android-beta-50-december-22-2026) · [Screen checks](ANDROID_UX_AUDIT.md#android-beta-50-december-22-2026)
+
 ## Beta 49 production rollout, December 21, 2026
 
 Supabase, Render API, Render Admin and Firebase Admin are deployed for beta 49. Public endpoint and Admin asset checks passed. Signed-in acceptance and physical-device verification remain open. [Deployment evidence](PHASE_PROGRESS.md#beta-49-production-rollout-december-21-2026) · [Android checks](ANDROID_UX_AUDIT.md#beta-49-production-rollout-december-21-2026)

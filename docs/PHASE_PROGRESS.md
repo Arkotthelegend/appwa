@@ -1,5 +1,17 @@
 # Phase progress
 
+## Android beta 51, December 22, 2026
+
+Signed `Reed-0.1.50-beta-hosted.apk` (org.myanmarpractice.app.beta, code 51) targets https://reed-v0z7.onrender.com/. SHA-256 `db0f1ec28b2d64e433548121636b3a6924c184a1e03d83bbc690e7920629fb98`. The v2 signature matched the beta 50 certificate. The API 37 emulator upgraded from beta 50 and cold-launched MainActivity in 2,452 ms.
+
+Windows working tree based on `459f63b`, including the [beta 50 changes](#android-beta-50-december-22-2026). The public API, Admin sites and database are unchanged. All 48 Android unit tests and eight [emulator checks](ANDROID_UX_AUDIT.md#android-beta-51-december-22-2026) passed.
+
+## Android beta 50, December 22, 2026
+
+Windows checkout based on `459f63b`. The Android learner app now uses Asia/Yangon for calendar dates and a shared AM/PM clock for both languages. Countdown durations, deadlines and reminder scheduling are unchanged. All 48 debug unit tests passed, including midnight rollover, noon, offset input and Myanmar locale coverage. Six [connected checks](ANDROID_UX_AUDIT.md#android-beta-50-december-22-2026) passed on the API 37 emulator. No server or database changes.
+
+Signed `Reed-0.1.49-beta-hosted.apk` (org.myanmarpractice.app.beta, code 50) targets https://reed-v0z7.onrender.com/. Existing v2 signer SHA-256 `cfe2faa045282d4af4ce6be83b2e1f71da0247a05e66f4652998bae2538df5a0` verified. APK SHA-256 `90199af5e37b55373077c1ca838e357b6b272ebedaaae9ed161021b1769ae6af`. The read-only emulator updated from beta 49 in place and cold-launched MainActivity in 1,373 ms.
+
 ## Beta 49 production rollout, December 21, 2026
 
 After the [verified backup and migration](#production-subject-order-december-21-2026), both Render services deployed commit `a4d9676c897f32abdd34e38d40d800ee877e9761` from main. The documentation successor `ae3873c` has identical application sources. Both services retained manual deployment.

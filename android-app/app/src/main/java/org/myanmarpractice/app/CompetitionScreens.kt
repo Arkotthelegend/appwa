@@ -48,7 +48,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.Instant
-import java.time.ZoneId
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -66,7 +65,6 @@ private fun phase(status: String) = when (status) {
     else -> stringResource(R.string.competition_none)
 }
 private fun signed(value: Int) = if (value > 0) "+$value" else value.toString()
-private val yangonZone = ZoneId.of("Asia/Yangon")
 private fun day(value: String) = Instant.parse(value).atZone(yangonZone).toLocalDate()
 
 @Composable

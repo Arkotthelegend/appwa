@@ -2,13 +2,9 @@
 
 package org.myanmarpractice.app
 
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.pluralStringResource
 import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -18,38 +14,39 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.progressSemantics
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -63,10 +60,10 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -77,11 +74,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -89,18 +89,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
-private val yangon = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm")
-    .withZone(ZoneId.of("Asia/Yangon"))
-@Composable
-internal fun displayDate(date: String) = yangon.withLocale(LocalConfiguration.current.locales[0]).format(Instant.parse(date))
 internal fun percent(accuracy: Double) = "${(accuracy * 100).roundToInt()}%"
 internal fun clock(seconds: Long) = String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60)
 @Composable
@@ -386,7 +380,6 @@ internal fun TodayPracticeActions(
         !online -> TodayAction(stringResource(R.string.offline_library), PracticeIcon.Download, open = openOfflineLibrary)
         else -> null
     }
-    val timed = TodayAction(stringResource(R.string.timed_exam), PracticeIcon.Timer, enabled = online) { startSession(Mode.EXAM) }
     val primary = when {
         state.offline && offline != null -> offline
         exam != null && state.activeExam?.result == null -> exam
@@ -395,12 +388,7 @@ internal fun TodayPracticeActions(
     Action(stringResource(R.string.choose_subject), online && !state.busy && !state.curriculumSaving,
         primary = true, icon = PracticeIcon.Notebook) { startSession(Mode.PRACTICE) }
     daily()
-    StudyPanel(featured = true) {
-        state.summary?.let { DailyPractice(it) } ?: Section(stringResource(R.string.todays_practice))
-        if (primary != null) {
-            Action(primary.label, !state.busy && primary.enabled, primary = true, icon = primary.icon, click = primary.open)
-        }
-    }
+    TodayPracticeCard(state.summary, primary, state.busy)
     val otherActions = listOfNotNull(exam, practice, offline).filter { it !== primary }
     if (otherActions.isNotEmpty()) DividedList {
         otherActions.forEachIndexed { index, action ->
@@ -422,15 +410,32 @@ internal fun TodayPracticeActions(
             }
         }
     }
-    val tone = StudyTone.Success.colors()
-    Surface(onClick = timed.open, enabled = !state.busy && online, modifier = Modifier.fillMaxWidth(),
+    TimedExamButton(enabled = online && !state.busy) { startSession(Mode.EXAM) }
+}
+
+@Composable
+private fun TimedExamButton(enabled: Boolean, start: () -> Unit) {
+    val tone = if (enabled) StudyTone.Success.colors() else StudyTone.Neutral.colors()
+    Surface(
+        onClick = start, enabled = enabled, modifier = Modifier.fillMaxWidth(),
         color = tone.fill, contentColor = tone.ink, shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, tone.ink.copy(alpha = .45f))) {
-        Row(Modifier.heightIn(min = ReedLayout.actionHeight).padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically) {
-            PracticeSymbol(timed.icon)
-            Text(timed.label, style = MaterialTheme.typography.titleMedium)
+        border = BorderStroke(1.dp, tone.ink.copy(alpha = if (enabled) .40f else .15f)),
+    ) {
+        Row(
+            Modifier.background(Brush.horizontalGradient(listOf(tone.ink.copy(alpha = .15f), Color.Transparent)))
+                .padding(horizontal = ReedLayout.inset, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(
+                painterResource(R.drawable.reed_3d_stopwatch), contentDescription = null,
+                modifier = Modifier.size(52.dp).alpha(if (enabled) 1f else .45f),
+            )
+            Text(stringResource(R.string.timed_exam), Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Surface(shape = CircleShape, color = tone.ink, contentColor = tone.fill) {
+                PracticeSymbol(PracticeIcon.Play, Modifier.padding(8.dp), emphasized = true)
+            }
         }
     }
 }
@@ -438,17 +443,46 @@ internal fun TodayPracticeActions(
 private data class TodayAction(val label: String, val icon: PracticeIcon, val enabled: Boolean = true, val open: () -> Unit)
 
 @Composable
-private fun DailyPractice(summary: LearningSummary) {
+private fun TodayPracticeCard(summary: LearningSummary?, primary: TodayAction?, busy: Boolean) {
     var show by rememberSaveable { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { show = true }.heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.todays_practice), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.daily_stats), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary)
+    val colors = MaterialTheme.colorScheme
+    val gold = StudyTone.Gold.colors()
+    Surface(
+        modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+        color = colors.surface, border = panelEdge(),
+    ) {
+        Column(
+            Modifier.background(Brush.horizontalGradient(listOf(Color.Transparent, gold.ink.copy(alpha = .08f)))),
+        ) {
+            val stats = if (summary == null) Modifier else Modifier.clickable(role = Role.Button) { show = true }
+            Row(
+                Modifier.fillMaxWidth().then(stats).padding(ReedLayout.inset),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        stringResource(R.string.todays_practice), Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    )
+                    if (summary != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(stringResource(R.string.daily_stats), Modifier.weight(1f, fill = false),
+                                style = MaterialTheme.typography.labelLarge, color = gold.ink)
+                            NavigationChevron(color = gold.ink)
+                        }
+                    }
+                }
+                Image(painterResource(R.drawable.reed_3d_progress), contentDescription = null, modifier = Modifier.size(64.dp))
+            }
+            if (primary != null) {
+                Box(Modifier.padding(horizontal = ReedLayout.inset).padding(bottom = ReedLayout.inset)) {
+                    Action(primary.label, !busy && primary.enabled, primary = true, icon = primary.icon, click = primary.open)
+                }
+            }
         }
-        NavigationChevron()
     }
+    if (summary == null) return
     if (show) AlertDialog(onDismissRequest = { show = false },
         title = { Text(stringResource(R.string.todays_practice)) },
         text = {

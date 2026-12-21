@@ -7,6 +7,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -134,6 +137,39 @@ class GrammarScreensTest {
         compose.onNodeWithText("ပြဇာတ်").performClick()
         compose.onNodeWithText("ရေသည်").assertExists()
         compose.onNodeWithText("ကတ် ၁၅၇ ခု").assertExists()
+    }
+
+    @Test fun crowdedPaginationKeepsNavigationReadableAndCurrentPageVisible() {
+        val page = mutableStateOf(95)
+        val language = mutableStateOf(AppLanguage.English)
+        compose.setContent {
+            PracticeTheme(language.value) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.5f)) {
+                    Column(Modifier.width(320.dp)) {
+                        GrammarPaginationBar(page.value, 120, 16.dp) { page.value = it }
+                    }
+                }
+            }
+        }
+        fun checkLabel(label: String) {
+            val results = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(label, useUnmergedTree = true).assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            val layout = results.single()
+            assertEquals(1, layout.lineCount)
+            assertEquals(label.length, layout.getLineEnd(0, visibleEnd = true))
+            // The paragraph can span the parent constraints. Check the painted line instead.
+            org.junit.Assert.assertTrue(label, layout.getLineRight(0) - layout.getLineLeft(0) <= layout.size.width + 1f)
+        }
+        checkLabel("Prev")
+        checkLabel("Next")
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("97").assertIsDisplayed()
+        compose.runOnIdle { language.value = AppLanguage.Myanmar }
+        checkLabel("ယခင်")
+        checkLabel("နောက်")
+        compose.onNodeWithText("ယခင်").performClick()
+        compose.runOnIdle { assertEquals(95, page.value) }
     }
 
     @Test fun grammarTopicsPaginatesFiltersAndResetsPageOnSearch() {

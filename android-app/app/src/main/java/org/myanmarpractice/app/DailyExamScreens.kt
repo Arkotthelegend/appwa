@@ -2,10 +2,9 @@
 
 package org.myanmarpractice.app
 
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -45,18 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.delay
 import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.roundToInt
-
-private val yangonZone = ZoneId.of("Asia/Yangon")
-private val yangonTimeFormat = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
-
-private fun formatYangonTime(iso: String): String =
-    Instant.parse(iso).atZone(yangonZone).format(yangonTimeFormat)
+import kotlinx.coroutines.delay
 
 private fun formatDurationClock(totalSeconds: Long): String {
     val clamped = totalSeconds.coerceAtLeast(0)
@@ -133,18 +124,14 @@ private fun DailyExamCard(
     badge: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(onClick = openDetails, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
+    Surface(
+        onClick = openDetails, modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge, border = panelEdge(),
+    ) {
         Column {
-            Row(Modifier.fillMaxWidth().padding(horizontal = ReedLayout.inset).padding(top = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PracticeSymbol(PracticeIcon.Calendar)
-                Text(stringResource(R.string.daily_exam_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                badge?.invoke()
-                NavigationChevron()
-            }
+            CompetitionCardHeader(stringResource(R.string.daily_exam_title), R.drawable.reed_3d_history, badge)
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = ReedLayout.inset, vertical = 10.dp),
+                Modifier.fillMaxWidth().padding(horizontal = ReedLayout.inset, vertical = ReedLayout.cardPadding),
                 verticalArrangement = Arrangement.spacedBy(ReedLayout.gap),
                 content = content,
             )
@@ -155,8 +142,9 @@ private fun DailyExamCard(
 @Composable
 private fun DailyExamSchedule(text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(ReedLayout.gap), verticalAlignment = Alignment.CenterVertically) {
-        PracticeSymbol(PracticeIcon.Calendar)
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+        PracticeSymbol(PracticeIcon.Timer)
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        NavigationChevron()
     }
 }
 
@@ -190,7 +178,6 @@ internal fun DailyExamTodayCard(
             } else {
                 DailyExamSchedule(stringResource(R.string.daily_exam_default_schedule))
             }
-            Action(stringResource(R.string.view_details), enabled, icon = PracticeIcon.Calendar, click = openDetails)
         }
         return
     }

@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,6 +30,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -657,7 +661,7 @@ internal fun NoteDetailScreen(
 }
 
 @Composable
-private fun GrammarPaginationBar(
+internal fun GrammarPaginationBar(
     currentPage: Int,
     totalPages: Int,
     gutter: Dp,
@@ -665,6 +669,11 @@ private fun GrammarPaginationBar(
 ) {
     val colors = MaterialTheme.colorScheme
     val pages = remember(currentPage, totalPages) { visiblePageNumbers(currentPage, totalPages) }
+    val selectedPage = remember { BringIntoViewRequester() }
+    val scroll = rememberScrollState()
+    LaunchedEffect(currentPage, scroll.maxValue) {
+        selectedPage.bringIntoView()
+    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = colors.surface,
@@ -683,9 +692,11 @@ private fun GrammarPaginationBar(
                     onClick = { onPageSelect((currentPage - 1).coerceAtLeast(0)) },
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                 ) {
-                    Text(stringResource(R.string.grammar_prev_page))
+                    Text(stringResource(R.string.grammar_prev_page), maxLines = 1)
                 }
+                // Measure both labels first. Only the page strip can scroll.
                 Row(
+                    modifier = Modifier.weight(1f, fill = false).horizontalScroll(scroll),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -702,8 +713,9 @@ private fun GrammarPaginationBar(
                             Surface(
                                 onClick = { if (!selected) onPageSelect(target) },
                                 modifier = Modifier
-                                    .widthIn(min = 32.dp)
-                                    .heightIn(min = 34.dp),
+                                    .then(if (selected) Modifier.bringIntoViewRequester(selectedPage) else Modifier)
+                                    .widthIn(min = 44.dp)
+                                    .heightIn(min = 48.dp),
                                 shape = MaterialTheme.shapes.small,
                                 color = if (selected) colors.primary else colors.surfaceContainerHigh,
                                 contentColor = if (selected) colors.onPrimary else colors.onSurface,
@@ -728,7 +740,7 @@ private fun GrammarPaginationBar(
                     onClick = { onPageSelect((currentPage + 1).coerceAtMost(totalPages - 1)) },
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                 ) {
-                    Text(stringResource(R.string.grammar_next_page))
+                    Text(stringResource(R.string.grammar_next_page), maxLines = 1)
                 }
             }
         }

@@ -73,6 +73,21 @@ class ReedPaletteTest {
         assertContrast("theme toggle icon", colors.primary, ReedDarkLayers.ControlWell, 3f)
     }
 
+    @Test fun todayCardsAndGoldHeaderBadgesKeepContrastInBothThemes() {
+        for ((mode, colors) in listOf("light" to ReedLightColors, "dark" to ReedDarkColors)) {
+            val tinted = colors.todayCardWash().compositeOver(colors.surface)
+            assertContrast("$mode today card heading", colors.onSurface, tinted, 4.5f)
+            assertContrast("$mode today stats link", colors.primary, tinted, 4.5f)
+        }
+        for (tone in listOf(StudyTone.Warning, StudyTone.Success)) {
+            val badge = DarkStudyColors.getValue(tone)
+            assertContrast("gold header $tone badge text", badge.ink, badge.fill, 4.5f)
+            for (header in listOf(ReedLightColors.primaryFixed, ReedLightColors.primaryFixedDim)) {
+                assertContrast("gold header $tone pill", badge.fill, header, 3f)
+            }
+        }
+    }
+
     private fun assertContrast(label: String, ink: Color, fill: Color, threshold: Float) {
         val first = ink.luminance()
         val second = fill.luminance()

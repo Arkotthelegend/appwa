@@ -98,6 +98,10 @@ internal fun StudyTone.colors(colors: ColorScheme): StudyColors {
     }
 }
 
+internal fun ColorScheme.todayCardWash(): Color =
+    (if (isReedDark) ReedPalette.DarkPrimary else ReedPalette.Primary)
+        .copy(alpha = if (isReedDark) .10f else .14f)
+
 internal val StudyBannerInk = ReedPalette.TextPrimary
 internal val StudyBannerTint = ReedPalette.TextSecondary
 
@@ -327,10 +331,9 @@ internal fun StudyImagePreview(image: Bitmap, title: String, description: String
 }
 
 @Composable
-internal fun StudyTag(text: String, tone: StudyTone) {
-    val (fill, ink) = tone.colors()
-    Text(text, Modifier.background(fill, MaterialTheme.shapes.small).padding(horizontal = 10.dp, vertical = 4.dp),
-        color = ink, style = MaterialTheme.typography.labelLarge)
+internal fun StudyTag(text: String, tone: StudyTone, colors: StudyColors = tone.colors()) {
+    Text(text, Modifier.background(colors.fill, MaterialTheme.shapes.small).padding(horizontal = 10.dp, vertical = 4.dp),
+        color = colors.ink, style = MaterialTheme.typography.labelLarge)
 }
 
 @Composable

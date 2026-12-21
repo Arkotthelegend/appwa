@@ -415,15 +415,19 @@ internal fun TodayPracticeActions(
 
 @Composable
 private fun TimedExamButton(enabled: Boolean, start: () -> Unit) {
-    val tone = if (enabled) StudyTone.Success.colors() else StudyTone.Neutral.colors()
+    val colors = MaterialTheme.colorScheme
+    val wash = if (enabled) {
+        Modifier.background(Brush.horizontalGradient(listOf(Color.Transparent, colors.todayCardWash())))
+    } else Modifier
     Surface(
         onClick = start, enabled = enabled, modifier = Modifier.fillMaxWidth(),
-        color = tone.fill, contentColor = tone.ink, shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, tone.ink.copy(alpha = if (enabled) .40f else .15f)),
+        color = colors.surface,
+        contentColor = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+        shape = MaterialTheme.shapes.extraLarge,
+        border = panelEdge(),
     ) {
         Row(
-            Modifier.background(Brush.horizontalGradient(listOf(tone.ink.copy(alpha = .15f), Color.Transparent)))
-                .padding(horizontal = ReedLayout.inset, vertical = 10.dp),
+            wash.padding(horizontal = ReedLayout.inset, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -433,7 +437,11 @@ private fun TimedExamButton(enabled: Boolean, start: () -> Unit) {
             )
             Text(stringResource(R.string.timed_exam), Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Surface(shape = CircleShape, color = tone.ink, contentColor = tone.fill) {
+            Surface(
+                shape = CircleShape,
+                color = if (enabled) colors.primaryContainer else colors.surfaceContainerHighest,
+                contentColor = if (enabled) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            ) {
                 PracticeSymbol(PracticeIcon.Play, Modifier.padding(8.dp), emphasized = true)
             }
         }
@@ -446,13 +454,12 @@ private data class TodayAction(val label: String, val icon: PracticeIcon, val en
 private fun TodayPracticeCard(summary: LearningSummary?, primary: TodayAction?, busy: Boolean) {
     var show by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    val gold = StudyTone.Gold.colors()
     Surface(
         modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
         color = colors.surface, border = panelEdge(),
     ) {
         Column(
-            Modifier.background(Brush.horizontalGradient(listOf(Color.Transparent, gold.ink.copy(alpha = .08f)))),
+            Modifier.background(Brush.horizontalGradient(listOf(Color.Transparent, colors.todayCardWash()))),
         ) {
             val stats = if (summary == null) Modifier else Modifier.clickable(role = Role.Button) { show = true }
             Row(
@@ -468,8 +475,8 @@ private fun TodayPracticeCard(summary: LearningSummary?, primary: TodayAction?, 
                     if (summary != null) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(stringResource(R.string.daily_stats), Modifier.weight(1f, fill = false),
-                                style = MaterialTheme.typography.labelLarge, color = gold.ink)
-                            NavigationChevron(color = gold.ink)
+                                style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                            NavigationChevron(color = colors.primary)
                         }
                     }
                 }
@@ -483,7 +490,7 @@ private fun TodayPracticeCard(summary: LearningSummary?, primary: TodayAction?, 
         }
     }
     if (summary == null) return
-    if (show) AlertDialog(onDismissRequest = { show = false },
+    if (show) StudyDialog(onDismissRequest = { show = false },
         title = { Text(stringResource(R.string.todays_practice)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

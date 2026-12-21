@@ -126,6 +126,7 @@ private fun DailyExamCard(
 ) {
     Surface(
         onClick = openDetails, modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.extraLarge, border = panelEdge(),
     ) {
         Column {
@@ -196,9 +197,17 @@ internal fun DailyExamTodayCard(
     }
     DailyExamCard(openDetails, badge = {
         if (summary.canEnter || summary.canResume) {
-            StudyTag(stringResource(R.string.daily_exam_live_badge), StudyTone.Warning)
+            StudyTag(
+                stringResource(R.string.daily_exam_live_badge),
+                StudyTone.Warning,
+                DarkStudyColors.getValue(StudyTone.Warning),
+            )
         } else if (summary.hasParticipated && summary.score != null) {
-            StudyTag(stringResource(R.string.daily_exam_completed_badge), StudyTone.Success)
+            StudyTag(
+                stringResource(R.string.daily_exam_completed_badge),
+                StudyTone.Success,
+                DarkStudyColors.getValue(StudyTone.Success),
+            )
         }
     }) {
         if (subtitle != null) {

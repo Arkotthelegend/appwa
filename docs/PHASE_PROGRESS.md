@@ -2,7 +2,7 @@
 
 ## Hosted beta 49, December 21, 2026
 
-The Firebase-mode Admin build and hosting target verification passed on Windows. Both Admin hosts returned HTTP 200. Before rollout the hosted API readiness and Grammar endpoints returned HTTP 429. The readiness response reported `x-render-routing: hibernate-rate-limited`. Production Supabase and Render connections were unavailable. The migration, API, Render Admin and Firebase Admin updates remain pending. Restore readiness and apply the [deployment sequence](DEPLOYMENT.md) before distributing beta 49.
+The Firebase-mode Admin build and hosting target verification passed on Windows. Both Admin hosts returned HTTP 200. Before rollout the hosted API readiness and Grammar endpoints returned HTTP 429. The readiness response reported `x-render-routing: hibernate-rate-limited`. Production Supabase and Render connections were unavailable. The migration, API, Render Admin and Firebase Admin updates remain pending. At 17:46 Myanmar time both health probes returned 200 and signed-out Grammar and subjects requests returned 401 on the existing service. Release commit [ef6baa0](https://github.com/AungPhyoeNaing/reed/commit/ef6baa07803d1a81eb084d13da3130c978364b4b) was pushed with Render skipped. Apply the [deployment sequence](DEPLOYMENT.md) before distributing beta 49.
 
 The Grammar exporter reproduced the server catalog and public Android asset in an isolated directory from source commit `7f63e7c`. Both matched the release files. [Signed build details](ANDROID_UX_AUDIT.md#hosted-beta-49-december-21-2026).
 

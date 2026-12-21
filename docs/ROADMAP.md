@@ -2,7 +2,7 @@
 
 ## Hosted beta 49, December 21, 2026
 
-Signed hosted beta 49 passed an upgrade and cold launch. Production remains pending. Render returned HTTP 429 before rollout. [Deployment checks](PHASE_PROGRESS.md#hosted-beta-49-december-21-2026) · [APK verification](ANDROID_UX_AUDIT.md#hosted-beta-49-december-21-2026)
+Signed hosted beta 49 passed an upgrade and cold launch. Production remains pending. The existing API recovered from HTTP 429. Release commit [ef6baa0](https://github.com/AungPhyoeNaing/reed/commit/ef6baa07803d1a81eb084d13da3130c978364b4b) awaits rollout. [Deployment checks](PHASE_PROGRESS.md#hosted-beta-49-december-21-2026) · [APK verification](ANDROID_UX_AUDIT.md#hosted-beta-49-december-21-2026)
 
 ## Client practice audit, December 21, 2026
 

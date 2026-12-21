@@ -78,7 +78,7 @@ internal fun PackBrowser(
     }
     if (local.catalogLoading || !local.catalogLoaded && !local.catalogFailed) {
         LinearProgressIndicator(Modifier.fillMaxWidth())
-        return
+        if (local.catalog.isEmpty()) return
     }
     if (local.catalogFailed) {
         StudyPanel(tone = StudyTone.Error) {
@@ -88,7 +88,8 @@ internal fun PackBrowser(
     }
     if (!local.catalogLoaded && local.catalog.isEmpty()) return
 
-    PackDirectory(local.catalog, refresh = refresh.takeUnless { local.catalogFailed }, saved = false,
+    PackDirectory(local.catalog, refresh = refresh.takeUnless { local.catalogFailed || local.catalogLoading },
+        saved = false, complete = local.catalogLoaded,
         subjectAction = { subject ->
             if (local.catalogLoaded) SubjectDownload(local, subject, busy, downloadAll)
         },
@@ -105,6 +106,7 @@ internal fun PackDirectory(
     items: List<PackCatalogItem>,
     refresh: (() -> Unit)? = null,
     saved: Boolean = true,
+    complete: Boolean = true,
     subjectAction: @Composable (String) -> Unit = {},
     row: @Composable (PackCatalogItem) -> Unit,
 ) {
@@ -139,7 +141,7 @@ internal fun PackDirectory(
             }))
     }
     if (selected == null) {
-        if (subjects.isEmpty()) Text(stringResource(R.string.no_matching_packs))
+        if (complete && subjects.isEmpty()) Text(stringResource(R.string.no_matching_packs))
         PackPage(subjects, query) { subject ->
             Surface(onClick = {
                 focus.clearFocus()

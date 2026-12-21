@@ -11,7 +11,5 @@
     <string name="subject_notes_formulas">ဖော်မြူလာ</string>
     <string name="subject_notes_dialogues">စကားပြောခန်း</string>
     <string name="subject_notes_qa">အမေးအဖြေ</string>
-    <string name="subject_notes_hint_cards">အခန်းရွေးပြီး အဖြေကြည့်ရန် ကတ်ကို နှိပ်ပါ။</string>
-    <string name="subject_notes_hint_dialogues">အခန်းရွေးပြီး စကားပြောခန်း အပြည့်အစုံကို ဖတ်ရှုပါ။</string>
     <string name="subject_notes_loading">ဘာသာရပ်မှတ်စုများ ဖွင့်နေသည်…</string>
 </resources>

@@ -11,7 +11,5 @@
     <string name="subject_notes_formulas">Formulas</string>
     <string name="subject_notes_dialogues">Dialogues</string>
     <string name="subject_notes_qa">Q&amp;A</string>
-    <string name="subject_notes_hint_cards">Choose a chapter, then tap a card to reveal its answer.</string>
-    <string name="subject_notes_hint_dialogues">Choose a unit to read the full dialogue offline.</string>
     <string name="subject_notes_loading">Loading subject notes…</string>
 </resources>

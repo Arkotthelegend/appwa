@@ -36,7 +36,16 @@ class PackBrowserTest {
             "a" to LearningPage(parts.drop(20).take(20), "b"),
             "b" to LearningPage(parts.drop(40) + subject + last, null))
         var result = emptyList<PackCatalogItem>()
-        loadPackIndex(null, emptyList(), { pages.getValue(it) }) { rows, _ -> result = rows }
+        val snapshots = mutableListOf<List<PackCatalogItem>>()
+        loadPackIndex(null, emptyList(), { pages.getValue(it) }) { rows, next ->
+            snapshots.add(rows)
+            if (next != null) {
+                val partial = OfflineUi(catalog = rows, catalogLoading = true)
+                assertTrue(partial.subjectQueue("math", 1, 200).pending.isEmpty())
+            }
+            result = rows
+        }
+        assertEquals(listOf(20, 40, 45), snapshots.map { it.size })
         val math = packSubjects(result, "MATH").single()
         assertEquals(43 * 60 + 8, math.questions)
         assertEquals(listOf(subject), math.subjectPacks)

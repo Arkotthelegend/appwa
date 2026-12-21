@@ -761,6 +761,8 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     const original = await publish(draft.version);
     const packs = (await api.get('/v1/offline/packs').set(...learner).query({ q: name }).expect(200)).body.items;
     expect(packs).toHaveLength(2);
+    await api.get('/v1/offline/packs').set(...learner).set('X-Reed-Catalog-Size', '100')
+      .query({ q: name }).expect(200, { items: packs, next: null });
     const id = 't.' + topic.id + '.0.v2';
     expect(packs).toContainEqual(expect.objectContaining({ id, count: 1 }));
     const filtered = (await api.get('/v1/offline/packs').set(...learner).query({ q: name, difficulty: 'MEDIUM' }).expect(200)).body;

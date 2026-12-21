@@ -164,7 +164,7 @@ export function GitHubQuestionImport({ catalog, canCatalog, superadmin, rankedOn
       clearResult();
       const next = await api<Preview>(route + '/preview', { method: 'POST',
         body: { discoveryId: source.discoveryId, mapping, files: selected, destination,
-          ...(rankedOnly && { rankedOnly: true }), ...(competition && { selectQuestions: true }) } });
+          ...(rankedOnly && { rankedOnly: true }), ...((competition || rankedOnly) && { selectQuestions: true }) } });
       setPreview(next);
       requestAnimationFrame(() => document.getElementById('github-import-preview')?.focus());
     });
@@ -319,7 +319,7 @@ export function GitHubQuestionImport({ catalog, canCatalog, superadmin, rankedOn
       {catalogCreation && canCatalog && <label className="github-import-check"><input type="checkbox" checked={approve} disabled={!!busy}
         onChange={(event) => setApprove(event.target.checked)} />{l.approve}</label>}
       <div><Button disabled={!!busy || !preview.previewId || Boolean(catalogCreation && (!canCatalog || !approve)) ||
-        Boolean(competition && preview.questions?.length && !chosen.length)}
+        Boolean(preview.questions?.length && !chosen.length)}
         onClick={confirm}>{l.confirm}</Button></div>
     </section>}
     {receipt && <section className="inline-box stack" aria-labelledby="github-import-receipt">

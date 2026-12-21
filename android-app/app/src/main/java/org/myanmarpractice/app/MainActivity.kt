@@ -177,7 +177,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 val blockingOverlay = (state.busy && state.screen != Screen.Question) ||
-                    (state.screen == Screen.OfflineLibrary && state.local.catalogLoading)
+                    (state.screen == Screen.OfflineLibrary && state.local.catalogLoading && state.local.catalog.isEmpty())
                 StudyLoading(blockingOverlay, modal = true)
             }
         }

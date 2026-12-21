@@ -206,7 +206,7 @@ All routes require the same Firebase ID token. Pack content is for downloadable 
 
 | Method and path | Request and response |
 | --- | --- |
-| `GET /v1/offline/packs` | Optional `after`, `q` and `difficulty`. Returns up to 20 catalog entries and `next`. |
+| `GET /v1/offline/packs` | Optional `after`, `q` and `difficulty`. Returns up to 20 catalog entries and `next` by default. The optional request header `X-Reed-Catalog-Size: 100` raises the page limit to 100. Other values keep the default. Clients must follow `next` until null, including on older servers that ignore the header. |
 | `GET /v1/offline/packs/:id/manifest` | Returns question count, size, revision and diagram checksums, version, and signed pack cursor. |
 | `GET /v1/offline/packs/:id/content` | Requires `version` and comma-separated `revisions` (1–20 UUIDs). Returns `{ version, items }` with a JSON string payload and checksum per item. Supports gzip. |
 | `GET /v1/offline/packs/:id/assets/:assetId` | Returns checked WebP bytes for a diagram in the current pack. |

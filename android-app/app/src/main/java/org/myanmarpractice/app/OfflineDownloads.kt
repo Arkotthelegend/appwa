@@ -127,55 +127,60 @@ class OfflineDownloads @Inject constructor(
 
     suspend fun download(owner: String, packId: String, workId: String, progress: suspend (Long, Long) -> Unit) =
         withContext(Dispatchers.IO) {
-            storageLock.withLock {
-                val anchor = access.elapsed()
-                val manifest = manifest(owner, packId)
-                validateManifest(packId, manifest)
-                val dir = folder(owner).also { it.mkdirs() }
+            val anchor = access.elapsed()
+            val manifest = manifest(owner, packId)
+            validateManifest(packId, manifest)
+            val dir = folder(owner).also { it.mkdirs() }
+            val old = dao.questions(owner, packId).associateBy { it.revisionId }
+            val entries = manifest.items.associateBy { it.revisionId }
+            val payloads = old.values.filter { row ->
+                entries[row.revisionId]?.checksum == row.checksum && contentHash(row.payload.encodeToByteArray()) == row.checksum
+            }.associate { it.revisionId to it.payload }.toMutableMap()
+            val missing = manifest.items.filterNot { it.revisionId in payloads }
+            val assets = manifest.assets.associateBy { it.id }
+            val needed = missing.sumOf { it.bytes.toLong() } + storageLock.withLock {
                 clean(owner, dir)
-                val old = dao.questions(owner, packId).associateBy { it.revisionId }
-                val entries = manifest.items.associateBy { it.revisionId }
-                val payloads = old.values.filter { row ->
-                    entries[row.revisionId]?.checksum == row.checksum && contentHash(row.payload.encodeToByteArray()) == row.checksum
-                }.associate { it.revisionId to it.payload }.toMutableMap()
-                val missing = manifest.items.filterNot { it.revisionId in payloads }
-                val assets = manifest.assets.associateBy { it.id }
-                val toDownload = manifest.assets.distinctBy { it.checksum }.filterNot { fileMatches(dir, it) }
-                val needed = missing.sumOf { it.bytes.toLong() } + toDownload.sumOf { it.bytes }
-                if (needed > 0 && StatFs(dir.absolutePath).availableBytes < needed + 4L * 1024 * 1024) {
-                    throw OfflineDataError("NO_SPACE")
+                manifest.assets.distinctBy { it.checksum }.filterNot { fileMatches(dir, it) }.sumOf { it.bytes }
+            }
+            if (needed > 0 && StatFs(dir.absolutePath).availableBytes < needed + 4L * 1024 * 1024) {
+                throw OfflineDataError("NO_SPACE")
+            }
+            var done = manifest.items.filter { it.revisionId in payloads }.sumOf { it.bytes.toLong() }
+            progress(done, manifest.bytes)
+            missing.chunked(20).forEach { chunk ->
+                val batch = sessions.authorized(owner) {
+                    api.content(it, packId, manifest.version, chunk.joinToString(",") { row -> row.revisionId })
                 }
-                var done = manifest.items.filter { it.revisionId in payloads }.sumOf { it.bytes.toLong() } +
-                    manifest.assets.filter { fileMatches(dir, it) }.sumOf { it.bytes }
+                checked(batch.version == manifest.version && batch.items.map { it.revisionId } == chunk.map { it.revisionId })
+                batch.items.zip(chunk).forEach { (entry, reference) ->
+                    val bytes = entry.payload.encodeToByteArray()
+                    checked(bytes.size.toLong() == reference.bytes && entry.bytes == reference.bytes && entry.checksum == reference.checksum &&
+                        contentHash(bytes) == reference.checksum)
+                    payloads[entry.revisionId] = entry.payload
+                    done += reference.bytes
+                }
                 progress(done, manifest.bytes)
-                missing.chunked(15).forEach { chunk ->
-                    val batch = sessions.authorized(owner) {
-                        api.content(it, packId, manifest.version, chunk.joinToString(",") { row -> row.revisionId })
-                    }
-                    checked(batch.version == manifest.version && batch.items.map { it.revisionId } == chunk.map { it.revisionId })
-                    batch.items.zip(chunk).forEach { (entry, reference) ->
-                        val bytes = entry.payload.encodeToByteArray()
-                        checked(bytes.size.toLong() == reference.bytes && entry.bytes == reference.bytes && entry.checksum == reference.checksum &&
-                            contentHash(bytes) == reference.checksum)
-                        payloads[entry.revisionId] = entry.payload
-                        done += reference.bytes
-                    }
-                    progress(done, manifest.bytes)
+            }
+            val questions = manifest.items.mapIndexed { index, reference ->
+                val payload = requireNotNull(payloads[reference.revisionId])
+                val question = gson.fromJson(payload, OfflineQuestion::class.java)
+                checked(question.id == reference.revisionId && question.options.size in 2..8 &&
+                    question.isPremium == packId.isPremiumPack() &&
+                    question.type in setOf("SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE"))
+                val keys = question.options.count { it.isCorrect }
+                checked(if (question.type == "MULTIPLE_CHOICE") keys >= 2 else keys == 1)
+                listOfNotNull(question.image, question.explanationImage).forEach {
+                    checked(assets[it.id] == PackAsset(it.id, it.bytes, it.checksum))
                 }
-                val questions = manifest.items.mapIndexed { index, reference ->
-                    val payload = requireNotNull(payloads[reference.revisionId])
-                    val question = gson.fromJson(payload, OfflineQuestion::class.java)
-                    checked(question.id == reference.revisionId && question.options.size in 2..8 &&
-                        question.isPremium == packId.isPremiumPack() &&
-                        question.type in setOf("SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE"))
-                    val keys = question.options.count { it.isCorrect }
-                    checked(if (question.type == "MULTIPLE_CHOICE") keys >= 2 else keys == 1)
-                    listOfNotNull(question.image, question.explanationImage).forEach {
-                        checked(assets[it.id] == PackAsset(it.id, it.bytes, it.checksum))
-                    }
-                    OfflinePackQuestion(owner, packId, question.id, question.questionId, question.topic.id,
-                        index, reference.checksum, payload)
-                }
+                OfflinePackQuestion(owner, packId, question.id, question.questionId, question.topic.id,
+                    index, reference.checksum, payload)
+            }
+            // Only asset staging and installation need exclusive access to the shared files.
+            storageLock.withLock {
+                if (dao.transfer(owner, packId)?.workId != workId) throw CancellationException("Download superseded")
+                val toDownload = manifest.assets.distinctBy { it.checksum }.filterNot { fileMatches(dir, it) }
+                val missingHashes = toDownload.mapTo(mutableSetOf()) { it.checksum }
+                done += manifest.assets.filterNot { it.checksum in missingHashes }.sumOf { it.bytes }
                 try {
                     for (asset in toDownload) {
                         downloadAsset(owner, packId, asset, dir)

@@ -24,7 +24,7 @@ export class OfflinePacks {
     @Inject(Curriculum) private readonly curriculum: Curriculum,
   ) {}
 
-  async catalog(owner: string, after?: string, search?: string, difficulty?: Difficulty) {
+  async catalog(owner: string, after?: string, search?: string, difficulty?: Difficulty, pageSize: 20 | 100 = 20) {
     const profile = await this.curriculum.requireProfile(this.db, owner);
     const rows = await this.db.$queryRaw<CatalogRow[]>`
       WITH live AS (
@@ -52,10 +52,10 @@ export class OfflinePacks {
         ${search ? Prisma.sql`WHERE strpos(lower(s.name), lower(${search})) > 0
           OR strpos(lower(t.name), lower(${search})) > 0` : Prisma.empty}
       )
-      SELECT * FROM packs ${after ? Prisma.sql`WHERE id > ${after}` : Prisma.empty} ORDER BY id LIMIT 21
+      SELECT * FROM packs ${after ? Prisma.sql`WHERE id > ${after}` : Prisma.empty} ORDER BY id LIMIT ${pageSize + 1}
     `;
-    const items = rows.slice(0, 20);
-    return { items, next: rows.length > 20 ? items.at(-1)!.id : null };
+    const items = rows.slice(0, pageSize);
+    return { items, next: rows.length > pageSize ? items.at(-1)!.id : null };
   }
 
   async manifest(owner: string, id: string) {

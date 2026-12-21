@@ -17,6 +17,7 @@ Reed is an Android learning app with a shared API, a staff CMS and manual KPay a
 | --- | --- |
 | Practice, take a timed exam, or review results | [Android learner guide](ANDROID_APP.md) · [Offline packs and sync](OFFLINE_SYNC.md) |
 | Review Android usability, repetition, device coverage and rendering measurements | [Android UX audit](ANDROID_UX_AUDIT.md) |
+| Review beta 51 dependencies, performance and cross-app acceptance | [December 22 app audit](REED_AUDIT_9393cd3.md) |
 | View account activity, author questions, review revisions, or handle reports | [Admin CMS](ADMIN_CMS.md) |
 | Schedule events or investigate rankings | [Competitions](COMPETITIONS.md) · [Leaderboards](LEADERBOARDS.md) · [Elo and leagues](ELO_RATING.md) |
 | Submit a transfer, review it, or diagnose Premium access | [Payment flow](PAYMENT_SYSTEM.md) · [Reviewer guide](PAYMENT_VERIFICATION.md) · [Premium entitlements](PREMIUM_ENTITLEMENTS.md) |

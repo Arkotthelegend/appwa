@@ -5,8 +5,9 @@
     <string name="mm_prose">Prose</string>
     <string name="mm_play">Drama</string>
     <string name="mm_figures">Figures of speech</string>
-    <string name="mm_glossary">Vocabulary</string>
-    <string name="mm_hint">Choose a lesson, then tap a card to reveal its meaning.</string>
     <string name="mm_loading">Loading Myanmar notes…</string>
-    <string name="mm_card_count">%1$d cards</string>
+    <plurals name="mm_card_count">
+        <item quantity="one">%1$d card</item>
+        <item quantity="other">%1$d cards</item>
+    </plurals>
 </resources>

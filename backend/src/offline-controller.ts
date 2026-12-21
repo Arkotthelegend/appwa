@@ -42,10 +42,11 @@ export class OfflineController {
   ) {}
 
   @Get('offline/packs')
-  catalog(@CurrentUser() user: Identity, @Query() query: unknown) {
+  catalog(@CurrentUser() user: Identity, @Query() query: unknown,
+    @Headers('x-reed-catalog-size') size?: string) {
     this.rate.check(user.id);
     const { after, q, difficulty } = read(catalogQuery, query);
-    return this.packs.catalog(user.id, after, q, difficulty);
+    return this.packs.catalog(user.id, after, q, difficulty, size === '100' ? 100 : 20);
   }
 
   @Get('offline/packs/:id/manifest')

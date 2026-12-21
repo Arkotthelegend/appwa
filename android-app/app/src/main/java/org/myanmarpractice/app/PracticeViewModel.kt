@@ -150,6 +150,7 @@ class PracticeViewModel @Inject constructor(
     private var networkObservation: Job? = null
     private var catalogRequest: Job? = null
     private var dashboardRequest: Job? = null
+    private var dashboardCards: Job? = null
     private var accessRequest: Job? = null
     private val pendingNoticeAcknowledgements = mutableSetOf<String>()
     private var profilePhotoRequest: Job? = null
@@ -289,6 +290,7 @@ class PracticeViewModel @Inject constructor(
     private fun refreshDashboard(resumeExam: Boolean = false) {
         val owner = mutable.value.account?.id ?: return
         dashboardRequest?.cancel()
+        dashboardCards?.cancel()
         dashboardRequest = viewModelScope.launch {
             try {
                 dashboard(resumeExam)
@@ -307,6 +309,7 @@ class PracticeViewModel @Inject constructor(
 
     fun signOut() = perform {
         dashboardRequest?.cancel()
+        dashboardCards?.cancel()
         profilePhotoRequest?.cancel()
         mutable.value.account?.let {
             repository.signOut(it.id)
@@ -467,6 +470,7 @@ class PracticeViewModel @Inject constructor(
     }
 
     private suspend fun dashboard(resumeExam: Boolean = false) = coroutineScope {
+        dashboardCards?.cancel()
         val owner = mutable.value.account?.id ?: return@coroutineScope
         if (!offlineSettings.connected()) {
             mutable.update { it.copy(offline = true) }
@@ -480,40 +484,42 @@ class PracticeViewModel @Inject constructor(
             show(exam)
             return@coroutineScope
         }
-        launch {
+        // The exam gate is complete. Do not keep sign-in or the other cards waiting on a slow read.
+        dashboardCards = viewModelScope.launch {
             try {
-                val profile = competitions.profile()
-                mutable.update {
-                    if (it.account?.id == owner && it.screen == Screen.Home)
-                        it.copy(competitive = it.competitive.copy(profile = profile)) else it
+                coroutineScope {
+                    launch { loadCard(owner, { repository.active(Mode.PRACTICE) }) { copy(activePractice = it) } }
+                    launch { loadCard(owner, { repository.summary() }) { copy(summary = it) } }
+                    launch { loadCard(owner, { repository.history(null) }) { copy(history = it.items) } }
+                    launch { loadCard(owner, { competitions.profile() }) { copy(competitive = competitive.copy(profile = it)) } }
+                    launch {
+                        loadCard(owner, { competitions.dailyExamToday() }) {
+                            copy(dailyExam = dailyExam.copy(today = it, todayAnchorElapsedMs = SystemClock.elapsedRealtime()))
+                        }
+                    }
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // A missing rating must not put practice or Daily Exam offline.
+            } catch (_: SignInRequired) {
+                if (mutable.value.account?.id == owner && repository.localAccount() == null) {
+                    reset()
+                    mutable.update { it.copy(error = R.string.sign_in_again) }
+                }
             }
         }
-        val practice = async { repository.active(Mode.PRACTICE) }
-        val summary = async { repository.summary() }
-        val history = async { repository.history(null) }
-        val dailyExamDeferred = async { runCatching { competitions.dailyExamToday() }.getOrNull() }
-        val activePractice = practice.await()
-        val statistics = summary.await()
-        val recent = history.await()
-        val dailyExamSummary = dailyExamDeferred.await()
-        val anchor = SystemClock.elapsedRealtime()
-        if (mutable.value.account?.id == owner && mutable.value.screen == Screen.Home) {
-            mutable.update {
-                it.copy(
-                    summary = statistics,
-                    history = recent.items,
-                    activePractice = activePractice,
-                    dailyExam = if (dailyExamSummary != null) it.dailyExam.copy(
-                        today = dailyExamSummary,
-                        todayAnchorElapsedMs = anchor,
-                    ) else it.dailyExam,
-                )
-            }
+    }
+
+    private suspend fun <T> loadCard(owner: String, read: suspend () -> T, apply: PracticeState.(T) -> PracticeState) {
+        val result = try {
+            read()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (expired: SignInRequired) {
+            throw expired
+        } catch (_: Exception) {
+            // Preserve the last value. A failed card must not take the others offline.
+            return
+        }
+        mutable.update { state ->
+            if (state.account?.id == owner && state.screen == Screen.Home) apply(state, result) else state
         }
     }
 
@@ -1892,6 +1898,7 @@ class PracticeViewModel @Inject constructor(
         networkObservation?.cancel()
         catalogRequest?.cancel()
         dashboardRequest?.cancel()
+        dashboardCards?.cancel()
         accessRequest?.cancel()
         pendingNoticeAcknowledgements.clear()
         profilePhotoRequest?.cancel()

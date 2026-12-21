@@ -43,7 +43,8 @@ internal fun SubjectDownload(local: OfflineUi, subject: String, busy: Boolean, e
     val context = LocalContext.current
     val access = remember(context) { OfflineAccess(context) }
     val boot = remember(access) { access.boot() }
-    val queue = remember(local.catalog, local.packs, local.transfers, subject, boot) {
+    val activeIds = local.transfers.filter { it.status in working }.mapTo(mutableSetOf()) { it.packId }
+    val queue = remember(local.catalog, local.packs, activeIds, subject, boot) {
         local.subjectQueue(subject, boot, access.elapsed())
     }
     var confirm by rememberSaveable(subject) { mutableStateOf(false) }

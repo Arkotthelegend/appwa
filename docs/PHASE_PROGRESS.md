@@ -1,5 +1,21 @@
 # Phase progress
 
+## Notes redesign, December 22, 2026
+
+Android 0.1.52-beta (53), Windows working tree based on `9393cd3` including the beta 52 changes. Signed `Reed-0.1.52-beta-hosted.apk` targets https://reed-v0z7.onrender.com/. The final APK is 15,943,375 bytes, SHA-256 `d0c702e2c05d379276e376e3f9ef5671b2cf0cbb83de6ab67fc8d9121f54af86`. The v2 signature matched the previous beta signer. The Infinix X678B upgraded from 52 in place and retained sign-in.
+
+All 49 Android unit tests passed. Debug lint reported 0 errors, 65 warnings and 1 hint. Eleven [Notes screen checks](ANDROID_UX_AUDIT.md#notes-redesign-december-22-2026) passed across API 37 debug runs before the final count resource cleanup. Reinstalled the final signed code 53 on the phone and verified English dialogue line counts, a Physics search for Torque, Chapter 2 with four cards, one revealed answer and the restored query after Back. All 101 local support tests passed after the English and Myanmar guidance update. Hosted support was not redeployed. [Learner guide](ANDROID_APP.md#finding-and-reading-notes)
+
+## Beta 52 audit follow-up, December 22, 2026
+
+Windows working tree based on `9393cd3`, Node 24.18.0, PostgreSQL 17. Backend build and lint passed. The final Phase 1 upgrade, migration, seed and default-timeout suite passed 288 tests with the optional full-bank rehearsal skipped. Both Vite builds, four payment unit tests and all 19 Playwright checks passed. See [dependency and acceptance details](REED_AUDIT_9393cd3.md#beta-52-follow-up).
+
+Signed hosted `Reed-0.1.51-beta-hosted.apk`, code 52, targets https://reed-v0z7.onrender.com/. SHA-256 `5160ff7b86a58833b6ab01c3c25f2122f507913d78b0e77d5dd6eb0c8f7b12c4`. APK v2 verification passed with the beta 51 certificate. Debug build, test APK and 49 unit tests passed. Debug lint reported zero errors, 74 warnings and one hint. [Infinix verification](ANDROID_UX_AUDIT.md#beta-52-audit-follow-up-december-22-2026). No service rollout or production schema changes.
+
+## Beta 51 audit, December 22, 2026
+
+Windows at `9393cd3`. Backend build and lint, both web builds, four payment unit tests and 49 Android debug unit tests passed. PostgreSQL 17 upgrade and integration checks passed 285 with one optional rehearsal skipped on a fresh run with extended timeouts after eight payment failures. Local Playwright passed 9 of 19. See the [audit and failure triage](REED_AUDIT_9393cd3.md) and [Android measurements](ANDROID_UX_AUDIT.md#beta-51-audit-december-22-2026). No deployment or production data changes.
+
 ## Android beta 51, December 22, 2026
 
 Signed `Reed-0.1.50-beta-hosted.apk` (org.myanmarpractice.app.beta, code 51) targets https://reed-v0z7.onrender.com/. SHA-256 `db0f1ec28b2d64e433548121636b3a6924c184a1e03d83bbc690e7920629fb98`. The v2 signature matched the beta 50 certificate. The API 37 emulator upgraded from beta 50 and cold-launched MainActivity in 2,452 ms.

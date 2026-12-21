@@ -318,8 +318,8 @@ export const supportGuides = {
     title: { en: 'Myanmar notes', my: 'မြန်မာစာမှတ်စုများ' },
     feature: /\b(?:myanmar (?:notes|vocabulary|glossary)|figures of speech)\b|မြန်မာစာ\s*မှတ်စု|ခက်[ဆစ]စ်|အလင်္ကာ/u,
     answer: {
-      en: 'Open Notes → Myanmar. Your profile grade opens first. Choose Grade 10, 11 or 12 here without changing your profile. Pick Poetry or Prose for vocabulary, Drama in Grades 11 and 12, or Figures of speech in Grade 12. Open a lesson and tap a card to reveal its meaning. These cards are free and work offline.',
-      my: 'မှတ်စု → မြန်မာစာ ကို ဖွင့်ပါ။ သင့်အတန်းကို အရင်ပြပါတယ်။ ကိုယ်ရေးအချက်အလက် မပြောင်းဘဲ Grade 10၊ 11၊ 12 ကို ပြောင်းဖတ်နိုင်ပါတယ်။ ခက်ဆစ်အတွက် ကဗျာ၊ စကားပြေကို ရွေးပါ။ Grade 11 နဲ့ 12 မှာ ပြဇာတ်၊ Grade 12 မှာ အလင်္ကာပါ ဖတ်နိုင်ပါတယ်။ သင်ခန်းစာရွေးပြီး အဓိပ္ပာယ်ကြည့်ဖို့ ကတ်ကို နှိပ်ပါ။ အင်တာနက်မလိုဘဲ အခမဲ့ ဖတ်နိုင်ပါတယ်။',
+      en: 'Open Notes → Myanmar. Your profile grade opens first. Choose Grade 10, 11 or 12 here without changing your profile. Pick Poetry or Prose for vocabulary, Drama in Grades 11 and 12, or Figures of speech in Grade 12. Search this section by lesson or word. Open a lesson and tap a card to reveal its meaning. Back keeps your grade and search. These cards are free and work offline.',
+      my: 'မှတ်စု → မြန်မာစာ ကို ဖွင့်ပါ။ သင့်အတန်းကို အရင်ပြပါတယ်။ ကိုယ်ရေးအချက်အလက် မပြောင်းဘဲ Grade 10၊ 11၊ 12 ကို ပြောင်းဖတ်နိုင်ပါတယ်။ ခက်ဆစ်အတွက် ကဗျာ၊ စကားပြေကို ရွေးပါ။ Grade 11 နဲ့ 12 မှာ ပြဇာတ်၊ Grade 12 မှာ အလင်္ကာပါ ဖတ်နိုင်ပါတယ်။ ဤအပိုင်းတွင် ရှာရန် မှာ သင်ခန်းစာအမည် ဒါမှမဟုတ် စကားလုံး ရိုက်ရှာပါ။ သင်ခန်းစာရွေးပြီး အဓိပ္ပာယ်ကြည့်ဖို့ ကတ်ကို နှိပ်ပါ။ နောက်ပြန်သွားရင် အတန်းနဲ့ ရှာထားတာ မပျောက်ပါ။ အင်တာနက်မလိုဘဲ အခမဲ့ ဖတ်နိုင်ပါတယ်။',
     },
     related: ['grammarNotes', 'offline'],
   },
@@ -328,8 +328,8 @@ export const supportGuides = {
     title: { en: 'Subject notes by grade', my: 'ဘာသာရပ်အလိုက် မှတ်စုများ' },
     feature: /\b(?:physics formulas?|chemistry definitions?|economics definitions?|english dialogues?|subject notes?|formulas? notes?)\b|(?:ရူပဗေဒ|ဓာတုဗေဒ|ဘောဂဗေဒ).{0,16}(?:မှတ်စု|ဖော်မြူလာ|အဓိပ္ပာယ်)|ဖော်မြူလာ\s*(?:မှတ်စု|ဘယ်မှာ)|(?:စကားပြောခန်း|dialogue)/u,
     answer: {
-      en: 'Open Notes and choose Physics, Chemistry, Economics, or English Dialogues & Q&A. Your profile grade opens first when available, and you can switch between Grades 10–12 without changing your profile. Physics includes definitions and KaTeX formulas (G10–12), Chemistry has definitions (G10–12), Economics has Grade 12 definitions, and English includes Dialogues (G10–12) plus Grade 12 Q&A. Everything is free and works offline.',
-      my: 'မှတ်စု (Notes) ထဲက ရူပဗေဒ၊ ဓာတုဗေဒ၊ ဘောဂဗေဒ သို့မဟုတ် အင်္ဂလိပ်စာ ဖတ်စာနှင့် စကားပြောကို ရွေးပါ။ ရူပဗေဒမှာ Grade 10–12 အဓိပ္ပာယ်ဖွင့်ဆိုချက်နဲ့ ဖော်မြူလာများ၊ ဓာတုဗေဒမှာ Grade 10–12 အဓိပ္ပာယ်ဖွင့်ဆိုချက်များ၊ ဘောဂဗေဒမှာ Grade 12 အဓိပ္ပာယ်ဖွင့်ဆိုချက်များနဲ့ အင်္ဂလိပ်စာမှာ Grade 10–12 Dialogues နဲ့ Grade 12 အမေးအဖြေများ ပါဝင်ပါတယ်။ အားလုံး အခမဲ့ဖြစ်ပြီး အင်တာနက်မလိုဘဲ ဖတ်နိုင်ပါတယ်။',
+      en: 'Open Notes and choose Physics, Chemistry, Economics, or English Dialogues & Q&A. Your profile grade opens first when available, and you can switch between Grades 10–12 without changing your profile. Use Search this section to find a chapter, term, question or dialogue line. Physics includes definitions and KaTeX formulas (G10–12), Chemistry has definitions (G10–12), Economics has Grade 12 definitions, and English includes Dialogues (G10–12) plus Grade 12 Q&A. Everything is free and works offline.',
+      my: 'မှတ်စု (Notes) ထဲက ရူပဗေဒ၊ ဓာတုဗေဒ၊ ဘောဂဗေဒ သို့မဟုတ် အင်္ဂလိပ်စာ ဖတ်စာနှင့် စကားပြောကို ရွေးပါ။ ဤအပိုင်းတွင် ရှာရန် မှာ အခန်း၊ ဝေါဟာရ၊ မေးခွန်း ဒါမှမဟုတ် စကားပြောစာကြောင်းကို ရှာနိုင်ပါတယ်။ ရူပဗေဒမှာ Grade 10–12 အဓိပ္ပာယ်ဖွင့်ဆိုချက်နဲ့ ဖော်မြူလာများ၊ ဓာတုဗေဒမှာ Grade 10–12 အဓိပ္ပာယ်ဖွင့်ဆိုချက်များ၊ ဘောဂဗေဒမှာ Grade 12 အဓိပ္ပာယ်ဖွင့်ဆိုချက်များနဲ့ အင်္ဂလိပ်စာမှာ Grade 10–12 Dialogues နဲ့ Grade 12 အမေးအဖြေများ ပါဝင်ပါတယ်။ အားလုံး အခမဲ့ဖြစ်ပြီး အင်တာနက်မလိုဘဲ ဖတ်နိုင်ပါတယ်။',
     },
     related: ['myanmarNotes', 'grammarNotes', 'offline'],
   },
@@ -338,8 +338,8 @@ export const supportGuides = {
     title: { en: 'Grammar notes', my: 'Grammar မှတ်စုများ' },
     feature: /\b(?:grammar notes?|notes tab|english grammar)\b|grammar\s*(?:မှတ်စု|သဒ္ဒါ)|မှတ်စု\s*(?:တဘ်|ကဏ္ဍ)/u,
     answer: {
-      en: 'Open the Notes tab and choose Grammar. Self-check and Past Exam exercises require full Premium. Connect and refresh, choose a topic, then select Tap to view answer. Reading notes and rules is free offline.',
-      my: 'မှတ်စု → Grammar မှာ မှတ်စုနဲ့ စည်းမျဉ်းတွေကို အင်တာနက်မလိုဘဲ အခမဲ့ ဖတ်နိုင်ပါတယ်။ ကိုယ်တိုင်ဖြေဆိုရန်နဲ့ မေးခွန်းဟောင်း လေ့ကျင့်ရန် Premium အပြည့် လိုပါတယ်။ အင်တာနက်ချိတ်ပြီး ပြန်လည်ရယူကာ ခေါင်းစဉ်ရွေးပြီး အဖြေကြည့်ရန် နှိပ်ပါ။',
+      en: 'Open the Notes tab and choose Grammar. Self-check and Past Exam exercises require full Premium. Connect and refresh, choose a topic, then select Tap to view answer. Reading notes and rules is free offline. Show page reveals only the current page. The progress bar counts answers currently open.',
+      my: 'မှတ်စု → Grammar မှာ မှတ်စုနဲ့ စည်းမျဉ်းတွေကို အင်တာနက်မလိုဘဲ အခမဲ့ ဖတ်နိုင်ပါတယ်။ ကိုယ်တိုင်ဖြေဆိုရန်နဲ့ မေးခွန်းဟောင်း လေ့ကျင့်ရန် Premium အပြည့် လိုပါတယ်။ အင်တာနက်ချိတ်ပြီး ပြန်လည်ရယူကာ ခေါင်းစဉ်ရွေးပြီး အဖြေကြည့်ရန် နှိပ်ပါ။ လက်ရှိစာမျက်နှာရဲ့ အဖြေတွေကို တစ်ခါတည်း ဖွင့်နိုင်ပြီး အဖြေဖွင့်ထားတဲ့ အရေအတွက်ကို ကြည့်နိုင်ပါတယ်။',
     },
     related: ['about', 'offline'],
   },

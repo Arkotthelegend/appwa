@@ -232,7 +232,7 @@ class GrammarScreensTest {
         compose.onNodeWithText("Show page").performClick()
         compose.onNodeWithText("Sentence answer 1.").assertExists()
         val sentences = compose.onNode(hasScrollToIndexAction())
-        sentences.performScrollToIndex(4)
+        sentences.performScrollToIndex(5)
         compose.onNodeWithText("Sentence answer 5.").assertExists()
         sentences.performScrollToIndex(0)
         compose.onNodeWithText("Hide page").performClick()
@@ -314,6 +314,48 @@ class GrammarScreensTest {
         compose.onAllNodesWithText("The Traveller's Guide", substring = true)[0].assertExists()
     }
 
+    @Test fun sectionSearchOpensLaterCardsAndPreservesFiltersAfterBack() {
+        val selected = mutableStateOf<String?>(null)
+        val topic = GrammarTopic("chem", "G12/chem/definitions", "Chapter 4",
+            items = (1..12).map { GrammarItem("Concept $it", "Definition $it") })
+        val catalog = GrammarCatalog(topics = listOf(topic))
+        compose.setContent {
+            PracticeTheme(AppLanguage.English, dark = false) {
+                GradedNotes(NoteBook.Chemistry, catalog, SchoolGrade.G12, selected.value,
+                    { selected.value = it }, Modifier)
+            }
+        }
+        compose.onNodeWithText("Search this section").performTextInput("concept 9")
+        compose.onNodeWithText("Chapter 4").performClick()
+        compose.onNodeWithText("Concept 9").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Definition 9").assertExists()
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Concept 11").assertExists()
+        compose.onNodeWithText("Prev").performClick()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(4)
+        compose.onNodeWithText("Definition 9").assertExists()
+        compose.runOnIdle { selected.value = null }
+        compose.onNodeWithText("concept 9").assertExists()
+        compose.onNodeWithText("Grade 12").assertIsSelected()
+    }
+
+    @Test fun largeTextReaderKeepsLongMyanmarAnswersReachable() {
+        val topic = GrammarTopic("eco", "G12/eco/definitions", "Chapter 1",
+            items = listOf(GrammarItem("ဝယ်လိုအား", "အဓိပ္ပာယ်".repeat(60) + "[span_0](start_span)[span_0](end_span)")))
+        compose.setContent {
+            PracticeTheme(AppLanguage.Myanmar, dark = true) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.5f)) {
+                    NoteDetailScreen(topic.id, GrammarCatalog(topics = listOf(topic)), Modifier.width(320.dp),
+                        book = NoteBook.Economics)
+                }
+            }
+        }
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
+        compose.onNodeWithText("ဝယ်လိုအား").performClick()
+        compose.onNodeWithText("အဓိပ္ပာယ်".repeat(60)).assertExists()
+        compose.onNodeWithText("start_span", substring = true).assertDoesNotExist()
+    }
+
     @Test fun notesMenuKeepsLongTitlesAndOfflineTagsReadableAtNarrowWidth() {
         val language = mutableStateOf(AppLanguage.English)
         compose.setContent {
@@ -329,22 +371,28 @@ class GrammarScreensTest {
         val enTitles = listOf(
             "Grammar", "Myanmar", "English Dialogues & Q&A", "Physics", "Chemistry", "Economics",
         )
-        enTitles.forEachIndexed { index, title ->
-            compose.onNodeWithText(title).performScrollTo().assertIsDisplayed()
-            val tag = compose.onAllNodesWithText("Offline · Free", useUnmergedTree = true)[index]
-            val box = tag.fetchSemanticsNode().boundsInRoot
-            org.junit.Assert.assertTrue("Tag squished in EN for $title: $box", box.width > box.height * 2f)
+        compose.onNodeWithText("Offline · Free", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        fun checkTitle(title: String) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(title, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val layout = layouts.single()
+            // The paragraph may span the parent constraints. Check every painted line and the last character.
+            assertEquals(title.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
+            repeat(layout.lineCount) { line ->
+                org.junit.Assert.assertFalse(title, layout.isLineEllipsized(line))
+                org.junit.Assert.assertTrue("$title line $line at ${layout.size}",
+                    layout.getLineLeft(line) >= -1f && layout.getLineRight(line) <= layout.size.width + 1f &&
+                        layout.getLineBottom(line) <= layout.size.height + 1f)
+            }
         }
+        enTitles.forEach(::checkTitle)
 
         compose.runOnIdle { language.value = AppLanguage.Myanmar }
         val myTitles = listOf(
             "Grammar", "မြန်မာစာ", "အင်္ဂလိပ်စာ ဖတ်စာနှင့် စကားပြော", "ရူပဗေဒ", "ဓာတုဗေဒ", "ဘောဂဗေဒ",
         )
-        myTitles.forEachIndexed { index, title ->
-            compose.onNodeWithText(title).performScrollTo().assertIsDisplayed()
-            val tag = compose.onAllNodesWithText("အော့ဖ်လိုင်း · အခမဲ့", useUnmergedTree = true)[index]
-            val box = tag.fetchSemanticsNode().boundsInRoot
-            org.junit.Assert.assertTrue("Tag squished in MY for $title: $box", box.width > box.height * 2f)
-        }
+        compose.onNodeWithText("အော့ဖ်လိုင်း · အခမဲ့", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        myTitles.forEach(::checkTitle)
     }
 }

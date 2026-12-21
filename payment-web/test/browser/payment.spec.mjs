@@ -60,11 +60,11 @@ test('admin overview shows account totals and opens a filterable account directo
       recent: [], openReports: null, assigned: { explanations: 0, reports: 0 },
       accountActivity: { totalUsers: 52, totalAdmins: 1, dailyOnlineUsers: 12, day: '2026-11-19' } } };
     if (url.pathname === '/v1/admin/users') {
-      if (url.searchParams.get('q') === 'learner@example.invalid') return { json: { items: [learner], next: null } };
-      if (url.searchParams.get('admins') === 'true' || url.searchParams.get('after') === id) {
-        return { json: { items: [admin], next: null } };
-      }
-      return { json: { items: [learner], next: id } };
+      const page = Number(url.searchParams.get('page'));
+      const pageSize = Number(url.searchParams.get('pageSize'));
+      const filtered = url.searchParams.has('q') || url.searchParams.has('admins');
+      const items = url.searchParams.get('admins') === 'true' || page === 2 ? [admin] : [learner];
+      return { json: { items, page, pageSize, total: filtered ? 1 : pageSize + 1, totalPages: filtered ? 1 : 2 } };
     }
     return { status: 404, json: {} };
   });
@@ -77,15 +77,16 @@ test('admin overview shows account totals and opens a filterable account directo
   await summary.getByRole('button', { name: 'View accounts' }).click();
   await expect(page.getByText(learner.email)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Payments', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Load More' }).click();
-  await expect(page.getByText(admin.email)).toBeVisible();
   await page.getByText('Manage role', { exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'New role' }).locator('option')).toHaveText(['Choose a role', 'Admin']);
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(page.getByText(admin.email)).toBeVisible();
+  await expect(page.getByText('Manage role', { exact: true })).toHaveCount(0);
   await page.getByRole('searchbox', { name: 'Search by name or email' }).fill(learner.email);
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByText(learner.email)).toBeVisible();
   await expect(page.getByText(admin.email)).toHaveCount(0);
-  await expect(page).toHaveURL(/desk=people$/);
+  await expect(page).toHaveURL(/desk=people&q=learner%40example.invalid$/);
   await page.getByRole('button', { name: 'Clear search' }).click();
   const filter = page.getByRole('button', { name: 'Administrators only' });
   await filter.click();
@@ -146,9 +147,7 @@ test('support staff publish a FAQ and disable AI routing from the existing admin
   await page.getByLabel('Answer', { exact: true }).fill('Open Offline Library in Reed.');
   await page.getByLabel('Keywords (comma separated)').fill('offline, library');
   await page.getByRole('button', { name: 'Save draft' }).click();
-  for (const status of ['In review', 'Approved', 'Published']) {
-    await page.getByRole('button', { name: status, exact: true }).click();
-  }
+  await page.getByRole('button', { name: 'Published', exact: true }).click();
   await expect(page.getByText('Published', { exact: false }).last()).toBeVisible();
   expect(faq).toMatchObject({ status: 'PUBLISHED', language: 'en', keywords: ['offline', 'library'] });
   await page.getByRole('button', { name: 'AI settings', exact: true }).click();
@@ -231,7 +230,7 @@ test('overview task shortcuts open the assigned queues and browser history resto
   const reports = page.waitForRequest(request => request.url().endsWith('/v1/admin/reports?status=OPEN&mine=true'));
   await tasks.getByRole('button', { name: /User Reports/ }).click();
   await reports;
-  await expect(page).toHaveURL(/desk=reports&mine=true&status=OPEN/);
+  await expect(page).toHaveURL(/desk=support&view=reports&mine=true&status=OPEN/);
   await page.goBack();
   const explanations = page.waitForRequest(request => request.url().endsWith('/v1/admin/explanation-assignments?mine=true'));
   await tasks.getByRole('button', { name: /Explanations/ }).click();
@@ -369,17 +368,17 @@ test('admin filters the queue, previews assigned evidence, and only approves aft
   await page.getByRole('button', { name: 'ဖန်သားပြင်ပုံ', exact: false }).click();
   await expect(page.getByRole('img', { name: 'ငွေလွှဲ ဖန်သားပြင်ပုံ' })).toBeVisible();
   await page.getByRole('button', { name: 'အတည်ပြုရန်', exact: true }).click();
-  await page.locator('[name=amount]').last().fill('3000');
+  await page.locator('form:has([name=receivedAt]) [name=amount]').fill('3000');
   await page.locator('[name=receivedAt]').fill('2025-08-15T09:30:05');
-  await page.locator('[name=reference]').last().fill('TEST1234');
+  await page.locator('form:has([name=receivedAt]) [name=reference]').fill('TEST1234');
   await page.locator('[name=notes]').fill('Verified fixture');
   await page.getByRole('button', { name: 'English', exact: true }).click();
   const amount = page.getByText('Expected amount', { exact: true }).locator('..');
   await expect(amount.getByText('3,000 MMK', { exact: true })).toBeVisible();
-  await expect(page.getByRole('checkbox', { name: 'The amount received matches the expected amount.' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'I verified the exact amount, reference, transfer time, and non-duplication in the official receiving history.' })).toBeVisible();
   await expect(page.locator('[name=notes]')).toHaveValue('Verified fixture');
   await page.getByRole('button', { name: 'မြန်မာ', exact: true }).click();
-  await expect(page.getByRole('checkbox', { name: 'လက်ခံရရှိသည့် ငွေပမာဏနှင့် သတ်မှတ်ငွေပမာဏ တူညီသည်။' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'လက်ခံသူ၏ တရားဝင် မှတ်တမ်းတွင် ငွေပမာဏ၊ ငွေလွှဲအမှတ်၊ အချိန်နှင့် ထပ်တူမရှိကြောင်း စစ်ဆေးအတည်ပြုပြီးပါပြီ။' })).toBeVisible();
   const approve = page.getByRole('button', { name: 'ငွေလက်ခံမှု အတည်ပြုပြီး အသုံးပြုခွင့်ပေးရန်' });
   await approve.click();
   expect(action()).toBeUndefined();
@@ -413,7 +412,7 @@ test('admin holds an unmatched Android KPay reference and later verifies it to g
   await page.getByRole('link', { name: 'ငွေပေးချေမှု', exact: true }).click();
   await page.locator('select[name=source]').selectOption('ANDROID_REFERENCE');
   await page.getByRole('button', { name: 'ရှာရန်', exact: true }).click();
-  const row = page.locator('.question-row').filter({ hasText: 'Android မှ KPay ငွေလွှဲအမှတ်' });
+  const row = page.getByRole('button', { name: /Android .*TEST1234/ });
   await expect(row.getByText('TEST1234', { exact: true })).toBeVisible();
   await row.click();
   await expect(page.getByRole('button', { name: 'အချက်အလက် တောင်းရန်', exact: true })).toHaveCount(0);
@@ -424,9 +423,9 @@ test('admin holds an unmatched Android KPay reference and later verifies it to g
   expect(action()).toBe('hold');
   await page.getByRole('button', { name: 'အတည်ပြုရန်', exact: true }).click();
   await expect(page.locator('[name=noReference]')).toHaveCount(0);
-  await page.locator('[name=amount]').last().fill('3000');
+  await page.locator('form:has([name=receivedAt]) [name=amount]').fill('3000');
   await page.locator('[name=receivedAt]').fill('2025-08-15T09:30:05');
-  const reference = page.locator('[name=reference]').last();
+  const reference = page.locator('form:has([name=receivedAt]) [name=reference]');
   await expect(reference).toHaveAttribute('required', '');
   await reference.fill('TEST1234');
   await page.locator('[name=notes]').fill('Verified fixture');
@@ -473,8 +472,8 @@ test('admin mobile navigation closes on selection and the overview opens the rev
   await expect(navigation).toBeHidden();
   await menu.click();
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  await navigation.getByRole('link', { name: 'ဘာသာရပ်နှင့် ခေါင်းစဉ်များ' }).click();
-  await expect(page.getByRole('heading', { name: 'ဘာသာရပ်နှင့် ခေါင်းစဉ်များ', level: 1 })).toBeFocused();
+  await navigation.getByRole('link', { name: 'မေးခွန်းများ' }).click();
+  await expect(page.getByRole('heading', { name: 'မေးခွန်းများ', level: 1 })).toBeFocused();
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await menu.click();
   await navigation.getByRole('link', { name: 'လုပ်ငန်း အနှစ်ချုပ်' }).click();
@@ -635,7 +634,7 @@ test('draft queue identifies submission blockers and selects only ready drafts',
   await page.getByRole('button', { name: 'Filter', exact: true }).click();
   await expect(page.getByText('Missing explanation example')).toHaveCount(0);
   await page.getByRole('button', { name: 'Select 1' }).click();
-  await expect(page.getByText('1 of 20 selected')).toBeVisible();
+  await expect(page.getByText('1 of 200 selected')).toBeVisible();
   await page.getByRole('button', { name: 'Submit for Review', exact: true }).click();
   await expect(page.getByText('1 sent for review')).toBeVisible();
   expect(batch).toEqual({ items: [{ questionId: id, version: 7 }] });
@@ -681,8 +680,8 @@ test('reviewers can bulk allow and publish with a refresh after a stale revision
   await page.getByRole('button', { name: /Awaiting review/ }).click();
   await expect(page.getByRole('checkbox', { name: /Reviewer’s own question/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Select 2', exact: true }).click();
-  await expect(page.getByText('2 of 20 selected')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Approve and publish selected' })).toHaveCount(0);
+  await expect(page.getByText('2 of 200 selected')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Approve and publish selected' })).toBeEnabled();
   page.once('dialog', dialog => dialog.dismiss());
   await page.getByRole('button', { name: 'Allow selected' }).click();
   expect(requests).toHaveLength(0);
@@ -867,7 +866,7 @@ test('review opens on the answer preview and returned feedback is visible in the
 });
 
 
-test('daily ranked maker keeps the schedule while staff create a chapter and import questions', async ({ page }) => {
+test('daily ranked maker keeps the schedule while staff import ranked questions in a new tab', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => localStorage.setItem('admin_portal_language', 'en'));
   const season = { id: reviewerId, name: 'Season fixture', startsAt: '2028-05-01T00:00:00Z', endsAt: '2028-06-01T00:00:00Z' };
@@ -882,27 +881,18 @@ test('daily ranked maker keeps the schedule while staff create a chapter and imp
   const report = { repository, commit: 'a'.repeat(40), mapping, destination, counts, files: [], issues: [] };
   const question = { id: reviewerId, type: 'TRUE_FALSE', prompt: 'An approved ranked question' };
   let saved;
-  let importedFile;
+  subject.topics.push(chapter);
   let importedGitHub;
-  await firebase(page);
-  await api(page, (url, request) => {
+  await firebase(page.context());
+  await api(page.context(), (url, request) => {
     const path = url.pathname;
     if (path === '/v1/me') return { json: { id: reviewerId, permissions: ['admin:read', 'competition.manage',
       'catalog:write', 'question.create', 'question.read'] } };
     if (path === '/v1/admin/catalog') return { json: [subject] };
     if (path === '/v1/admin/dashboard') return { json: { published: 0, drafts: 0, awaitingReview: 0, recent: [],
       assigned: { explanations: 0, reports: 0 }, openReports: null } };
-    if (path === '/v1/admin/subjects/' + subject.id + '/topics' && request.method() === 'POST') {
-      expect(request.postDataJSON()).toEqual({ name: chapter.name });
-      subject.topics.push(chapter);
-      return { status: 201, json: chapter };
-    }
     if (path.endsWith('/seasons')) return { json: [season] };
-    if (path.endsWith('/candidates')) return { json: url.searchParams.get('topicId') === chapter.id ? [question] : [] };
-    if (path.endsWith('/import-questions')) {
-      importedFile = request.postDataJSON();
-      return { status: 201, json: { created: 1, skipped: 0 } };
-    }
+    if (path.endsWith('/candidates')) return { json: [question] };
     if (path.endsWith('/github/discover')) return { json: { repository, branch: 'main', commit: report.commit,
       discoveryId: id, files: [{ path: file, url: repository + '/blob/main/' + file, kind: 'mcq', mapping, inferredGrade: false }] } };
     if (path.endsWith('/github/preview')) {
@@ -928,40 +918,36 @@ test('daily ranked maker keeps the schedule while staff create a chapter and imp
   });
 
   await login(page, 5173, 'Sign In');
-  await page.getByRole('button', { name: 'Create daily ranked competition' }).click();
-  await expect(page).toHaveURL(/desk=competitions&maker=daily/);
+  await page.getByRole('button', { name: 'Daily Exam Automation' }).click();
+  await page.getByRole('button', { name: 'Special Events & Seasons' }).click();
+  await expect(page).toHaveURL(/desk=competitions&view=events/);
+  await page.getByRole('combobox', { name: 'Competition template' }).selectOption('daily');
   await page.getByLabel('Title', { exact: true }).fill('Daily chemistry');
   await page.getByLabel('Myanmar date').fill('2028-05-10');
   await page.getByLabel('Opens at (Myanmar time)').fill('18:45');
   await page.getByLabel('Duration (minutes)').fill('15');
   await page.getByLabel('Maximum participants').fill('250');
   await page.getByRole('combobox', { name: 'Subject', exact: true }).selectOption(subject.id);
-  await page.getByRole('button', { name: 'Add chapter or article' }).click();
-  await page.getByLabel('Chapter or article name').fill(chapter.name);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByRole('combobox', { name: 'Chapter or article', exact: true })).toHaveValue(chapter.id);
-
-  const json = { q: 'From a local file', c: true, e: 'Explanation' };
-  await page.getByLabel('Upload JSON file').setInputFiles({
-    name: 'ranked.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(json)),
-  });
-  await expect(page.getByText('Created 1 drafts and skipped 0 duplicates.')).toBeVisible();
-  expect(importedFile).toEqual({ topicId: chapter.id, questions: [json] });
-
-  await page.getByRole('button', { name: 'Import from GitHub repository' }).click();
-  await page.getByRole('button', { name: 'Find source files' }).click();
-  await page.getByRole('combobox', { name: 'Subject', exact: true }).selectOption('Chemistry');
-  await page.getByRole('combobox', { name: 'Chapter', exact: true }).selectOption('3');
-  await page.getByRole('button', { name: 'Preview questions' }).click();
-  await page.getByRole('button', { name: 'Select up to 250' }).click();
-  await expect(page.getByRole('checkbox', { name: /GitHub question one/ })).toBeChecked();
-  await expect(page.getByRole('checkbox', { name: /GitHub question two/ })).toBeChecked();
-  await page.getByRole('button', { name: 'Clear selection' }).click();
-  await page.getByRole('checkbox', { name: /GitHub question two/ }).check();
-  await page.getByRole('button', { name: 'Import drafts' }).click();
-  await expect(page.getByRole('heading', { name: 'Import receipt' })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Season', exact: true }).selectOption(season.id);
+  const popup = page.context().waitForEvent('page');
+  await page.getByRole('link', { name: 'Import from GitHub repository' }).click();
+  const importer = await popup;
+  await expect(importer).toHaveURL(/import=github&ranked=true/);
+  await importer.getByRole('button', { name: 'Find source files' }).click();
+  await importer.getByRole('combobox', { name: 'Subject', exact: true }).selectOption('Chemistry');
+  await importer.getByRole('combobox', { name: 'Chapter', exact: true }).selectOption('3');
+  await importer.getByLabel('Destination subject').selectOption(subject.id);
+  await importer.getByLabel('Destination topic').selectOption(chapter.id);
+  await importer.getByRole('button', { name: 'Preview questions' }).click();
+  await importer.getByRole('button', { name: 'Select up to 250' }).click();
+  await expect(importer.getByRole('checkbox', { name: /GitHub question one/ })).toBeChecked();
+  await expect(importer.getByRole('checkbox', { name: /GitHub question two/ })).toBeChecked();
+  await importer.getByRole('button', { name: 'Clear selection' }).click();
+  await importer.getByRole('checkbox', { name: /GitHub question two/ }).check();
+  await importer.getByRole('button', { name: 'Import drafts' }).click();
+  await expect(importer.getByRole('heading', { name: 'Import receipt' })).toBeVisible();
   expect(importedGitHub.selectedQuestions).toEqual([{ path: file, number: 2 }]);
-  await page.getByRole('button', { name: 'Back to competition', exact: true }).click();
+  await importer.close();
   await expect(page.getByLabel('Opens at (Myanmar time)')).toHaveValue('18:45');
   await expect(page.getByRole('button', { name: 'Save draft' })).toBeDisabled();
   await page.getByRole('checkbox', { name: question.prompt }).check();
@@ -976,7 +962,6 @@ test('daily ranked maker keeps the schedule while staff create a chapter and imp
 test('ranked draft keeps earlier picks when staff add questions from another page', async ({ page }) => {
   const season = { id: reviewerId, name: 'Season fixture' };
   let saved;
-  let imported;
   await firebase(page);
   await api(page, (url, request) => {
     const path = url.pathname;
@@ -985,10 +970,6 @@ test('ranked draft keeps earlier picks when staff add questions from another pag
     if (path === '/v1/admin/dashboard') return { json: { published: 0, drafts: 0, awaitingReview: 0, recent: [],
       assigned: { explanations: 0, reports: 0 }, openReports: null } };
     if (path.endsWith('/seasons')) return { json: [season] };
-    if (path.endsWith('/import-questions')) {
-      imported = request.postDataJSON();
-      return { status: 201, json: { created: 1, skipped: 0 } };
-    }
     if (path === '/v1/admin/competitions' && request.method() === 'POST') {
       saved = request.postDataJSON();
       return { status: 201, json: { id } };
@@ -1007,6 +988,7 @@ test('ranked draft keeps earlier picks when staff add questions from another pag
   });
   await login(page, 5173);
   await page.getByRole('navigation').getByRole('link', { name: 'ပြိုင်ပွဲများ' }).click();
+  await page.getByRole('button', { name: 'အထူးပြိုင်ပွဲနှင့် Elo ရာသီများ' }).click();
   await page.getByRole('combobox', { name: 'ဘာသာရပ်', exact: true }).selectOption(productId);
   await page.getByLabel('Problem 0', { exact: true }).check();
   await page.getByRole('button', { name: 'နောက်စာမျက်နှာ' }).click();
@@ -1018,13 +1000,13 @@ test('ranked draft keeps earlier picks when staff add questions from another pag
   await expect(sequence.nth(1)).toContainText('Problem 50');
   await page.getByRole('button', { name: 'English', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('heading', { name: 'Competition management' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Special Events & Elo Seasons' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Question order preview · 21 selected' })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Subject', exact: true })).toHaveValue(productId);
   await expect(sequence.first()).toContainText('Problem 0');
   await page.getByRole('button', { name: 'မြန်မာ', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'my');
-  await expect(page.getByRole('heading', { name: 'ပြိုင်ပွဲ စီမံခန့်ခွဲမှု' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'အထူးပြိုင်ပွဲနှင့် Elo ရာသီ စီမံခန့်ခွဲမှု' })).toBeVisible();
   await expect(sequence).toHaveCount(21);
   await page.getByRole('button', { name: 'English', exact: true }).click();
   await page.getByRole('combobox', { name: 'Competition template' }).selectOption('window');
@@ -1039,12 +1021,9 @@ test('ranked draft keeps earlier picks when staff add questions from another pag
     'href',
     '?desk=questions&import=github&ranked=true',
   );
-  const fixture = [{ topicId: productId, prompt: 'Imported from a GitHub file' }];
-  await page.getByLabel('Upload a JSON question file from GitHub').setInputFiles({
-    name: 'ranked.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fixture)),
-  });
-  await expect(page.getByText('Created 1 drafts and skipped 0 duplicates.')).toBeVisible();
-  expect(imported).toEqual({ questions: fixture });
+  await expect(page.getByRole('link', { name: 'Write a ranked question' })).toHaveAttribute(
+    'href', '?desk=questions&record=new&ranked=true',
+  );
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByRole('heading', { name: 'Timed fixture · Draft' })).toBeVisible();
   expect(saved).toMatchObject({

@@ -1,5 +1,31 @@
 # Reed Android usability and performance audit
 
+## Notes redesign, December 22, 2026
+
+On the Infinix X678B (API 34), signed beta 53 upgraded beta 52 in place. Reviewed the English UI in dark and light modes and restored dark mode. Checked the six-subject menu, Past Simple note and locked Direct Indirect exercise, Grade 11 Myanmar Drama answer, English dialogue turns and Grade 12 Q&A, Physics chapter previews and five revealed formulas, Chemistry definition and Grade 12 Economics definition in Myanmar script. No practice or exam entries were created by these checks.
+
+The phone review and screenshots used the initial signed code 53 build before the plural resource and state type cleanup. See the [phase record](PHASE_PROGRESS.md#notes-redesign-december-22-2026) for the final APK.
+
+Windows, working tree based on `9393cd3`. The beta 52 reader showed a chapter number without subject or grade, repeated reveal icons, and a page bar that started partly filled before any answers were opened. The new reader scrolls the complete heading with the content, keeps the page controls at the bottom and counts open answers. English dialogues separate speaker turns. Myanmar drama answers omit export markers at display time. The bundled sources are unchanged.
+
+The catalog check covered 86 Grammar topics, 58 Myanmar lessons and 140 topics across English, Physics, Chemistry and Economics. Each catalog had unique IDs and no empty topic without exercises. The Myanmar data contained 49 answers with export markers.
+
+On a read-only API 37 Medium Phone emulator, 11 distinct Compose checks passed across runs. The first run passed ten. The narrow menu test flagged a title on the remaining check. The final change gave the title the available row width and checked every painted line and last visible character at 320 dp with 130% text in English and Myanmar. Targeted reruns also passed Grammar paging, formula rendering with network access blocked and English dialogue reading. Other checks covered a long Myanmar answer at 150% text, restoring a Chemistry search after opening a later-page match, Premium exercise restrictions, and page-level reveal and hide. The title test and targeted reruns used successive debug builds.
+
+## Beta 52 audit follow-up, December 22, 2026
+
+Signed hosted 0.1.51-beta (52), Infinix X678B, Android 14 (API 34). The in-place update from beta 49 retained the signed-in account and existing practice session. Initial cold activity launch took 1,116 ms. Three subsequent cold launches via `am start -S -W` took 507, 399 and 455 ms, median 455 ms. These measure activity launch, not when the network cards became usable.
+
+Today showed the active practice and Daily Exam schedule. Find packs listed subjects, offered Download all after loading and marked English Unit 1 part 1 downloaded (60 questions, 38 KB). Timed exam setup showed 120 available questions for Unit 1. One authorized unranked test switched answers immediately before submission. Confirmation showed one answered and zero unanswered. Result and History both showed 1/1 in 23 seconds. Returned to Today. The test result and downloaded pack remain on the account and phone respectively.
+
+Subscriptions displayed packages, KPay and Wave controls, and disabled submission for an empty reference. No transfer or payment request was made. No ranked entry, deliberate network throttling or full connected debug rerun on beta 52. [Build record](PHASE_PROGRESS.md#beta-52-audit-follow-up-december-22-2026).
+
+## Beta 51 audit, December 22, 2026
+
+Windows, `9393cd3`, read-only Medium Phone API 37 emulator. The signed beta 51 MainActivity launched cold in 4,821, 4,130 and 3,161 ms under concurrent load. All 49 debug unit tests passed. The [audit](REED_AUDIT_9393cd3.md#android) describes the installation issue, emulator conditions and remaining physical-device checks.
+
+Across AndroidJUnitRunner runs, 77 distinct debug checks passed. Three learner-dependent flows were skipped. A WebView update interrupted the initial run. Login rotation and recipient number copying passed together after dismissing a System UI timeout dialog that held focus.
+
 ## Android beta 51, December 22, 2026
 
 Windows, API 37 Medium Phone read-only emulator, beta 51 sources. Reviewed the English dark and light Today previews. The default schedule now opens details from the card without a duplicate button. Daily Exam shares the Ranked competitions header and uses the calendar artwork. Today’s practice keeps daily statistics separate from the resume action. The green Timed exam control uses the stopwatch and opens setup.

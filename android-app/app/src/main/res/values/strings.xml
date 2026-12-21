@@ -655,26 +655,20 @@
     <string name="free_chapter_access">တန်း ၁၀၊ ၁၁ နှင့် ၁၂ ရှိ ဘာသာရပ်တိုင်း၏ အခန်း ၁ ကို နေ့စဉ် ကန့်သတ်ချက်မရှိ လေ့ကျင့်နိုင်ပါသည်။</string>
     <string name="download_chapter_pack_again">မေးခွန်းအုပ် ရှာရန်မှ ဤအစုကို ပြန်ဒေါင်းပါ။</string>
     <string name="notes_title">မှတ်စုများ</string>
-    <string name="notes_subtitle">လေ့လာရန် မှတ်စုများနှင့် အဖြေထောက်ကြည့် လမ်းညွှန်များ။ လေ့ကျင့်မှုနှင့် အဆင့်စာရင်းများနှင့် မသက်ဆိုင်ပါ။</string>
+    <string name="notes_subtitle">ဘာသာရပ်တစ်ခု ရွေးပါ။ မှတ်စုဖတ်ခြင်းကြောင့် လေ့ကျင့်ခွင့် မလျော့ပါ။</string>
     <string name="notes_grammar_title">Grammar</string>
-    <string name="notes_grammar_subtitle">အင်္ဂလိပ် Grammar မှတ်စုများနှင့် စိတ်ထဲက စမ်းဖြေကြည့်နိုင်သော စာကြောင်းများ။</string>
+    <string name="notes_grammar_subtitle">အခမဲ့မှတ်စုများနှင့် Premium လေ့ကျင့်ခန်းများ။</string>
     <string name="notes_offline_free_tag">အော့ဖ်လိုင်း · အခမဲ့</string>
     <string name="grammar_topics_title">Grammar မှတ်စုများ</string>
-    <string name="grammar_topics_subtitle">Grammar အမျိုးအစားတစ်ခု ရွေးပြီး မှတ်စုဖတ်ကာ အဖြေများကို တစ်ကြောင်းချင်း ထောက်ကြည့်ပါ။</string>
     <string name="grammar_group_standard">Grammar ခေါင်းစဉ်များ (%1$d)</string>
     <string name="grammar_group_past_exam">မေးခွန်းဟောင်း (%1$d)</string>
     <string name="grammar_search_label">Grammar ခေါင်းစဉ် ရှာရန်</string>
     <string name="grammar_clear_search">ရှင်းရန်</string>
     <string name="grammar_no_results">ကိုက်ညီသော Grammar ခေါင်းစဉ် မတွေ့ပါ။</string>
     <string name="grammar_note_badge">မှတ်စုပါဝင်</string>
-    <string name="grammar_item_count">%1$d ပုဒ်</string>
-    <string name="grammar_note_section">Grammar မှတ်စု</string>
-    <string name="grammar_hide_note">မှတ်စု ခေါက်ထားရန်</string>
-    <string name="grammar_show_note">မှတ်စု ဖွင့်ကြည့်ရန်</string>
-    <string name="grammar_sentences_heading">စမ်းဖြေရန် စာကြောင်းများ (%1$d)</string>
-    <string name="grammar_sentences_hint">စိတ်ထဲက အရင်စမ်းဖြေကြည့်ပြီးမှ အဖြေကို ထောက်ကြည့်ပါ။</string>
-    <string name="grammar_show_all">အားလုံးပြရန်</string>
-    <string name="grammar_hide_all">အားလုံးဖွက်ရန်</string>
+    <plurals name="grammar_item_count">
+        <item quantity="other">%1$d ပုဒ်</item>
+    </plurals>
     <string name="grammar_tap_to_view_answer">အဖြေကြည့်ရန် နှိပ်ပါ</string>
     <string name="grammar_answer_label">အဖြေ</string>
     <string name="grammar_tap_to_hide_answer">ပြန်ဖွက်ရန် နှိပ်ပါ</string>
@@ -691,4 +685,19 @@
     <string name="grammar_next_page">နောက်</string>
     <string name="grammar_show_page">ဒီစာမျက်နှာပြရန်</string>
     <string name="grammar_hide_page">ဒီစာမျက်နှာဖွက်ရန်</string>
+    <string name="notes_search">ဤအပိုင်းတွင် ရှာရန်</string>
+    <string name="notes_no_results">မတွေ့ပါ။ အခြားစကားလုံး သို့မဟုတ် အပိုင်းတစ်ခုကို ရွေးပါ။</string>
+    <plurals name="notes_turns">
+        <item quantity="other">စာကြောင်း %1$d ကြောင်း</item>
+    </plurals>
+    <string name="notes_premium_exercises">Premium လေ့ကျင့်ခန်းများ</string>
+    <plurals name="notes_revealed">
+        <item quantity="other">အဖြေ %2$d ခုအနက် %1$d ခု ဖွင့်ထားသည်</item>
+    </plurals>
+    <string name="notes_formula">ပုံသေနည်း</string>
+    <string name="notes_definition">အဓိပ္ပာယ်ဖွင့်ဆိုချက်</string>
+    <string name="notes_meaning">အဓိပ္ပာယ်</string>
+    <string name="notes_explanation">ရှင်းလင်းချက်</string>
+    <string name="notes_visible">အဖြေကို ပြထားသည်</string>
+    <string name="notes_hidden">အဖြေကို ဖုံးထားသည်</string>
 </resources>

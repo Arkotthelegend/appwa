@@ -25,6 +25,8 @@ Download Chapter 1 packs for unlimited offline practice. Later chapters require 
 
 ## Normal practice
 
+Reed checks for an active exam first. Practice, statistics, history and Daily Exam can then appear separately as each response arrives.
+
 At the top of **Today**, tap **Choose a subject** to see subjects for your saved grade and combination. To change either, tap your photo and open **Learning Profile → Change**. Complete setup if prompted on first use.
 
 1. Choose a subject, then tap one chapter or unit. Grade 12 current practice omits Mathematics Chapter 2 and Economics Chapter 6. Past questions and earlier results remain available.
@@ -73,7 +75,7 @@ The API 37 emulator smoke test captured the [learner dashboard](screenshots/phas
 
 ## Offline Library
 
-Sign in while connected, then open **Study → Offline library**. Open **Find packs** (မေးခွန်းအုပ် ရှာရန်) to browse subjects or search by subject or topic. Select a subject, then use **Chapter packs** (အခန်းအလိုက်) for a specific chapter or **Subject packs** (ဘာသာရပ်အလိုက်) for the same questions grouped across chapters. Clear a topic search to see both options. Each page shows up to five choices. Use **Next** and **Prev** to move between pages, or **Change** to choose another subject.
+Sign in while connected, then open **Study → Offline library**. Open **Find packs** (မေးခွန်းအုပ် ရှာရန်) to browse subjects or search by subject or topic. You can browse while the progress bar is visible. Wait for it to finish for complete search results and **Download all**. Select a subject, then use **Chapter packs** (အခန်းအလိုက်) for a specific chapter or **Subject packs** (ဘာသာရပ်အလိုက်) for the same questions grouped across chapters. Clear a topic search to see both options. Each page shows up to five choices. Use **Next** and **Prev** to move between pages, or **Change** to choose another subject.
 
 Tap a pack to check its question count and download size, then tap **Download**. Large collections have numbered parts of up to 60 questions each. To save the subject in one go, select **Download all** (အားလုံး ဒေါင်းလုဒ်လုပ်ရန်), check the pack and question counts, then confirm **Download**. This covers the whole subject even during a chapter search. Reed queues chapter parts and skips installed parts that are current and still authorized, plus active transfers. If the catalog is incomplete, use **Try again** first. **Refresh** checks for newly published packs. **Try again** continues an interrupted catalog load. Find packs includes published practice questions available to your grade, subject combination and plan. Ranked-only questions stay online.
 
@@ -138,6 +140,14 @@ A plan you already bought appears grey with **You already purchased this plan** 
 
 Tap a package's cover to view the whole image in color, including on an owned plan. Use **Close** (ပိတ်ရန်) or Back to return to the list. To select a plan for checkout or read its details, tap the package name below the cover.
 
+## Finding and reading notes
+
+**Notes** groups six subjects. The offline label applies to free reading material. Grammar exercises and Past Exam require full Premium. On a wider screen, the library uses two columns.
+
+For Myanmar, English, Physics, Chemistry and Economics, choose a grade and section, then use **Search this section** (ဤအပိုင်းတွင် ရှာရန်). Search matches lesson titles, terms, questions and dialogue lines. It leaves hidden answers out of the results. Open a result to go to the first matching card or line. **Back** keeps the search and section. **Clear** restores the list. Changing grade or section clears the search.
+
+Each card reader shows the subject, grade, section and lesson. Tap a card to reveal its answer or hide it again. **Show page** and **Hide page** affect only the visible page. The bar counts currently open answers across pages, not correct responses. English dialogues show the speaker with each turn. The page controls remain at the bottom while the heading and cards scroll.
+
 ## Myanmar notes by grade
 
 Open **Notes → Myanmar** (မှတ်စု → မြန်မာစာ). The grade shown first comes from your Learning Profile, or Grade 10 if none is set. Tap another grade to browse its notes without changing your profile or practice subjects. English Grammar stays in its own section.
@@ -165,7 +175,7 @@ Open **Notes** and choose **English Dialogues & Q&A** (အင်္ဂလိပ�
 
 Open **Notes → Grammar** (မှတ်စု → Grammar) to browse English grammar notes offline and free of charge, independent of practice quota, exams, or leaderboards. Switch between **Grammar Topics** (55 categories, 53 with structured notes and 2,295 distinct seeded rewrite items) and **Past Exam** (31 categories, 232 items), filter by topic title or rule, and step through categories **8 per page** with **Prev / Next** or numbered page pills. In beta 50, swipe the page numbers sideways when there are more than fit. **Prev** and **Next** stay at the edges in both the topic list and self-checks.
 
-The exercises require an active full Premium grant. Connect and refresh to load them each time you open Grammar. Inside a category with a note, use the **Note** and **Self-check** tabs to switch cleanly between reading the structured note (or tapping **Start self-check**) and checking sentences **5 per page**. On **Self-check**, think of the answer mentally and tap **Tap to view answer** (အဖြေကြည့်ရန် နှိပ်ပါ) on any line to reveal or hide its answer—or use **Show page** / **Hide page** and bottom pagination controls.
+The exercises require an active full Premium grant. Connect and refresh to load them each time you open Grammar. Inside a category with a note, use the **Note** and **Self-check** controls to switch cleanly between reading the structured note (or tapping **Start self-check**) and checking sentences **5 per page**. On **Self-check**, think of the answer mentally and tap **Tap to view answer** (အဖြေကြည့်ရန် နှိပ်ပါ) on any line to reveal or hide its answer—or use **Show page** / **Hide page** and bottom pagination controls.
 
 When signed in and online, opening **Notes → Grammar** (or tapping **Refresh**) syncs public notes from `GET /v1/grammar-notes` into local device storage (`grammar_notes_cache.json`). While offline or if the backend has no seeded Grammar topics yet, Android keeps using the bundled `assets/grammar_notes.json` catalog.
 

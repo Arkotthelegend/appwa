@@ -1,5 +1,21 @@
 # Reed development roadmap
 
+## Notes redesign, December 22, 2026
+
+Beta 53 updates all six Notes subjects, including section search, dialogue layouts, scrollable lesson headings and answer counts. [Physical and emulator checks](ANDROID_UX_AUDIT.md#notes-redesign-december-22-2026) · [Signed build](PHASE_PROGRESS.md#notes-redesign-december-22-2026) · [Learner guide](ANDROID_APP.md#finding-and-reading-notes)
+
+The phone used an account without full Premium. Exercise interactions passed with local fixtures. Hosted full Premium and physical tablet verification remain open.
+
+## Beta 52 audit follow-up, December 22, 2026
+
+Local production and development npm audits cleared, all 19 browser checks passed and the signed upgrade passed a physical-phone exam and pack download. [Audit follow-up](REED_AUDIT_9393cd3.md#beta-52-follow-up) · [Build and API checks](PHASE_PROGRESS.md#beta-52-audit-follow-up-december-22-2026) · [Phone checks](ANDROID_UX_AUDIT.md#beta-52-audit-follow-up-december-22-2026)
+
+The API and web changes await deployment. Verify large catalog paging on the updated service and repeat under controlled slow connectivity. Payment evidence review and entitlement changes were tested with fixtures only.
+
+## Beta 51 audit, December 22, 2026
+
+Keep wider rollout pending. The [cross-app audit](REED_AUDIT_9393cd3.md) at `9393cd3` found unresolved backend dependency advisories and ten failing browser checks, including obsolete test expectations. Restore browser coverage and verify signed-in exam and payment flows on a phone. [Local checks](PHASE_PROGRESS.md#beta-51-audit-december-22-2026) · [Android evidence](ANDROID_UX_AUDIT.md#beta-51-audit-december-22-2026)
+
 ## Android beta 51, December 22, 2026
 
 The Today tab now uses the Ranked competitions header for Daily Exam, a chart for daily statistics and a gold stopwatch for Timed exam. [Android build](PHASE_PROGRESS.md#android-beta-51-december-22-2026) · [Screen checks](ANDROID_UX_AUDIT.md#android-beta-51-december-22-2026)

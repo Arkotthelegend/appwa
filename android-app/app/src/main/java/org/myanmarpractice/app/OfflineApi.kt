@@ -66,6 +66,7 @@ data class RemoteBookmark(val questionId: String, val bookmarked: Boolean)
 data class ProgressDelta(val bookmarks: List<RemoteBookmark>, val cursor: String, val more: Boolean, val summary: LearningSummary?)
 
 interface OfflineApi {
+    @retrofit2.http.Headers("X-Reed-Catalog-Size: 100")
     @GET("v1/offline/packs")
     suspend fun catalog(@Header("Authorization") bearer: String, @Query("after") after: String?,
         @Query("q") query: String?): LearningPage<PackCatalogItem>

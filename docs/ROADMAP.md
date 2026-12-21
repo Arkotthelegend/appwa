@@ -1,5 +1,9 @@
 # Reed development roadmap
 
+## Beta 49 production rollout, December 21, 2026
+
+Supabase, Render API, Render Admin and Firebase Admin are deployed for beta 49. Public endpoint and Admin asset checks passed. Signed-in acceptance and physical-device verification remain open. [Deployment evidence](PHASE_PROGRESS.md#beta-49-production-rollout-december-21-2026) · [Android checks](ANDROID_UX_AUDIT.md#beta-49-production-rollout-december-21-2026)
+
 ## Production subject order, December 21, 2026
 
 Production Supabase now has all 32 migrations. The backup restored and passed the isolated API checks. Render API, Render Admin and Firebase Admin rollout and signed-in acceptance remain pending. [Migration and checks](PHASE_PROGRESS.md#production-subject-order-december-21-2026) · [Beta 49 acceptance](ANDROID_UX_AUDIT.md#production-subject-order-december-21-2026)

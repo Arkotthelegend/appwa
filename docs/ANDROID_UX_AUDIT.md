@@ -1,5 +1,11 @@
 # Reed Android usability and performance audit
 
+## Beta 49 production rollout, December 21, 2026
+
+The [production API and both Admin sites](PHASE_PROGRESS.md#beta-49-production-rollout-december-21-2026) are live on the beta 49 release sources. The Downloads APK still matches the [verified signed build](#hosted-beta-49-december-21-2026). No rebuild or Play Store release. Earlier isolated checks are recorded [below](#production-subject-order-december-21-2026).
+
+Verify signed-in Free and Premium chapter access, Grammar notes and self-checks, Today, automatic practice sizing, Mathematics MCQ routing, chapter exclusions, Daily Exam reminders and compact layout, and an Admin order change on a physical device. Typed English practice needs published fill-blank content. No live scored exams were submitted.
+
 ## Production subject order, December 21, 2026
 
 Rechecked both copies of signed beta 49 against the [recorded APK and certificate hashes](#hosted-beta-49-december-21-2026). No Android changes or new build. With the migrated disposable restore and API from `a4d9676`, Grade 12 Economics-combination subjects appeared in curriculum order. A local display-order change reached the learner subject list. Free Chapter 1 and later chapter restrictions, full-grant access and the Grade 12 Mathematics Chapter 2 and Economics Chapter 6 exclusions passed. The Free Grammar catalog had no exercise payloads. The Premium catalog had 2,527 exercises. The snapshot contained no published revisions tagged `fill-blank`.

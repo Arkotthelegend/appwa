@@ -1,5 +1,15 @@
 # Phase progress
 
+## Beta 49 production rollout, December 21, 2026
+
+After the [verified backup and migration](#production-subject-order-december-21-2026), both Render services deployed commit `a4d9676c897f32abdd34e38d40d800ee877e9761` from main. The documentation successor `ae3873c` has identical application sources. Both services retained manual deployment.
+
+- At 23:52 Myanmar time the [API](https://reed-v0z7.onrender.com/health/ready) went live as `dep-dcklvuou01pc73fg4edg`. Logs confirmed Nest startup. All three health endpoints returned 200 with status ok. Anonymous GET requests to /v1/subjects, /v1/grammar-notes, /v1/daily-exam/today and /v1/offline/packs returned 401.
+- At 23:53 [Render Admin](https://reed-admin.onrender.com) went live as `dep-dckm0ss0916s73epd3i0`. The Firebase build and target verification passed. Only `hosting:admin` was released to [Firebase Admin](https://reed-774b9.web.app). The payment portal was untouched.
+- Both home pages returned 200. All 23 JavaScript files per site matched local SHA-256 hashes, including `index-DmPD7-gH.js` (`93dc6a795351274cd5c6ab81d9edd61c7fce4195876fd636a3da0a6b789579a3`). Both origins passed the API CORS check. Temporary local Render credentials were removed.
+
+Browser startup failed, so rendering and console checks remain open. No authorized staff or learner session was available for live Catalog, question editor, Grammar, payment review or [learner checks](ANDROID_UX_AUDIT.md#beta-49-production-rollout-december-21-2026).
+
 ## Production subject order, December 21, 2026
 
 At 23:37 Myanmar time, the Windows checkout of `a4d9676c897f32abdd34e38d40d800ee877e9761` applied `20261221000000_subject_order` to production using Prisma. The migration was the sole pending migration. Before deployment, the check found zero active timed exams and zero Daily Exam entries in progress. Prisma then reported 32 applied, no failed migrations and an up-to-date schema. The applied SQL checksum matched the checkout. All three grades had the intended subject ordering, with Myanmar 10, English 20, Mathematics 30, Chemistry 40, Physics 50 and both electives 60.
@@ -8,7 +18,7 @@ PostgreSQL 17 exported the `quiz` schema in custom format to the restricted loca
 
 Production counts before and after matched for 21 subjects, 30,040 questions, 7 users, 9 payment submissions, 7 entitlements, 86 Grammar topics, 2,527 Grammar items, 18 practice sessions, 18 answers, 0 competition entries and 6 support tickets. No Grammar reseeding, payment changes or live scored attempts.
 
-Render access remains pending. The existing API returned 429 on the first post-migration probes. On retry, /health, /health/live and /health/ready returned 200 with status ok. Anonymous requests to /v1/subjects, /v1/grammar-notes, /v1/daily-exam/today and /v1/offline/packs returned 401. These results cover the existing deployment only. The last recorded API deployment was dep-dch68m8u01pc7385gug0 (ffa24a9) and Admin was dep-dcgetimgekts73epaptg (466a6cd). Both Admin hosts returned 200 and served `index-DDex7qU4.js`. The verified local Firebase Admin build produced `index-DmPD7-gH.js`. The payment portal was untouched. Deploy the API and then both Admin sites from the verified revision in the [release sequence](DEPLOYMENT.md).
+Before the rollout, Render access was pending. The existing API returned 429 on the first post-migration probes. On retry, /health, /health/live and /health/ready returned 200 with status ok. Anonymous requests to /v1/subjects, /v1/grammar-notes, /v1/daily-exam/today and /v1/offline/packs returned 401. These results cover the existing deployment only. The last recorded API deployment was dep-dch68m8u01pc7385gug0 (ffa24a9) and Admin was dep-dcgetimgekts73epaptg (466a6cd). Both Admin hosts returned 200 and served `index-DDex7qU4.js`. The verified local Firebase Admin build produced `index-DmPD7-gH.js`. The payment portal was untouched. The subsequent rollout followed the [release sequence](DEPLOYMENT.md).
 
 ## Hosted beta 49, December 21, 2026
 

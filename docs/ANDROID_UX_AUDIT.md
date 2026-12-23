@@ -2,7 +2,7 @@
 
 ## Beta 54 rollout, December 23, 2026
 
-Windows built `Reed-0.1.53-beta-hosted.apk` from `4a372ff` for `org.myanmarpractice.app.beta`, version code 54, targeting https://reed-v0z7.onrender.com/. Verified beta package and version, Firebase and Google configuration, and APK v2 signature matching the archived beta 51 certificate. Size 15,959,817 bytes. SHA-256 `457a6caaaaf48f54f7b99d1c6101e478ed9821cae65fc4c7d041c11d66ba440f`. Hosted sync, physical upgrade and signed build acceptance remain pending.
+Windows built `Reed-0.1.53-beta-hosted.apk` from `4a372ff` for `org.myanmarpractice.app.beta`, version code 54, targeting https://reed-v0z7.onrender.com/. Verified beta package and version, Firebase and Google configuration, and APK v2 signature matching the archived beta 51 certificate. Size 15,959,817 bytes. SHA-256 `457a6caaaaf48f54f7b99d1c6101e478ed9821cae65fc4c7d041c11d66ba440f`. Both [hosted sync endpoints](PHASE_PROGRESS.md#beta-54-rollout-december-23-2026) returned 200 after migration. End-to-end sync on a signed device and physical upgrade testing remain pending.
 
 ## Subject notes and profile themes, December 23, 2026
 

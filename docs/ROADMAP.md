@@ -2,7 +2,7 @@
 
 ## Beta 54 rollout, December 23, 2026
 
-[Signed beta 54](ANDROID_UX_AUDIT.md#beta-54-rollout-december-23-2026) built for `4a372ff`. [Production checks](PHASE_PROGRESS.md#beta-54-rollout-december-23-2026) are incomplete. Both new sync endpoints returned 500. Verify backup, migrations and endpoint responses before releasing the Admin sites and distributing to learners.
+[Signed beta 54](ANDROID_UX_AUDIT.md#beta-54-rollout-december-23-2026) built for `4a372ff`. [Production checks](PHASE_PROGRESS.md#beta-54-rollout-december-23-2026) passed for both public sync endpoints, the signed-in Firebase Admin workspaces and both Admin hosting targets. Signed Android device acceptance remains open.
 
 ## Subject notes and profile themes, December 23, 2026
 

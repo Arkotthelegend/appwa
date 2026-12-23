@@ -1,5 +1,9 @@
 # Offline learning and synchronization
 
+## Subject notes
+
+The free Myanmar, Physics, Chemistry, Economics and English reader checks the [notes manifest](API.md#subject-notes) on resume and every minute in the foreground. Updated topics and pictures are written to app-private storage before the index changes. Failed transfers keep the last complete index. Archiving takes effect on the next successful sync. This cache is independent of question packs and the signed-in Grammar service.
+
 Phase 4 adds downloadable Normal Practice to the Android app. A learner signs in online once, downloads a pack, and can then open the app, answer questions, see explanations, bookmark items and reopen results while disconnected. Pressure Exam still uses a server-created session and deadline.
 
 ```mermaid

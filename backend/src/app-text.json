@@ -1,0 +1,2834 @@
+{
+  "access_all_premium": {
+    "en": "All Premium questions",
+    "my": "Premium မေးခွန်းအားလုံး"
+  },
+  "access_check_needed": {
+    "en": "Check your access status.",
+    "my": "အသုံးပြုခွင့်ကို စစ်ဆေးရန် လိုအပ်ပါသည်။"
+  },
+  "access_expiration": {
+    "en": "Expires · %1$s",
+    "my": "သက်တမ်းကုန်ဆုံးရက် · %1$s"
+  },
+  "access_free": {
+    "en": "Free access",
+    "my": "အခမဲ့ အသုံးပြုခွင့်"
+  },
+  "access_last_checked": {
+    "en": "Last checked · %1$s",
+    "my": "နောက်ဆုံး စစ်ဆေးချိန် · %1$s"
+  },
+  "access_no_expiration": {
+    "en": "No expiration",
+    "my": "သက်တမ်းအကန့်အသတ်မရှိ"
+  },
+  "access_online_required": {
+    "en": "Connect to the internet to check your current access.",
+    "my": "လက်ရှိ အသုံးပြုခွင့် စစ်ဆေးရန် အင်တာနက် လိုအပ်ပါသည်။"
+  },
+  "access_pack": {
+    "en": "Question pack · %1$s",
+    "my": "မေးခွန်းအစု · %1$s"
+  },
+  "access_premium_active": {
+    "en": "Premium access is active.",
+    "my": "Premium အသုံးပြုခွင့် ရှိပါသည်။"
+  },
+  "access_premium_inactive": {
+    "en": "Premium access has ended.",
+    "my": "Premium အသုံးပြုခွင့် မရှိတော့ပါ။"
+  },
+  "access_scoped_premium": {
+    "en": "Premium access to selected content",
+    "my": "သတ်မှတ်ထားသော အကြောင်းအရာများအတွက် ပရီမီယံ အသုံးပြုခွင့်"
+  },
+  "access_subject": {
+    "en": "Subject · %1$s",
+    "my": "ဘာသာရပ် · %1$s"
+  },
+  "account_access": {
+    "en": "Subscriptions",
+    "my": "စာရင်းသွင်းမှုများ"
+  },
+  "account_settings": {
+    "en": "Account settings",
+    "my": "အကောင့် ဆက်တင်များ"
+  },
+  "account_sign_out_notice": {
+    "en": "You’ll need to sign in again to use this account.",
+    "my": "ဒီအကောင့်ကို ပြန်သုံးဖို့ အကောင့်ပြန်ဝင်ရပါမယ်။"
+  },
+  "achievement_first_finish": {
+    "en": "Finish your first competition",
+    "my": "ပထမဆုံး ပြိုင်ပွဲ ပြီးဆုံးခြင်း"
+  },
+  "achievement_first_win": {
+    "en": "Win your first competition",
+    "my": "ပထမဆုံး ပြိုင်ပွဲ အနိုင်ရခြင်း"
+  },
+  "achievement_reached_league": {
+    "en": "Reach the %1$s league",
+    "my": "%1$s အဆင့်တန်း ရောက်ရှိခြင်း"
+  },
+  "achievement_seven_days": {
+    "en": "Compete seven days in a row",
+    "my": "ခုနစ်ရက် ဆက်တိုက် ဝင်ရောက်ခြင်း"
+  },
+  "achievement_three_finishes": {
+    "en": "Finish three competitions",
+    "my": "ပြိုင်ပွဲ သုံးပွဲ ပြီးဆုံးခြင်း"
+  },
+  "achievements": {
+    "en": "Achievements",
+    "my": "အောင်မြင်မှုများ"
+  },
+  "add_profile_photo": {
+    "en": "Add profile photo",
+    "my": "ကိုယ်ရေးပုံ ထည့်ရန်"
+  },
+  "all": {
+    "en": "All",
+    "my": "အားလုံး"
+  },
+  "all_available_chapters": {
+    "en": "All available chapters",
+    "my": "အသုံးပြုနိုင်သော အခန်းအားလုံး"
+  },
+  "all_chapters": {
+    "en": "All chapters",
+    "my": "အခန်းအားလုံး"
+  },
+  "all_packs_saved": {
+    "en": "All packs downloaded",
+    "my": "အစုအားလုံး ဒေါင်းလုဒ်လုပ်ပြီး"
+  },
+  "all_practice_history": {
+    "en": "View all",
+    "my": "အားလုံးကြည့်ရန်"
+  },
+  "answer_again": {
+    "en": "Answer again",
+    "my": "ပြန်ဖြေရန်"
+  },
+  "answer_is_correct": {
+    "en": "Correct",
+    "my": "အဖြေမှန်ပါတယ်"
+  },
+  "answer_is_incorrect": {
+    "en": "Incorrect",
+    "my": "အဖြေမမှန်ပါ"
+  },
+  "answer_was_skipped": {
+    "en": "Unanswered",
+    "my": "မဖြေခဲ့ပါ"
+  },
+  "answered_count": {
+    "en": "Answered: %1$s",
+    "my": "ဖြေပြီး %1$s ခု"
+  },
+  "answers_on_device": {
+    "en": "Answered on this phone: %1$s",
+    "my": "ဖုန်းတွင် ဖြေပြီး %1$s ခု"
+  },
+  "app_name": {
+    "en": "Reed",
+    "my": "Reed"
+  },
+  "around_me": {
+    "en": "Around me",
+    "my": "ကိုယ့်အဆင့်နဲ့ နီးစပ်သူများ"
+  },
+  "available_questions": {
+    "en": "Available questions: %1$s",
+    "my": "ရနိုင်သော မေးခွန်း %1$s ခု"
+  },
+  "back_to_sign_in": {
+    "en": "Back to sign in",
+    "my": "အကောင့်ဝင်ရန် ပြန်သွားပါ"
+  },
+  "back_to_today": {
+    "en": "Back to Today",
+    "my": "ယနေ့သို့ ပြန်သွားရန်"
+  },
+  "best_subject": {
+    "en": "Strongest subject",
+    "my": "အားအကောင်းဆုံး ဘာသာရပ်"
+  },
+  "beta_diagnostics": {
+    "en": "Share beta diagnostics",
+    "my": "ချို့ယွင်းမှုနဲ့ အသုံးပြုမှု အချက်အလက် မျှဝေရန်"
+  },
+  "beta_diagnostics_description": {
+    "en": "Send crash reports and basic feature usage to improve the beta.",
+    "my": "စမ်းသပ်ဗားရှင်း ပိုကောင်းလာစေဖို့ အက်ပ်ရုတ်တရက် ပိတ်သွားတဲ့ မှတ်တမ်းတွေနဲ့ အခြေခံ အသုံးပြုမှု အချက်အလက်တွေကို ပို့ပေးပါ။"
+  },
+  "blank_answer": {
+    "en": "Type the full word or phrase",
+    "my": "စကားလုံး သို့မဟုတ် စကားစု အပြည့်ရေးပါ"
+  },
+  "board_daily": {
+    "en": "Daily",
+    "my": "နေ့စဉ်"
+  },
+  "board_elo": {
+    "en": "Elo",
+    "my": "Elo"
+  },
+  "board_weekly": {
+    "en": "Weekly",
+    "my": "အပတ်စဉ်"
+  },
+  "bookmark_question": {
+    "en": "Bookmark question",
+    "my": "မေးခွန်း မှတ်ထားရန်"
+  },
+  "bookmarked_questions": {
+    "en": "Bookmarked questions",
+    "my": "မှတ်ထားသော မေးခွန်းများ"
+  },
+  "bookmarks": {
+    "en": "Bookmarks",
+    "my": "မှတ်သားချက်များ"
+  },
+  "buy_premium": {
+    "en": "Buy Premium",
+    "my": "Premium ဝယ်ရန်"
+  },
+  "cancel": {
+    "en": "Cancel",
+    "my": "မလုပ်တော့ပါ"
+  },
+  "cancel_delete": {
+    "en": "Keep pack",
+    "my": "မဖျက်တော့ပါ"
+  },
+  "change": {
+    "en": "Change",
+    "my": "ပြောင်းလဲရန်"
+  },
+  "change_profile_photo": {
+    "en": "Change profile photo",
+    "my": "ကိုယ်ရေးပုံ ပြောင်းရန်"
+  },
+  "check_access_again": {
+    "en": "Check access again",
+    "my": "အသုံးပြုခွင့် ပြန်စစ်ရန်"
+  },
+  "check_access_and_updates": {
+    "en": "Check access and updates",
+    "my": "အသုံးပြုခွင့်နှင့် အပ်ဒိတ် စစ်ရန်"
+  },
+  "check_credentials": {
+    "en": "Check your email and password.",
+    "my": "အီးမေးလ်နှင့် စကားဝှက်ကို စစ်ဆေးပါ။"
+  },
+  "check_for_updates": {
+    "en": "Check for updates",
+    "my": "အပ်ဒိတ် စစ်ရန်"
+  },
+  "choose_grade_and_combination": {
+    "en": "Choose grade and combination",
+    "my": "အတန်းနှင့် ဘာသာတွဲ ရွေးချယ်ရန်"
+  },
+  "choose_subject": {
+    "en": "Choose a subject",
+    "my": "ဘာသာရပ် ရွေးပါ"
+  },
+  "choose_topics": {
+    "en": "Choose chapters",
+    "my": "အခန်းများ ရွေးပါ"
+  },
+  "choose_topics_instruction": {
+    "en": "Select chapters to focus on, or leave the list unchecked to include them all.",
+    "my": "လေ့ကျင့်လိုသည့် အခန်းများကို ရွေးပါ။ တစ်ခန်းမှ မရွေးလျှင် အခန်းအားလုံး ပါဝင်မည်။"
+  },
+  "choose_your_combination": {
+    "en": "Choose your subject combination",
+    "my": "သင်၏ဘာသာတွဲကို ရွေးချယ်ပါ"
+  },
+  "choose_your_grade": {
+    "en": "Choose your grade",
+    "my": "သင်၏အတန်းကို ရွေးချယ်ပါ"
+  },
+  "clear_unused_images": {
+    "en": "Clear unused images",
+    "my": "အသုံးမပြုသော ပုံများ ရှင်းရန်"
+  },
+  "close": {
+    "en": "Close",
+    "my": "ပိတ်ရန်"
+  },
+  "combination_bio": {
+    "en": "Biology Combination",
+    "my": "Bio တွဲ"
+  },
+  "combination_bio_short": {
+    "en": "Biology",
+    "my": "Bio တွဲ"
+  },
+  "combination_bio_subjects": {
+    "en": "Myanmar · English · Mathematics · Physics · Chemistry · Biology",
+    "my": "မြန်မာ · အင်္ဂလိပ် · သင်္ချာ · ရူပ · ဓာတု · ဇီဝဗေဒ"
+  },
+  "combination_eco": {
+    "en": "Economics Combination",
+    "my": "Eco တွဲ"
+  },
+  "combination_eco_short": {
+    "en": "Economics",
+    "my": "Eco တွဲ"
+  },
+  "combination_eco_subjects": {
+    "en": "Myanmar · English · Mathematics · Physics · Chemistry · Economics",
+    "my": "မြန်မာ · အင်္ဂလိပ် · သင်္ချာ · ရူပ · ဓာတု · ဘောဂဗေဒ"
+  },
+  "competition_accuracy_duration": {
+    "en": "%1$s%% accuracy · Time: %2$s s",
+    "my": "အဖြေမှန်နှုန်း %1$s%% · ကြာချိန် %2$s စက္ကန့်"
+  },
+  "competition_attempt_rules": {
+    "en": "Each account can enter a daily competition once. Everyone gets the same question order and time limit.",
+    "my": "အကောင့်တစ်ခုလျှင် တစ်ရက်စာ ပြိုင်ပွဲတစ်ခုကို တစ်ကြိမ် ဖြေဆိုနိုင်ပါသည်။ ပါဝင်သူအားလုံး တူညီသော မေးခွန်းအစဉ်နှင့် အချိန်ကို ရရှိပါသည်။"
+  },
+  "competition_cancelled": {
+    "en": "Cancelled",
+    "my": "ပယ်ဖျက်ထားသည်"
+  },
+  "competition_closed": {
+    "en": "Closed",
+    "my": "ပြိုင်ပွဲ ပြီးဆုံးပါပြီ"
+  },
+  "competition_details": {
+    "en": "Competition details",
+    "my": "ပြိုင်ပွဲ အသေးစိတ်"
+  },
+  "competition_eligibility_error": {
+    "en": "Complete the required online practice sessions to join.",
+    "my": "ပါဝင်ဖို့ သတ်မှတ်ထားတဲ့ အွန်လိုင်း လေ့ကျင့်မှုတွေကို အရင် ဖြေပြီးအောင် လုပ်ပါ။"
+  },
+  "competition_ends": {
+    "en": "Ends %1$s",
+    "my": "ပြီးဆုံးချိန် %1$s"
+  },
+  "competition_finalizing": {
+    "en": "Finalizing results",
+    "my": "ရလဒ်များကို အတည်ပြုနေသည်"
+  },
+  "competition_history": {
+    "en": "Competition history",
+    "my": "ပြိုင်ပွဲ မှတ်တမ်း"
+  },
+  "competition_in_progress": {
+    "en": "In progress",
+    "my": "ဖြေဆိုဆဲ"
+  },
+  "competition_invalidated": {
+    "en": "Result voided",
+    "my": "ရလဒ် ပယ်ဖျက်ထားသည်"
+  },
+  "competition_minimum_practice": {
+    "en": "Required online practice sessions: %1$s",
+    "my": "အွန်လိုင်း လေ့ကျင့်မှု အနည်းဆုံး %1$s ကြိမ် ပြီးထားရပါမယ်"
+  },
+  "competition_none": {
+    "en": "None yet",
+    "my": "လောလောဆယ် မရှိသေးပါ"
+  },
+  "competition_online_required": {
+    "en": "Connect to the internet to compete or view the leaderboard.",
+    "my": "ပြိုင်ပွဲ ဖြေဆိုရန်နှင့် အဆင့်စာရင်းကြည့်ရန် အင်တာနက် လိုအပ်ပါသည်။"
+  },
+  "competition_open": {
+    "en": "Open now",
+    "my": "လက်ရှိ ဖွင့်ထားသည်"
+  },
+  "competition_participants": {
+    "en": "Participants: %1$s / %2$s",
+    "my": "ပါဝင်သူ %1$s / %2$s"
+  },
+  "competition_profile": {
+    "en": "Competition profile",
+    "my": "ပြိုင်ပွဲ ကိုယ်ရေးစာမျက်နှာ"
+  },
+  "competition_ranking_rules": {
+    "en": "Daily rank uses score, correct answers, then time. Weekly points add up from Monday.",
+    "my": "အမှတ်၊ အဖြေမှန်အရေအတွက်နှင့် အသုံးပြုချိန် အစဉ်အလိုက် နေ့စဉ် အဆင့်တွက်ပါသည်။ အပတ်စဉ် အမှတ်ကို တနင်္လာနေ့မှစ၍ ပေါင်းပါသည်။"
+  },
+  "competition_rating_rules": {
+    "en": "After the competition closes, verified results are matched to calculate Elo changes.",
+    "my": "ပြိုင်ပွဲပိတ်ပြီးနောက် အတည်ပြုထားသော ရလဒ်များကို တွဲဖက်နှိုင်းယှဉ်ပြီး Elo ပြောင်းလဲမှု တွက်ပါသည်။"
+  },
+  "competition_reconnecting": {
+    "en": "Reconnecting to the server…",
+    "my": "ဆာဗာသို့ ပြန်ချိတ်ဆက်နေသည်။ ခဏစောင့်ပါ။"
+  },
+  "competition_result": {
+    "en": "Competition result",
+    "my": "ပြိုင်ပွဲ ရလဒ်"
+  },
+  "competition_rules": {
+    "en": "Competition rules",
+    "my": "ပြိုင်ပွဲ စည်းမျဉ်းများ"
+  },
+  "competition_schedule": {
+    "en": "Schedule",
+    "my": "အချိန်ဇယား"
+  },
+  "competition_scheduled": {
+    "en": "Scheduled",
+    "my": "စတင်ရန် စောင့်ဆိုင်းဆဲ"
+  },
+  "competition_scoring": {
+    "en": "Correct %1$s · Incorrect %2$s · Unanswered %3$s",
+    "my": "အဖြေမှန် %1$s · အဖြေမှား %2$s · မဖြေ %3$s"
+  },
+  "competition_starts": {
+    "en": "Starts %1$s",
+    "my": "စတင်ချိန် %1$s"
+  },
+  "competition_submission_notice": {
+    "en": "Submitting locks your answers for this competition.",
+    "my": "အပ်ပြီးပါက ဤပြိုင်ပွဲ၏ အဖြေများ ပြင်၍မရတော့ပါ။"
+  },
+  "competition_timer_rules": {
+    "en": "Answers are saved online. When time runs out, the server grades the last saved answers.",
+    "my": "အဖြေများကို အွန်လိုင်းတွင် သိမ်းထားရပါမည်။ အချိန်ကုန်ပါက ဆာဗာက နောက်ဆုံး သိမ်းထားသော အဖြေများဖြင့် ရလဒ်တွက်ပါမည်။"
+  },
+  "competition_unanswered_count": {
+    "en": "%1$s unanswered",
+    "my": "မဖြေ %1$s ခု"
+  },
+  "confirm": {
+    "en": "Confirm",
+    "my": "အတည်ပြုရန်"
+  },
+  "confirm_account_sign_out": {
+    "en": "Sign out of Reed?",
+    "my": "Reed အကောင့်မှ ထွက်မလား။"
+  },
+  "confirm_end_practice": {
+    "en": "End this practice session?",
+    "my": "လေ့ကျင့်မှု အဆုံးသတ်မည်လား။"
+  },
+  "confirm_password": {
+    "en": "Confirm password",
+    "my": "စကားဝှက် ထပ်ရိုက်ပါ"
+  },
+  "confirm_remove_profile_photo": {
+    "en": "Remove your profile photo?",
+    "my": "ကိုယ်ရေးပုံကို ဖယ်မလား။"
+  },
+  "confirm_submit_competition": {
+    "en": "Submit your competition answers?",
+    "my": "ပြိုင်ပွဲ အဖြေ အပ်မည်လား။"
+  },
+  "confirm_submit_exam": {
+    "en": "Submit your exam?",
+    "my": "စာမေးပွဲ အပ်မည်လား။"
+  },
+  "connection_error": {
+    "en": "Check your internet connection and try again.",
+    "my": "အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။"
+  },
+  "continue_answering": {
+    "en": "Keep answering",
+    "my": "ဆက်ဖြေရန်"
+  },
+  "continue_with_google": {
+    "en": "Continue with Google",
+    "my": "Google ဖြင့် ဆက်လုပ်ရန်"
+  },
+  "correct_answer": {
+    "en": "Correct answer",
+    "my": "အဖြေမှန်"
+  },
+  "correct_answers": {
+    "en": "Correct",
+    "my": "အဖြေမှန်"
+  },
+  "correct_short": {
+    "en": "Correct",
+    "my": "မှန်"
+  },
+  "create_account": {
+    "en": "Create account",
+    "my": "အကောင့်ဖွင့်ရန်"
+  },
+  "current_elo": {
+    "en": "Elo rating · %1$d",
+    "my": "Elo အဆင့် · %1$d"
+  },
+  "curriculum_active_exam_blocked": {
+    "en": "Finish your active exam before changing your grade or subject combination.",
+    "my": "လက်ရှိဖြေဆိုနေသော စာမေးပွဲ ပြီးဆုံးမှသာ အတန်း သို့မဟုတ် ဘာသာတွဲ ပြောင်းလဲနိုင်ပါသည်။"
+  },
+  "curriculum_change_confirm_body": {
+    "en": "Switching to %1$s · %2$s updates your eligible subjects and questions. Your past learning history is preserved.",
+    "my": "%1$s · %2$s သို့ ပြောင်းလဲပါက သက်ဆိုင်ရာ ဘာသာရပ်နှင့် မေးခွန်းများကိုသာ ပြသပါမည်။ ယခင်မှတ်တမ်းများကို ဆက်လက်သိမ်းဆည်းထားပါမည်။"
+  },
+  "curriculum_change_confirm_title": {
+    "en": "Change Learning Profile?",
+    "my": "သင်ယူမှု အချက်အလက် ပြောင်းလဲမလား"
+  },
+  "curriculum_forbidden_error": {
+    "en": "This subject is outside your selected grade and subject combination.",
+    "my": "ဤဘာသာရပ်သည် သင်ရွေးချယ်ထားသော အတန်းနှင့် ဘာသာတွဲတွင် မပါဝင်ပါ။"
+  },
+  "curriculum_offline_notice": {
+    "en": "Connect to the internet to change your Learning Profile.",
+    "my": "သင်ယူမှု အချက်အလက် ပြောင်းလဲရန် အင်တာနက် ချိတ်ဆက်ထားရန် လိုအပ်ပါသည်။"
+  },
+  "curriculum_save_error": {
+    "en": "Could not save your Learning Profile. Try again.",
+    "my": "သင်ယူမှု အချက်အလက်ကို မသိမ်းဆည်းနိုင်ပါ။ ထပ်စမ်းကြည့်ပါ။"
+  },
+  "curriculum_setup_subtitle": {
+    "en": "Select your grade and subject combination before starting practice or exams.",
+    "my": "လေ့ကျင့်မှုများနှင့် စာမေးပွဲများ စတင်ရန် သင်၏အတန်းနှင့် ဘာသာတွဲကို ရွေးချယ်ပါ။"
+  },
+  "curriculum_validation_error": {
+    "en": "Select both a grade and a subject combination.",
+    "my": "အတန်းနှင့် ဘာသာတွဲ နှစ်ခုလုံးကို ရွေးချယ်ပါ။"
+  },
+  "daily_exam_already_participated": {
+    "en": "You have already used your Daily Exam attempt today.",
+    "my": "ယနေ့အတွက် နေ့စဉ် စာမေးပွဲ ဖြေဆိုပြီးပါပြီ။"
+  },
+  "daily_exam_cancelled": {
+    "en": "Today’s Daily Exam was cancelled.",
+    "my": "ယနေ့ နေ့စဉ် စာမေးပွဲကို ပယ်ဖျက်ထားပါသည်။"
+  },
+  "daily_exam_completed_badge": {
+    "en": "Completed",
+    "my": "ဖြေဆိုပြီး"
+  },
+  "daily_exam_completed_title": {
+    "en": "Daily Exam Completed",
+    "my": "နေ့စဉ် စာမေးပွဲ ပြီးဆုံးပါပြီ"
+  },
+  "daily_exam_default_schedule": {
+    "en": "Daily · 6:00 PM – 6:05 PM (Myanmar Time)",
+    "my": "နေ့စဉ် 6:00 PM — 6:05 PM (မြန်မာစံတော်ချိန်)"
+  },
+  "daily_exam_entry_closed": {
+    "en": "Entry Closed",
+    "my": "စာမေးပွဲ ဝင်ရောက်ချိန် ကုန်ဆုံးပါပြီ"
+  },
+  "daily_exam_entry_closes_in": {
+    "en": "Entry closes in %1$s",
+    "my": "ဝင်ခွင့်ပိတ်ရန် %1$s"
+  },
+  "daily_exam_live_badge": {
+    "en": "LIVE NOW",
+    "my": "ယခု ဖွင့်လှစ်နေသည်"
+  },
+  "daily_exam_live_label": {
+    "en": "Daily Exam · Online",
+    "my": "နေ့စဉ် စာမေးပွဲ · အွန်လိုင်း"
+  },
+  "daily_exam_not_open": {
+    "en": "Daily Exam has not opened yet.",
+    "my": "နေ့စဉ် စာမေးပွဲ မဖွင့်သေးပါ။"
+  },
+  "daily_exam_rule_auto_submit": {
+    "en": "Your saved answers will be submitted automatically.",
+    "my": "သိမ်းဆည်းထားသော အဖြေများကို အလိုအလျောက် တင်သွင်းပေးပါမည်။"
+  },
+  "daily_exam_rule_no_quota": {
+    "en": "Open to Free and Premium learners without spending daily practice quota.",
+    "my": "Free နှင့် Premium နှစ်မျိုးလုံး နေ့စဉ်မေးခွန်းခွဲတမ်း မသုံးဘဲ ဖြေဆိုနိုင်ပါသည်။"
+  },
+  "daily_exam_rule_one_attempt": {
+    "en": "You have one attempt today.",
+    "my": "ယနေ့အတွက် တစ်ကြိမ်သာ ဖြေဆိုခွင့်ရှိပါသည်။"
+  },
+  "daily_exam_rule_timer_starts": {
+    "en": "Your timer starts when you join.",
+    "my": "စာမေးပွဲ ဝင်ရောက်သည်နှင့် အချိန်စတင် ရေတွက်ပါမည်။"
+  },
+  "daily_exam_rules_section": {
+    "en": "Rules",
+    "my": "စာမေးပွဲ စည်းမျဉ်းများ"
+  },
+  "daily_exam_schedule_section": {
+    "en": "Schedule",
+    "my": "စာမေးပွဲ အချိန်ဇယား"
+  },
+  "daily_exam_setup_needed": {
+    "en": "Select your grade and subject combination to join the Daily Exam.",
+    "my": "နေ့စဉ် စာမေးပွဲ ပါဝင်ရန် အတန်းနှင့် ဘာသာတွဲ ရွေးချယ်ပါ။"
+  },
+  "daily_exam_specs": {
+    "en": "%1$d Questions · %2$d Seconds",
+    "my": "မေးခွန်း %1$d ပုဒ် · %2$d စက္ကန့်"
+  },
+  "daily_exam_starts_in": {
+    "en": "Starts in %1$s",
+    "my": "စတင်ရန် %1$s"
+  },
+  "daily_exam_time_left_clock": {
+    "en": "Time left %1$s",
+    "my": "ကျန်ရှိချိန် %1$s"
+  },
+  "daily_exam_title": {
+    "en": "Daily Exam",
+    "my": "နေ့စဉ် စာမေးပွဲ"
+  },
+  "daily_exam_unavailable": {
+    "en": "Daily Exam is currently unavailable for your grade.",
+    "my": "ယနေ့အတွက် နေ့စဉ် စာမေးပွဲ မရနိုင်သေးပါ။"
+  },
+  "daily_exam_unsaved_warning": {
+    "en": "Some answers have not been acknowledged by the server yet. Check your connection.",
+    "my": "အချို့အဖြေများ ဆာဗာသို့ မပို့ရသေးပါ။ အင်တာနက် ချိတ်ဆက်မှုကို စစ်ဆေးပါ။"
+  },
+  "daily_exam_window_today": {
+    "en": "Today · %1$s – %2$s",
+    "my": "ယနေ့ · %1$s — %2$s"
+  },
+  "daily_exam_your_rank": {
+    "en": "Your Rank",
+    "my": "သင့်အဆင့်"
+  },
+  "daily_exam_your_score": {
+    "en": "Your Score",
+    "my": "သင့်ရမှတ်"
+  },
+  "daily_leaderboard_title": {
+    "en": "Daily Leaderboard",
+    "my": "နေ့စဉ် အဆင့်ဇယား"
+  },
+  "daily_question_count": {
+    "en": "%1$s / %2$s questions",
+    "my": "%1$s / %2$s မေးခွန်း"
+  },
+  "daily_question_limit": {
+    "en": "This session exceeds your Free question allowance. Choose fewer questions, or wait until midnight Myanmar time for your next 10.",
+    "my": "ရွေးထားသော မေးခွန်းအရေအတွက်က ယနေ့ အခမဲ့ သတ်မှတ်ချက်ထက် များနေပါသည်။ အရေအတွက် လျှော့ရွေးပါ သို့မဟုတ် မြန်မာစံတော်ချိန် ညသန်းခေါင်အထိ စောင့်ပါ။"
+  },
+  "daily_rank": {
+    "en": "Daily Rank",
+    "my": "နေ့စဉ် အဆင့်"
+  },
+  "daily_rank_result": {
+    "en": "Daily rank #%1$s · %2$s",
+    "my": "နေ့စဉ် အဆင့် #%1$s · %2$s"
+  },
+  "daily_scope": {
+    "en": "Includes synced practice and timed exams.",
+    "my": "ချိတ်ဆက်ပြီးသော လေ့ကျင့်မှုနှင့် အချိန်ကန့်သတ် စာမေးပွဲများ ပါဝင်သည်။"
+  },
+  "daily_stats": {
+    "en": "View daily statistics",
+    "my": "ယနေ့ စာရင်းအင်း ကြည့်ရန်"
+  },
+  "daily_total": {
+    "en": "%1$d questions answered",
+    "my": "မေးခွန်း %1$d ခု ဖြေပြီးပါပြီ"
+  },
+  "dark_mode": {
+    "en": "Dark mode",
+    "my": "အမှောင်မုဒ်"
+  },
+  "data_changed": {
+    "en": "This information changed. Try again.",
+    "my": "အချက်အလက် ပြောင်းလဲသွားပါသည်။ ထပ်မံ ကြိုးစားပါ။"
+  },
+  "data_unavailable": {
+    "en": "Couldn’t load this information. Try again.",
+    "my": "အချက်အလက် ဖွင့်မရပါ။ ထပ်မံ ကြိုးစားပါ။"
+  },
+  "delete": {
+    "en": "Delete",
+    "my": "ဖျက်ရန်"
+  },
+  "delete_pack_notice": {
+    "en": "Your practice history and answers will stay on this phone.",
+    "my": "သိမ်းထားသော လေ့ကျင့်မှုမှတ်တမ်းနှင့် အဖြေများ ဆက်ရှိနေပါမည်။"
+  },
+  "delete_pack_question": {
+    "en": "Delete this question pack?",
+    "my": "မေးခွန်းအစု ဖျက်မည်လား။"
+  },
+  "download": {
+    "en": "Download",
+    "my": "ဒေါင်းလုဒ်လုပ်ရန်"
+  },
+  "download_all": {
+    "en": "Download all",
+    "my": "အားလုံး ဒေါင်းလုဒ်လုပ်ရန်"
+  },
+  "download_cancelled": {
+    "en": "Download stopped",
+    "my": "ဒေါင်းလုဒ် ရပ်ထားသည်"
+  },
+  "download_chapter_pack_again": {
+    "en": "Download this pack again from Find packs.",
+    "my": "မေးခွန်းအုပ် ရှာရန်မှ ဤအစုကို ပြန်ဒေါင်းပါ။"
+  },
+  "download_in_progress": {
+    "en": "Downloading",
+    "my": "ဒေါင်းလုဒ်လုပ်နေသည်"
+  },
+  "download_incomplete": {
+    "en": "The download didn’t finish. Check your connection and try again.",
+    "my": "ဒေါင်းလုဒ် မပြီးသေးပါ။ အင်တာနက်ချိတ်ဆက်မှု စစ်ပြီး ပြန်စမ်းပါ။"
+  },
+  "download_subject_summary": {
+    "en": "Packs to download: %1$d (%2$d questions). This includes all chapters available to you, even outside your search. Check progress in Downloaded.",
+    "my": "ဒေါင်းလုဒ်လုပ်မည့် မေးခွန်းအစု %1$d စု (မေးခွန်း %2$d ခု)။ ရှာဖွေမှုရလဒ်တွင် မပါသော အခန်းများအပါအဝင် သင်ရယူနိုင်သော အခန်းအားလုံး ပါဝင်သည်။ ဒေါင်းလုဒ်များတွင် အခြေအနေကို ကြည့်ပါ။"
+  },
+  "download_waiting": {
+    "en": "Waiting to start",
+    "my": "စတင်ရန် စောင့်နေသည်"
+  },
+  "downloaded_question_count": {
+    "en": "Downloaded questions: %1$s",
+    "my": "ဒေါင်းလုဒ်လုပ်ထားသော မေးခွန်း %1$s ခု"
+  },
+  "email_address": {
+    "en": "Email",
+    "my": "အီးမေးလ်"
+  },
+  "end_practice": {
+    "en": "End practice",
+    "my": "လေ့ကျင့်မှု အဆုံးသတ်ရန်"
+  },
+  "event_leaderboard": {
+    "en": "Event leaderboard",
+    "my": "ဤပြိုင်ပွဲ အဆင့်စာရင်း"
+  },
+  "everyday_ai_premium": {
+    "en": "Everyday AI is included with Premium. Regular Reed chat is available to everyone.",
+    "my": "နေ့စဉ် AI ကို ပရီမီယံဖြင့် သုံးနိုင်ပါသည်။ ပုံမှန် Reed စကားပြောစနစ်ကို လူတိုင်း သုံးနိုင်ပါသည်။"
+  },
+  "exam_cancel_reminder": {
+    "en": "Cancel reminder",
+    "my": "သတိပေးချက် ပယ်ဖျက်ရန်"
+  },
+  "exam_date": {
+    "en": "Exam Date",
+    "my": "စာမေးပွဲ ရက်စွဲ"
+  },
+  "exam_deadline_instruction": {
+    "en": "Your saved answers will be graded when time runs out.",
+    "my": "အချိန်ကုန်သည်နှင့် သိမ်းထားသော အဖြေများကို စစ်ဆေးမည်။"
+  },
+  "exam_expired_error": {
+    "en": "Time’s up. Reopen the result.",
+    "my": "စာမေးပွဲ အချိန်ကုန်ပါပြီ။ ရလဒ်ကို ပြန်ဖွင့်ပါ။"
+  },
+  "exam_leave_notice": {
+    "en": "Your saved answers will be kept. The exam timer will keep running.",
+    "my": "သိမ်းထားတဲ့ အဖြေတွေ ကျန်နေပါမယ်။ ထွက်သွားရင်လည်း စာမေးပွဲအချိန် ဆက်ကုန်နေပါမယ်။"
+  },
+  "exam_minutes": {
+    "en": "Time limit (minutes)",
+    "my": "ဖြေဆိုချိန် (မိနစ်)"
+  },
+  "exam_notify_blocked": {
+    "en": "Enable Daily Exam notifications in Settings.",
+    "my": "Settings တွင် နေ့စဉ်စာမေးပွဲ အသိပေးချက် ဖွင့်ပါ။"
+  },
+  "exam_notify_now": {
+    "en": "Your Daily Exam is open. Tap to join.",
+    "my": "နေ့စဉ်စာမေးပွဲ စတင်ပါပြီ။ ပါဝင်ရန် နှိပ်ပါ။"
+  },
+  "exam_offline_timer": {
+    "en": "The exam timer keeps running while you’re offline.",
+    "my": "အင်တာနက်လိုင်း ပြတ်သွားရင်လည်း စာမေးပွဲအချိန် ဆက်ကုန်နေပါမယ်။"
+  },
+  "exam_opening_result": {
+    "en": "Time’s up. Opening the result for your saved answers.",
+    "my": "အချိန်ကုန်ပါပြီ။ သိမ်းထားတဲ့ အဖြေတွေရဲ့ ရလဒ်ကို ဖွင့်နေပါတယ်။"
+  },
+  "exam_remind": {
+    "en": "Remind me",
+    "my": "သတိပေးရန်"
+  },
+  "exam_result": {
+    "en": "Exam result",
+    "my": "စာမေးပွဲ ရလဒ်"
+  },
+  "faq_access_answer": {
+    "en": "Open Subscriptions to see your status, expiration date, and available content.",
+    "my": "စာရင်းသွင်းမှုများ စာမျက်နှာတွင် လက်ရှိ အခြေအနေ၊ သက်တမ်းနှင့် အသုံးပြုနိုင်သည့် အကြောင်းအရာများကို ကြည့်ပါ။"
+  },
+  "faq_access_keywords": {
+    "en": "premium|membership|subscription|expires",
+    "my": "ပရီမီယံ|သက်တမ်း|premium|subscription"
+  },
+  "faq_access_title": {
+    "en": "Premium access",
+    "my": "Premium အသုံးပြုခွင့်"
+  },
+  "faq_offline_answer": {
+    "en": "Download a question pack while online. Once offline, open Offline library on Today or resume an active offline practice. Your result is saved on your phone and shows when it syncs to your account. If sync needs review, your result stays on your phone. When online, send a support request below and include the subject and approximate time of the practice.",
+    "my": "အင်တာနက်ရှိချိန်တွင် မေးခွန်းအစုကို ဒေါင်းလုဒ်လုပ်ပါ။ အင်တာနက်မရှိချိန်တွင် ယနေ့မှ အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပါ သို့မဟုတ် မပြီးသေးသည့် အော့ဖ်လိုင်း လေ့ကျင့်မှုကို ဆက်လုပ်ပါ။ ရလဒ်ကို ဖုန်းထဲတွင် သိမ်းထားပြီး သင့်အကောင့်သို့ ပို့ပြီးကြောင်း ရလဒ် စာမျက်နှာတွင် ပြပါမည်။ ပို့ရာတွင် စစ်ဆေးရန် လိုပါက ရလဒ်သည် ဖုန်းထဲတွင် ရှိနေပါမည်။ အင်တာနက် ပြန်ရလျှင် ဘာသာရပ်နှင့် လေ့ကျင့်ခဲ့သည့် ခန့်မှန်းအချိန်ကို ဖော်ပြပြီး အောက်တွင် အကူအညီ တောင်းပါ။"
+  },
+  "faq_offline_keywords": {
+    "en": "offline|download|question pack|sync",
+    "my": "အော့ဖ်လိုင်း|ဒေါင်းလုဒ်|အကောင့်သို့ ပို့|offline|download|sync"
+  },
+  "faq_offline_title": {
+    "en": "Offline practice",
+    "my": "အော့ဖ်လိုင်း လေ့ကျင့်မှု"
+  },
+  "faq_review_answer": {
+    "en": "Your latest review updates appear below.",
+    "my": "နောက်ဆုံး ငွေပေးချေမှု စစ်ဆေးချက်တွေကို အောက်မှာ ကြည့်နိုင်ပါတယ်။"
+  },
+  "faq_review_keywords": {
+    "en": "payment|receipt|review status|kpay",
+    "my": "ငွေပေးချေ|ငွေလွှဲ|စစ်ဆေးမှု|payment|receipt|kpay"
+  },
+  "faq_review_title": {
+    "en": "Review status",
+    "my": "ငွေပေးချေမှု စစ်ဆေးချက်"
+  },
+  "faq_sign_in_answer": {
+    "en": "Check your connection and email. If the problem continues, send a support request.",
+    "my": "အင်တာနက်ချိတ်ဆက်မှုနှင့် အီးမေးလ်ကို စစ်ဆေးပါ။ ပြဿနာ ဆက်ရှိပါက အကူအညီ တောင်းနိုင်ပါသည်။"
+  },
+  "faq_sign_in_keywords": {
+    "en": "sign in|sign-in|login|log in|password",
+    "my": "အကောင့်ဝင်|အကောင့် ဝင်|စကားဝှက်|sign in|login|password"
+  },
+  "faq_sign_in_title": {
+    "en": "I can’t sign in",
+    "my": "အကောင့်ဝင်၍ မရပါ"
+  },
+  "finish_current_practice": {
+    "en": "End current practice",
+    "my": "လက်ရှိ လေ့ကျင့်မှုကို အဆုံးသတ်ရန်"
+  },
+  "first_practice_prompt": {
+    "en": "Your sessions will appear here after you practice.",
+    "my": "လေ့ကျင့်ပြီးပါက ဤနေရာတွင် မှတ်တမ်း ပေါ်လာပါမည်။"
+  },
+  "free_chapter_access": {
+    "en": "Practise Chapter 1 of every subject in Grades 10, 11, and 12 without a daily limit.",
+    "my": "တန်း ၁၀၊ ၁၁ နှင့် ၁၂ ရှိ ဘာသာရပ်တိုင်း၏ အခန်း ၁ ကို နေ့စဉ် ကန့်သတ်ချက်မရှိ လေ့ကျင့်နိုင်ပါသည်။"
+  },
+  "go_back": {
+    "en": "Back",
+    "my": "ပြန်သွားရန်"
+  },
+  "google_sign_in_account_exists": {
+    "en": "This email already has a Reed account. Sign in using your original method.",
+    "my": "ဤအီးမေးလ်ဖြင့် Reed အကောင့် ရှိပြီးသားပါ။ ယခင် အသုံးပြုခဲ့သည့် နည်းလမ်းဖြင့် အကောင့်ဝင်ပါ။"
+  },
+  "google_sign_in_error": {
+    "en": "Google sign-in is unavailable. Try again or use your Reed email and password.",
+    "my": "Google ဖြင့် အကောင့်ဝင်၍ မရသေးပါ။ ထပ်စမ်းပါ သို့မဟုတ် Reed အီးမေးလ်နှင့် စကားဝှက်ကို သုံးပါ။"
+  },
+  "google_sign_in_no_account": {
+    "en": "No Google account is available. Add one in your device settings and try again.",
+    "my": "Google အကောင့် မတွေ့ပါ။ စက်၏ ဆက်တင်များတွင် Google အကောင့် ထည့်ပြီး ထပ်စမ်းပါ။"
+  },
+  "grade_10": {
+    "en": "Grade 10",
+    "my": "Grade 10"
+  },
+  "grade_11": {
+    "en": "Grade 11",
+    "my": "Grade 11"
+  },
+  "grade_12": {
+    "en": "Grade 12",
+    "my": "Grade 12"
+  },
+  "grammar_answer_label": {
+    "en": "Answer",
+    "my": "အဖြေ"
+  },
+  "grammar_clear_search": {
+    "en": "Clear",
+    "my": "ရှင်းရန်"
+  },
+  "grammar_group_past_exam": {
+    "en": "Past Exam (%1$d)",
+    "my": "မေးခွန်းဟောင်း (%1$d)"
+  },
+  "grammar_group_standard": {
+    "en": "Grammar Topics (%1$d)",
+    "my": "Grammar ခေါင်းစဉ်များ (%1$d)"
+  },
+  "grammar_hide_page": {
+    "en": "Hide page",
+    "my": "ဒီစာမျက်နှာဖွက်ရန်"
+  },
+  "grammar_loading": {
+    "en": "Loading grammar notes…",
+    "my": "Grammar မှတ်စုများ ဖွင့်နေသည်…"
+  },
+  "grammar_locked": {
+    "en": "Self-check exercises require full Premium. Connect and refresh to check access.",
+    "my": "ကိုယ်တိုင်ဖြေဆိုရန် Premium အပြည့် လိုအပ်ပါသည်။ အင်တာနက်ချိတ်ပြီး ပြန်စစ်ပါ။"
+  },
+  "grammar_next_page": {
+    "en": "Next",
+    "my": "နောက်"
+  },
+  "grammar_no_results": {
+    "en": "No matching grammar topics.",
+    "my": "ကိုက်ညီသော Grammar ခေါင်းစဉ် မတွေ့ပါ။"
+  },
+  "grammar_not_found": {
+    "en": "Grammar topic not found.",
+    "my": "Grammar ခေါင်းစဉ် မတွေ့ပါ။"
+  },
+  "grammar_note_badge": {
+    "en": "Note",
+    "my": "မှတ်စုပါဝင်"
+  },
+  "grammar_page_indicator": {
+    "en": "Page %1$d / %2$d",
+    "my": "စာမျက်နှာ %1$d / %2$d"
+  },
+  "grammar_page_range": {
+    "en": "%1$d–%2$d of %3$d",
+    "my": "%3$d ခုထဲမှ %1$d–%2$d"
+  },
+  "grammar_prev_page": {
+    "en": "Prev",
+    "my": "ယခင်"
+  },
+  "grammar_refresh": {
+    "en": "Refresh",
+    "my": "ပြန်စစ်ရန်"
+  },
+  "grammar_search_label": {
+    "en": "Search grammar topics",
+    "my": "Grammar ခေါင်းစဉ် ရှာရန်"
+  },
+  "grammar_show_page": {
+    "en": "Show page",
+    "my": "ဒီစာမျက်နှာပြရန်"
+  },
+  "grammar_start_self_check": {
+    "en": "Start self-check (%1$d)",
+    "my": "စမ်းဖြေရန် စတင်မည် (%1$d)"
+  },
+  "grammar_tab_note": {
+    "en": "Note",
+    "my": "မှတ်စု"
+  },
+  "grammar_tab_self_check": {
+    "en": "Self-check (%1$d)",
+    "my": "စမ်းဖြေရန် (%1$d)"
+  },
+  "grammar_tap_to_hide_answer": {
+    "en": "Tap to hide",
+    "my": "ပြန်ဖွက်ရန် နှိပ်ပါ"
+  },
+  "grammar_tap_to_view_answer": {
+    "en": "Tap to view answer",
+    "my": "အဖြေကြည့်ရန် နှိပ်ပါ"
+  },
+  "grammar_topics_title": {
+    "en": "Grammar",
+    "my": "Grammar မှတ်စုများ"
+  },
+  "grammar_updating": {
+    "en": "Updating…",
+    "my": "အသစ်စစ်နေသည်…"
+  },
+  "help": {
+    "en": "Help",
+    "my": "အကူအညီ"
+  },
+  "help_collapsed": {
+    "en": "Collapsed",
+    "my": "ပိတ်ထားသည်"
+  },
+  "help_expanded": {
+    "en": "Expanded",
+    "my": "ဖွင့်ထားသည်"
+  },
+  "help_no_match": {
+    "en": "No matching answer. Open the New request tab for more help.",
+    "my": "ကိုက်ညီသော အဖြေ မတွေ့ပါ။ နောက်ထပ် အကူအညီအတွက် တောင်းဆိုမှုအသစ်ကို ဖွင့်ပါ။"
+  },
+  "help_search": {
+    "en": "Ask about Reed",
+    "my": "Reed အကြောင်း မေးရန်"
+  },
+  "help_topics": {
+    "en": "Help topics",
+    "my": "အကူအညီ အကြောင်းအရာများ"
+  },
+  "hide_password": {
+    "en": "Hide",
+    "my": "ဖျောက်ရန်"
+  },
+  "hide_transfers": {
+    "en": "Hide transfers",
+    "my": "ဒေါင်းလုဒ် အခြေအနေ ဖျောက်ရန်"
+  },
+  "highest_league": {
+    "en": "Highest league",
+    "my": "အမြင့်ဆုံး အဆင့်တန်း"
+  },
+  "history": {
+    "en": "History",
+    "my": "မှတ်တမ်း"
+  },
+  "history_all_time": {
+    "en": "All time",
+    "my": "ကာလအားလုံး"
+  },
+  "history_last_month": {
+    "en": "Last 30 days",
+    "my": "နောက်ဆုံး ၃၀ ရက်"
+  },
+  "history_last_quarter": {
+    "en": "Last 90 days",
+    "my": "နောက်ဆုံး ၉၀ ရက်"
+  },
+  "history_last_week": {
+    "en": "Last 7 days",
+    "my": "နောက်ဆုံး ၇ ရက်"
+  },
+  "history_load_older": {
+    "en": "Load older sessions",
+    "my": "အရင်မှတ်တမ်းများ ထပ်ဖွင့်ရန်"
+  },
+  "history_no_loaded_matches": {
+    "en": "No matches yet. Load older sessions to keep looking.",
+    "my": "ကိုက်ညီတဲ့ မှတ်တမ်း မတွေ့သေးပါ။ ဆက်ရှာဖို့ အရင်မှတ်တမ်းတွေကို ထပ်ဖွင့်ပါ။"
+  },
+  "history_no_matches": {
+    "en": "No sessions match these filters.",
+    "my": "ရွေးထားတဲ့ စစ်ထုတ်မှုနဲ့ ကိုက်ညီတဲ့ မှတ်တမ်း မရှိသေးပါ။"
+  },
+  "history_today": {
+    "en": "Today",
+    "my": "ယနေ့"
+  },
+  "home": {
+    "en": "Home",
+    "my": "ပင်မစာမျက်နှာ"
+  },
+  "home_offline_message": {
+    "en": "The server is unreachable. You can still answer downloaded questions.",
+    "my": "ဆာဗာနှင့် ချိတ်ဆက်၍ မရပါ။ ဒေါင်းလုဒ်လုပ်ထားသော မေးခွန်းများကို ဆက်ဖြေနိုင်ပါသည်။"
+  },
+  "home_tab_account": {
+    "en": "Account",
+    "my": "အကောင့်"
+  },
+  "home_tab_notes": {
+    "en": "Notes",
+    "my": "မှတ်စု"
+  },
+  "home_tab_past": {
+    "en": "Old questions",
+    "my": "မေးခွန်းဟောင်း"
+  },
+  "home_tab_study": {
+    "en": "Study",
+    "my": "လေ့လာရန်"
+  },
+  "home_tab_today": {
+    "en": "Today",
+    "my": "ယနေ့"
+  },
+  "image_zoom_in": {
+    "en": "Zoom in",
+    "my": "ပုံချဲ့ရန်"
+  },
+  "image_zoom_out": {
+    "en": "Zoom out",
+    "my": "ပုံချုံ့ရန်"
+  },
+  "incorrect_answers": {
+    "en": "Incorrect",
+    "my": "အဖြေမှား"
+  },
+  "invalid_selection": {
+    "en": "Check your selection and try again.",
+    "my": "ရွေးချယ်မှုကို စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။"
+  },
+  "join_competition": {
+    "en": "Join competition",
+    "my": "ပြိုင်ပွဲ ဝင်ရန်"
+  },
+  "join_daily_exam": {
+    "en": "Join Daily Exam",
+    "my": "စာမေးပွဲ ဝင်ဖြေမည်"
+  },
+  "keep_profile_photo": {
+    "en": "Keep photo",
+    "my": "ပုံ ဆက်ထားရန်"
+  },
+  "language": {
+    "en": "Language",
+    "my": "ဘာသာစကား"
+  },
+  "language_english": {
+    "en": "English",
+    "my": "English"
+  },
+  "language_myanmar": {
+    "en": "မြန်မာ",
+    "my": "မြန်မာ"
+  },
+  "last_answer_correct": {
+    "en": "You answered this correctly last time.",
+    "my": "နောက်ဆုံးအကြိမ် အဖြေမှန်ခဲ့သည်"
+  },
+  "last_answer_was_correct": {
+    "en": "Correct last time",
+    "my": "နောက်ဆုံးအကြိမ် မှန်ခဲ့သည်"
+  },
+  "last_downloaded": {
+    "en": "Last downloaded %1$s",
+    "my": "နောက်ဆုံး ဒေါင်းလုဒ်လုပ်ချိန် %1$s"
+  },
+  "last_practiced": {
+    "en": "Last practiced %1$s",
+    "my": "နောက်ဆုံး လေ့ကျင့်ချိန် %1$s"
+  },
+  "last_sync": {
+    "en": "Last synced %1$s",
+    "my": "နောက်ဆုံး ချိတ်ဆက်ချိန် %1$s"
+  },
+  "latest_exam_result": {
+    "en": "Latest exam result",
+    "my": "နောက်ဆုံး စာမေးပွဲရလဒ်"
+  },
+  "latest_rating_change": {
+    "en": "Latest Elo change: %1$s",
+    "my": "နောက်ဆုံး Elo ပြောင်းလဲမှု %1$s"
+  },
+  "latest_rating_history": {
+    "en": "Latest Elo changes",
+    "my": "နောက်ဆုံး Elo မှတ်တမ်း"
+  },
+  "latest_results": {
+    "en": "Latest results",
+    "my": "နောက်ဆုံး ရလဒ်များ"
+  },
+  "leaderboard": {
+    "en": "Leaderboard",
+    "my": "အဆင့်စာရင်း"
+  },
+  "leaderboard_podium": {
+    "en": "Top ranks",
+    "my": "ထိပ်တန်း အဆင့်များ"
+  },
+  "leaderboard_self": {
+    "en": " · You",
+    "my": " · သင်"
+  },
+  "league_summary": {
+    "en": "%1$s Elo · Tier %2$s/6 · Rated games: %3$s",
+    "my": "%1$s Elo · အဆင့် %2$s/6 · အဆင့်သတ်မှတ်ပွဲ %3$s ပွဲ"
+  },
+  "learner_profile": {
+    "en": "Profile",
+    "my": "ကိုယ်ရေးအချက်အလက်"
+  },
+  "learning_profile_title": {
+    "en": "Learning Profile",
+    "my": "သင်ယူမှု အချက်အလက်"
+  },
+  "leave_session": {
+    "en": "Leave",
+    "my": "ထွက်ရန်"
+  },
+  "leave_session_question": {
+    "en": "Leave this session?",
+    "my": "ဒီဖြေဆိုမှုကနေ ထွက်မလား။"
+  },
+  "load_more": {
+    "en": "Load more",
+    "my": "နောက်ထပ် ကြည့်ရန်"
+  },
+  "loading_image": {
+    "en": "Loading image…",
+    "my": "ပုံ ဖွင့်နေသည်…"
+  },
+  "locked_subject_questions": {
+    "en": "%1$s · %2$s Premium questions locked",
+    "my": "%1$s · Premium မေးခွန်း %2$s ခု ပိတ်ထားသည်"
+  },
+  "mark_for_review": {
+    "en": "Mark for review",
+    "my": "ပြန်စစ်ရန် မှတ်ထားရန်"
+  },
+  "marked_count": {
+    "en": "Marked for review: %1$s",
+    "my": "ပြန်စစ်ရန် %1$s ခု"
+  },
+  "missing_build_configuration": {
+    "en": "Set the API and Firebase settings for this debug build.",
+    "my": "စမ်းသပ် APK အတွက် API နှင့် Firebase ကို သတ်မှတ်ပါ။"
+  },
+  "mm_figures": {
+    "en": "Figures of speech",
+    "my": "အလင်္ကာ"
+  },
+  "mm_loading": {
+    "en": "Loading Myanmar notes…",
+    "my": "မြန်မာစာမှတ်စုများ ဖွင့်နေသည်…"
+  },
+  "mm_notes_subtitle": {
+    "en": "Vocabulary and figures of speech by grade.",
+    "my": "အတန်းအလိုက် ခက်ဆစ်နှင့် အလင်္ကာများ"
+  },
+  "mm_notes_title": {
+    "en": "Myanmar",
+    "my": "မြန်မာစာ"
+  },
+  "mm_play": {
+    "en": "Drama",
+    "my": "ပြဇာတ်"
+  },
+  "mm_poetry": {
+    "en": "Poetry",
+    "my": "ကဗျာ"
+  },
+  "mm_prose": {
+    "en": "Prose",
+    "my": "စကားပြေ"
+  },
+  "more": {
+    "en": "More",
+    "my": "နောက်ထပ်"
+  },
+  "more_support_requests": {
+    "en": "More requests",
+    "my": "နောက်ထပ် တောင်းဆိုမှုများ"
+  },
+  "my_rank": {
+    "en": "My rank: #%1$s",
+    "my": "သင့်အဆင့် #%1$s"
+  },
+  "my_ranks": {
+    "en": "My ranks",
+    "my": "သင့်အဆင့်များ"
+  },
+  "my_reports": {
+    "en": "My reports",
+    "my": "သင့်တိုင်ကြားချက်များ"
+  },
+  "needs_review": {
+    "en": "Needs review",
+    "my": "ပြန်လေ့ကျင့်ရန် လိုသည်"
+  },
+  "network_to_find_packs": {
+    "en": "Connect to the internet to find new packs.",
+    "my": "မေးခွန်းအစုအသစ် ရှာရန် အင်တာနက် လိုအပ်ပါသည်။"
+  },
+  "next": {
+    "en": "Continue",
+    "my": "ဆက်ရန်"
+  },
+  "next_league_points": {
+    "en": "%2$s Elo to reach %1$s",
+    "my": "%1$s အဆင့်တန်းကို ရောက်ဖို့ Elo %2$s မှတ် လိုပါတယ်"
+  },
+  "next_page": {
+    "en": "Next page",
+    "my": "နောက်စာမျက်နှာ"
+  },
+  "next_question": {
+    "en": "Next question",
+    "my": "နောက်မေးခွန်း"
+  },
+  "next_week": {
+    "en": "Next week",
+    "my": "နောက်အပတ်"
+  },
+  "no_achievements": {
+    "en": "No achievements yet.",
+    "my": "အောင်မြင်မှု မရရှိသေးပါ။"
+  },
+  "no_bookmarks": {
+    "en": "No bookmarks yet.",
+    "my": "မှတ်ထားသော မေးခွန်း မရှိသေးပါ။"
+  },
+  "no_competition_history": {
+    "en": "You haven’t competed yet.",
+    "my": "ပါဝင်ခဲ့သော ပြိုင်ပွဲ မရှိသေးပါ။"
+  },
+  "no_current_competition": {
+    "en": "No competitions are open yet.",
+    "my": "ဖွင့်ထားသော ပြိုင်ပွဲ မရှိသေးပါ။"
+  },
+  "no_display_name_set": {
+    "en": "No display name set",
+    "my": "ပြသမည့် အမည် မသတ်မှတ်ရသေးပါ"
+  },
+  "no_downloaded_packs": {
+    "en": "You have no downloaded packs yet. Open Find packs while online.",
+    "my": "မေးခွန်းအစု မရှိသေးပါ။ အင်တာနက်ချိတ်ပြီး မေးခွန်းအုပ် ရှာရန်ကို ဖွင့်ပါ။"
+  },
+  "no_history": {
+    "en": "No history yet.",
+    "my": "မှတ်တမ်း မရှိသေးပါ။"
+  },
+  "no_local_questions": {
+    "en": "No questions saved on this phone yet.",
+    "my": "ဖုန်းထဲတွင် သိမ်းထားသော မေးခွန်း မရှိသေးပါ။"
+  },
+  "no_matching_packs": {
+    "en": "No packs match these options.",
+    "my": "ဤရွေးချယ်မှုအတွက် ဒေါင်းလုဒ်ရနိုင်သော မေးခွန်းအစု မရှိပါ။"
+  },
+  "no_matching_questions": {
+    "en": "No questions match these options.",
+    "my": "ဤရွေးချယ်မှုအတွက် မေးခွန်း မရှိပါ။"
+  },
+  "no_offline_history": {
+    "en": "No practice history on this phone yet.",
+    "my": "ဖုန်းထဲတွင် လေ့ကျင့်မှု မှတ်တမ်း မရှိသေးပါ။"
+  },
+  "no_published_questions": {
+    "en": "Published questions will appear here.",
+    "my": "ထုတ်ဝေထားသော မေးခွန်းများ ဤနေရာတွင် ပေါ်လာပါမည်။"
+  },
+  "no_questions_to_review": {
+    "en": "No questions to review yet.",
+    "my": "ပြန်လေ့ကျင့်ရန် မေးခွန်း မရှိသေးပါ။"
+  },
+  "no_rank": {
+    "en": "You don’t have a rank yet.",
+    "my": "သင့်တွင် အဆင့် မရှိသေးပါ။"
+  },
+  "no_rating_history": {
+    "en": "No Elo history yet.",
+    "my": "Elo မှတ်တမ်း မရှိသေးပါ။"
+  },
+  "no_reports": {
+    "en": "You haven’t submitted any reports yet.",
+    "my": "တိုင်ကြားချက် မရှိသေးပါ။"
+  },
+  "no_review_history": {
+    "en": "No review history yet.",
+    "my": "စစ်ဆေးမှု မှတ်တမ်း မရှိပါ။"
+  },
+  "no_seasons": {
+    "en": "No ranked season yet.",
+    "my": "အဆင့်သတ်မှတ် ကာလ မရှိသေးပါ။"
+  },
+  "no_topics": {
+    "en": "No chapters are available yet.",
+    "my": "ရွေးချယ်နိုင်သော အခန်း မရှိသေးပါ။"
+  },
+  "no_verified_results": {
+    "en": "No verified results yet.",
+    "my": "အတည်ပြုထားသော ရလဒ် မရှိသေးပါ။"
+  },
+  "notes_definition": {
+    "en": "Definition",
+    "my": "အဓိပ္ပာယ်ဖွင့်ဆိုချက်"
+  },
+  "notes_explanation": {
+    "en": "Explanation",
+    "my": "ရှင်းလင်းချက်"
+  },
+  "notes_formula": {
+    "en": "Formula",
+    "my": "ပုံသေနည်း"
+  },
+  "notes_grammar_subtitle": {
+    "en": "Free notes and Premium self-check exercises.",
+    "my": "အခမဲ့မှတ်စုများနှင့် Premium လေ့ကျင့်ခန်းများ။"
+  },
+  "notes_grammar_title": {
+    "en": "Grammar",
+    "my": "Grammar"
+  },
+  "notes_hidden": {
+    "en": "Answer hidden",
+    "my": "အဖြေကို ဖုံးထားသည်"
+  },
+  "notes_meaning": {
+    "en": "Meaning",
+    "my": "အဓိပ္ပာယ်"
+  },
+  "notes_no_results": {
+    "en": "No matches. Try another word or change sections.",
+    "my": "မတွေ့ပါ။ အခြားစကားလုံး သို့မဟုတ် အပိုင်းတစ်ခုကို ရွေးပါ။"
+  },
+  "notes_offline_free_tag": {
+    "en": "Offline · Free",
+    "my": "အော့ဖ်လိုင်း · အခမဲ့"
+  },
+  "notes_premium_exercises": {
+    "en": "Premium exercises",
+    "my": "Premium လေ့ကျင့်ခန်းများ"
+  },
+  "notes_search": {
+    "en": "Search this section",
+    "my": "ဤအပိုင်းတွင် ရှာရန်"
+  },
+  "notes_subtitle": {
+    "en": "Choose a subject. Reading notes does not use your practice quota.",
+    "my": "ဘာသာရပ်တစ်ခု ရွေးပါ။ မှတ်စုဖတ်ခြင်းကြောင့် လေ့ကျင့်ခွင့် မလျော့ပါ။"
+  },
+  "notes_title": {
+    "en": "Notes",
+    "my": "မှတ်စုများ"
+  },
+  "notes_visible": {
+    "en": "Answer shown",
+    "my": "အဖြေကို ပြထားသည်"
+  },
+  "offline_answers_saved": {
+    "en": "Offline practice · Answers are saved on this phone",
+    "my": "အော့ဖ်လိုင်း လေ့ကျင့်မှု · အဖြေတွေကို ဒီဖုန်းထဲမှာ သိမ်းထားပါတယ်"
+  },
+  "offline_auth_required": {
+    "en": "Sign in again to continue.",
+    "my": "ဆက်လုပ်ရန် အကောင့် ပြန်ဝင်ပါ။"
+  },
+  "offline_bookmarks": {
+    "en": "Offline bookmarks",
+    "my": "အော့ဖ်လိုင်း မှတ်သားချက်များ"
+  },
+  "offline_library": {
+    "en": "Offline library",
+    "my": "အော့ဖ်လိုင်း မေးခွန်းများ"
+  },
+  "offline_library_description": {
+    "en": "Answer downloaded questions even without an internet connection.",
+    "my": "ဒေါင်းလုဒ်လုပ်ထားတဲ့ မေးခွန်းတွေကို အင်တာနက်မရှိလည်း ဖြေနိုင်ပါတယ်။"
+  },
+  "offline_practice_history": {
+    "en": "Offline practice history",
+    "my": "အော့ဖ်လိုင်း လေ့ကျင့်မှု မှတ်တမ်း"
+  },
+  "offline_premium_refresh": {
+    "en": "Connect to the internet to check access to this Premium pack.",
+    "my": "Premium မေးခွန်းအစုကို အသုံးပြုရန် အင်တာနက်ချိတ်ပြီး အသုံးပြုခွင့် ပြန်စစ်ပါ။"
+  },
+  "offline_question_reserve_details": {
+    "en": "Connect to prepare offline practice. Free accounts reserve their remaining questions for this device until midnight Myanmar time.",
+    "my": "အော့ဖ်လိုင်း လေ့ကျင့်ရန် အင်တာနက် ချိတ်ပါ။ အခမဲ့ အကောင့်၏ ကျန်မေးခွန်းများကို မြန်မာစံတော်ချိန် ညသန်းခေါင်အထိ ဤစက်တွင် ကြိုတင်သတ်မှတ်နိုင်ပါသည်။"
+  },
+  "offline_questions_unavailable": {
+    "en": "The selected questions are currently unavailable.",
+    "my": "ရွေးထားသော မေးခွန်းများကို လက်ရှိ မရနိုင်ပါ။"
+  },
+  "offline_server_error": {
+    "en": "Couldn’t reach the server. Try again in a moment.",
+    "my": "ဆာဗာနှင့် ဆက်သွယ်၍ မရပါ။ ခဏစောင့်ပြီး ပြန်စမ်းပါ။"
+  },
+  "offline_wrong_answers": {
+    "en": "Offline wrong answers",
+    "my": "အော့ဖ်လိုင်း အဖြေမှားများ"
+  },
+  "on_device_storage": {
+    "en": "On your device",
+    "my": "ဖုန်းတွင် သိမ်းထားမှု"
+  },
+  "only_wrong_questions": {
+    "en": "Show questions to practice again",
+    "my": "ပြန်လေ့ကျင့်ရန် လိုသည့် မေးခွန်းများသာ"
+  },
+  "other": {
+    "en": "Other",
+    "my": "အခြား"
+  },
+  "overall_accuracy": {
+    "en": "Overall accuracy",
+    "my": "စုစုပေါင်း အဖြေမှန်နှုန်း"
+  },
+  "overall_answer_counts": {
+    "en": "%1$s answered, %2$s correct, %3$s incorrect",
+    "my": "ဖြေဆိုခဲ့သည် %1$s ခု၊ မှန် %2$s ခု၊ မှား %3$s ခု"
+  },
+  "pack_by_chapter": {
+    "en": "Chapter packs",
+    "my": "အခန်းအလိုက်"
+  },
+  "pack_by_subject": {
+    "en": "Subject packs",
+    "my": "ဘာသာရပ်အလိုက်"
+  },
+  "pack_catalog_error": {
+    "en": "Some packs could not load. Check your connection and try again.",
+    "my": "မေးခွန်းအစုအချို့ကို ဖွင့်မရပါ။ အင်တာနက်ချိတ်ဆက်မှုကို စစ်ပြီး ပြန်ကြိုးစားပါ။"
+  },
+  "pack_download_summary": {
+    "en": "Questions: %1$s · Size: %2$s",
+    "my": "မေးခွန်း %1$s ခု · အရွယ်အစား %2$s"
+  },
+  "pack_downloaded_badge": {
+    "en": "Downloaded",
+    "my": "ဒေါင်းလုဒ်လုပ်ပြီး"
+  },
+  "pack_part": {
+    "en": " · Part %1$s/%2$s",
+    "my": " · အပိုင်း %1$s/%2$s"
+  },
+  "pack_question_total": {
+    "en": "Questions · %1$d",
+    "my": "မေးခွန်း %1$d ခု"
+  },
+  "pack_queued": {
+    "en": "In download queue",
+    "my": "ဒေါင်းလုဒ်လုပ်ရန် စောင့်နေသည်"
+  },
+  "pack_removed": {
+    "en": "This question pack is no longer available.",
+    "my": "ယခု မေးခွန်းအစုကို မရနိုင်တော့ပါ။"
+  },
+  "pack_storage_summary": {
+    "en": "Packs: %1$s · Questions: %2$s · %3$s",
+    "my": "မေးခွန်းအစု %1$s စု · မေးခွန်း %2$s ခု · %3$s"
+  },
+  "pack_update_available": {
+    "en": "An update is available.",
+    "my": "ဗားရှင်းအသစ် ရနိုင်ပါသည်။"
+  },
+  "pack_updated_error": {
+    "en": "This pack changed. Try again in a moment.",
+    "my": "မေးခွန်းအစု ပြောင်းလဲသွားပါသည်။ ခဏစောင့်ပြီး ပြန်စမ်းပါ။"
+  },
+  "pack_verification_failed": {
+    "en": "This pack couldn’t be verified. Download it again.",
+    "my": "မေးခွန်းအစုကို အတည်မပြုနိုင်ပါ။ ပြန်ဒေါင်းလုဒ်လုပ်ပါ။"
+  },
+  "palette_answered": {
+    "en": "Answered",
+    "my": "ဖြေပြီး"
+  },
+  "palette_answered_marked": {
+    "en": "Answered and marked",
+    "my": "ဖြေပြီး၊ ပြန်စစ်ရန်"
+  },
+  "palette_marked": {
+    "en": "Marked for review",
+    "my": "ပြန်စစ်ရန်"
+  },
+  "palette_unanswered": {
+    "en": "Unanswered",
+    "my": "မဖြေရသေး"
+  },
+  "palette_unvisited": {
+    "en": "Not visited",
+    "my": "မကြည့်ရသေး"
+  },
+  "password": {
+    "en": "Password",
+    "my": "စကားဝှက်"
+  },
+  "past_intro": {
+    "en": "Practise past exam questions by subject, chapter and quiz type.",
+    "my": "ဘာသာရပ်၊ အခန်းနဲ့ မေးခွန်းအမျိုးအစားအလိုက် စာမေးပွဲမေးခွန်းဟောင်းတွေကို လေ့ကျင့်ပါ။"
+  },
+  "past_title": {
+    "en": "Grade 12 old questions",
+    "my": "Grade 12 မေးခွန်းဟောင်းများ"
+  },
+  "pause_session": {
+    "en": "Leave session",
+    "my": "ခေတ္တ ထွက်ရန်"
+  },
+  "payment_hold_details": {
+    "en": "We could not match your reference to an incoming transfer. Check your transaction and payment history for updates.",
+    "my": "သင့်ငွေလွှဲအမှတ်နှင့် ကိုက်ညီသော ငွေဝင်မှတ်တမ်း မတွေ့ပါ။ ငွေလွှဲမှတ်တမ်းနှင့် နောက်ဆုံးအခြေအနေကို ပြန်စစ်ပါ။"
+  },
+  "payment_not_received": {
+    "en": "Payment not received",
+    "my": "ငွေပေးချေမှု မရရှိသေးပါ"
+  },
+  "payment_now_premium": {
+    "en": "You’re now a Premium user",
+    "my": "သင် ပရီမီယံ အသုံးပြုသူ ဖြစ်ပါပြီ"
+  },
+  "payment_premium_details": {
+    "en": "Your transfer was verified. Your Premium access is active.",
+    "my": "သင့် ငွေလွှဲမှုကို အတည်ပြုပြီးပါပြီ။ ပရီမီယံ အသုံးပြုခွင့် ရပါပြီ။"
+  },
+  "payment_recipient_copied": {
+    "en": "Recipient number copied",
+    "my": "ငွေလက်ခံသူ ဖုန်းနံပါတ်ကို ကူးယူပြီးပါပြီ"
+  },
+  "payment_recipient_copy": {
+    "en": "Copy",
+    "my": "ကူးယူရန်"
+  },
+  "payment_recipient_name": {
+    "en": "Recipient: %1$s",
+    "my": "ငွေလက်ခံသူ − %1$s"
+  },
+  "payment_recipient_number": {
+    "en": "Recipient number",
+    "my": "ငွေလက်ခံသူ ဖုန်းနံပါတ်"
+  },
+  "payment_recipient_unavailable": {
+    "en": "Payments are unavailable until a recipient is configured.",
+    "my": "ငွေလက်ခံသူ သတ်မှတ်ပြီးမှ ငွေပေးချေနိုင်ပါမည်။"
+  },
+  "payment_reference_cancelled": {
+    "en": "Cancelled",
+    "my": "ပယ်ဖျက်ပြီး"
+  },
+  "payment_reference_description": {
+    "en": "Still have an active subscription in the Reed Telegram Mini App? Paste your numeric Telegram ID below and tap Send for review. Staff will check your subscription. No new payment is needed.\n\nFor a new purchase, choose a Premium package, select a payment method, check the recipient name and number, then transfer the listed amount. Enter the transaction reference from your voucher.",
+    "my": "Reed Telegram Mini App မှာ သင့်စာရင်းသွင်းမှု သက်တမ်းရှိသေးရင် ဂဏန်းနဲ့ ဖော်ပြထားတဲ့ Telegram ID ကို အောက်မှာ ကူးထည့်ပြီး စစ်ဆေးရန် ပို့ရန်ကို နှိပ်ပါ။ Reed အဖွဲ့က သင့်စာရင်းသွင်းမှုကို စစ်ဆေးပေးပါမယ်။ ငွေထပ်ပေးစရာ မလိုပါ။\n\nအသစ်ဝယ်ယူမယ်ဆိုရင် ပရီမီယံ အစီအစဉ်ကို ရွေးပြီး ဖော်ပြထားတဲ့ ပမာဏကို ရွေးထားတဲ့ ငွေပေးချေနည်းနဲ့ လွှဲပါ။ မလွှဲမီ လက်ခံသူအမည်နဲ့ ဖုန်းနံပါတ်ကို စစ်ပါ။ ပြီးရင် ပြေစာထဲက ငွေလွှဲအမှတ်ကို ထည့်ပါ။"
+  },
+  "payment_reference_entry": {
+    "en": "Reference ending %1$s · %2$s",
+    "my": "တင်ထားသော အမှတ်၏ နောက်ဆုံး %1$s · %2$s"
+  },
+  "payment_reference_hint": {
+    "en": "Keep your PIN and verification codes private.",
+    "my": "PIN နှင့် အတည်ပြုကုဒ်များကို သီးသန့်ထားပါ။"
+  },
+  "payment_reference_history": {
+    "en": "Payment history",
+    "my": "ငွေပေးချေမှု မှတ်တမ်း"
+  },
+  "payment_reference_input": {
+    "en": "Transfer reference or Telegram ID",
+    "my": "ငွေလွှဲအမှတ် သို့မဟုတ် Telegram ID"
+  },
+  "payment_reference_invalid": {
+    "en": "Enter your transaction reference (4–80 letters or digits) or your numeric Telegram ID (at least 4 digits).",
+    "my": "ငွေလွှဲအမှတ် (အက္ခရာ သို့မဟုတ် ဂဏန်း ၄ လုံးမှ ၈၀ လုံးအထိ) သို့မဟုတ် Telegram ID (အနည်းဆုံး ဂဏန်း ၄ လုံး) ထည့်ပါ။"
+  },
+  "payment_reference_loading": {
+    "en": "Loading Premium packages…",
+    "my": "ပရီမီယံ အစီအစဉ်များ ဖွင့်နေပါသည်…"
+  },
+  "payment_reference_more": {
+    "en": "More payment reviews",
+    "my": "စစ်ဆေးမှုမှတ်တမ်း ပိုကြည့်ရန်"
+  },
+  "payment_reference_no_packages": {
+    "en": "There are no Premium packages available for submission.",
+    "my": "တင်သွင်းနိုင်သည့် ပရီမီယံ အစီအစဉ် မရှိသေးပါ။"
+  },
+  "payment_reference_online": {
+    "en": "Connect to the internet to submit or refresh payment reviews.",
+    "my": "ငွေပေးချေမှု တင်သွင်းရန် သို့မဟုတ် စစ်ဆေးမှုအခြေအနေ ပြန်ကြည့်ရန် အင်တာနက် ချိတ်ပါ။"
+  },
+  "payment_reference_package_price": {
+    "en": "%1$s · %2$s MMK",
+    "my": "%1$s · %2$s ကျပ်"
+  },
+  "payment_reference_refresh": {
+    "en": "Tap Check access again to refresh packages before resubmitting.",
+    "my": "ပြန်မတင်မီ အသုံးပြုခွင့် ထပ်စစ်ရန် ကို နှိပ်ပြီး အစီအစဉ်များကို အသစ်ပြန်ယူပါ။"
+  },
+  "payment_reference_send": {
+    "en": "Send for review",
+    "my": "စစ်ဆေးရန် ပို့ရန်"
+  },
+  "payment_reference_sent": {
+    "en": "Submitted for review.",
+    "my": "စစ်ဆေးရန် ပို့ပြီးပါပြီ။"
+  },
+  "payment_reference_title": {
+    "en": "Submit a payment",
+    "my": "ငွေပေးချေမှု တင်သွင်းရန်"
+  },
+  "payment_reference_unavailable": {
+    "en": "Payment submissions are unavailable. Check again later.",
+    "my": "ငွေပေးချေမှု တင်သွင်းလို့ မရသေးပါ။ နောက်မှ ပြန်စစ်ပါ။"
+  },
+  "points": {
+    "en": "Points",
+    "my": "မှတ်"
+  },
+  "practice_action": {
+    "en": "Practice",
+    "my": "လေ့ကျင့်ရန်"
+  },
+  "practice_blank": {
+    "en": "Fill in the Blank",
+    "my": "ကွက်လပ်ဖြည့်"
+  },
+  "practice_bookmarks": {
+    "en": "Practice bookmarked questions",
+    "my": "မှတ်ထားသော မေးခွန်းများ ဖြေရန်"
+  },
+  "practice_chapter": {
+    "en": "Choose a chapter",
+    "my": "အခန်းတစ်ခန်း ရွေးပါ"
+  },
+  "practice_history": {
+    "en": "Practice history",
+    "my": "လေ့ကျင့်မှု မှတ်တမ်း"
+  },
+  "practice_leave_notice": {
+    "en": "Your answers are saved. You can resume from Home.",
+    "my": "အဖြေတွေကို သိမ်းထားပြီးပါပြီ။ ယနေ့ စာမျက်နှာကနေ ပြန်ဆက်ဖြေနိုင်ပါတယ်။"
+  },
+  "practice_more": {
+    "en": "Practice more",
+    "my": "နောက်ထပ် လေ့ကျင့်ရန်"
+  },
+  "practice_multiple": {
+    "en": "Select multiple answers",
+    "my": "အဖြေမှန်များ ရွေးပါ"
+  },
+  "practice_offline": {
+    "en": "Practice offline",
+    "my": "အော့ဖ်လိုင်း လေ့ကျင့်ရန်"
+  },
+  "practice_progress": {
+    "en": "Your progress",
+    "my": "လေ့ကျင့်မှု တိုးတက်ချက်"
+  },
+  "practice_result": {
+    "en": "Practice result",
+    "my": "လေ့ကျင့်မှု ရလဒ်"
+  },
+  "practice_scope": {
+    "en": "What would you like to practise?",
+    "my": "ဘယ်အပိုင်းကို လေ့ကျင့်မလဲ"
+  },
+  "practice_sections": {
+    "en": "Subsections",
+    "my": "အခန်းခွဲများ"
+  },
+  "practice_single": {
+    "en": "Multiple Choice (MCQ)",
+    "my": "အမှန်ရွေး (MCQ)"
+  },
+  "practice_size": {
+    "en": "This session · %1$d questions",
+    "my": "ယခု လေ့ကျင့်မည့် မေးခွန်း %1$d ခု"
+  },
+  "practice_sounds": {
+    "en": "Practice sounds",
+    "my": "လေ့ကျင့်မှု အသံများ"
+  },
+  "practice_tf": {
+    "en": "True / False",
+    "my": "မှား / မှန်"
+  },
+  "practice_type": {
+    "en": "Choose a quiz type",
+    "my": "မေးခွန်းအမျိုးအစား ရွေးပါ"
+  },
+  "practice_whole": {
+    "en": "Whole chapter",
+    "my": "အခန်းတစ်ခုလုံး"
+  },
+  "practice_wrong_questions": {
+    "en": "Practice wrong answers",
+    "my": "မှားခဲ့သော မေးခွန်းများ ဖြေရန်"
+  },
+  "premium_all_chapters": {
+    "en": "Premium unlocks all chapters in every subject across Grades 10, 11, and 12.",
+    "my": "Premium ဖြင့် တန်း ၁၀၊ ၁၁ နှင့် ၁၂ ရှိ ဘာသာရပ်အားလုံး၏ အခန်းအားလုံးကို အသုံးပြုနိုင်ပါသည်။"
+  },
+  "premium_chapter_locked": {
+    "en": "🔒 Premium",
+    "my": "🔒 Premium"
+  },
+  "premium_locked_body": {
+    "en": "You need active access to use these questions.",
+    "my": "ဤမေးခွန်းများအတွက် လက်ရှိ အသုံးပြုခွင့် လိုအပ်ပါသည်။"
+  },
+  "premium_locked_title": {
+    "en": "Premium questions are locked",
+    "my": "Premium မေးခွန်းများ ပိတ်ထားသည်"
+  },
+  "premium_member": {
+    "en": "Premium member",
+    "my": "Premium အဖွဲ့ဝင်"
+  },
+  "premium_offline_duration": {
+    "en": "Offline access lasts up to 24 hours.",
+    "my": "အော့ဖ်လိုင်း အသုံးပြုခွင့်ကို အများဆုံး ၂၄ နာရီအထိ ရရှိပါမည်။"
+  },
+  "premium_package_choose": {
+    "en": "Choose a Premium package",
+    "my": "Premium အစီအစဉ် ရွေးရန်"
+  },
+  "premium_package_cover": {
+    "en": "Cover image for %1$s",
+    "my": "%1$s အစီအစဉ်၏ မျက်နှာဖုံးပုံ"
+  },
+  "premium_package_days": {
+    "en": "%1$s days",
+    "my": "%1$s ရက်"
+  },
+  "premium_package_no_expiry": {
+    "en": "No expiry",
+    "my": "သက်တမ်းမကုန်"
+  },
+  "premium_package_price": {
+    "en": "%1$s MMK",
+    "my": "%1$s ကျပ်"
+  },
+  "premium_package_purchased": {
+    "en": "You already purchased this plan",
+    "my": "ဒီအစီအစဉ်ကို ဝယ်ထားပြီးပါပြီ"
+  },
+  "premium_package_view_cover": {
+    "en": "View full image",
+    "my": "ပုံအပြည့် ကြည့်ရန်"
+  },
+  "premium_result_notice": {
+    "en": "Your score is saved. Some questions require active Premium access.",
+    "my": "ရမှတ်ကို သိမ်းထားပါသည်။ အချို့ Premium မေးခွန်းများကို ကြည့်ရန် လက်ရှိ အသုံးပြုခွင့် လိုအပ်ပါသည်။"
+  },
+  "previous_page": {
+    "en": "Previous page",
+    "my": "ရှေ့စာမျက်နှာ"
+  },
+  "previous_question": {
+    "en": "Previous question",
+    "my": "ရှေ့မေးခွန်း"
+  },
+  "previous_week": {
+    "en": "Previous week",
+    "my": "ယခင်အပတ်"
+  },
+  "profile_accuracy": {
+    "en": "Accuracy",
+    "my": "အဖြေမှန်နှုန်း"
+  },
+  "profile_answered": {
+    "en": "Questions answered",
+    "my": "ဖြေဆိုခဲ့သော မေးခွန်းများ"
+  },
+  "profile_no_stats": {
+    "en": "No learning stats yet",
+    "my": "လေ့ကျင့်စာရင်းအချက်အလက် မရှိပါ"
+  },
+  "profile_photo": {
+    "en": "Profile photo",
+    "my": "ကိုယ်ရေးပုံ"
+  },
+  "profile_photo_invalid": {
+    "en": "This image couldn’t be used. Choose another photo.",
+    "my": "ဒီပုံကို သုံးလို့မရပါ။ တခြားပုံတစ်ပုံ ရွေးပါ။"
+  },
+  "profile_photo_load_error": {
+    "en": "Couldn’t load your profile photo.",
+    "my": "ကိုယ်ရေးပုံကို ဖွင့်လို့မရပါ။"
+  },
+  "profile_photo_online": {
+    "en": "Connect to the internet to update your profile photo.",
+    "my": "ကိုယ်ရေးပုံ ပြောင်းဖို့ အင်တာနက် ချိတ်ဆက်ပါ။"
+  },
+  "profile_photo_remove_error": {
+    "en": "Couldn’t remove your profile photo. Try again.",
+    "my": "ကိုယ်ရေးပုံကို ဖယ်လို့မရပါ။ ပြန်စမ်းပါ။"
+  },
+  "profile_photo_sharing_error": {
+    "en": "Couldn’t update photo sharing. Try again.",
+    "my": "ပုံမျှဝေမှုကို ပြောင်းလို့မရပါ။ ပြန်စမ်းပါ။"
+  },
+  "profile_photo_sharing_reload": {
+    "en": "Your profile photo changed. Reload it before sharing.",
+    "my": "ကိုယ်ရေးပုံ ပြောင်းသွားပါပြီ။ မျှဝေဖို့ ပုံကို ပြန်ဖွင့်ပါ။"
+  },
+  "profile_photo_upload_error": {
+    "en": "Couldn’t save your profile photo. Check your connection and try again.",
+    "my": "ကိုယ်ရေးပုံကို သိမ်းလို့မရပါ။ အင်တာနက်ချိတ်ဆက်မှု စစ်ပြီး ပြန်စမ်းပါ။"
+  },
+  "profile_sessions": {
+    "en": "Sessions completed",
+    "my": "ပြီးဆုံးခဲ့သော လေ့ကျင့်မှုများ"
+  },
+  "profile_streak": {
+    "en": "Streak (days)",
+    "my": "ဆက်တိုက်လေ့ကျင့်ရက်"
+  },
+  "progress_empty": {
+    "en": "Answer questions to see your progress here.",
+    "my": "မေးခွန်းများ စဖြေပြီးပါက ဤနေရာတွင် တိုးတက်ချက် ပေါ်လာပါမည်။"
+  },
+  "question_accessibility": {
+    "en": "Question %1$s, %2$s",
+    "my": "မေးခွန်း %1$s၊ %2$s"
+  },
+  "question_count": {
+    "en": "Number of questions",
+    "my": "မေးခွန်း အရေအတွက်"
+  },
+  "question_count_duration": {
+    "en": "Questions: %1$s · %2$s min",
+    "my": "မေးခွန်း %1$s ခု · %2$s မိနစ်"
+  },
+  "question_legend": {
+    "en": "○ Not visited   · Unanswered   ✓ Answered",
+    "my": "○ မကြည့်ရသေး   · မဖြေရသေး   ✓ ဖြေပြီး"
+  },
+  "question_list": {
+    "en": "Question list",
+    "my": "မေးခွန်းစာရင်း"
+  },
+  "question_needs_download": {
+    "en": "Download this question again",
+    "my": "ဒီမေးခွန်းကို ပြန်ဒေါင်းလုဒ်လုပ်ပါ"
+  },
+  "question_position": {
+    "en": "Question %1$s / %2$s",
+    "my": "မေးခွန်း %1$s / %2$s"
+  },
+  "question_unavailable": {
+    "en": "Question unavailable",
+    "my": "ယခု မရနိုင်သော မေးခွန်း"
+  },
+  "rank_final": {
+    "en": "Final",
+    "my": "အတည်ပြုပြီး"
+  },
+  "rank_provisional": {
+    "en": "Provisional",
+    "my": "ယာယီ"
+  },
+  "ranked_answers_hidden": {
+    "en": "Answer keys and explanations are hidden for ranked competitions.",
+    "my": "ပြိုင်ပွဲ၏ အဖြေမှန်နှင့် ရှင်းလင်းချက်များကို ဖွင့်မပြပါ။"
+  },
+  "ranked_competitions": {
+    "en": "Ranked competitions",
+    "my": "အဆင့်သတ်မှတ် ပြိုင်ပွဲများ"
+  },
+  "ranked_online": {
+    "en": "Ranked competition · Online",
+    "my": "အဆင့်သတ်မှတ် ပြိုင်ပွဲ · အွန်လိုင်း"
+  },
+  "ranking_season": {
+    "en": "Ranking season",
+    "my": "အဆင့်သတ်မှတ်ကာလ"
+  },
+  "rate_limited": {
+    "en": "Wait a moment and try again.",
+    "my": "ခဏစောင့်ပြီးမှ ထပ်မံ ကြိုးစားပါ။"
+  },
+  "rating_history": {
+    "en": "Elo history",
+    "my": "Elo မှတ်တမ်း"
+  },
+  "rating_pending": {
+    "en": "Elo is pending.",
+    "my": "Elo အတည်ပြုရန် စောင့်ဆိုင်းနေသည်။"
+  },
+  "rating_record": {
+    "en": "%1$s Elo · New rating %2$s",
+    "my": "%1$s Elo · အဆင့်သတ်မှတ်ချက်အသစ် %2$s"
+  },
+  "rating_unchanged": {
+    "en": "No Elo change for this result.",
+    "my": "ဤရလဒ်အတွက် Elo ပြောင်းလဲမှု မရှိပါ။"
+  },
+  "recent_practice": {
+    "en": "Recent practice",
+    "my": "မကြာသေးမီ လေ့ကျင့်မှုများ"
+  },
+  "record_answered": {
+    "en": "Answered %1$s/%2$s",
+    "my": "ဖြေပြီး %1$s/%2$s"
+  },
+  "record_score_description": {
+    "en": "Score %1$s out of %2$s",
+    "my": "ရမှတ် %1$s မှတ်၊ စုစုပေါင်း %2$s မှတ်"
+  },
+  "redownload_pack_notice": {
+    "en": "Download this pack again to answer the question.",
+    "my": "ဖြေဆိုရန် မေးခွန်းအစု ပြန်ဒေါင်းလုဒ်လုပ်ပါ။"
+  },
+  "reed_login_description": {
+    "en": "Practice questions and track your progress.",
+    "my": "မေးခွန်းတွေ လေ့ကျင့်ဖြေဆိုပြီး တိုးတက်မှုကို ကြည့်နိုင်ပါတယ်။"
+  },
+  "reed_starting": {
+    "en": "Getting ready to practice…",
+    "my": "လေ့ကျင့်ဖို့ ပြင်ဆင်နေပါတယ်…"
+  },
+  "refresh_status": {
+    "en": "Refresh status",
+    "my": "အခြေအနေ ပြန်ကြည့်ရန်"
+  },
+  "registration_account_exists": {
+    "en": "An account already uses this email. Go back to sign in.",
+    "my": "ဤအီးမေးလ်ဖြင့် အကောင့် ရှိပြီးသားပါ။ အကောင့်ဝင်ရန် ပြန်သွားပါ။"
+  },
+  "registration_closes": {
+    "en": "Registration closes %1$s",
+    "my": "စာရင်းပိတ်ချိန် %1$s"
+  },
+  "registration_finish_sign_in": {
+    "en": "Your account was created. Go back to sign in and try again.",
+    "my": "အကောင့် ဖွင့်ပြီးပါပြီ။ အကောင့်ဝင်ရန် ပြန်သွားပြီး ထပ်စမ်းပါ။"
+  },
+  "registration_invalid_email": {
+    "en": "Enter a valid email address.",
+    "my": "မှန်ကန်သော အီးမေးလ်လိပ်စာ ထည့်ပါ။"
+  },
+  "registration_password_hint": {
+    "en": "Use at least 6 characters.",
+    "my": "စာလုံး အနည်းဆုံး ၆ လုံး သုံးပါ။"
+  },
+  "registration_password_mismatch": {
+    "en": "Passwords do not match.",
+    "my": "စကားဝှက်နှစ်ခု မတူပါ။"
+  },
+  "registration_service_error": {
+    "en": "Could not create your account. Try again.",
+    "my": "အကောင့် ဖွင့်၍မရသေးပါ။ ထပ်စမ်းပါ။"
+  },
+  "registration_weak_password": {
+    "en": "Choose a stronger password and try again.",
+    "my": "ပိုခိုင်မာသော စကားဝှက် သတ်မှတ်ပြီး ထပ်စမ်းပါ။"
+  },
+  "regular_practice": {
+    "en": "Practice",
+    "my": "ပုံမှန် လေ့ကျင့်မှု"
+  },
+  "reload": {
+    "en": "Reload",
+    "my": "ပြန်ဖွင့်ရန်"
+  },
+  "reload_home": {
+    "en": "Reload Home",
+    "my": "ပင်မစာမျက်နှာ ပြန်ဖွင့်ရန်"
+  },
+  "reload_result": {
+    "en": "Reload result",
+    "my": "ရလဒ် ပြန်ဖွင့်ရန်"
+  },
+  "reload_status": {
+    "en": "Reload status",
+    "my": "အခြေအနေ ပြန်ဖွင့်ရန်"
+  },
+  "remove_bookmark": {
+    "en": "Remove bookmark",
+    "my": "မှတ်သားချက် ဖယ်ရန်"
+  },
+  "remove_profile_photo": {
+    "en": "Remove photo",
+    "my": "ပုံ ဖယ်ရန်"
+  },
+  "report_already_sent": {
+    "en": "You’ve already reported this question for that reason.",
+    "my": "ဒီမေးခွန်းကို ဒီအကြောင်းပြချက်နဲ့ တိုင်ကြားထားပြီးပါပြီ။"
+  },
+  "report_details": {
+    "en": "Additional details",
+    "my": "ထပ်ဆောင်း ရှင်းလင်းချက်"
+  },
+  "report_duplicate": {
+    "en": "Duplicate report",
+    "my": "တိုင်ကြားချက် ထပ်နေသည်"
+  },
+  "report_duplicate_question": {
+    "en": "Duplicate question",
+    "my": "မေးခွန်း ထပ်နေသည်"
+  },
+  "report_pending": {
+    "en": "Awaiting review",
+    "my": "စစ်ဆေးရန် စောင့်ဆိုင်းဆဲ"
+  },
+  "report_question": {
+    "en": "Report question",
+    "my": "မေးခွန်း တိုင်ကြားရန်"
+  },
+  "report_resolved": {
+    "en": "Resolved",
+    "my": "ဖြေရှင်းပြီး"
+  },
+  "report_revision": {
+    "en": "%1$s · %2$s · Version %3$s",
+    "my": "%1$s · %2$s · မူ %3$s"
+  },
+  "report_sent": {
+    "en": "Report sent.",
+    "my": "တိုင်ကြားချက် ပို့ပြီးပါပြီ။"
+  },
+  "report_typo": {
+    "en": "Typo",
+    "my": "စာလုံးပေါင်းမှား"
+  },
+  "report_unclear_question": {
+    "en": "Unclear question",
+    "my": "မေးခွန်း မရှင်းလင်း"
+  },
+  "report_wrong_answer": {
+    "en": "Wrong answer",
+    "my": "အဖြေမှား"
+  },
+  "report_wrong_explanation": {
+    "en": "Incorrect explanation",
+    "my": "ရှင်းလင်းချက် မမှန်ပါ"
+  },
+  "request_support": {
+    "en": "Request support",
+    "my": "အကူအညီ တောင်းရန်"
+  },
+  "result_accuracy_duration": {
+    "en": "%1$s accuracy · Time %2$s",
+    "my": "အဖြေမှန်နှုန်း %1$s · ကြာချိန် %2$s"
+  },
+  "result_all_correct": {
+    "en": "All questions were answered correctly.",
+    "my": "မေးခွန်းအားလုံး မှန်ကန်စွာ ဖြေဆိုထားပါသည်။"
+  },
+  "result_no_rank": {
+    "en": "Rank unavailable",
+    "my": "အဆင့် မရရှိသေးပါ။"
+  },
+  "result_review_questions": {
+    "en": "Review questions",
+    "my": "မေးခွန်းများ ပြန်စစ်ရန်"
+  },
+  "result_saved_locally": {
+    "en": "This result is saved on your phone.",
+    "my": "ဤရလဒ်ကို ဖုန်းထဲတွင် သိမ်းထားပါသည်။"
+  },
+  "result_score": {
+    "en": "Score",
+    "my": "ရမှတ်"
+  },
+  "result_sync_needs_review": {
+    "en": "Saved on this phone · Sync needs review",
+    "my": "ဖုန်းထဲတွင် သိမ်းထားပြီး · အကောင့်သို့ ပို့ရာတွင် စစ်ဆေးရန် လိုသည်"
+  },
+  "result_synced": {
+    "en": "Synced to your account",
+    "my": "သင့်အကောင့်သို့ ပို့ပြီးပါပြီ"
+  },
+  "result_waiting_to_sync": {
+    "en": "Saved on this phone · Waiting to sync",
+    "my": "ဖုန်းထဲတွင် သိမ်းထားပြီး · အကောင့်သို့ ပို့ရန် စောင့်နေသည်"
+  },
+  "resume_competition": {
+    "en": "Resume competition",
+    "my": "ပြန်ဆက်ဖြေရန်"
+  },
+  "resume_exam": {
+    "en": "Resume exam",
+    "my": "စာမေးပွဲ ဆက်ဖြေရန်"
+  },
+  "resume_offline_practice": {
+    "en": "Resume offline practice",
+    "my": "အော့ဖ်လိုင်း လေ့ကျင့်မှု ဆက်ရန်"
+  },
+  "resume_practice_subject": {
+    "en": "Resume practice · %1$s",
+    "my": "လေ့ကျင့်မှု ဆက်ရန် · %1$s"
+  },
+  "resume_saved_practice": {
+    "en": "Resume saved practice",
+    "my": "သိမ်းထားသော လေ့ကျင့်မှု ဆက်ရန်"
+  },
+  "retry_download": {
+    "en": "Retry download",
+    "my": "ပြန်ဒေါင်းလုဒ်လုပ်ရန်"
+  },
+  "reuse_downloaded_data": {
+    "en": "Previously downloaded parts will be reused.",
+    "my": "ဒေါင်းလုဒ်လုပ်ပြီးသား အစိတ်အပိုင်းများကို ပြန်လည်အသုံးပြုပါမည်။"
+  },
+  "review_approved": {
+    "en": "Approved",
+    "my": "အတည်ပြုပြီး"
+  },
+  "review_in_progress": {
+    "en": "Under review",
+    "my": "စစ်ဆေးနေသည်"
+  },
+  "review_legend": {
+    "en": "⚑ Marked   ✓⚑ Answered and marked",
+    "my": "⚑ ပြန်စစ်ရန်   ✓⚑ ဖြေပြီး၊ ပြန်စစ်ရန်"
+  },
+  "review_needs_info": {
+    "en": "More information needed",
+    "my": "အချက်အလက် ထပ်ဖြည့်ရန် လိုအပ်သည်"
+  },
+  "review_submitted": {
+    "en": "Submitted for review",
+    "my": "စစ်ဆေးရန် တင်ပြီး"
+  },
+  "review_wrong_answers": {
+    "en": "Review wrong answers",
+    "my": "အဖြေမှားများ ပြန်လေ့ကျင့်ရန်"
+  },
+  "review_wrong_offline": {
+    "en": "Review wrong answers",
+    "my": "အဖြေမှားများ ပြန်လေ့ကျင့်ရန်"
+  },
+  "rules": {
+    "en": "Rules",
+    "my": "စည်းမျဉ်းများ"
+  },
+  "save_answer": {
+    "en": "Save answer",
+    "my": "အဖြေ သိမ်းရန်"
+  },
+  "save_changes": {
+    "en": "Save Changes",
+    "my": "ပြောင်းလဲမှု သိမ်းဆည်းရန်"
+  },
+  "saved_pack_count": {
+    "en": "Saved packs · %1$d",
+    "my": "သိမ်းထားသောအစု %1$d စု"
+  },
+  "saved_pack_part": {
+    "en": " · Part %1$d",
+    "my": " · အပိုင်း %1$d"
+  },
+  "scheduled_competition_access": {
+    "en": "Open to Free and Premium learners. This event uses none of your daily question allowance. Enter before the entry window closes; a late start gives you only the time remaining before the event closes.",
+    "my": "Free နှင့် Premium နှစ်မျိုးလုံး ပါဝင်နိုင်ပြီး နေ့စဉ်မေးခွန်းခွဲတမ်း မသုံးပါ။ ဝင်ရောက်ခွင့်ပိတ်ချိန်မတိုင်မီ ဝင်ဖြေနိုင်ပြီး နောက်ကျမှ စတင်ပါက ပြိုင်ပွဲပိတ်ချိန်အထိ ကျန်သည့်အချိန်အတွင်း ဖြေဆိုရပါမည်။"
+  },
+  "scheduled_competitions_more": {
+    "en": "More scheduled competitions",
+    "my": "အခြား သတ်မှတ်ချိန် ပြိုင်ပွဲများ"
+  },
+  "score_points": {
+    "en": "%1$s points",
+    "my": "%1$s မှတ်"
+  },
+  "search_packs_hint": {
+    "en": "Search by subject or topic",
+    "my": "ဘာသာရပ် သို့မဟုတ် ခေါင်းစဉ် ရှာရန်"
+  },
+  "section_access": {
+    "en": "Current plan",
+    "my": "လက်ရှိအစီအစဉ်"
+  },
+  "section_downloaded": {
+    "en": "Downloaded",
+    "my": "ဒေါင်းလုဒ်များ"
+  },
+  "section_events": {
+    "en": "Events",
+    "my": "ပြိုင်ပွဲများ"
+  },
+  "section_find_packs": {
+    "en": "Find packs",
+    "my": "မေးခွန်းအုပ် ရှာရန်"
+  },
+  "section_kpay_payments": {
+    "en": "Payments",
+    "my": "ငွေပေးချေမှု"
+  },
+  "section_manage": {
+    "en": "Manage",
+    "my": "စီမံရန်"
+  },
+  "section_new_request": {
+    "en": "New request",
+    "my": "တောင်းဆိုမှုအသစ်"
+  },
+  "section_profile": {
+    "en": "Profile",
+    "my": "ကိုယ်ရေးအချက်အလက်"
+  },
+  "section_question_status": {
+    "en": "Question %1$d · %2$s",
+    "my": "မေးခွန်း %1$d · %2$s"
+  },
+  "section_questions": {
+    "en": "Questions",
+    "my": "မေးခွန်းများ"
+  },
+  "section_rankings": {
+    "en": "Rankings",
+    "my": "အဆင့်များ"
+  },
+  "section_requests": {
+    "en": "Requests",
+    "my": "တောင်းဆိုမှုများ"
+  },
+  "section_results": {
+    "en": "Results",
+    "my": "ရလဒ်များ"
+  },
+  "section_settings": {
+    "en": "Settings",
+    "my": "ဆက်တင်များ"
+  },
+  "section_summary": {
+    "en": "Summary",
+    "my": "အနှစ်ချုပ်"
+  },
+  "section_support": {
+    "en": "Support",
+    "my": "အကူအညီရယူရန်"
+  },
+  "section_topics": {
+    "en": "Topics",
+    "my": "အကြောင်းအရာများ"
+  },
+  "select_all_answers": {
+    "en": "Select all answers that apply.",
+    "my": "မှန်တယ်လို့ ယူဆတဲ့ အဖြေအားလုံးကို ရွေးပါ။"
+  },
+  "selection_unavailable": {
+    "en": "The selected question or session is unavailable.",
+    "my": "ရွေးချယ်ထားသော မေးခွန်း သို့မဟုတ် လေ့ကျင့်မှုကို မရရှိနိုင်ပါ။"
+  },
+  "send": {
+    "en": "Send",
+    "my": "ပို့ရန်"
+  },
+  "send_support_request": {
+    "en": "Send request",
+    "my": "တောင်းဆိုမှု ပေးပို့ရန်"
+  },
+  "server_timeout": {
+    "en": "The server took too long to respond. Try again.",
+    "my": "ဆာဗာ တုံ့ပြန်ရန် ကြာနေပါသည်။ ခဏစောင့်ပြီး ထပ်ကြိုးစားပါ။"
+  },
+  "server_unavailable": {
+    "en": "The server is unavailable. Try again in a moment.",
+    "my": "ဆာဗာကို လောလောဆယ် ချိတ်ဆက်လို့ မရပါ။ ခဏစောင့်ပြီး ပြန်ကြိုးစားပါ။"
+  },
+  "session_available": {
+    "en": "Ready to resume",
+    "my": "ဆက်ဖြေနိုင်သည်"
+  },
+  "session_complete": {
+    "en": "Completed",
+    "my": "ပြီးဆုံး"
+  },
+  "session_expired": {
+    "en": "Time’s up",
+    "my": "အချိန်ကုန်"
+  },
+  "set_up_exam": {
+    "en": "Set up exam",
+    "my": "စာမေးပွဲ ပြင်ဆင်ရန်"
+  },
+  "set_up_practice": {
+    "en": "Set up practice",
+    "my": "လေ့ကျင့်မှု ပြင်ဆင်ရန်"
+  },
+  "show_password": {
+    "en": "Show",
+    "my": "ပြရန်"
+  },
+  "show_transfers": {
+    "en": "View transfers (%1$d)",
+    "my": "ဒေါင်းလုဒ် အခြေအနေ ကြည့်ရန် (%1$d)"
+  },
+  "sign_in": {
+    "en": "Sign in",
+    "my": "အကောင့်ဝင်ရန်"
+  },
+  "sign_in_account_disabled": {
+    "en": "This account is disabled. Contact support.",
+    "my": "ဒီအကောင့်ကို ပိတ်ထားပါတယ်။ Reed အကူအညီအဖွဲ့ကို ဆက်သွယ်ပါ။"
+  },
+  "sign_in_account_verification_error": {
+    "en": "The server could not verify your account. Contact support if this continues.",
+    "my": "ဆာဗာက သင့်အကောင့်ကို အတည်မပြုနိုင်ပါ။ ဆက်ဖြစ်နေပါက Reed အကူအညီအဖွဲ့ထံ ဆက်သွယ်ပါ။"
+  },
+  "sign_in_again": {
+    "en": "Sign in again.",
+    "my": "အကောင့် ပြန်ဝင်ပါ။"
+  },
+  "sign_in_offline_notice": {
+    "en": "Connect to the internet to sign in. Download a question pack before practicing offline.",
+    "my": "အင်တာနက်ချိတ်ပြီး အကောင့်ဝင်ပါ။ အော့ဖ်လိုင်း လေ့ကျင့်ရန် မေးခွန်းအစု အရင်ဒေါင်းလုဒ်လုပ်ပါ။"
+  },
+  "sign_in_service_error": {
+    "en": "The sign-in service could not complete your request. Try again.",
+    "my": "အကောင့်ဝင်ရန် ဝန်ဆောင်မှုက တောင်းဆိုချက်ကို မဆောင်ရွက်နိုင်ပါ။ ထပ်ကြိုးစားပါ။"
+  },
+  "sign_out": {
+    "en": "Sign out",
+    "my": "အကောင့်မှ ထွက်ရန်"
+  },
+  "skipped_short": {
+    "en": "Unanswered",
+    "my": "မဖြေ"
+  },
+  "start_available_questions": {
+    "en": "You can start with the available questions (%1$s).",
+    "my": "ရနိုင်တဲ့ မေးခွန်း %1$s ခုနဲ့ စတင်နိုင်ပါတယ်။"
+  },
+  "start_exam": {
+    "en": "Start exam",
+    "my": "စာမေးပွဲ စတင်ရန်"
+  },
+  "start_offline_practice": {
+    "en": "Start offline practice",
+    "my": "အော့ဖ်လိုင်း လေ့ကျင့်မှု စတင်ရန်"
+  },
+  "start_practice_session": {
+    "en": "Start practice",
+    "my": "လေ့ကျင့်မှု စတင်ရန်"
+  },
+  "status_rejected": {
+    "en": "Rejected",
+    "my": "ပယ်ချပြီး"
+  },
+  "stay_signed_in": {
+    "en": "Stay signed in",
+    "my": "အကောင့် ဆက်သုံးရန်"
+  },
+  "stop_download": {
+    "en": "Stop",
+    "my": "ရပ်ရန်"
+  },
+  "storage_full": {
+    "en": "Storage is full. Delete an unused pack and try again.",
+    "my": "သိုလှောင်နေရာ မလုံလောက်ပါ။ မသုံးတော့သော မေးခွန်းအစုကို ဖျက်ပြီး ပြန်စမ်းပါ။"
+  },
+  "study_loading_continue": {
+    "en": "Return to screen",
+    "my": "မျက်နှာပြင်သို့ ပြန်သွားမည်"
+  },
+  "study_loading_motivation": {
+    "en": "Every small step builds your understanding.",
+    "my": "နေ့စဉ် ကြိုးစားမှုသေးသေးလေးတွေက နားလည်မှုကို တိုးစေပါတယ်။"
+  },
+  "study_loading_status": {
+    "en": "Getting things ready…",
+    "my": "ပြင်ဆင်နေပါတယ်…"
+  },
+  "study_loading_title": {
+    "en": "A moment to grow",
+    "my": "ပိုမိုတိုးတက်ဖို့ ခဏတာ"
+  },
+  "study_loading_wait": {
+    "en": "Still loading… Your progress is worth the patience.",
+    "my": "ရယူနေဆဲပါ… သင်ယူမှုအတွက် ခဏလောက် စောင့်ပေးပါ။"
+  },
+  "study_streak_days": {
+    "en": "Study streak (days): %1$s",
+    "my": "ဆက်တိုက် လေ့ကျင့်မှု %1$s ရက်"
+  },
+  "study_tools": {
+    "en": "Study tools",
+    "my": "လေ့လာရန် ကိရိယာများ"
+  },
+  "subject": {
+    "en": "Subject",
+    "my": "ဘာသာရပ်"
+  },
+  "subject_notes_chemistry": {
+    "en": "Chemistry",
+    "my": "ဓာတုဗေဒ"
+  },
+  "subject_notes_chemistry_subtitle": {
+    "en": "Key terms and definitions by grade.",
+    "my": "အတန်းအလိုက် အဓိပ္ပာယ်ဖွင့်ဆိုချက်များ"
+  },
+  "subject_notes_definitions": {
+    "en": "Definitions",
+    "my": "အဓိပ္ပာယ်ဖွင့်ဆိုချက်"
+  },
+  "subject_notes_dialogues": {
+    "en": "Dialogues",
+    "my": "စကားပြောခန်း"
+  },
+  "subject_notes_economics": {
+    "en": "Economics",
+    "my": "ဘောဂဗေဒ"
+  },
+  "subject_notes_economics_subtitle": {
+    "en": "Grade 12 definitions by chapter.",
+    "my": "Grade 12 အဓိပ္ပာယ်ဖွင့်ဆိုချက်များ"
+  },
+  "subject_notes_english": {
+    "en": "English Dialogues & Q&A",
+    "my": "အင်္ဂလိပ်စာ ဖတ်စာနှင့် စကားပြော"
+  },
+  "subject_notes_english_subtitle": {
+    "en": "Dialogues by grade and Grade 12 Q&A.",
+    "my": "အတန်းအလိုက် Dialogues နှင့် Grade 12 အမေးအဖြေများ"
+  },
+  "subject_notes_formulas": {
+    "en": "Formulas",
+    "my": "ဖော်မြူလာ"
+  },
+  "subject_notes_loading": {
+    "en": "Loading subject notes…",
+    "my": "ဘာသာရပ်မှတ်စုများ ဖွင့်နေသည်…"
+  },
+  "subject_notes_physics": {
+    "en": "Physics",
+    "my": "ရူပဗေဒ"
+  },
+  "subject_notes_physics_subtitle": {
+    "en": "Definitions and formulas by grade.",
+    "my": "အတန်းအလိုက် အဓိပ္ပာယ်ဖွင့်ဆိုချက်နှင့် ဖော်မြူလာများ"
+  },
+  "subject_notes_qa": {
+    "en": "Q&A",
+    "my": "အမေးအဖြေ"
+  },
+  "subject_to_review": {
+    "en": "Subject to review",
+    "my": "ပြန်လေ့ကျင့်သင့်သော ဘာသာရပ်"
+  },
+  "submit_competition": {
+    "en": "Submit competition",
+    "my": "ပြိုင်ပွဲ အဖြေ အပ်ရန်"
+  },
+  "submit_exam": {
+    "en": "Submit exam",
+    "my": "စာမေးပွဲ အပ်ရန်"
+  },
+  "support_app_category": {
+    "en": "App and offline practice",
+    "my": "အက်ပ်နှင့် အော့ဖ်လိုင်း လေ့ကျင့်မှု"
+  },
+  "support_category": {
+    "en": "Request topic",
+    "my": "တောင်းဆိုမှု အကြောင်းအရာ"
+  },
+  "support_chat_ai_off": {
+    "en": "AI assistance is unavailable. You can still use FAQs or send a support ticket.",
+    "my": "AI အကူအညီ မရနိုင်ပါ။ အကူအညီ အဖြေများကို ကြည့်နိုင်ပြီး တောင်းဆိုချက် ပေးပို့နိုင်ပါသည်။"
+  },
+  "support_chat_ai_reply": {
+    "en": "AI reply",
+    "my": "AI အဖြေ"
+  },
+  "support_chat_assist_input": {
+    "en": "Ask Daily AI Assist",
+    "my": "နေ့စဉ် AI အကူအညီကို မေးရန်"
+  },
+  "support_chat_assist_reminder": {
+    "en": "Try regular chat first. Use AI Assist only if your question is still unanswered.",
+    "my": "ပုံမှန်ချတ်မှာ အရင်မေးပါ။ အဖြေမရမှသာ နေ့စဉ် AI အကူအညီကို သုံးပါ။"
+  },
+  "support_chat_bad_message": {
+    "en": "Check the message length and try again.",
+    "my": "စာသားအရှည်ကို စစ်ပြီး ပြန်ကြိုးစားပါ။"
+  },
+  "support_chat_catalog_question": {
+    "en": "What question types are available?",
+    "my": "ဘယ်လို မေးခွန်းအမျိုးအစားတွေ ရှိလဲ။"
+  },
+  "support_chat_character_count": {
+    "en": "%1$d of %2$d characters",
+    "my": "စာလုံး %1$d / %2$d"
+  },
+  "support_chat_clear": {
+    "en": "Clear chat",
+    "my": "စကားပြောခန်း ဖျက်ရန်"
+  },
+  "support_chat_clear_notice": {
+    "en": "Delete this conversation and its messages from your account?",
+    "my": "သင့်အကောင့်မှ ဤစကားပြောခန်းနှင့် မက်ဆေ့ချ်များကို ဖျက်မလား။"
+  },
+  "support_chat_connecting": {
+    "en": "Opening support chat…",
+    "my": "စကားပြောခန်း ဖွင့်နေပါသည်…"
+  },
+  "support_chat_credits": {
+    "en": "%1$d of %2$d AI credits left today",
+    "my": "ယနေ့ AI ခရက်ဒစ် %2$d ခုအနက် %1$d ခု ကျန်သည်"
+  },
+  "support_chat_current": {
+    "en": "Current chat",
+    "my": "လက်ရှိ စကားပြောခန်း"
+  },
+  "support_chat_daily_limit": {
+    "en": "You’ve reached today’s AI assistance limit. FAQs and support tickets are still available.",
+    "my": "ယနေ့ AI အသုံးပြုခွင့် ပြည့်သွားပါပြီ။ အကူအညီ အဖြေများကို ကြည့်နိုင်ပြီး တောင်းဆိုချက် ပေးပို့နိုင်ပါသည်။"
+  },
+  "support_chat_empty": {
+    "en": "No saved conversations yet.",
+    "my": "သိမ်းထားသော စကားပြောမှတ်တမ်း မရှိသေးပါ။"
+  },
+  "support_chat_entry_summary": {
+    "en": "Ask Reed or send feedback to staff",
+    "my": "Reed ကို မေးရန် သို့မဟုတ် အဖွဲ့ထံ အကြံပြုချက်ပို့ရန်"
+  },
+  "support_chat_everyday_cancel": {
+    "en": "Keep off",
+    "my": "ပိတ်ထားရန်"
+  },
+  "support_chat_everyday_confirm": {
+    "en": "Turn on",
+    "my": "ဖွင့်ရန်"
+  },
+  "support_chat_everyday_consent": {
+    "en": "Reed checks its built-in answers first. Matching answers use no AI credits. Each AI provider attempt uses one credit. Reed may send your current question and some help topic titles to its AI provider to find the best match. Leave out personal information, passwords, and payment details.",
+    "my": "Reed က ရှိပြီးသား အဖြေတွေကို အရင်ရှာပေးပါတယ်။ ကိုက်ညီတဲ့ အဖြေရှိရင် AI ခရက်ဒစ် မကုန်ပါ။ AI ဝန်ဆောင်မှုကို ခေါ်ယူတဲ့အကြိမ်တိုင်း ခရက်ဒစ်တစ်ခု ကုန်ပါတယ်။ သင့်မေးခွန်းနဲ့ ကိုက်ညီတဲ့ အဖြေကို ရှာဖို့ Reed က အခုမေးတဲ့ မေးခွန်းနဲ့ အကူအညီ ခေါင်းစဉ်တချို့ကို AI ဝန်ဆောင်မှုပေးသူထံ ပို့နိုင်ပါတယ်။ ကိုယ်ရေးအချက်အလက်၊ စကားဝှက်နဲ့ ငွေပေးချေမှု အသေးစိတ်တွေ မထည့်ပါနဲ့။"
+  },
+  "support_chat_everyday_enable": {
+    "en": "Turn on Daily AI Assist",
+    "my": "နေ့စဉ် AI အကူအညီ ဖွင့်ရန်"
+  },
+  "support_chat_everyday_on": {
+    "en": "Daily AI Assist is on · Turn off",
+    "my": "နေ့စဉ် AI အကူအညီ ဖွင့်ထားပါတယ် · ပိတ်ရန်"
+  },
+  "support_chat_history": {
+    "en": "History",
+    "my": "မှတ်တမ်း"
+  },
+  "support_chat_history_limit": {
+    "en": "Start a new chat or clear an older conversation to continue.",
+    "my": "ဆက်ရန် စကားပြောခန်း အသစ်စပါ သို့မဟုတ် အဟောင်းတစ်ခု ဖျက်ပါ။"
+  },
+  "support_chat_input": {
+    "en": "Your question",
+    "my": "သင့်မေးခွန်း"
+  },
+  "support_chat_intro": {
+    "en": "Ask me about the app, your practice, or your account.",
+    "my": "Reed အသုံးပြုပုံ၊ လေ့ကျင့်မှုနဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။"
+  },
+  "support_chat_keep": {
+    "en": "Keep chat",
+    "my": "ဆက်သိမ်းထားရန်"
+  },
+  "support_chat_new": {
+    "en": "New chat",
+    "my": "စကားပြောခန်း အသစ်"
+  },
+  "support_chat_not_ready": {
+    "en": "Online chat is unavailable right now. You can still open Help.",
+    "my": "အွန်လိုင်း စကားပြောခန်း ခေတ္တ မရနိုင်ပါ။ အကူအညီစာမျက်နှာကို ဖွင့်နိုင်ပါသည်။"
+  },
+  "support_chat_offline": {
+    "en": "Connect to send a message. You can still open Help.",
+    "my": "မက်ဆေ့ချ် ပို့ရန် အင်တာနက် ချိတ်ပါ။ အကူအညီစာမျက်နှာကို ဖွင့်နိုင်ပါသည်။"
+  },
+  "support_chat_practice_question": {
+    "en": "Where do I start a quiz?",
+    "my": "ပုံမှန် လေ့ကျင့်မှုကို ဘယ်ကနေ စရမလဲ။"
+  },
+  "support_chat_provider_limit": {
+    "en": "AI assistance is temporarily busy. Use FAQs or a support ticket.",
+    "my": "AI ဝန်ဆောင်မှုကို ခေတ္တ အသုံးပြုလို့ မရပါ။ မေးလေ့ရှိတဲ့ မေးခွန်းတွေကို ကြည့်ပါ၊ ဒါမှမဟုတ် အကူအညီ တောင်းပါ။"
+  },
+  "support_chat_reply_in": {
+    "en": "Reply in %1$s",
+    "my": "%1$s ဖြင့် အကြောင်းပြန်ရန်"
+  },
+  "support_chat_retry_notice": {
+    "en": "The reply is still pending. Try again to check the same message.",
+    "my": "အဖြေ မရသေးပါ။ ပို့ထားတဲ့စာအတွက် အဖြေရပြီလား သိဖို့ ပြန်ကြိုးစားပါ။"
+  },
+  "support_chat_send": {
+    "en": "Send",
+    "my": "ပို့ရန်"
+  },
+  "support_chat_suggestions": {
+    "en": "Try asking",
+    "my": "ဒီလို မေးကြည့်ပါ"
+  },
+  "support_chat_title": {
+    "en": "Support chat",
+    "my": "အကူအညီ စကားပြောခန်း"
+  },
+  "support_chat_waiting": {
+    "en": "Looking that up for you…",
+    "my": "အဖြေ ရှာပေးနေပါတယ်…"
+  },
+  "support_chat_welcome": {
+    "en": "Hi, I’m Reed!",
+    "my": "မင်္ဂလာပါ၊ Reed ပါ။"
+  },
+  "support_chat_you": {
+    "en": "You",
+    "my": "သင်"
+  },
+  "support_history": {
+    "en": "Your support requests",
+    "my": "သင့်အကူအညီ တောင်းဆိုမှုများ"
+  },
+  "support_online_required": {
+    "en": "Connect to the internet to send a request.",
+    "my": "တောင်းဆိုမှု ပေးပို့ရန် အင်တာနက် ချိတ်ဆက်ပါ။"
+  },
+  "support_problem": {
+    "en": "Share feedback or describe an error",
+    "my": "အကြံပြုချက် သို့မဟုတ် ကြုံတွေ့ရသည့် အမှားကို ရေးပါ"
+  },
+  "support_reply": {
+    "en": "Support reply",
+    "my": "အကူအညီအဖွဲ့၏ အကြောင်းပြန်ချက်"
+  },
+  "support_sensitive_info": {
+    "en": "Leave out passwords, PINs, and one-time codes.",
+    "my": "စကားဝှက်၊ PIN နဲ့ တစ်ကြိမ်သုံးကုဒ် (OTP) တွေ မထည့်ပါနဲ့။"
+  },
+  "support_sent": {
+    "en": "Support request sent.",
+    "my": "အကူအညီ တောင်းဆိုမှု ပေးပို့ပြီးပါပြီ။"
+  },
+  "support_staff": {
+    "en": "Message staff & view replies",
+    "my": "အဖွဲ့ထံ စာပို့ရန်နှင့် အကြောင်းပြန်ချက်များ ကြည့်ရန်"
+  },
+  "support_ticket_resolved": {
+    "en": "Resolved",
+    "my": "ဖြေရှင်းပြီး"
+  },
+  "support_waiting": {
+    "en": "Waiting for a reply",
+    "my": "အကြောင်းပြန်ချက်ကို စောင့်နေပါတယ်"
+  },
+  "sync_answers": {
+    "en": "Sync answers",
+    "my": "ဆာဗာသို့ အဖြေများ ပို့ခြင်း"
+  },
+  "sync_conflicts": {
+    "en": "Some answers need review.",
+    "my": "စစ်ဆေးရန် ကျန်နေသော အဖြေများ ရှိပါသည်။"
+  },
+  "sync_counts": {
+    "en": "Pending: %1$s · To review: %2$s",
+    "my": "ပို့ရန် %1$s ခု · စစ်ဆေးရန် %2$s ခု"
+  },
+  "sync_current": {
+    "en": "You’re up to date.",
+    "my": "နောက်ဆုံး ပြောင်းလဲချက်များ ရရှိပြီးပါပြီ။"
+  },
+  "sync_empty": {
+    "en": "No changes to sync yet.",
+    "my": "ပို့ရန် ပြောင်းလဲချက် မရှိသေးပါ။"
+  },
+  "sync_held_locally": {
+    "en": "Answers that couldn’t sync are saved on your phone.",
+    "my": "ပို့မရသော အဖြေများကို ဖုန်းထဲတွင် သိမ်းထားပါသည်။"
+  },
+  "sync_in_progress": {
+    "en": "Syncing…",
+    "my": "အကောင့်သို့ ပို့နေပါသည်…"
+  },
+  "sync_now": {
+    "en": "Sync now",
+    "my": "ယခု ချိတ်ဆက်ရန်"
+  },
+  "sync_waiting": {
+    "en": "Waiting to sync.",
+    "my": "အကောင့်သို့ ပို့ရန် စောင့်နေပါသည်။"
+  },
+  "sync_when_online": {
+    "en": "Sync will resume when you reconnect.",
+    "my": "အင်တာနက် ပြန်ရလျှင် ဆက်ပို့ပါမည်။"
+  },
+  "time_remaining": {
+    "en": "Time remaining ",
+    "my": "ကျန်ချိန် "
+  },
+  "time_used": {
+    "en": "Time Used",
+    "my": "အသုံးပြုချိန်"
+  },
+  "timed_exam": {
+    "en": "Timed exam",
+    "my": "အချိန်ကန့်သတ် စာမေးပွဲ"
+  },
+  "today_connection_required": {
+    "en": "%1$s · Connection required",
+    "my": "%1$s · အင်တာနက် လိုအပ်သည်"
+  },
+  "todays_competition": {
+    "en": "Today’s competition",
+    "my": "ယနေ့ ပြိုင်ပွဲ"
+  },
+  "todays_practice": {
+    "en": "Today’s practice",
+    "my": "ယနေ့ လေ့ကျင့်မှု"
+  },
+  "todays_result": {
+    "en": "View today’s result",
+    "my": "ယနေ့ ရလဒ်ကြည့်ရန်"
+  },
+  "top_rank": {
+    "en": "Top %1$s",
+    "my": "ထိပ်ဆုံး %1$s"
+  },
+  "topic": {
+    "en": "Topic",
+    "my": "ခေါင်းစဉ်"
+  },
+  "topics_to_review": {
+    "en": "Topics to review",
+    "my": "ပြန်လေ့ကျင့်သင့်သော ခေါင်းစဉ်များ"
+  },
+  "try_again": {
+    "en": "Try again",
+    "my": "ပြန်ကြိုးစားရန်"
+  },
+  "unanswered_count": {
+    "en": "Unanswered: %1$s",
+    "my": "မဖြေရသေး %1$s ခု"
+  },
+  "unanswered_questions": {
+    "en": "Unanswered",
+    "my": "မဖြေရသေး"
+  },
+  "unique_questions": {
+    "en": "Questions practiced",
+    "my": "လေ့ကျင့်ခဲ့သော မေးခွန်းများ"
+  },
+  "upcoming_competition": {
+    "en": "Upcoming competition",
+    "my": "လာမည့် ပြိုင်ပွဲ"
+  },
+  "upgrade_premium": {
+    "en": "Upgrade to Premium",
+    "my": "Premium သို့ အဆင့်မြှင့်ရန်"
+  },
+  "verified_participation": {
+    "en": "Events: %1$s · Verified",
+    "my": "%1$s ပွဲ · အတည်ပြုပြီး"
+  },
+  "view_account_access": {
+    "en": "View subscriptions",
+    "my": "စာရင်းသွင်းမှုများ ကြည့်ရန်"
+  },
+  "view_details": {
+    "en": "View Details",
+    "my": "အသေးစိတ်ကြည့်ရန်"
+  },
+  "view_leaderboard": {
+    "en": "View Leaderboard",
+    "my": "အဆင့်ဇယား ကြည့်ရန်"
+  },
+  "view_premium_plan": {
+    "en": "View Premium plan",
+    "my": "Premium Plan ကြည့်ရန်"
+  },
+  "view_profile_photo": {
+    "en": "View profile photo",
+    "my": "ကိုယ်ရေးပုံ ကြည့်ရန်"
+  },
+  "view_result": {
+    "en": "View result",
+    "my": "ရလဒ်ကြည့်ရန်"
+  },
+  "view_results": {
+    "en": "View Results",
+    "my": "ရလဒ်ကြည့်မည်"
+  },
+  "view_schedule": {
+    "en": "View schedule",
+    "my": "အစီအစဉ် ကြည့်ရန်"
+  },
+  "waiting_for_wifi": {
+    "en": "Waiting for Wi-Fi.",
+    "my": "Wi-Fi ချိတ်ဆက်ရန် စောင့်နေပါသည်။"
+  },
+  "week_date_range": {
+    "en": "%1$s to %2$s · Myanmar Standard Time",
+    "my": "%1$s — %2$s · မြန်မာစံတော်ချိန်"
+  },
+  "welcome_to_reed": {
+    "en": "Welcome to Reed",
+    "my": "Reed ကနေ ကြိုဆိုပါတယ်"
+  },
+  "wifi_only_downloads": {
+    "en": "Download over Wi-Fi only",
+    "my": "Wi-Fi ဖြင့်သာ ဒေါင်းလုဒ်လုပ်ရန်"
+  },
+  "wrong_short": {
+    "en": "Incorrect",
+    "my": "မှား"
+  },
+  "your_selection": {
+    "en": "Your selection",
+    "my": "ရွေးထားတဲ့ အဖြေ"
+  }
+}

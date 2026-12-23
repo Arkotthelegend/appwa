@@ -1,5 +1,13 @@
 # Reed Android usability and performance audit
 
+## Subject notes and profile themes, December 23, 2026
+
+Windows debug 0.1.0 (1), working tree based on `e4c281f`. Debug assembly and unit tests passed. A read-only Medium Phone API 37 emulator passed all 11 GrammarScreensTest cases, including Myanmar vocabulary, dialogue, formula and section search. StudyNotesTest verified a simulated publication, image decoding from disk, recovery after interrupted sync, unchanged versions and archive removal. Profile screenshot capture timed out on the first run. Both StudyNotesTest cases passed in a separate rerun, including pixel brightness checks for the Premium profile in both themes. A signed physical device against the hosted API remains unverified.
+
+## Android app text, December 22, 2026
+
+Windows working tree based on `e4c281f`, Android debug 0.1.0 (1). Debug assembly and unit tests passed. On a read-only Medium Phone API 37 emulator, installed debug and test APKs with adb and ran `AppTextUiTest`. A simulated publication followed by an I/O failure retained the stored English and Myanmar tab overrides across cache instances. Compose showed both languages and returned to the bundled Myanmar label on reset. No physical device or live API sync test.
+
 ## Beta 53 rollout, December 22, 2026
 
 Reverified the beta 53 APK for `d5dbf9d` with Android Build Tools 36.0.0 on Windows. The v2 signature passed and the delivery copy matched the SHA-256 in [phase progress](PHASE_PROGRESS.md#notes-redesign-december-22-2026). Phone checks below preceded the API rollout. Post-deploy checks covered public health endpoints, authentication boundaries and web assets.

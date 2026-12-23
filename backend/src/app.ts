@@ -1,6 +1,7 @@
 import { type INestApplication, Module } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { json } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { Access, AuthGuard, FirebaseAuth, FirebaseIdTokens, PermissionGuard } from './auth';
@@ -46,10 +47,12 @@ import { GitHubImportController } from './github-import-controller';
 import { GitHubQuestionImports } from './github-question-imports';
 import { GitHubQuestionSource } from './github-question-source';
 import { GrammarNotesAdminController, GrammarNotesController } from './grammar-controller';
+import { NotesController } from './notes-controller';
+import { AppTextController } from './app-text-controller';
 import { GrammarNotes } from './grammar-notes';
 
 @Module({
-  controllers: [HealthController, IdentityController, ProfilePhotoController, AdminController, GitHubImportController, WorkflowController, PracticeController, LearningController,
+  controllers: [NotesController, AppTextController, HealthController, IdentityController, ProfilePhotoController, AdminController, GitHubImportController, WorkflowController, PracticeController, LearningController,
     OfflineController, CompetitionController, CompetitionAdminController,
     DailyExamController, DailyExamAdminController, DailyExamSchedulerController,
     PaymentController, PaymentAdminController, ProductsController, EntitlementController, SupportController, SupportAdminController,
@@ -71,6 +74,8 @@ export class AppModule {}
 
 export function configureApp(app: INestApplication, config: Environment) {
   app.use(helmet());
+  app.use('/v1/admin/notes', json({ limit: '5mb' }));
+  app.use('/v1/admin/app-text', json({ limit: '1mb' }));
   app.use((_request: Request, response: Response, next: NextFunction) => {
     const requestId = randomUUID();
     response.locals.requestId = requestId;

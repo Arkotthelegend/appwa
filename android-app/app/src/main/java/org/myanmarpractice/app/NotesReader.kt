@@ -13,7 +13,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -37,7 +36,7 @@ internal fun NoteDetailScreen(
         }
         return
     }
-    key(topic.id) { TopicReader(topic, book, query, modifier, grammar) }
+    key(topic.id, topic.hashCode()) { TopicReader(topic, book, query, modifier, grammar) }
 }
 
 @Composable
@@ -84,6 +83,7 @@ private fun TopicReader(topic: GrammarTopic, book: NoteBook, query: String, modi
                 item(key = "heading") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         BookHeading(book, topic.title, context)
+                        NotePictures(topic.pictures)
                         topic.rule?.takeIf { it.isNotBlank() }?.let { StudyTag(it, StudyTone.Slate) }
                         if (hasTabs) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

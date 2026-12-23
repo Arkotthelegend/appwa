@@ -1,5 +1,13 @@
 # Learning data and migration
 
+## Subject notes
+
+Migration `20261223000000_study_notes` adds `StudyNote`. A row stores working JSON, a separately published snapshot and versions, including captioned WebP images. Seed topics are read from the bundled catalogue until first written. Their SHA-256 keys derive from the existing Android topic IDs. New topics use UUIDs. A non-null live version with null live content hides a topic. Saves check the working version and record an audit event in the same transaction. Back up the database and keep the baseline with the release. [Editor](ADMIN_CMS.md#subject-notes)
+
+## Android app text
+
+Migration `20261222000000_app_text` adds append-only `AppTextRevision` snapshots of sparse overrides, indexed by publication status and version. Each draft or publication has a version, actor ID and timestamp. The write and admin audit log commit together. Retain rows for history and recovery. [Publication workflow](ADMIN_CMS.md#android-app-text)
+
 Migration `20261205000000_scheduled_competition_scale` extends `20261204020000_scheduled_competitions` with nullable `"entryEndsAt" TIMESTAMP(3)` on `CompetitionEvent`, raises the `"CompetitionEvent_window_check"` capacity ceiling to `1000` with `entryEndsAt` bounds (`startsAt < entryEndsAt <= endsAt`), and scopes `"CompetitionEvent_one_daily"` to `WHERE status NOT IN ('DRAFT', 'CANCELLED') AND format = 'DAILY'` so multiple `SCHEDULED_WINDOW` events can share a Myanmar date. Apply both migrations before deploying the matching API. [Release procedure](DEPLOYMENT.md#scheduled-competition-rollout)
 
 Migration `20261205010000_daily_competition_maker` extends `"CompetitionEvent_window_check"` to accept a same-date opening time for `DAILY` events with the existing next-midnight close. It keeps legacy daily rows valid, retains the minimum full-sitting window, and leaves the one-daily-event index in place.

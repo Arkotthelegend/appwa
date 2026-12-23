@@ -1,5 +1,17 @@
 # Deployment
 
+## Subject notes
+
+Apply migration `20261223000000_study_notes` before deploying the API and Admin. Verify the 198 initial topics at **Content → Notes**, then distribute one compatible Android update. Older versions keep their packaged notes. Publish subsequent edits from the CMS without rebuilding the APK. To remove a publication, archive it and allow devices to sync. Rolling back the server alone leaves downloaded notes on devices.
+
+For deliberate changes to the two bundled source books run `python scripts/notes-catalog.py` and commit `backend/src/bundled-notes.json` with the assets. Preserve topic IDs. Existing installations receive changes through CMS publication. Never edit the baseline to make routine corrections.
+
+## Android app text
+
+Apply `20261222000000_app_text` with the usual migration deploy, then deploy the API and Admin CMS. Verify anonymous GET `/v1/app-text` excludes drafts. Release one compatible Android update. Existing builds without sync keep their bundled text. Subsequent edits to supported keys require only [CMS publication](ADMIN_CMS.md#android-app-text). To revert, restore and publish a prior snapshot before taking the API offline. Offline phones retain their cached version until they reconnect.
+
+When changing Android string resources, run `python scripts/app-text.py` from the repository root and commit the updated `backend/src/app-text.json`. Keep resource keys and format signatures stable. New controls or keys need a matching app release.
+
 ## Two admin roles and account directory
 
 Back up the database and record the current staff assignments before the role migration. Confirm at least one existing Superadmin can sign in. Agree which former payment reviewers still need payment access because existing non-Superadmin staff migrate to Admin. Coordinate the API, migration and Admin CMS releases in the same maintenance window. Bring up the updated API with staff traffic paused before applying `20261204010000_two_admin_roles`, then publish the matching Admin CMS. Use **Accounts** to assign Superadmin access to the approved payment operators. Reassign any open payment work held by users who became Admin.

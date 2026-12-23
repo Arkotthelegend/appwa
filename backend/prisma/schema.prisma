@@ -1269,3 +1269,26 @@ model GrammarItem {
 
   @@index([topicId, position])
 }
+
+model AppTextRevision {
+  version   Int      @id
+  published Boolean
+  overrides Json
+  actorId   String
+  createdAt DateTime @default(now())
+
+  @@index([published, version])
+}
+
+model StudyNote {
+  id          String   @id
+  version     Int
+  title       String
+  group       String
+  status      String
+  working     Json
+  live        Json?
+  liveVersion Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

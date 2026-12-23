@@ -81,7 +81,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -250,6 +249,8 @@ private fun AccountSettingsCard(
                     .semantics { heading() }
                     .padding(horizontal = 16.dp, vertical = 6.dp),
             )
+            Text(stringResource(R.string.language), modifier = Modifier.padding(horizontal = 16.dp))
+            ChatReplyLanguagePicker(if (usesMyanmarLayout()) "my" else "en", forChat = false, select = LocalSelectLanguage.current)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

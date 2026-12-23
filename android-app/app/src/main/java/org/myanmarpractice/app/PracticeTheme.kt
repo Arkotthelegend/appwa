@@ -42,7 +42,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -211,6 +210,9 @@ private val StudyShapes = Shapes(
 @Composable
 internal fun PracticeTheme(
     language: AppLanguage,
+    appText: AppText = AppText(),
+    notes: List<NoteUpdate> = emptyList(),
+    selectLanguage: (AppLanguage) -> Unit = {},
     dark: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
@@ -223,6 +225,9 @@ internal fun PracticeTheme(
     CompositionLocalProvider(
         LocalConfiguration provides configuration,
         LocalResources provides resources,
+        LocalAppText provides appText,
+        LocalStudyNotes provides notes,
+        LocalSelectLanguage provides selectLanguage,
         LocalStudyColors provides if (dark) DarkStudyColors else LightStudyColors,
     ) {
         MaterialTheme(

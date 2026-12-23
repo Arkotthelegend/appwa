@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -18,7 +17,7 @@ internal fun MyanmarNotesScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current.applicationContext
-    // The packaged catalog is independent of the English Grammar service and cache.
+    // GradedNotes applies the published edits over this offline baseline.
     val catalog by produceState<GrammarCatalog?>(null, context) {
         value = withContext(Dispatchers.IO) {
             context.assets.open("myanmar_notes.json").bufferedReader().use(::parseGrammarCatalog)

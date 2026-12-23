@@ -29,6 +29,7 @@ data class GrammarTopic(
     @SerializedName("title") val title: String = "",
     @SerializedName("rule") val rule: String? = null,
     @SerializedName("noteBlocks") val noteBlocks: List<GrammarNoteBlock> = emptyList(),
+    @SerializedName("pictures") val pictures: List<NotePicture> = emptyList(),
     @SerializedName("exerciseCount") val exerciseCount: Int = 0,
     @SerializedName("items") val items: List<GrammarItem> = emptyList(),
 )

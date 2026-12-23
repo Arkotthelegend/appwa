@@ -1530,3 +1530,44 @@ details.panel[open] { border-inline-start: 3px solid var(--reed-accent); }
   padding-inline: .25rem;
   user-select: none;
 }
+
+.app-text-tools select {
+  width: auto;
+  max-width: 100%;
+  padding-right: 2.4rem;
+}
+
+.app-text-tools label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.6rem;
+}
+
+.notes-columns {
+  display: grid;
+  grid-template-columns: minmax(16rem, 28%) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+.notes-index { max-height: 70vh; overflow-y: auto; }
+.notes-index button { border-left: 3px solid transparent; cursor: pointer; }
+.notes-index button:hover { background: var(--reed-subtle); }
+.notes-index button[aria-current=true] {
+  background: var(--reed-selection);
+  border-left-color: var(--reed-gold);
+}
+.notes-card {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+  align-items: center;
+  gap: .625rem;
+}
+.notes-desk textarea { line-height: 1.8; min-height: 5rem; }
+.notes-desk input, .notes-desk select { min-width: 0; }
+@media (max-width: 1050px) {
+  .notes-columns { grid-template-columns: minmax(0, 1fr); }
+  .notes-index { max-height: 15rem; }
+}
+@media (max-width: 640px) {
+  .notes-card { grid-template-columns: minmax(0, 1fr); background: var(--reed-subtle); padding: .75rem; }
+}

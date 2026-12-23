@@ -1,6 +1,8 @@
 # Android learning app
 
-The app interface is in English, including after an upgrade. Support chat still offers English and Myanmar replies. At the top of the main tabs, tap your photo or the person icon to open **Account → Profile**. Long names shorten to fit. The trophy shows your Elo rating when available. Use the far-right button to switch between light and dark mode.
+English is the default. Open **Account → Settings → Language** (အကောင့် → ဆက်တင်များ → ဘာသာစကား) and select **English** or **မြန်မာ**. This phone remembers the choice offline. Support chat has its own reply selector. Published wording can differ from the labels in this guide. Reed checks for updates on resume and every minute while active. It keeps the last downloaded wording offline and uses built-in text before the first sync.
+
+At the top of the main tabs, tap your photo or the person icon to open **Account → Profile**. Long names shorten to fit. The trophy shows your Elo rating when available. Use the far-right button to switch between light and dark mode.
 
 From beta 50, clock times use Yangon time (UTC+06:30) and AM/PM regardless of phone settings. For example, midnight is 12:00 AM and noon is 12:00 PM. Exam countdowns still show time remaining.
 
@@ -15,7 +17,7 @@ Under **Study → Ranked competitions**, open a scheduled event to see the Myanm
 | **Study** (လေ့လာရန်) | A compact menu for wrong-answer review, bookmarks, progress, history, the offline library, and ranked competitions. |
 | **Old questions** (မေးခွန်းဟောင်း) | Grade 12 only. Practise past papers by subject, chapter or unit, and quiz type. |
 | **Notes** (မှတ်စု) | Free offline **Grammar** notes and full Premium self-check cards, **Myanmar** vocabulary and figures of speech by grade, plus **Physics**, **Chemistry**, **Economics**, and **English Dialogues & Q&A** notes by grade. |
-| **Account** (အကောင့်) | **Profile** shows your photo and opens Buy Premium or View Premium plan, Daily Leaderboard and Leaderboard. **Settings** contains practice sounds and sign-out. **Support** opens Help, Support chat and My reports. |
+| **Account** (အကောင့်) | **Profile** shows your photo and opens Buy Premium or View Premium plan, Daily Leaderboard and Leaderboard. **Settings** contains language, practice sounds and sign-out. **Support** opens Help, Support chat and My reports. |
 
 ## Free and Premium
 
@@ -63,7 +65,7 @@ The timer continues through interruptions. Android resynchronizes on foreground 
 
 Online practice grading and timed exams use the server. Downloaded Normal Practice runs from Room. Saved exam choices are confirmed by the server and the deadline continues while disconnected. The app preserves previously saved choices when an update fails. On return, check the palette or open the result if time ran out.
 
-The app follows the system theme until you choose light or dark mode with the header toggle. Reed saves your choice. Inter and Noto Sans Myanmar are bundled for offline reading. Myanmar uses extra line height for combining marks. In practice, exams and review, Reed displays formulas in prompts, choices and explanations using bundled KaTeX. This works offline with downloaded questions, including Mathematics fractions, Physics vectors and Chemistry equations. Tap the answer row as usual. Plain text and diagrams keep their native display. If Android System WebView is unavailable, formulas appear as source text.
+The app follows the system theme until you choose light or dark mode with the header toggle. Reed saves your choice. The Profile card and its statistics follow the selected light or dark theme. Inter and Noto Sans Myanmar are bundled for offline reading. Myanmar uses extra line height for combining marks. In practice, exams and review, Reed displays formulas in prompts, choices and explanations using bundled KaTeX. This works offline with downloaded questions, including Mathematics fractions, Physics vectors and Chemistry equations. Tap the answer row as usual. Plain text and diagrams keep their native display. If Android System WebView is unavailable, formulas appear as source text.
 
 Reed requests a 90 Hz refresh rate on displays with a 90 Hz mode at the current resolution. Other displays use Android's default refresh-rate selection. Android and the phone's display and battery settings determine the active rate.
 
@@ -143,6 +145,8 @@ Tap a package's cover to view the whole image in color, including on an owned pl
 ## Finding and reading notes
 
 **Notes** groups six subjects. The offline label applies to free reading material. Grammar exercises and Past Exam require full Premium. On a wider screen, the library uses two columns.
+
+In Myanmar, English, Physics, Chemistry and Economics, published lessons and captioned pictures update when you reopen Reed online and about once per minute while it stays active. A picture appears below the lesson heading. Reading text and cards can share a topic. Use the note and self-check tabs to switch between them. Downloaded updates stay available offline. The tables below describe the original bundled lessons. Published selections can change.
 
 For Myanmar, English, Physics, Chemistry and Economics, choose a grade and section, then use **Search this section** (ဤအပိုင်းတွင် ရှာရန်). Search matches lesson titles, terms, questions and dialogue lines. It leaves hidden answers out of the results. Open a result to go to the first matching card or line. **Back** keeps the search and section. **Clear** restores the list. Changing grade or section clears the search.
 

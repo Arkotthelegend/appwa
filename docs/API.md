@@ -1,5 +1,17 @@
 # Practice and CMS API
 
+## Subject notes
+
+Public `GET /v1/notes` returns an array of `{id, liveVersion}` for published edits and archive markers. No row means use bundled content. `GET /v1/notes/:id` returns `{version, topicId, topic}` with the stable Android ID. Null topic removes that ID. Never-published drafts return 404. Fetch changed entries only, match the manifest version before activating and retain the last complete cache through failures.
+
+Authenticated `GET /v1/admin/notes` lists summaries. Append `/:id` for the working document. POST to the collection with optional id, working version (0 for new or untouched), status DRAFT, PUBLISHED or ARCHIVED, and note. A note contains title, group, items (q/a), noteBlocks (type/text) and pictures (caption/data URL). Groups use G10–G12 with poetry, prose, play or figures for Myanmar, phy/definitions or phy/formulas, chem/definitions, eco/definitions, en/dialogues or en/qa. Max request 5 MiB. The response includes the saved working document with processed images. Stale writes return 409. [Permissions](AUTHENTICATION.md#subject-notes) · [Limits](ADMIN_CMS.md#subject-notes)
+
+## Android app text
+
+Public `GET /v1/app-text?version=N` returns the latest published `{version, overrides}`. Each override maps a resource key to optional `en` and `my` strings. With no release, version is 0 and overrides are empty. Equal versions return only `{version}`. Replace the local snapshot on change, including removed overrides.
+
+All `/v1/admin/app-text` routes require a Firebase bearer token and `admin.manage`. GET returns defaults, latest version and overrides, liveVersion, live and up to 30 history records. GET `/:version` returns that revision's overrides. POST accepts `{version, publish, changes: [{key, language, text}]}` and returns the new version. Send the latest working version, including for publish. A stale write returns 409. Unknown keys, blank strings, changed format tokens or strings over 2,000 UTF-16 units return 400. Limit 2,000 edits and 1 MiB JSON per request. A default value clears that language's override.
+
 The API is versioned under `/v1`. The health probes and active product discovery are public. `GET /health/live` checks the process, while `GET /health/ready` and its `GET /health` alias check PostgreSQL. Account and administrative endpoints require `Authorization: Bearer <Firebase ID token>`. The API verifies the token with Firebase Admin SDK and checks account status through Google's account lookup. `GET /v1/me` returns the app account UUID, display name, permissions, and a `superadmin` boolean derived from the current role. PostgreSQL maps the Firebase account to its app UUID and stores admin role assignments.
 
 Set `ENABLE_SWAGGER=true` for the OpenAPI JSON at `/docs/openapi.json`. Request schemas come from the same Zod definitions as runtime validation. Errors use `{ statusCode, code, message, details? }`. Validation details contain `path` and `message` entries. Responses include `X-Request-Id` for support correlation.

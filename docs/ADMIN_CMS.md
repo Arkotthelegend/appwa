@@ -1,5 +1,32 @@
 # Admin CMS
 
+## Subject notes
+
+Open **Content → Notes** (မှတ်စုများ, `?desk=notes`). The editor starts with 58 Myanmar topics and 140 Physics, Chemistry, Economics and English topics. Use **Grammar notes** for the separate Grammar library and its Premium self-checks. Question type filters apply to the question bank.
+
+**မြန်မာခက်ဆစ် ပြင်ရန်** မှတ်စုများ → မြန်မာစာကို ရွေးပြီး အတန်း၊ ကဗျာ၊ စကားပြေ၊ ပြဇာတ် သို့မဟုတ် အလင်္ကာအလိုက် အခန်းရှာပါ။ အခန်းထဲက စကားလုံးနဲ့ အဓိပ္ပာယ်ကို ပြင်ပါ။ ပုံထည့်ရင် ပုံရှင်းလင်းချက်ပါ ရေးပါ။ မူကြမ်းသိမ်းပြီး ကြိုကြည့်ပါ။ သင်ယူသူများ မြင်စေလိုတဲ့အခါ ထုတ်ပြန်ပါ။
+
+1. Pick a subject and grade, then select a topic or choose **New note**. Use the title or section search to narrow the list. The second search finds terms and answers within a long topic.
+2. Enter the title, grade and section. Add reading text, cards or images. Give each card a prompt and answer. For English dialogues enter one speaker turn per line. Existing grade and section choices determine where the topic appears. Use up to 300 cards, 200 reading lines and 256 KiB of text per topic.
+3. **Add image** accepts up to three static PNG, JPEG or WebP files, each at most 1 MiB and 8 megapixels. Enter a caption. Reed resizes to fit 1280 pixels and stores WebP up to 256 KiB per picture. Use a smaller file if processing fails.
+4. **Save draft** keeps the current learner version visible. Use **Preview** to review the text, captions and cards. **Publish** makes the note public. **Archive topic** hides it after sync. Select the archived topic and publish again to restore it. Another editor's save can cause a conflict. Copy unsaved work before reloading the topic.
+
+The initial catalogue comes from the Android assets `myanmar_notes.json` and `subject_notes.json`. Admin edits live in PostgreSQL. [Release instructions](DEPLOYMENT.md#subject-notes)
+
+## Android app text
+
+Open **Administration → App text** (`?desk=app-text`) with `admin.manage`. Both current admin roles have this permission. Changes affect learners on all compatible builds. Never enter secrets or personal details.
+
+1. Search by existing English or Myanmar text or resource key. The five bottom tabs appear first. Filter by **Bottom tabs**, customized text or key prefix.
+2. Edit either language. Preserve the format markers such as `%1$s`, `%1$d` and `%%`. Keep tab labels short. **Default** removes the override for one language.
+3. **Save draft** shares a working version with other admins. **Preview** compares the entire working version with the published text, including other saved edits. **Publish** confirms and releases all changes together. To cancel pending edits, restore the published version and save it as a draft.
+4. **Restore version** loads a snapshot from the most recent 30 saves for review. Publish it to roll back. If another admin has saved, reload and reapply your changes. Export local edits first if needed.
+5. **Excel ↓** exports the current working copy. Edit the English and မြန်မာ columns as text, keeping the headers, keys and version. Upload the .xlsx with the Excel upload button. Import opens preview. Check before publishing. Use a fresh export after each save.
+
+**အက်ပ်စာသားများ** မှာ စာသားကို ရှာပြီး English သို့မဟုတ် မြန်မာ ကော်လံကို ပြင်ပါ။ **မူကြမ်းသိမ်းရန်** ကို နှိပ်ရင် သင်ယူသူတွေ မမြင်ရသေးပါ။ **ကြိုကြည့်ရန် → ထုတ်ပြန်ရန်** နှိပ်ပြီး အတည်ပြုမှ ဖုန်းတွေမှာ အင်တာနက်ရှိချိန် ပြောင်းသွားပါမယ်။
+
+The catalogue covers 708 referenced Android string pairs. Plural resources, launcher labels, hardcoded text, questions, lesson content, admin web copy and server replies have separate sources. Check English and Myanmar Help entries and FAQs after renaming navigation. [Rollout](DEPLOYMENT.md#android-app-text)
+
 For Android submissions, check the provider shown beside the recipient. Match the transfer against that KPay or Wave account. Portal screenshots use KPay. [Recipient setup](PAYMENT_SYSTEM.md#android-reference-submissions)
 
 ## First Super Admin

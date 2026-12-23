@@ -4,8 +4,10 @@ import { createRoot } from 'react-dom/client';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from '@firebase/auth';
 import {
   LayoutDashboard,
+  Languages,
   HelpCircle,
   BookOpen,
+  NotebookPen,
   FolderTree,
   FileText,
   AlertTriangle,
@@ -42,6 +44,8 @@ const CompetitionDesk = lazy(() => import('./CompetitionDesk').then(({ Competiti
 const PaymentDesk = lazy(() => import('./PaymentDesk').then(({ PaymentDesk }) => ({ default: PaymentDesk })));
 const QuestionEditor = lazy(() => import('./QuestionEditor').then(({ QuestionEditor }) => ({ default: QuestionEditor })));
 const GitHubQuestionImport = lazy(() => import('./GitHubQuestionImport').then(({ GitHubQuestionImport }) => ({ default: GitHubQuestionImport })));
+const AppTextDesk = lazy(() => import('./AppTextDesk'));
+const NotesDesk = lazy(() => import('./NotesDesk'));
 const GrammarDesk = lazy(() => import('./GrammarDesk').then(({ GrammarDesk }) => ({ default: GrammarDesk })));
 
 function Brand() {
@@ -134,13 +138,15 @@ function Login() {
   );
 }
 
-type Section = 'dashboard' | 'questions' | 'grammar' | 'catalog' | 'explanations' | 'reports' | 'people' | 'audit' | 'competitions' | 'payments' | 'support';
+type Section = 'notes' | 'app-text' | 'dashboard' | 'questions' | 'grammar' | 'catalog' | 'explanations' | 'reports' | 'people' | 'audit' | 'competitions' | 'payments' | 'support';
 type Account = { id: string; permissions: string[]; superadmin?: boolean };
 
 const sectionIcons: Record<Section, typeof LayoutDashboard> = {
   dashboard: LayoutDashboard,
   questions: HelpCircle,
+  notes: NotebookPen,
   grammar: BookOpen,
+  'app-text': Languages,
   catalog: FolderTree,
   explanations: FileText,
   reports: AlertTriangle,
@@ -153,9 +159,9 @@ const sectionIcons: Record<Section, typeof LayoutDashboard> = {
 
 const navigation: { title?: keyof Translations; sections: Section[] }[] = [
   { sections: ['dashboard'] },
-  { title: 'navContent', sections: ['questions', 'grammar'] },
+  { title: 'navContent', sections: ['questions', 'notes', 'grammar'] },
   { title: 'navOperations', sections: ['competitions', 'payments', 'support'] },
-  { title: 'navAdministration', sections: ['people'] },
+  { title: 'navAdministration', sections: ['app-text', 'people'] },
 ];
 
 function Workspace({ email }: { email: string | null }) {
@@ -288,6 +294,8 @@ function Workspace({ email }: { email: string | null }) {
   const sections: { value: Section; label: string; enabled: boolean }[] = [
     overviewSection,
     { value: 'questions', label: t('navQuestions'), enabled: canReadQuestions },
+    { value: 'app-text', label: lang === 'en' ? 'App text' : 'အက်ပ်စာသားများ', enabled: canManageAdmin },
+    { value: 'notes', label: lang === 'en' ? 'Notes' : 'မှတ်စုများ', enabled: canReadQuestions },
     { value: 'grammar', label: t('navGrammar'), enabled: canReadQuestions },
     { value: 'catalog', label: t('navCatalog'), enabled: can('catalog:write') || canReadQuestions },
     { value: 'explanations', label: t('navExplanations'), enabled: canOpenExplanations },
@@ -581,6 +589,8 @@ function Workspace({ email }: { email: string | null }) {
               />}
             </div>}
             {activePage === 'explanations' && <ExplanationDesk {...queueLocation} can={can} userId={account.id} onEdit={open} />}
+            {activePage === 'app-text' && <AppTextDesk onDirtyChange={onDirtyChange} />}
+            {activePage === 'notes' && <NotesDesk canWrite={can('question.create') && can('question.publish')} onDirtyChange={onDirtyChange} />}
             {activePage === 'grammar' && <GrammarDesk canWrite={can('question.create')} />}
             {(activePage === 'people' || activePage === 'audit') && (
               <section className="stack">

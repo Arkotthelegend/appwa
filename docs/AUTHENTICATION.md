@@ -1,5 +1,9 @@
 # Firebase authentication and application authorization
 
+## Subject notes
+
+Both current admin roles can use **Content → Notes**. Admin reads require `question.read`. Writes require `question.read`, `question.create` and `question.publish` together. Published free subject notes and their pictures are publicly readable. Drafts require admin access. Keep private material out of this library. Grammar entitlements and question access are independent.
+
 The web apps use the Firebase Authentication client SDK. Android issues Firebase Email/Password requests through Retrofit. On configured Android builds, Credential Manager opens the Google picker and Reed exchanges the resulting Google ID token for Firebase credentials through Identity Toolkit. Reed stores the Firebase refresh credential encrypted with Android Keystore. All three clients send the Firebase ID token as `Authorization: Bearer …` over HTTPS. [Android sign-in setup](FIREBASE_SETUP.md#android-google-sign-in)
 
 NestJS uses the Firebase Admin SDK to verify the ID token signature, token type, project, audience, issuer and expiry. It checks allowed provider, tenant and token times on verified claims. The API then uses the existing Identity Toolkit account lookup to confirm the same UID and enforce disabled accounts and session revocation. The token verifier uses Google’s public signing certificates and the explicit project ID, so the current deployment does not need an Admin service account key for these operations. [Token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens) · [Session revocation](https://firebase.google.com/docs/auth/admin/manage-sessions)

@@ -1,5 +1,13 @@
 # Phase progress
 
+## Subject notes and profile themes, December 23, 2026
+
+Windows working tree based on `e4c281f`. Applied the full migration chain to a fresh local PostgreSQL database. Local Nest checks used test identities to verify permission denial, editing a packaged Myanmar lesson, stale version conflict, draft isolation, publication and archiving. Chrome checks used an isolated Notes desk with the local controller and database. Verified card search and editing, creation of a Chemistry topic with a card and a captioned PNG, draft, preview, publication as WebP and a 390 px layout. Admin and backend builds passed. Backend tests passed 189 with 104 skipped. [Android evidence](ANDROID_UX_AUDIT.md#subject-notes-and-profile-themes-december-23-2026). No hosted data changed.
+
+## Android app text, December 22, 2026
+
+Windows working tree based on `e4c281f`. Admin production build, API build and type check passed. Vitest passed 187 tests with 104 skipped. All 33 migrations applied to disposable local PostgreSQL. Nest HTTP checks with simulated identity verified permission denial, 1,416 edits, 708 published keys and an unchanged version response. In Chrome, an isolated editor connected to the local controller with test identity passed draft isolation, Excel export and import, preview, publishing and concurrent write rejection. [Android evidence](ANDROID_UX_AUDIT.md#android-app-text-december-22-2026). No production changes.
+
 ## Beta 53 rollout, December 22, 2026
 
 Released `d5dbf9d` on [Render API](https://dashboard.render.com/web/srv-dbtbertckfvc73ec75u0/deploys/dep-dckodkmk1f9s73a74u6g). GET /health, /health/live and /health/ready returned 200 ok. Anonymous requests to /v1/subjects, /v1/grammar-notes, /v1/daily-exam/today and /v1/offline/packs returned 401.

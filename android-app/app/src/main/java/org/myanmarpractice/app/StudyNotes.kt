@@ -1,0 +1,140 @@
+package org.myanmarpractice.app
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.util.AtomicFile
+import android.util.Base64
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import com.google.gson.Gson
+import com.google.gson.annotations.SerializedName
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+data class NoteVersion(
+    @SerializedName("id") val id: String,
+    @SerializedName("liveVersion") val version: Int,
+) {
+    fun filename(): String {
+        require(id.matches(Regex("[a-f0-9-]{36,64}")) && version > 0)
+        return "$id-$version.json"
+    }
+}
+
+data class NotePicture(
+    @SerializedName("caption") val caption: String,
+    @SerializedName("data") val data: String,
+)
+
+data class NoteUpdate(
+    @SerializedName("version") val version: Int,
+    @SerializedName("topicId") val topicId: String,
+    @SerializedName("topic") val topic: GrammarTopic?,
+)
+
+internal val LocalStudyNotes = compositionLocalOf { emptyList<NoteUpdate>() }
+
+internal fun mergeNotes(base: GrammarCatalog, updates: List<NoteUpdate>, myanmar: Boolean): GrammarCatalog {
+    if (updates.isEmpty()) return base
+    val topics = base.topics.associateByTo(linkedMapOf()) { it.id }
+    for ((_, id, topic) in updates) {
+        if (topic == null || (topic.group.count { it == '/' } == 1) != myanmar) topics.remove(id)
+        else topics[id] = topic
+    }
+    return base.copy(topics = topics.values.toList())
+}
+
+internal class NotesCache(private val directory: File) {
+    constructor(context: Context) : this(File(context.filesDir, "notes-" + BuildConfig.API_URL.hashCode()))
+    private val gson = Gson()
+    private val index = AtomicFile(File(directory, "index"))
+    private var loaded: List<NoteVersion>? = null
+    private var current = emptyList<NoteUpdate>()
+
+    private fun read(file: File): NoteUpdate = file.bufferedReader().use { gson.fromJson(it, NoteUpdate::class.java) }
+
+    private fun summary(update: NoteUpdate, entry: NoteVersion): NoteUpdate {
+        require(update.version == entry.version && update.topicId.isNotBlank())
+        val topic = update.topic ?: return update
+        require(topic.id == update.topicId && topic.group.isNotBlank() && topic.title.isNotBlank())
+        require(topic.items.isNotEmpty() || topic.noteBlocks.isNotEmpty() || topic.pictures.isNotEmpty())
+        // Only keep captions and a local filename in memory until the reader opens the topic.
+        return update.copy(topic = topic.copy(pictures = topic.pictures.map {
+            require(it.data.startsWith("data:image/webp;base64,"))
+            it.copy(data = entry.filename())
+        }))
+    }
+
+    suspend fun load(): List<NoteUpdate> = withContext(Dispatchers.IO) {
+        runCatching {
+            val entries = gson.fromJson(index.readFully().decodeToString(), Array<NoteVersion>::class.java).toList()
+            current = entries.map { summary(read(File(directory, it.filename())), it) }
+            loaded = entries
+        }
+        current
+    }
+
+    // Switch snapshots only after every changed topic and its pictures are stored.
+    suspend fun refresh(entries: List<NoteVersion>, fetch: suspend (String) -> NoteUpdate): List<NoteUpdate> =
+        withContext(Dispatchers.IO) {
+            if (entries == loaded) return@withContext current
+            directory.mkdirs()
+            val next = entries.map { entry ->
+                val file = File(directory, entry.filename())
+                if (file.exists()) {
+                    runCatching { summary(read(file), entry) }.getOrNull()?.let { return@map it }
+                }
+                val update = fetch(entry.id)
+                val info = summary(update, entry)
+                AtomicFile(file).save(gson.toJson(update))
+                info
+            }
+            index.save(gson.toJson(entries))
+            loaded = entries
+            current = next
+            val retained = entries.map { it.filename() }.toSet()
+            directory.listFiles()?.filter { it.extension == "json" && it.name !in retained }?.forEach { it.delete() }
+            current
+        }
+
+    private fun AtomicFile.save(json: String) {
+        val stream = startWrite()
+        try {
+            stream.write(json.encodeToByteArray())
+            finishWrite(stream)
+        } catch (error: Exception) {
+            failWrite(stream)
+            throw error
+        }
+    }
+
+    suspend fun pictures(filename: String) = withContext(Dispatchers.IO) {
+        require(filename.matches(Regex("[a-f0-9-]+[.]json")))
+        runCatching {
+            read(File(directory, filename)).topic?.pictures.orEmpty().map {
+                val bytes = Base64.decode(it.data.substringAfter(','), Base64.DEFAULT)
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+            }
+        }.getOrDefault(emptyList())
+    }
+}
+
+@Composable
+internal fun NotePictures(pictures: List<NotePicture>) {
+    val context = LocalContext.current
+    val file = pictures.firstOrNull()?.data ?: return
+    val images by produceState<List<ImageBitmap?>>(emptyList(), file) {
+        value = NotesCache(context).pictures(file)
+    }
+    pictures.forEachIndexed { i, picture ->
+        images.getOrNull(i)?.let { Image(it, contentDescription = null, modifier = Modifier.fillMaxWidth()) }
+        Text(picture.caption)
+    }
+}

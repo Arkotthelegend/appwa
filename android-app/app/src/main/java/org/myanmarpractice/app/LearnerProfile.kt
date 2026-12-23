@@ -52,7 +52,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -332,8 +331,8 @@ internal fun LearnerProfileCard(
     val name = state.account?.displayName?.trim().orEmpty()
     val accent = if (colors.isReedDark) ReedPalette.DarkPrimary else ReedPalette.Primary
     val premium = state.access?.access == "PREMIUM"
-    val heroInk = ReedPalette.TextPrimary
-    val heroMuted = ReedPalette.TextSecondary
+    val heroInk = colors.onSurface
+    val heroMuted = colors.onSurfaceVariant
     val heroRule = heroInk.copy(alpha = .14f)
 
     Surface(
@@ -343,11 +342,10 @@ internal fun LearnerProfileCard(
         border = panelEdge(),
     ) {
         Column(Modifier.fillMaxWidth()) {
-            // ── Identity and learning stats on a dark hero band ──
             Column(
                 Modifier.fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(
-                        ReedPalette.SurfaceElevated, ReedPalette.SurfaceContainer,
+                        colors.surfaceBright, colors.surfaceContainer,
                     )))
                     .padding(horizontal = ReedLayout.inset, vertical = ReedLayout.inset),
                 verticalArrangement = Arrangement.spacedBy(ReedLayout.groupGap),

@@ -73,7 +73,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -98,6 +97,7 @@ import kotlin.math.abs
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @javax.inject.Inject lateinit var appTextApi: PracticeApi
     private val viewModel: PracticeViewModel by viewModels()
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -143,7 +143,42 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(showingWelcome, darkTheme) {
                 if (!showingWelcome) applyReedSystemBars(darkTheme)
             }
-            PracticeTheme(AppLanguage.English, dark = darkTheme) {
+            var language by remember {
+                mutableStateOf(AppLanguage.entries.firstOrNull { it.tag == display.getString("language", "en") }
+                    ?: AppLanguage.English)
+            }
+            var appText by remember { mutableStateOf(AppText()) }
+            LaunchedEffect(Unit) {
+                val cache = AppTextCache(applicationContext)
+                appText = cache.load()
+                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    while (true) {
+                        appText = cache.refresh(appText, appTextApi::appText)
+                        delay(60_000)
+                    }
+                }
+            }
+            var notes by remember { mutableStateOf(emptyList<NoteUpdate>()) }
+            LaunchedEffect(Unit) {
+                val cache = NotesCache(applicationContext)
+                notes = cache.load()
+                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    while (true) {
+                        try {
+                            notes = cache.refresh(appTextApi.notesManifest(), appTextApi::noteUpdate)
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            // Keep the last complete library through network or storage failures.
+                        }
+                        delay(60_000)
+                    }
+                }
+            }
+            PracticeTheme(language, dark = darkTheme, appText = appText, notes = notes, selectLanguage = {
+                language = it
+                display.edit().putString("language", it.tag).apply()
+            }) {
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) {
                     if (playWelcome) {

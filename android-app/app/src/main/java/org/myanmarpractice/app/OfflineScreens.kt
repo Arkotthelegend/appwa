@@ -3,7 +3,6 @@
 package org.myanmarpractice.app
 
 import androidx.annotation.StringRes
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow

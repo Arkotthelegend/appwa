@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -105,13 +104,15 @@ internal enum class NoteSection(val key: String, val label: Int) {
 }
 
 internal fun GrammarTopic.matchesNote(query: String): Boolean =
-    title.contains(query, true) || items.any { it.q.contains(query, true) } || noteBlocks.any { it.text.contains(query, true) }
+    title.contains(query, true) || pictures.any { it.caption.contains(query, true) } || items.any { it.q.contains(query, true) } || noteBlocks.any { it.text.contains(query, true) }
 
 @Composable
 internal fun GradedNotes(book: NoteBook, catalog: GrammarCatalog, profileGrade: SchoolGrade?,
     topicId: String?, openTopic: (String) -> Unit, modifier: Modifier) {
-    val grades = remember(book, catalog) {
-        catalog.topics.filter { topic ->
+    val updates = LocalStudyNotes.current
+    val merged = remember(book, catalog, updates) { mergeNotes(catalog, updates, book == NoteBook.Myanmar) }
+    val grades = remember(book, merged) {
+        merged.topics.filter { topic ->
             book.subject == null || topic.group.substringAfter('/').substringBefore('/') == book.subject.key
         }.groupBy { it.group.substringBefore('/') }
     }
@@ -120,9 +121,10 @@ internal fun GradedNotes(book: NoteBook, catalog: GrammarCatalog, profileGrade: 
         ScreenColumn(modifier) { Text(stringResource(R.string.notes_no_results)) }
         return
     }
-    var grade by rememberSaveable(book, profileGrade) {
+    var selectedGrade by rememberSaveable(book, profileGrade) {
         mutableStateOf(profileGrade?.takeIf { it in available } ?: available.first())
     }
+    val grade = selectedGrade.takeIf { it in available } ?: available.first()
     val groups = grades.getValue(grade.wire).groupBy { it.group.substringAfterLast('/') }
     val sections = NoteSection.entries.filter { it.key in groups }
     if (sections.isEmpty()) return
@@ -133,7 +135,7 @@ internal fun GradedNotes(book: NoteBook, catalog: GrammarCatalog, profileGrade: 
     val active = section.takeIf { it in sections } ?: sections.first()
     val query = search.trim()
     if (topicId != null) {
-        NoteDetailScreen(topicId, catalog, modifier, book = book, query = query)
+        NoteDetailScreen(topicId, merged, modifier, book = book, query = query)
         return
     }
     val topics = groups.getValue(active.key)
@@ -143,7 +145,7 @@ internal fun GradedNotes(book: NoteBook, catalog: GrammarCatalog, profileGrade: 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Chips(available, { it == grade }, { stringResource(it.label) }, enabled = true, tone = book.tone) {
                     focus.clearFocus()
-                    grade = it
+                    selectedGrade = it
                 }
                 if (sections.size > 1) {
                     Chips(sections, { it == active }, { stringResource(it.label) }, enabled = true, tone = StudyTone.Slate) {
@@ -180,7 +182,8 @@ internal fun GradedNotes(book: NoteBook, catalog: GrammarCatalog, profileGrade: 
                                 Text(preview, style = MaterialTheme.typography.bodyMedium, maxLines = 2,
                                     overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text(if (topic.items.isEmpty()) pluralStringResource(R.plurals.notes_turns, topic.noteBlocks.size, topic.noteBlocks.size)
+                            Text(if (topic.items.isEmpty() && active != NoteSection.Dialogues) stringResource(R.string.grammar_tab_note)
+                                else if (topic.items.isEmpty()) pluralStringResource(R.plurals.notes_turns, topic.noteBlocks.size, topic.noteBlocks.size)
                                 else pluralStringResource(R.plurals.mm_card_count, topic.items.size, topic.items.size),
                                 color = book.tone.colors().ink, style = MaterialTheme.typography.labelLarge)
                         }

@@ -12,7 +12,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -94,10 +93,16 @@ class ExamReminderWorker @AssistedInject constructor(
             action = OPEN_EXAM
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
+        val tag = context.getSharedPreferences("display", Context.MODE_PRIVATE).getString("language", "en")
+        val config = android.content.res.Configuration(context.resources.configuration).apply {
+            setLocale(java.util.Locale.forLanguageTag(tag ?: "en"))
+        }
+        val resources = context.createConfigurationContext(config).resources
+        val copy = AppTextCache(context).load()
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle(context.getString(R.string.daily_exam_title))
-            .setContentText(context.getString(R.string.exam_notify_now))
+            .setContentTitle(copy.resolve(resources, R.string.daily_exam_title))
+            .setContentText(copy.resolve(resources, R.string.exam_notify_now))
             .setContentIntent(PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE))
             .setTimeoutAfter((close.toEpochMilli() - System.currentTimeMillis()).coerceAtLeast(1))
             .setAutoCancel(true).build()

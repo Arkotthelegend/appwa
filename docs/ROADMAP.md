@@ -1,5 +1,13 @@
 # Reed development roadmap
 
+## Subject notes and profile themes, December 23, 2026
+
+Local implementation covers the five free subject libraries, captioned pictures, offline sync and the light Profile card. [CMS and API checks](PHASE_PROGRESS.md#subject-notes-and-profile-themes-december-23-2026) · [Android results](ANDROID_UX_AUDIT.md#subject-notes-and-profile-themes-december-23-2026) · [Release steps](DEPLOYMENT.md#subject-notes). Hosted rollout and signed device verification remain pending.
+
+## Android app text, December 22, 2026
+
+Bilingual publishing and offline caching passed [local CMS and API checks](PHASE_PROGRESS.md#android-app-text-december-22-2026) and [emulator checks](ANDROID_UX_AUDIT.md#android-app-text-december-22-2026). Hosted rollout and a signed update remain pending. [Release steps](DEPLOYMENT.md#android-app-text)
+
 ## Beta 53 rollout, December 22, 2026
 
 [Production verification](PHASE_PROGRESS.md#beta-53-rollout-december-22-2026) for `d5dbf9d` passed on Render API, Render Admin and Firebase Admin. See the [Android verification scope](ANDROID_UX_AUDIT.md#beta-53-rollout-december-22-2026).

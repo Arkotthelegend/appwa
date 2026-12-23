@@ -107,6 +107,15 @@ data class FirebaseRefresh(
 )
 
 interface PracticeApi {
+    @GET("v1/notes")
+    suspend fun notesManifest(): List<NoteVersion>
+
+    @GET("v1/notes/{id}")
+    suspend fun noteUpdate(@Path("id") id: String): NoteUpdate
+
+    @GET("v1/app-text")
+    suspend fun appText(@Query("version") version: Int): com.google.gson.JsonObject
+
     @GET("v1/me")
     suspend fun account(@Header("Authorization") bearer: String): Account
 

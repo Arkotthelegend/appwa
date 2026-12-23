@@ -67,7 +67,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -168,7 +167,7 @@ internal fun SupportChatScreen(
                 enabled = !state.busy, canStartNew = !isEmpty, back = back,
                 history = { showHistory = true }, newChat = ::newChat,
             )
-            ChatReplyLanguagePicker(language, vm::setSupportReplyLanguage)
+            ChatReplyLanguagePicker(language, select = vm::setSupportReplyLanguage)
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f), state = timeline,
                 contentPadding = PaddingValues(horizontal = ReedLayout.inset, vertical = ReedLayout.cardPadding),
@@ -314,15 +313,12 @@ internal fun DailyAiAssistToggle(usage: ChatUsage, active: Boolean, enabled: Boo
 }
 
 @Composable
-internal fun ChatReplyLanguagePicker(language: String, select: (AppLanguage) -> Unit) {
+internal fun ChatReplyLanguagePicker(language: String, forChat: Boolean = true, select: (AppLanguage) -> Unit) {
     val languages = listOf(AppLanguage.English, AppLanguage.Myanmar)
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = ReedLayout.inset)) {
         languages.forEachIndexed { index, option ->
-            val name = when (option) {
-                AppLanguage.English -> "English"
-                AppLanguage.Myanmar -> "မြန်မာ"
-            }
-            val description = stringResource(R.string.support_chat_reply_in, name)
+            val name = stringResource(option.label)
+            val description = if (forChat) stringResource(R.string.support_chat_reply_in, name) else name
             SegmentedButton(
                 selected = language == option.tag,
                 onClick = { select(option) },
@@ -455,9 +451,9 @@ private fun ChatWelcome(
             val localized = Configuration(configuration).apply { setLocale(Locale.forLanguageTag(language)) }
             context.createConfigurationContext(localized).resources
         }
-        val catalogQuestion = replyResources.getString(R.string.support_chat_catalog_question)
+        val catalogQuestion = localizedText(replyResources, R.string.support_chat_catalog_question)
         ChatSuggestion(catalogQuestion, canSend, featured = true) { ask(catalogQuestion, null) }
-        val practiceQuestion = replyResources.getString(R.string.support_chat_practice_question)
+        val practiceQuestion = localizedText(replyResources, R.string.support_chat_practice_question)
         ChatSuggestion(practiceQuestion, canSend) { ask(practiceQuestion, null) }
         suggestions.forEach { faq -> ChatSuggestion(faq.question, canSend) { ask(faq.question, faq.id) } }
         TextButton(onClick = openHelp, enabled = helpEnabled) { Text(stringResource(R.string.help)) }

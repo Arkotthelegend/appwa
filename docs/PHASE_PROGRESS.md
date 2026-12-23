@@ -1,5 +1,11 @@
 # Phase progress
 
+## Beta 54 rollout, December 23, 2026
+
+Pushed `4a372ff98fd0297057954a255f752270cd76b67a` to main. On December 23 around 12:59 Myanmar time, Render API readiness returned 200, both new anonymous admin routes returned 401 and both public sync endpoints returned 500. The deployed commit and database state were unconfirmed. Render Admin and Firebase Admin served `index-KWyoB1b0.js`. Local Firebase-mode build produced `index-BCMO7pcI.js` and passed hosting target verification. Production backup, migration and Admin releases remain pending. No payment deployment.
+
+A disposable PostgreSQL 17 rehearsal with a simulated 32-entry Prisma ledger applied both additive SQL files in a transaction and rejected a repeat. The earlier local Prisma deployment tested the full migration chain. Check authenticated production access and the actual ledger before proceeding. [App text release](DEPLOYMENT.md#android-app-text) · [Notes release](DEPLOYMENT.md#subject-notes)
+
 ## Subject notes and profile themes, December 23, 2026
 
 Windows working tree based on `e4c281f`. Applied the full migration chain to a fresh local PostgreSQL database. Local Nest checks used test identities to verify permission denial, editing a packaged Myanmar lesson, stale version conflict, draft isolation, publication and archiving. Chrome checks used an isolated Notes desk with the local controller and database. Verified card search and editing, creation of a Chemistry topic with a card and a captioned PNG, draft, preview, publication as WebP and a 390 px layout. Admin and backend builds passed. Backend tests passed 189 with 104 skipped. [Android evidence](ANDROID_UX_AUDIT.md#subject-notes-and-profile-themes-december-23-2026). No hosted data changed.

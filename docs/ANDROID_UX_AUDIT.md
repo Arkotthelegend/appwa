@@ -1,5 +1,9 @@
 # Reed Android usability and performance audit
 
+## Beta 54 rollout, December 23, 2026
+
+Windows built `Reed-0.1.53-beta-hosted.apk` from `4a372ff` for `org.myanmarpractice.app.beta`, version code 54, targeting https://reed-v0z7.onrender.com/. Verified beta package and version, Firebase and Google configuration, and APK v2 signature matching the archived beta 51 certificate. Size 15,959,817 bytes. SHA-256 `457a6caaaaf48f54f7b99d1c6101e478ed9821cae65fc4c7d041c11d66ba440f`. Hosted sync, physical upgrade and signed build acceptance remain pending.
+
 ## Subject notes and profile themes, December 23, 2026
 
 Windows debug 0.1.0 (1), working tree based on `e4c281f`. Debug assembly and unit tests passed. A read-only Medium Phone API 37 emulator passed all 11 GrammarScreensTest cases, including Myanmar vocabulary, dialogue, formula and section search. StudyNotesTest verified a simulated publication, image decoding from disk, recovery after interrupted sync, unchanged versions and archive removal. Profile screenshot capture timed out on the first run. Both StudyNotesTest cases passed in a separate rerun, including pixel brightness checks for the Premium profile in both themes. A signed physical device against the hosted API remains unverified.

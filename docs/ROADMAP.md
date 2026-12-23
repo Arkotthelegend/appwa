@@ -1,5 +1,9 @@
 # Reed development roadmap
 
+## Beta 54 rollout, December 23, 2026
+
+[Signed beta 54](ANDROID_UX_AUDIT.md#beta-54-rollout-december-23-2026) built for `4a372ff`. [Production checks](PHASE_PROGRESS.md#beta-54-rollout-december-23-2026) are incomplete. Both new sync endpoints returned 500. Verify backup, migrations and endpoint responses before releasing the Admin sites and distributing to learners.
+
 ## Subject notes and profile themes, December 23, 2026
 
 Local implementation covers the five free subject libraries, captioned pictures, offline sync and the light Profile card. [CMS and API checks](PHASE_PROGRESS.md#subject-notes-and-profile-themes-december-23-2026) · [Android results](ANDROID_UX_AUDIT.md#subject-notes-and-profile-themes-december-23-2026) · [Release steps](DEPLOYMENT.md#subject-notes). Hosted rollout and signed device verification remain pending.

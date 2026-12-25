@@ -590,7 +590,7 @@ function Workspace({ email }: { email: string | null }) {
             </div>}
             {activePage === 'explanations' && <ExplanationDesk {...queueLocation} can={can} userId={account.id} onEdit={open} />}
             {activePage === 'app-text' && <AppTextDesk onDirtyChange={onDirtyChange} />}
-            {activePage === 'notes' && <NotesDesk canWrite={can('question.create') && can('question.publish')} onDirtyChange={onDirtyChange} />}
+            {activePage === 'notes' && <NotesDesk {...queueLocation} canWrite={can('question.create') && can('question.publish')} onDirtyChange={onDirtyChange} />}
             {activePage === 'grammar' && <GrammarDesk canWrite={can('question.create')} />}
             {(activePage === 'people' || activePage === 'audit') && (
               <section className="stack">

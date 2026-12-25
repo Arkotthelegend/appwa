@@ -1035,3 +1035,182 @@ test('ranked draft keeps earlier picks when staff add questions from another pag
   await expect(page.getByLabel('Last entry at (Myanmar time, optional)')).toHaveValue('18:30');
   await expect(page.getByLabel('Closes at (Myanmar time)')).toHaveValue('19:00');
 });
+
+test('notes desk filters, edits with math preview, previews dialogues and cards, handles conflicts, and adapts to mobile', async ({ page }) => {
+  const myId = 'a'.repeat(64);
+  const myDraftId = 'b'.repeat(64);
+  const phyId = 'c'.repeat(64);
+  const enId = 'd'.repeat(64);
+  const store = new Map([
+    [myId, {
+      id: myId, version: 1, title: 'သီကုံးပန်းသွင်နေ့တိုင်းဆင်', group: 'G10/poetry', status: 'PUBLISHED',
+      working: {
+        title: 'သီကုံးပန်းသွင်နေ့တိုင်းဆင်', group: 'G10/poetry', noteBlocks: [], pictures: [],
+        items: [
+          { q: 'ကရိုဏ်း', a: 'အက္ခရာအသံတို့၏ ဖြစ်ကြောင်း။' },
+          { q: 'ကဝိလက္ခဏာ', a: 'ပညာရှိစာဆိုတို့၏ သဘောလက္ခဏာ။' },
+        ],
+      },
+    }],
+    [myDraftId, {
+      id: myDraftId, version: 2, title: 'မြန်မာစကားပြေ မူကြမ်း', group: 'G11/prose', status: 'DRAFT',
+      working: {
+        title: 'မြန်မာစကားပြေ မူကြမ်း', group: 'G11/prose', noteBlocks: [{ type: 'paragraph', text: 'စကားပြေ မှတ်စု။' }], pictures: [],
+        items: [{ q: 'ဝေါဟာရ', a: 'အဓိပ္ပာယ်ဖွင့်ဆိုချက်။' }],
+      },
+    }],
+    [phyId, {
+      id: phyId, version: 1, title: 'Chapter 1 Formulas', group: 'G10/phy/formulas', status: 'PUBLISHED',
+      working: {
+        title: 'Chapter 1 Formulas', group: 'G10/phy/formulas', noteBlocks: [], pictures: [],
+        items: [
+          { q: 'Expression for a physical quantity', a: '$Q = Nu$' },
+          { q: 'Conversion for foot', a: '$1\\text{ ft} = 0.3048\\text{ m}$' },
+        ],
+      },
+    }],
+    [enId, {
+      id: enId, version: 1, title: 'Unit 5 – Trains', group: 'G10/en/dialogues', status: 'PUBLISHED',
+      working: {
+        title: 'Unit 5 – Trains', group: 'G10/en/dialogues', pictures: [], items: [],
+        noteBlocks: [
+          { type: 'paragraph', text: 'A: Where did you go on your holiday?' },
+          { type: 'paragraph', text: 'B: I went to Bagan with my parents.' },
+        ],
+      },
+    }],
+  ]);
+  let failNextSaveWithConflict = false;
+
+  await firebase(page);
+  await api(page, (url, request) => {
+    const path = url.pathname;
+    if (path === '/v1/me') return { json: { id: reviewerId, permissions: ['admin:read', 'question.read', 'question.create', 'question.publish'] } };
+    if (path === '/v1/admin/dashboard') return { json: { published: 0, drafts: 0, awaitingReview: 0, recent: [],
+      assigned: { explanations: 0, reports: 0 }, openReports: null } };
+    if (path === '/v1/admin/notes' && request.method() === 'GET') {
+      return { json: Array.from(store.values(), ({ working: _w, ...summary }) => summary) };
+    }
+    if (path.startsWith('/v1/admin/notes/') && request.method() === 'GET') {
+      const noteId = path.split('/').at(-1);
+      const entry = store.get(noteId);
+      return entry ? { json: entry } : { status: 404, json: {} };
+    }
+    if (path === '/v1/admin/notes' && request.method() === 'POST') {
+      if (failNextSaveWithConflict) {
+        failNextSaveWithConflict = false;
+        return { status: 409, json: { message: 'Reload this note before saving.' } };
+      }
+      const body = request.postDataJSON();
+      const idToSave = body.id ?? 'e'.repeat(64);
+      const next = {
+        id: idToSave,
+        version: body.version + 1,
+        title: body.note.title,
+        group: body.note.group,
+        status: body.status,
+        working: body.note,
+      };
+      store.set(idToSave, next);
+      return { json: next };
+    }
+    return { json: [] };
+  });
+
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await login(page, 5173);
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Notes', exact: true }).click();
+
+  // Subject tabs show counts and Myanmar poetry topic loads automatically
+  const myTab = page.getByRole('tab', { name: /Myanmar/ });
+  await expect(myTab).toContainText('2');
+  await expect(page.getByLabel('Topic title')).toHaveValue('သီကုံးပန်းသွင်နေ့တိုင်းဆင်');
+
+  // Filter by status, section, grade, and search
+  await page.getByRole('button', { name: /^Draft/ }).click();
+  await expect(page.locator('.notes-index-row')).toHaveCount(1);
+  await expect(page.locator('.notes-index-row')).toContainText('မြန်မာစကားပြေ မူကြမ်း');
+  await page.getByRole('button', { name: /^All/ }).click();
+  await page.getByLabel('Filter grade').selectOption('G10');
+  await page.getByLabel('Filter section').selectOption('poetry');
+  await expect(page.locator('.notes-index-row')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Use dark theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'Use light theme' }).click();
+
+  // Physics formulas: live KaTeX preview, card add/reorder, incomplete validation jump
+  await page.getByRole('tab', { name: /Physics/ }).click();
+  await expect(page.getByLabel('Topic title')).toHaveValue('Chapter 1 Formulas');
+  await expect(page.locator('.notes-card-math-preview .katex').first()).toBeVisible();
+
+  await page.locator('.notes-section-head').getByRole('button', { name: 'Add card' }).click();
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByRole('alert')).toContainText('Complete both sides of card 3.');
+  await page.locator('.notes-card-item').nth(2).locator('textarea').first().fill('Speed');
+  await page.locator('.notes-card-item').nth(2).locator('textarea').nth(1).fill('$v = s/t$');
+  await page.getByRole('button', { name: 'Move card 3 up' }).click();
+  await expect(page.locator('.notes-card-item').nth(1).locator('textarea').first()).toHaveValue('Speed');
+
+  // Save draft, then verify Discard reverts unsaved edits
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+  await page.getByLabel('Topic title').fill('Temp edit');
+  await page.getByRole('button', { name: 'Discard' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard edits' }).click();
+  await expect(page.getByLabel('Topic title')).toHaveValue('Chapter 1 Formulas');
+
+  // Publish confirmation dialog
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Publish this topic to learners?');
+  await page.getByRole('dialog').getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible();
+
+  // Conflict recovery via Reload latest
+  failNextSaveWithConflict = true;
+  await page.getByLabel('Topic title').fill('Conflicting edit');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByRole('alert')).toContainText('Reload the latest version before saving.');
+  await page.getByRole('button', { name: 'Reload latest' }).click();
+  await expect(page.getByLabel('Topic title')).toHaveValue('Chapter 1 Formulas');
+
+  // Archive and Restore & publish
+  await page.getByRole('button', { name: 'Archive topic' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Archive topic' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Archived' })).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('This topic is archived');
+  await page.getByRole('button', { name: 'Restore & publish' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Restore & publish' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible();
+
+  // Preview mode: tap-to-reveal cards + Show/Hide all + Phone width toggle
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(page.locator('.notes-preview-frame')).toBeVisible();
+  await page.locator('.notes-recall-trigger').first().click();
+  await expect(page.locator('.notes-recall-answer').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Show all answers' }).click();
+  await expect(page.locator('.notes-recall-answer')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Phone width' }).click();
+  await expect(page.locator('.notes-preview-phone')).toBeVisible();
+  await page.getByRole('button', { name: 'Hide all answers' }).click();
+  await expect(page.locator('.notes-recall-answer')).toHaveCount(0);
+
+  // English dialogue bubbles in learner preview
+  await page.getByRole('tab', { name: /English/ }).click();
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(page.locator('.notes-dialogue-turn.is-first')).toContainText('Where did you go');
+  await expect(page.locator('.notes-dialogue-turn.is-other')).toContainText('I went to Bagan');
+
+  // Myanmar language toggle keeps workspace intact
+  await page.getByRole('button', { name: 'မြန်မာ', exact: true }).click();
+  await expect(page.locator('.notes-preview-badge')).toContainText('သင်ယူသူ မြင်ကွင်း');
+
+  // Mobile master-detail flow and zero horizontal overflow
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: /စာရင်းသို့/ }).click();
+  await expect(page.locator('.notes-sidebar')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.locator('.notes-index-row').first().click();
+  await expect(page.locator('.notes-editor-shell')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

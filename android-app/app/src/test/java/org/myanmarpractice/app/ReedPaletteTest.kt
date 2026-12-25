@@ -88,6 +88,20 @@ class ReedPaletteTest {
         }
     }
 
+    @Test fun buyPremiumCardAdaptsToLightAndDarkThemesWithContrast() {
+        val light = ReedLightColors.buyPremiumCardColors()
+        val dark = ReedDarkColors.buyPremiumCardColors()
+        assertTrue("light card gradient should use a light surface", light.gradientStart.luminance() > 0.7f)
+        assertTrue("dark card gradient should use a dark surface", dark.gradientStart.luminance() < 0.1f)
+        for ((mode, card) in listOf("light" to light, "dark" to dark)) {
+            assertContrast("$mode premium card title start", card.title, card.gradientStart, 4.5f)
+            assertContrast("$mode premium card title end", card.title, card.gradientEnd, 4.5f)
+            assertContrast("$mode premium card body start", card.body, card.gradientStart, 4.5f)
+            assertContrast("$mode premium card body end", card.body, card.gradientEnd, 4.5f)
+            assertContrast("$mode premium card action", card.actionContent, card.actionContainer, 4.5f)
+        }
+    }
+
     private fun assertContrast(label: String, ink: Color, fill: Color, threshold: Float) {
         val first = ink.luminance()
         val second = fill.luminance()

@@ -48,6 +48,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -545,15 +546,48 @@ internal fun StudyMenu(
     }
 }
 
+internal data class PremiumCardColors(
+    val gradientStart: Color,
+    val gradientEnd: Color,
+    val border: Color,
+    val title: Color,
+    val body: Color,
+    val actionContainer: Color,
+    val actionContent: Color,
+)
+
+internal fun ColorScheme.buyPremiumCardColors(): PremiumCardColors = if (isReedDark) {
+    PremiumCardColors(
+        gradientStart = ReedPalette.SurfaceElevated,
+        gradientEnd = ReedPalette.Background,
+        border = ReedPalette.Primary,
+        title = ReedPalette.DarkPrimary,
+        body = ReedPalette.TextPrimary,
+        actionContainer = ReedPalette.DarkPrimary,
+        actionContent = ReedPalette.OnPrimary,
+    )
+} else {
+    PremiumCardColors(
+        gradientStart = ReedPalette.Paper,
+        gradientEnd = ReedPalette.LightPrimaryContainer,
+        border = ReedPalette.Primary,
+        title = ReedPalette.LightPrimary,
+        body = onSurface,
+        actionContainer = ReedPalette.Primary,
+        actionContent = ReedPalette.OnPrimary,
+    )
+}
+
 @Composable
 internal fun BuyPremiumCard(enabled: Boolean, open: () -> Unit) {
+    val card = MaterialTheme.colorScheme.buyPremiumCardColors()
     Surface(
         onClick = open, enabled = enabled, modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge, border = BorderStroke(1.dp, ReedPalette.Primary),
-        contentColor = ReedPalette.TextPrimary,
+        shape = MaterialTheme.shapes.extraLarge, border = BorderStroke(1.dp, card.border),
+        color = card.gradientStart, contentColor = card.body,
     ) {
         Column(
-            Modifier.background(Brush.linearGradient(listOf(ReedPalette.SurfaceElevated, ReedPalette.Background)))
+            Modifier.background(Brush.linearGradient(listOf(card.gradientStart, card.gradientEnd)))
                 .padding(ReedLayout.inset),
             verticalArrangement = Arrangement.spacedBy(ReedLayout.cardPadding),
         ) {
@@ -561,18 +595,19 @@ internal fun BuyPremiumCard(enabled: Boolean, open: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(ReedLayout.cardPadding)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReedLayout.gap)) {
                     Text(stringResource(R.string.upgrade_premium), style = MaterialTheme.typography.titleLarge,
-                        color = ReedPalette.DarkPrimary)
-                    Text(stringResource(R.string.premium_all_chapters), style = MaterialTheme.typography.bodyMedium)
+                        color = card.title)
+                    Text(stringResource(R.string.premium_all_chapters), style = MaterialTheme.typography.bodyMedium,
+                        color = card.body)
                 }
                 Image(painterResource(R.drawable.reed_3d_crown), contentDescription = null,
                     modifier = Modifier.size(if (LocalDensity.current.fontScale > 1.3f) 52.dp else 88.dp))
             }
-            Surface(color = ReedPalette.DarkPrimary, contentColor = ReedPalette.Background,
+            Surface(color = card.actionContainer, contentColor = card.actionContent,
                 shape = MaterialTheme.shapes.large) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.buy_premium), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    NavigationChevron()
+                    NavigationChevron(color = card.actionContent)
                 }
             }
         }

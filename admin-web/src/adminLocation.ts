@@ -1,7 +1,7 @@
 export type SearchChanges = Record<string, string | undefined>;
 export type QueueLocation = {
   search: URLSearchParams;
-  updateSearch: (changes: SearchChanges) => void;
+  updateSearch: (changes: SearchChanges, replace?: boolean) => void;
 };
 
 export function pickSearch(search: URLSearchParams, keys: readonly string[]) {

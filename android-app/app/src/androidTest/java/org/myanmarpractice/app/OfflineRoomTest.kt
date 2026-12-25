@@ -146,7 +146,6 @@ class OfflineRoomTest {
                 val run = practice.start(owner, pack.id, setOf("topic"), 1)
                 sessionId = run.session.id
                 practice.draft(owner, sessionId, run.session.items.single().id, setOf("b"))
-                assertNull(practice.active(other))
                 assertTrue(dao.packs(other).isEmpty())
             }
             // Restore the v3 columns and schema marker on the populated fixture before upgrading again.
@@ -161,7 +160,7 @@ class OfflineRoomTest {
             Room.databaseBuilder(context, LocalDatabase::class.java, name).build().useTestDatabase { db ->
                 val practice = OfflinePractice(db, gson, OfflineAccess(context))
                 assertEquals(legacyPayload, db.offline().questions(owner, pack.id).single().payload)
-                val restored = requireNotNull(practice.active(owner))
+                val restored = practice.run(owner, sessionId)
                 assertEquals(sessionId, restored.session.id)
                 assertEquals(setOf("b"), restored.draft)
                 val item = restored.session.items.single().id
@@ -210,6 +209,30 @@ class OfflineRoomTest {
                 assertNull(retried.result)
                 assertEquals(revision.questionId, retried.items.single().revision.questionId)
                 assertNull(retried.items.single().feedback)
+
+                // Discarding an unanswered session deletes it and its pending outbox entry.
+                val pendingCountBeforeDiscard = db.outbox().pending(owner, 50).size
+                practice.discard(owner, retried.id)
+                assertNull(db.offline().session(owner, retried.id))
+                assertTrue(db.outbox().pending(owner, 50).none { it.aggregateId == retried.id })
+                assertTrue(db.outbox().pending(owner, 50).size < pendingCountBeforeDiscard)
+
+                // closeAbandoned completes answered sessions and deletes unanswered ones.
+                val emptyRun = practice.start(owner, pack.id, setOf("topic"), 1)
+                val partialRun = practice.start(owner, pack.id, setOf("topic"), 1)
+                practice.draft(owner, partialRun.session.id, partialRun.session.items.single().id, setOf("a"))
+                practice.answer(owner, partialRun.session.id, partialRun.session.items.single().id)
+                assertTrue(practice.closeAbandoned(owner))
+                assertNull(db.offline().session(owner, emptyRun.session.id))
+                assertTrue(db.outbox().pending(owner, 50).none { it.aggregateId == emptyRun.session.id })
+                val finalized = requireNotNull(db.offline().session(owner, partialRun.session.id))
+                assertTrue(finalized.completedAt != null)
+                assertTrue(db.outbox().pending(owner, 50).any {
+                    it.aggregateId == partialRun.session.id && it.operation == "PRACTICE_COMPLETE"
+                })
+                val historyIds = practice.history(owner, 0).items.map { it.id }
+                assertTrue(partialRun.session.id in historyIds)
+                assertFalse(emptyRun.session.id in historyIds)
             }
         } finally {
             context.deleteDatabase(name)

@@ -64,7 +64,6 @@ internal fun OfflineLibrary(state: PracticeState, vm: PracticeViewModel, section
     when (section) {
         R.string.section_downloaded -> {
             if (state.offline) Text(stringResource(R.string.offline_library_description))
-            if (local.active) StudyLink(stringResource(R.string.resume_saved_practice), !state.busy, StudyTone.Slate, onClick = vm::resumeOffline)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SecondaryButton(enabled = !state.busy, onClick = { vm.offlineHistory() }) { Text(stringResource(R.string.history)) }
                 SecondaryButton(enabled = !state.busy, onClick = { vm.offlineCollection(review = false) }) { Text(stringResource(R.string.bookmarks)) }

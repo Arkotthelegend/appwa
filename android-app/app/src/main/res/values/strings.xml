@@ -18,7 +18,7 @@
     <string name="profile_photo_sharing_reload">ကိုယ်ရေးပုံ ပြောင်းသွားပါပြီ။ မျှဝေဖို့ ပုံကို ပြန်ဖွင့်ပါ။</string>
     <string name="leave_session_question">ဒီဖြေဆိုမှုကနေ ထွက်မလား။</string>
     <string name="exam_leave_notice">သိမ်းထားတဲ့ အဖြေတွေ ကျန်နေပါမယ်။ ထွက်သွားရင်လည်း စာမေးပွဲအချိန် ဆက်ကုန်နေပါမယ်။</string>
-    <string name="practice_leave_notice">အဖြေတွေကို သိမ်းထားပြီးပါပြီ။ ယနေ့ စာမျက်နှာကနေ ပြန်ဆက်ဖြေနိုင်ပါတယ်။</string>
+    <string name="practice_leave_notice">ထွက်လိုက်ပါက ဤလေ့ကျင့်မှု ပြီးဆုံးသွားပါမည်။ ဖြေဆိုပြီးသား အဖြေများကို သိမ်းထားပေးပါမည်။</string>
     <string name="leave_session">ထွက်ရန်</string>
     <string name="continue_answering">ဆက်ဖြေရန်</string>
     <string name="app_name">Reed</string>
@@ -29,7 +29,7 @@
     <string name="confirm_account_sign_out">Reed အကောင့်မှ ထွက်မလား။</string>
     <string name="account_sign_out_notice">ဒီအကောင့်ကို ပြန်သုံးဖို့ အကောင့်ပြန်ဝင်ရပါမယ်။</string>
     <string name="stay_signed_in">အကောင့် ဆက်သုံးရန်</string>
-    <string name="pause_session">ခေတ္တ ထွက်ရန်</string>
+    <string name="pause_session">ဖြေဆိုမှုမှ ထွက်ရန်</string>
     <string name="go_back">ပြန်သွားရန်</string>
     <string name="premium_locked_title">Premium မေးခွန်းများ ပိတ်ထားသည်</string>
     <string name="premium_locked_body">ဤမေးခွန်းများအတွက် လက်ရှိ အသုံးပြုခွင့် လိုအပ်ပါသည်။</string>
@@ -82,7 +82,6 @@
     <string name="welcome">မင်္ဂလာပါ</string>
     <string name="reload_home">ပင်မစာမျက်နှာ ပြန်ဖွင့်ရန်</string>
     <string name="home_offline_message">ဆာဗာနှင့် ချိတ်ဆက်၍ မရပါ။ ဒေါင်းလုဒ်လုပ်ထားသော မေးခွန်းများကို ဆက်ဖြေနိုင်ပါသည်။</string>
-    <string name="resume_offline_practice">အော့ဖ်လိုင်း လေ့ကျင့်မှု ဆက်ရန်</string>
     <string name="offline_library">အော့ဖ်လိုင်း မေးခွန်းများ</string>
     <string name="todays_practice">ယနေ့ လေ့ကျင့်မှု</string>
     <string name="daily_question_count">%1$s / %2$s မေးခွန်း</string>
@@ -90,7 +89,6 @@
     <string name="resume_exam">စာမေးပွဲ ဆက်ဖြေရန်</string>
     <string name="today_connection_required">%1$s · အင်တာနက် လိုအပ်သည်</string>
     <string name="latest_exam_result">နောက်ဆုံး စာမေးပွဲရလဒ်</string>
-    <string name="resume_practice_subject">လေ့ကျင့်မှု ဆက်ရန် · %1$s</string>
     <string name="start_regular_practice">ပုံမှန် လေ့ကျင့်ရန်</string>
     <string name="review_wrong_answers">အဖြေမှားများ ပြန်လေ့ကျင့်ရန်</string>
     <string name="bookmarked_questions">မှတ်ထားသော မေးခွန်းများ</string>
@@ -305,7 +303,7 @@
     <string name="faq_review_title">ငွေပေးချေမှု စစ်ဆေးချက်</string>
     <string name="faq_review_answer">နောက်ဆုံး ငွေပေးချေမှု စစ်ဆေးချက်တွေကို အောက်မှာ ကြည့်နိုင်ပါတယ်။</string>
     <string name="faq_offline_title">အော့ဖ်လိုင်း လေ့ကျင့်မှု</string>
-    <string name="faq_offline_answer">အင်တာနက်ရှိချိန်တွင် မေးခွန်းအစုကို ဒေါင်းလုဒ်လုပ်ပါ။ အင်တာနက်မရှိချိန်တွင် ယနေ့မှ အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပါ သို့မဟုတ် မပြီးသေးသည့် အော့ဖ်လိုင်း လေ့ကျင့်မှုကို ဆက်လုပ်ပါ။ ရလဒ်ကို ဖုန်းထဲတွင် သိမ်းထားပြီး သင့်အကောင့်သို့ ပို့ပြီးကြောင်း ရလဒ် စာမျက်နှာတွင် ပြပါမည်။ ပို့ရာတွင် စစ်ဆေးရန် လိုပါက ရလဒ်သည် ဖုန်းထဲတွင် ရှိနေပါမည်။ အင်တာနက် ပြန်ရလျှင် ဘာသာရပ်နှင့် လေ့ကျင့်ခဲ့သည့် ခန့်မှန်းအချိန်ကို ဖော်ပြပြီး အောက်တွင် အကူအညီ တောင်းပါ။</string>
+    <string name="faq_offline_answer">အင်တာနက်ရှိချိန်တွင် မေးခွန်းအစုကို ဒေါင်းလုဒ်လုပ်ပါ။ အင်တာနက်မရှိချိန်တွင် ယနေ့မှ အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပြီး လေ့ကျင့်နိုင်ပါသည်။ ရလဒ်ကို ဖုန်းထဲတွင် သိမ်းထားပြီး သင့်အကောင့်သို့ ပို့ပြီးကြောင်း ရလဒ် စာမျက်နှာတွင် ပြပါမည်။ ပို့ရာတွင် စစ်ဆေးရန် လိုပါက ရလဒ်သည် ဖုန်းထဲတွင် ရှိနေပါမည်။ အင်တာနက် ပြန်ရလျှင် ဘာသာရပ်နှင့် လေ့ကျင့်ခဲ့သည့် ခန့်မှန်းအချိန်ကို ဖော်ပြပြီး အောက်တွင် အကူအညီ တောင်းပါ။</string>
     <string name="review_submitted">စစ်ဆေးရန် တင်ပြီး</string>
     <string name="review_in_progress">စစ်ဆေးနေသည်</string>
     <string name="review_needs_info">အချက်အလက် ထပ်ဖြည့်ရန် လိုအပ်သည်</string>
@@ -384,7 +382,6 @@
     <string name="offline_server_error">ဆာဗာနှင့် ဆက်သွယ်၍ မရပါ။ ခဏစောင့်ပြီး ပြန်စမ်းပါ။</string>
     <string name="download_incomplete">ဒေါင်းလုဒ် မပြီးသေးပါ။ အင်တာနက်ချိတ်ဆက်မှု စစ်ပြီး ပြန်စမ်းပါ။</string>
     <string name="offline_library_description">ဒေါင်းလုဒ်လုပ်ထားတဲ့ မေးခွန်းတွေကို အင်တာနက်မရှိလည်း ဖြေနိုင်ပါတယ်။</string>
-    <string name="resume_saved_practice">သိမ်းထားသော လေ့ကျင့်မှု ဆက်ရန်</string>
     <string name="history">မှတ်တမ်း</string>
     <string name="bookmarks">မှတ်သားချက်များ</string>
     <string name="review_wrong_offline">အဖြေမှားများ ပြန်လေ့ကျင့်ရန်</string>

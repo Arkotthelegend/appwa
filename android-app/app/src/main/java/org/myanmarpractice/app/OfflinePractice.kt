@@ -68,11 +68,30 @@ class OfflinePractice @Inject constructor(
         create(owner, requireNotNull(dao.pack(owner, row.packId)), listOf(row))
     }
 
-    private suspend fun activeSession(owner: String): OfflineSession? =
-        dao.activeSessions(owner).firstOrNull { readable(it, dao.items(owner, it.id)) }
+    suspend fun discard(owner: String, id: String) = db.withTransaction {
+        val session = dao.session(owner, id) ?: return@withTransaction
+        if (session.completedAt != null || dao.items(owner, id).any { it.answeredAt != null }) return@withTransaction
+        db.outbox().deletePendingForAggregate(owner, id)
+        dao.deleteIncompleteSession(owner, id)
+    }
 
-    suspend fun active(owner: String): OfflineRun? = activeSession(owner)?.let { run(owner, it.id) }
-    suspend fun hasActive(owner: String) = activeSession(owner) != null
+    suspend fun closeAbandoned(owner: String): Boolean = db.withTransaction {
+        var finalized = false
+        for (session in dao.activeSessions(owner)) {
+            val items = dao.items(owner, session.id)
+            val lastAnswer = items.mapNotNull { it.answeredAt }.maxOrNull()
+            if (lastAnswer != null) {
+                val completedAt = lastAnswer.coerceAtLeast(session.startedAt)
+                dao.saveSession(session.copy(completedAt = completedAt, draft = "[]"))
+                event(owner, session.id, "PRACTICE_COMPLETE", "sessionId" to session.id, "completedAt" to iso(completedAt))
+                finalized = true
+            } else {
+                db.outbox().deletePendingForAggregate(owner, session.id)
+                dao.deleteIncompleteSession(owner, session.id)
+            }
+        }
+        finalized
+    }
 
     suspend fun run(owner: String, id: String): OfflineRun = db.withTransaction { view(owned(owner, id)) }
 

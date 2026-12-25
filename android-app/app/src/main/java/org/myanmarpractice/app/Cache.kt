@@ -74,6 +74,9 @@ interface OutboxDao {
     @Query("DELETE FROM OutboxEntry WHERE ownerId = :ownerId AND operationId = :eventId")
     suspend fun acknowledge(ownerId: String, eventId: String)
 
+    @Query("DELETE FROM OutboxEntry WHERE ownerId = :ownerId AND aggregateId = :sessionId AND status = 'PENDING'")
+    suspend fun deletePendingForAggregate(ownerId: String, sessionId: String)
+
     @Query("""UPDATE OutboxEntry SET attemptCount = attemptCount + 1, status = :status, error = :error
         WHERE ownerId = :ownerId AND operationId = :eventId""")
     suspend fun failure(ownerId: String, eventId: String, status: String, error: String?)

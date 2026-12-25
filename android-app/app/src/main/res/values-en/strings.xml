@@ -18,7 +18,7 @@
     <string name="profile_photo_sharing_reload">Your profile photo changed. Reload it before sharing.</string>
     <string name="leave_session_question">Leave this session?</string>
     <string name="exam_leave_notice">Your saved answers will be kept. The exam timer will keep running.</string>
-    <string name="practice_leave_notice">Your answers are saved. You can resume from Home.</string>
+    <string name="practice_leave_notice">Leaving ends this practice session. Any answers you already submitted are saved.</string>
     <string name="leave_session">Leave</string>
     <string name="continue_answering">Keep answering</string>
     <string name="app_name">Reed</string>
@@ -82,7 +82,6 @@
     <string name="welcome">Hello</string>
     <string name="reload_home">Reload Home</string>
     <string name="home_offline_message">The server is unreachable. You can still answer downloaded questions.</string>
-    <string name="resume_offline_practice">Resume offline practice</string>
     <string name="offline_library">Offline library</string>
     <string name="todays_practice">Today’s practice</string>
     <string name="daily_question_count">%1$s / %2$s questions</string>
@@ -90,7 +89,6 @@
     <string name="resume_exam">Resume exam</string>
     <string name="today_connection_required">%1$s · Connection required</string>
     <string name="latest_exam_result">Latest exam result</string>
-    <string name="resume_practice_subject">Resume practice · %1$s</string>
     <string name="start_regular_practice">Start practice</string>
     <string name="review_wrong_answers">Review wrong answers</string>
     <string name="bookmarked_questions">Bookmarked questions</string>
@@ -307,7 +305,7 @@
     <string name="faq_review_title">Review status</string>
     <string name="faq_review_answer">Your latest review updates appear below.</string>
     <string name="faq_offline_title">Offline practice</string>
-    <string name="faq_offline_answer">Download a question pack while online. Once offline, open Offline library on Today or resume an active offline practice. Your result is saved on your phone and shows when it syncs to your account. If sync needs review, your result stays on your phone. When online, send a support request below and include the subject and approximate time of the practice.</string>
+    <string name="faq_offline_answer">Download a question pack while online. Once offline, open Offline library on Today to start practicing. Your result is saved on your phone and shows when it syncs to your account. If sync needs review, your result stays on your phone. When online, send a support request below and include the subject and approximate time of the practice.</string>
     <string name="review_submitted">Submitted for review</string>
     <string name="review_in_progress">Under review</string>
     <string name="review_needs_info">More information needed</string>
@@ -386,7 +384,6 @@
     <string name="offline_server_error">Couldn’t reach the server. Try again in a moment.</string>
     <string name="download_incomplete">The download didn’t finish. Check your connection and try again.</string>
     <string name="offline_library_description">Answer downloaded questions even without an internet connection.</string>
-    <string name="resume_saved_practice">Resume saved practice</string>
     <string name="history">History</string>
     <string name="bookmarks">Bookmarks</string>
     <string name="review_wrong_offline">Review wrong answers</string>

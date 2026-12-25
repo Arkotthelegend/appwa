@@ -339,7 +339,7 @@ private fun PracticeApp(
             title = { Text(stringResource(R.string.leave_session_question)) },
             text = { Text(if (exam) stringResource(R.string.exam_leave_notice)
                 else stringResource(R.string.practice_leave_notice)) },
-            confirmButton = { TextButton(onClick = { leavePractice = false; viewModel.home() }) { Text(stringResource(R.string.leave_session)) } },
+            confirmButton = { TextButton(onClick = { leavePractice = false; if (exam) viewModel.home() else viewModel.leaveSession() }) { Text(stringResource(R.string.leave_session)) } },
             dismissButton = { TextButton(onClick = { leavePractice = false }) { Text(stringResource(R.string.continue_answering)) } },
         )
     }

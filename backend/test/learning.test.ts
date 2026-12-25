@@ -1,8 +1,11 @@
 import 'reflect-metadata';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { scoreFor, sessionStatus } from '../src/learning-sessions';
-import { studyStreak } from '../src/learning-progress';
+import { LearningProgress, studyStreak } from '../src/learning-progress';
 import { gradeChoices } from '../src/practice';
+import type { Database } from '../src/database';
+import type { Curriculum } from '../src/curriculum';
+import type { LearningClock, LearningSessions } from '../src/learning-sessions';
 
 const options = [{ id: 'a', isCorrect: true }, { id: 'b', isCorrect: false }, { id: 'c', isCorrect: true }];
 
@@ -43,5 +46,26 @@ describe('Phase 3 learning rules', () => {
     expect(sessionStatus('EXAM', null, end)).toBe('ACTIVE');
     expect(sessionStatus('EXAM', new Date(end.getTime() - 1), end)).toBe('COMPLETED');
     expect(sessionStatus('EXAM', end, end)).toBe('EXPIRED');
+  });
+
+  it('excludes uncompleted practice sessions from history while keeping active exams', async () => {
+    const findMany = vi.fn().mockResolvedValue([]);
+    const expire = vi.fn().mockResolvedValue(undefined);
+    const progress = new LearningProgress(
+      { practiceSession: { findMany } } as unknown as Database,
+      { expire } as unknown as LearningSessions,
+      {} as LearningClock,
+      {} as Curriculum,
+    );
+    await progress.history('user-1');
+    expect(expire).toHaveBeenCalledWith('user-1');
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        userId: 'user-1',
+        competitionEventId: null,
+        items: { some: {} },
+        NOT: { mode: 'PRACTICE', completedAt: null },
+      }),
+    }));
   });
 });

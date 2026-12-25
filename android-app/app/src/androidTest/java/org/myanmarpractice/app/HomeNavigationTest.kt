@@ -56,8 +56,7 @@ class HomeNavigationTest {
                     TodayPracticeActions(
                         state.value,
                         startSession = { actions.add("start $it") },
-                        resumeSession = { actions.add("resume $it") },
-                        resumeOffline = { actions.add("resume offline") },
+                        resumeExam = { actions.add("resume EXAM") },
                         openOfflineLibrary = { actions.add("offline library") },
                     )
                 }
@@ -68,13 +67,13 @@ class HomeNavigationTest {
         val library = compose.onNodeWithText("Offline library").assertIsEnabled()
         assertTrue(library.fetchSemanticsNode().boundsInRoot.top < offlineExam.fetchSemanticsNode().boundsInRoot.top)
         library.performClick()
-        compose.runOnIdle { state.value = state.value.copy(local = state.value.local.copy(active = true)) }
-        compose.onNodeWithText("Resume offline practice").assertIsEnabled().performClick()
-        compose.onNodeWithText("Offline library").assertDoesNotExist()
+        compose.onNodeWithText("Resume offline practice").assertDoesNotExist()
+        compose.onNodeWithText("Resume practice", substring = true).assertDoesNotExist()
 
         compose.runOnIdle { state.value = state.value.copy(offline = false) }
+        compose.onNodeWithText("Offline library").assertDoesNotExist()
         compose.onNodeWithText("Resume exam").assertIsEnabled().performClick()
-        compose.runOnIdle { assertEquals(listOf("offline library", "resume offline", "resume EXAM"), actions) }
+        compose.runOnIdle { assertEquals(listOf("offline library", "resume EXAM"), actions) }
     }
 
     @Test fun leaderboardCentersTheWinnerAndShowsEveryRankOnce() {

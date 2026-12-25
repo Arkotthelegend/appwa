@@ -178,17 +178,17 @@ interface OfflineDao {
     @Query("SELECT * FROM OfflineSession WHERE ownerId = :owner AND id = :id")
     suspend fun session(owner: String, id: String): OfflineSession?
 
-    @Query("SELECT * FROM OfflineSession WHERE ownerId = :owner AND completedAt IS NULL ORDER BY startedAt DESC, id DESC LIMIT 1")
-    suspend fun active(owner: String): OfflineSession?
-
     @Query("SELECT * FROM OfflineSession WHERE ownerId = :owner AND completedAt IS NULL ORDER BY startedAt DESC, id DESC")
     suspend fun activeSessions(owner: String): List<OfflineSession>
+
+    @Query("DELETE FROM OfflineSession WHERE ownerId = :owner AND id = :id AND completedAt IS NULL")
+    suspend fun deleteIncompleteSession(owner: String, id: String)
 
     @Query("""SELECT s.*,
         (SELECT count(*) FROM OfflineSessionItem i WHERE i.ownerId = s.ownerId AND i.sessionId = s.id) AS total,
         (SELECT count(*) FROM OfflineSessionItem i WHERE i.ownerId = s.ownerId AND i.sessionId = s.id AND i.answeredAt IS NOT NULL) AS answered,
         (SELECT count(*) FROM OfflineSessionItem i WHERE i.ownerId = s.ownerId AND i.sessionId = s.id AND i.correct = 1) AS correct
-        FROM (SELECT * FROM OfflineSession WHERE ownerId = :owner ORDER BY startedAt DESC, id DESC LIMIT :limit OFFSET :offset) s
+        FROM (SELECT * FROM OfflineSession WHERE ownerId = :owner AND completedAt IS NOT NULL ORDER BY startedAt DESC, id DESC LIMIT :limit OFFSET :offset) s
         ORDER BY s.startedAt DESC, s.id DESC""")
     suspend fun history(owner: String, limit: Int, offset: Int): List<OfflineHistorySummary>
 

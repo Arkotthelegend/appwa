@@ -11,7 +11,6 @@ data class OfflineUi(
     val conflicts: Int = 0,
     val answered: Int = 0,
     val bytes: Long = 0,
-    val active: Boolean = false,
     val catalog: List<PackCatalogItem> = emptyList(),
     val catalogNext: String? = null,
     val catalogLoaded: Boolean = false,

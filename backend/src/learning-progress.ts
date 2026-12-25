@@ -85,7 +85,7 @@ export class LearningProgress {
     }) : null;
     if (after && !cursor) throw new NotFoundException('History cursor not found');
     const rows = await this.db.practiceSession.findMany({
-      where: { userId, competitionEventId: null, items: { some: {} }, NOT: { source: 'OFFLINE', completedAt: null }, ...(cursor && { OR: [{ createdAt: { lt: cursor.createdAt } },
+      where: { userId, competitionEventId: null, items: { some: {} }, NOT: { mode: 'PRACTICE', completedAt: null }, ...(cursor && { OR: [{ createdAt: { lt: cursor.createdAt } },
         { createdAt: cursor.createdAt, id: { lt: cursor.id } }] }) },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: pageSize + 1,
       select: {

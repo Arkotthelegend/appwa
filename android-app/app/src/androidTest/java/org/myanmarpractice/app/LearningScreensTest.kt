@@ -188,21 +188,25 @@ class LearningScreensTest {
     @Test fun historyCombinesModeAndTimeAndKeepsOlderPagesReachable() {
         val zone = ZoneId.of("Asia/Yangon")
         val today = LocalDate.now(zone)
+        val practiceStart = today.atStartOfDay(zone).toInstant().toString()
         val practice = SessionRecord("p", Mode.PRACTICE, Subject("m", "Algebra"),
-            today.atStartOfDay(zone).toInstant().toString(),
-            null, SessionStatus.ACTIVE, 10, 3, null, null, null)
-        val exam = practice.copy(id = "e", mode = Mode.EXAM, subject = Subject("s", "Geometry"),
+            practiceStart, practiceStart, SessionStatus.COMPLETED, 10, 3, 2, 0.2, 45)
+        val abandonedPractice = practice.copy(id = "p-active", subject = Subject("bio", "Biology"),
+            completedAt = null, status = SessionStatus.ACTIVE, score = null, accuracy = null, durationSeconds = null)
+        val exam = abandonedPractice.copy(id = "e", mode = Mode.EXAM, subject = Subject("s", "Geometry"),
             createdAt = today.minusDays(1).atStartOfDay(zone).toInstant().toString())
         var opened = ""
         var loadRequests = 0
         compose.setContent {
             PracticeTheme(AppLanguage.English) {
-                PracticeHistoryScreen(PracticeState(history = listOf(practice, exam), nextHistory = "next"),
+                PracticeHistoryScreen(PracticeState(history = listOf(abandonedPractice, practice, exam), nextHistory = "next"),
                     offline = false, modifier = Modifier.fillMaxSize(), retry = {},
                     openRecord = { opened = it.id }, loadMore = { loadRequests++ })
             }
         }
 
+        compose.onNodeWithText("Biology").assertDoesNotExist()
+        compose.onNodeWithText("Algebra").assertIsDisplayed()
         compose.onNode(hasText("Timed exam") and isSelectable()).performClick()
         compose.onNodeWithText("Geometry").assertIsDisplayed().performClick()
         assertEquals("e", opened)
@@ -283,7 +287,7 @@ class LearningScreensTest {
                                 competitive = state.competitive.copy(profile = CompetitiveProfile(null, 1234, 1, null, emptyList(), emptyList()))),
                                 { dark = !dark }, { profileOpened = true }, {})
                             ScreenColumn(Modifier.weight(1f)) {
-                                TodayPracticeActions(state, { modes.add(it) }, {}, {}, {}) {
+                                TodayPracticeActions(state, { modes.add(it) }, {}, {}) {
                                     DailyExamTodayCard(state, { dailyOpened = true }, {}, {})
                                 }
                             }

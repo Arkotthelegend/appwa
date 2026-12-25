@@ -84,7 +84,8 @@ internal fun PracticeHistoryScreen(
     val zone = yangonZone
     val start = period.start(LocalDate.now(zone), zone)
     val records = state.history.filter { record ->
-        (mode == null || record.mode == mode) &&
+        !(record.mode == Mode.PRACTICE && record.status == SessionStatus.ACTIVE) &&
+            (mode == null || record.mode == mode) &&
             (start == null || !Instant.parse(record.createdAt).isBefore(start))
     }
     val hasNext = if (offline) state.local.next != null else state.nextHistory != null

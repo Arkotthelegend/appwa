@@ -94,7 +94,6 @@ data class PracticeState(
     val run: LearningRun? = null,
     val countdown: ExamCountdown? = null,
     val summary: LearningSummary? = null,
-    val activePractice: LearningSession? = null,
     val activeExam: LearningSession? = null,
     val subjectStats: List<Breakdown> = emptyList(),
     val topicStats: List<Breakdown> = emptyList(),
@@ -188,7 +187,6 @@ class PracticeViewModel @Inject constructor(
         if (localAccount != null) {
             useAccount(localAccount)
             if (offlineSettings.connected()) refreshDashboard(resumeExam = true)
-            else offlinePractice.active(localAccount.id)?.let(::showOffline)
             return@perform
         }
         if (!offlineSettings.connected()) {
@@ -229,11 +227,11 @@ class PracticeViewModel @Inject constructor(
     }
 
     private suspend fun useAccount(account: Account) {
-        mutable.update { it.copy(account = account, screen = Screen.Home, offline = !offlineSettings.connected(),
-            local = it.local.copy(active = false)) }
-        updateActive(account.id)
+        mutable.update { it.copy(account = account, screen = Screen.Home, offline = !offlineSettings.connected()) }
+        val finalized = offlinePractice.closeAbandoned(account.id)
         observeOffline(account.id)
         offlineWork.enable(account.id)
+        if (finalized) offlineWork.enqueueSync(account.id)
         if (offlineSettings.connected()) refreshAccess(account.id)
     }
 
@@ -380,7 +378,36 @@ class PracticeViewModel @Inject constructor(
 
     fun home() = perform {
         mutable.update { it.copy(screen = Screen.Home, run = null, countdown = null, reportOpen = false, reportNotice = null, offlineRun = false) }
-        updateActive(owner())
+        if (offlineSettings.connected()) refreshDashboard()
+    }
+
+    fun leaveSession() = perform {
+        val state = mutable.value
+        val run = state.run
+        if (run != null && run.session.mode == Mode.PRACTICE && run.session.result == null) {
+            val answered = run.session.items.any { it.feedback != null }
+            if (state.offlineRun) {
+                val accountId = owner()
+                if (answered) {
+                    offlinePractice.finish(accountId, run.session.id)
+                    offlineWork.enqueueSync(accountId)
+                } else {
+                    offlinePractice.discard(accountId, run.session.id)
+                }
+            } else if (answered) {
+                try {
+                    repository.finish(Mode.PRACTICE, run.session.id)
+                    telemetry.event(ReedTelemetry.Event.PRACTICE_COMPLETED)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (expired: SignInRequired) {
+                    throw expired
+                } catch (_: Exception) {
+                    // Best-effort completion: a transient network failure must not trap the user on the question screen.
+                }
+            }
+        }
+        mutable.update { it.copy(screen = Screen.Home, run = null, countdown = null, reportOpen = false, reportNotice = null, offlineRun = false) }
         if (offlineSettings.connected()) refreshDashboard()
     }
 
@@ -488,9 +515,12 @@ class PracticeViewModel @Inject constructor(
         dashboardCards = viewModelScope.launch {
             try {
                 coroutineScope {
-                    launch { loadCard(owner, { repository.active(Mode.PRACTICE) }) { copy(activePractice = it) } }
                     launch { loadCard(owner, { repository.summary() }) { copy(summary = it) } }
-                    launch { loadCard(owner, { repository.history(null) }) { copy(history = it.items) } }
+                    launch {
+                        loadCard(owner, { repository.history(null) }) {
+                            copy(history = it.items.filterNot { item -> item.mode == Mode.PRACTICE && item.status == SessionStatus.ACTIVE })
+                        }
+                    }
                     launch { loadCard(owner, { competitions.profile() }) { copy(competitive = competitive.copy(profile = it)) } }
                     launch {
                         loadCard(owner, { competitions.dailyExamToday() }) {
@@ -593,9 +623,9 @@ class PracticeViewModel @Inject constructor(
         }
     }
 
-    fun resume(mode: Mode) = perform {
-        val previous = if (mode == Mode.EXAM) mutable.value.activeExam else mutable.value.activePractice
-        val session = previous?.let { repository.session(mode, it.id) } ?: repository.active(mode)
+    fun resumeExam() = perform {
+        val previous = mutable.value.activeExam
+        val session = previous?.let { repository.session(Mode.EXAM, it.id) } ?: repository.active(Mode.EXAM)
         if (session != null) show(session)
         else dashboard()
     }
@@ -1229,7 +1259,14 @@ class PracticeViewModel @Inject constructor(
             val subjectStats = subjects.await()
             val topicStats = topics.await()
             val history = recent.await()
-            mutable.update { it.copy(summary = statistics, subjectStats = subjectStats, topicStats = topicStats, history = history.items) }
+            mutable.update {
+                it.copy(
+                    summary = statistics,
+                    subjectStats = subjectStats,
+                    topicStats = topicStats,
+                    history = history.items.filterNot { item -> item.mode == Mode.PRACTICE && item.status == SessionStatus.ACTIVE },
+                )
+            }
         }
     }
 
@@ -1237,7 +1274,8 @@ class PracticeViewModel @Inject constructor(
         val after = if (more) mutable.value.nextHistory ?: return@perform else null
         if (!more) mutable.update { it.copy(screen = Screen.History, history = emptyList(), nextHistory = null) }
         val page = repository.history(after)
-        mutable.update { it.copy(history = if (more) it.history + page.items else page.items, nextHistory = page.next) }
+        val filtered = page.items.filterNot { item -> item.mode == Mode.PRACTICE && item.status == SessionStatus.ACTIVE }
+        mutable.update { it.copy(history = if (more) it.history + filtered else filtered, nextHistory = page.next) }
     }
 
     private var resultOrigin: Pair<String, Screen>? = null
@@ -1695,7 +1733,6 @@ class PracticeViewModel @Inject constructor(
             local = it.local.copy(preview = null, catalogLoading = false, catalogFailed = false,
                 catalogLoaded = false, catalog = emptyList(), catalogNext = null)) }
         val owner = owner()
-        updateActive(owner)
         val bytes = downloads.bytes(owner)
         updateLocal(owner) { it.copy(bytes = bytes) }
     }
@@ -1810,8 +1847,6 @@ class PracticeViewModel @Inject constructor(
         practiceCueEvents.tryEmit(PracticeCue.Start)
     }
 
-    fun resumeOffline() = perform { offlinePractice.active(owner())?.let(::showOffline) }
-
     fun offlineHistory(more: Boolean = false) = perform {
         val after = if (more) mutable.value.local.next ?: return@perform else 0
         val page = offlinePractice.history(owner(), after)
@@ -1848,7 +1883,6 @@ class PracticeViewModel @Inject constructor(
         val owner = owner()
         showOffline(write(owner))
         offlineWork.enqueueSync(owner)
-        updateActive(owner)
     }
 
     private fun showOffline(run: OfflineRun) {
@@ -1868,19 +1902,13 @@ class PracticeViewModel @Inject constructor(
                 val current = mutable.value
                 if (current.account?.id != owner || !current.offlineRun || current.run?.session?.id != sessionId) return@collectLatest
                 if (current.run.session.result == null) {
-                    mutable.update { it.copy(screen = Screen.AccessLocked, run = null, offlineRun = false,
-                        local = it.local.copy(active = false)) }
+                    mutable.update { it.copy(screen = Screen.AccessLocked, run = null, offlineRun = false) }
                 } else {
                     val locked = offlinePractice.run(owner, sessionId)
                     mutable.update { it.copy(run = LearningRun(locked.session)) }
                 }
             }
         }
-    }
-
-    private suspend fun updateActive(owner: String) {
-        val active = offlinePractice.hasActive(owner)
-        updateLocal(owner) { it.copy(active = active) }
     }
 
     private fun updateLocal(owner: String, update: (OfflineUi) -> OfflineUi) {

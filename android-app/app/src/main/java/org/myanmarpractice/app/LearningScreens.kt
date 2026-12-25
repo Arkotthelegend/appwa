@@ -352,7 +352,7 @@ private fun TodayScreen(state: PracticeState, vm: PracticeViewModel) {
     if (state.offline) StudyPanel(tone = StudyTone.Warning) {
         Text(stringResource(R.string.home_offline_message))
     }
-    TodayPracticeActions(state, vm::subjects, vm::resume, vm::resumeOffline, vm::offlineLibrary) {
+    TodayPracticeActions(state, vm::subjects, vm::resumeExam, vm::offlineLibrary) {
         DailyExamTodayCard(state, vm::openDailyExamDetails, vm::joinDailyExam, vm::openDailyExamLeaderboard, vm::home)
     }
 }
@@ -361,8 +361,7 @@ private fun TodayScreen(state: PracticeState, vm: PracticeViewModel) {
 internal fun TodayPracticeActions(
     state: PracticeState,
     startSession: (Mode) -> Unit,
-    resumeSession: (Mode) -> Unit,
-    resumeOffline: () -> Unit,
+    resumeExam: () -> Unit,
     openOfflineLibrary: () -> Unit,
     daily: @Composable () -> Unit = {},
 ) {
@@ -370,28 +369,19 @@ internal fun TodayPracticeActions(
     val exam = state.activeExam?.let {
         val title = stringResource(if (it.result == null) R.string.resume_exam else R.string.latest_exam_result)
         val label = if (online) title else stringResource(R.string.today_connection_required, title)
-        TodayAction(label, PracticeIcon.Timer, enabled = online) { resumeSession(Mode.EXAM) }
+        TodayAction(label, PracticeIcon.Timer, enabled = online) { resumeExam() }
     }
-    val practice = state.activePractice?.let {
-        TodayAction(stringResource(R.string.resume_practice_subject, it.subject?.name ?: stringResource(R.string.daily_exam_title)), PracticeIcon.Play, enabled = online) {
-            resumeSession(Mode.PRACTICE)
-        }
-    }
-    val offline = when {
-        state.local.active -> TodayAction(stringResource(R.string.resume_offline_practice), PracticeIcon.Download, open = resumeOffline)
-        !online -> TodayAction(stringResource(R.string.offline_library), PracticeIcon.Download, open = openOfflineLibrary)
-        else -> null
-    }
+    val offline = if (!online) TodayAction(stringResource(R.string.offline_library), PracticeIcon.Download, open = openOfflineLibrary) else null
     val primary = when {
         state.offline && offline != null -> offline
         exam != null && state.activeExam?.result == null -> exam
-        else -> practice
+        else -> null
     }
     Action(stringResource(R.string.choose_subject), online && !state.busy && !state.curriculumSaving,
         primary = true, icon = PracticeIcon.Notebook) { startSession(Mode.PRACTICE) }
     daily()
     TodayPracticeCard(state.summary, primary, state.busy)
-    val otherActions = listOfNotNull(exam, practice, offline).filter { it !== primary }
+    val otherActions = listOfNotNull(exam, offline).filter { it !== primary }
     if (otherActions.isNotEmpty()) DividedList {
         otherActions.forEachIndexed { index, action ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

@@ -764,8 +764,8 @@
     "my": "Premium အသုံးပြုခွင့်"
   },
   "faq_offline_answer": {
-    "en": "Download a question pack while online. Once offline, open Offline library on Today or resume an active offline practice. Your result is saved on your phone and shows when it syncs to your account. If sync needs review, your result stays on your phone. When online, send a support request below and include the subject and approximate time of the practice.",
-    "my": "အင်တာနက်ရှိချိန်တွင် မေးခွန်းအစုကို ဒေါင်းလုဒ်လုပ်ပါ။ အင်တာနက်မရှိချိန်တွင် ယနေ့မှ အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပါ သို့မဟုတ် မပြီးသေးသည့် အော့ဖ်လိုင်း လေ့ကျင့်မှုကို ဆက်လုပ်ပါ။ ရလဒ်ကို ဖုန်းထဲတွင် သိမ်းထားပြီး သင့်အကောင့်သို့ ပို့ပြီးကြောင်း ရလဒ် စာမျက်နှာတွင် ပြပါမည်။ ပို့ရာတွင် စစ်ဆေးရန် လိုပါက ရလဒ်သည် ဖုန်းထဲတွင် ရှိနေပါမည်။ အင်တာနက် ပြန်ရလျှင် ဘာသာရပ်နှင့် လေ့ကျင့်ခဲ့သည့် ခန့်မှန်းအချိန်ကို ဖော်ပြပြီး အောက်တွင် အကူအညီ တောင်းပါ။"
+    "en": "Download a question pack while online. Once offline, open Offline library on Today to start practicing. Your result is saved on your phone and shows when it syncs to your account. If sync needs review, your result stays on your phone. When online, send a support request below and include the subject and approximate time of the practice.",
+    "my": "အင်တာနက်ရှိချိန်တွင် မေးခွန်းအစုကို ဒေါင်းလုဒ်လုပ်ပါ။ အင်တာနက်မရှိချိန်တွင် ယနေ့မှ အော့ဖ်လိုင်း မေးခွန်းများကို ဖွင့်ပြီး လေ့ကျင့်နိုင်ပါသည်။ ရလဒ်ကို ဖုန်းထဲတွင် သိမ်းထားပြီး သင့်အကောင့်သို့ ပို့ပြီးကြောင်း ရလဒ် စာမျက်နှာတွင် ပြပါမည်။ ပို့ရာတွင် စစ်ဆေးရန် လိုပါက ရလဒ်သည် ဖုန်းထဲတွင် ရှိနေပါမည်။ အင်တာနက် ပြန်ရလျှင် ဘာသာရပ်နှင့် လေ့ကျင့်ခဲ့သည့် ခန့်မှန်းအချိန်ကို ဖော်ပြပြီး အောက်တွင် အကူအညီ တောင်းပါ။"
   },
   "faq_offline_keywords": {
     "en": "offline|download|question pack|sync",
@@ -1529,7 +1529,7 @@
   },
   "pause_session": {
     "en": "Leave session",
-    "my": "ခေတ္တ ထွက်ရန်"
+    "my": "ဖြေဆိုမှုမှ ထွက်ရန်"
   },
   "payment_hold_details": {
     "en": "We could not match your reference to an incoming transfer. Check your transaction and payment history for updates.",
@@ -1660,8 +1660,8 @@
     "my": "လေ့ကျင့်မှု မှတ်တမ်း"
   },
   "practice_leave_notice": {
-    "en": "Your answers are saved. You can resume from Home.",
-    "my": "အဖြေတွေကို သိမ်းထားပြီးပါပြီ။ ယနေ့ စာမျက်နှာကနေ ပြန်ဆက်ဖြေနိုင်ပါတယ်။"
+    "en": "Leaving ends this practice session. Any answers you already submitted are saved.",
+    "my": "ထွက်လိုက်ပါက ဤလေ့ကျင့်မှု ပြီးဆုံးသွားပါမည်။ ဖြေဆိုပြီးသား အဖြေများကို သိမ်းထားပေးပါမည်။"
   },
   "practice_more": {
     "en": "Practice more",

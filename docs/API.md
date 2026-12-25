@@ -145,7 +145,7 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `GET /v1/practice/sessions/:id/state` | Restore the ordered practice session and saved feedback |
 | `POST /v1/practice/sessions/:id/complete` | Complete practice, including a partially answered session |
 | `GET /v1/practice/sessions/:id/result` | Detailed completed practice result |
-| `GET /v1/learning/active?mode=PRACTICE\|EXAM` | Most recent unfinished session or `{ session: null }` |
+| `GET /v1/learning/active?mode=PRACTICE\|EXAM` | Most recent unfinished session or `{ session: null }`. Current Android builds call only `mode=EXAM`; `mode=PRACTICE` is retained for compatibility with older clients. |
 | `POST /v1/exams` | Start or retry an exam using its request UUID |
 | `GET /v1/exams/:id` | Restore saved choices, flags, timing and status |
 | `PUT /v1/exams/:id/answers/:itemId` | Record a visit, save an answer, or change its review mark |
@@ -154,7 +154,7 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `GET /v1/progress` | Cumulative `{ subject, answered, correct }` per subject |
 | `GET /v1/progress/summary` | Totals, distinct questions, last practice, daily goal, streak, `todayAnswered` and `todayCorrect` by Myanmar date. The completed-session count includes only sessions with at least one question. |
 | `GET /v1/progress/subjects` and `/v1/progress/topics` | Grade counts and accuracy for attempted subjects and topics |
-| `GET /v1/progress/history?after=…` | Session history with cursor pagination. Only sessions with at least one question appear. |
+| `GET /v1/progress/history?after=…` | Session history with cursor pagination. Only sessions with at least one question appear. Uncompleted practice sessions are omitted; active timed exams remain listed. |
 | `GET /v1/bookmarks` | Owner's saved questions, optionally filtered by subject |
 | `POST /v1/bookmarks` | Save `{ questionId }` idempotently |
 | `DELETE /v1/bookmarks/:id` | Remove the stable question ID from the owner's bookmarks |

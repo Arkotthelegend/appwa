@@ -59,6 +59,7 @@ class PracticeRepository @Inject constructor(
     }
 
     suspend fun access(owner: String) = sessions.authorized(owner) { api.access(it) }
+    suspend fun appRelease() = api.appRelease()
     suspend fun paymentProducts() = api.paymentProducts()
     suspend fun paymentPackageImage(product: PaymentProduct): Bitmap? {
         val key = "${product.id}:${product.version}"

@@ -202,6 +202,8 @@ internal fun LearningHome(
                     onSoundsChange = setSoundsEnabled,
                     busy = state.busy,
                     offline = state.offline,
+                    appUpdate = state.appUpdate,
+                    onCheckUpdateClick = { vm.checkAppUpdate(manual = true) },
                     onSignOutClick = { confirmSignOut = true },
                     onDeleteAccountClick = {
                         deleteAcknowledged = false
@@ -300,6 +302,8 @@ private fun AccountSettingsCard(
     onSoundsChange: (Boolean) -> Unit,
     busy: Boolean,
     offline: Boolean,
+    appUpdate: AppUpdateUi,
+    onCheckUpdateClick: () -> Unit,
     onSignOutClick: () -> Unit,
     onDeleteAccountClick: () -> Unit,
 ) {
@@ -415,6 +419,57 @@ private fun AccountSettingsCard(
                     modifier = Modifier.weight(1f),
                 )
                 NavigationChevron(color = colors.error.copy(alpha = 0.7f))
+            }
+            if (BuildConfig.IN_APP_APK_UPDATE) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                    color = colors.outlineVariant.copy(alpha = 0.35f),
+                )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable(
+                                enabled = appUpdate.status != AppUpdateStatus.CHECKING &&
+                                    appUpdate.status != AppUpdateStatus.DOWNLOADING,
+                                role = Role.Button,
+                                onClick = onCheckUpdateClick,
+                            )
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.app_update_check),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.onSurface,
+                            )
+                            Text(
+                                text = "v${BuildConfig.VERSION_NAME}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                            )
+                        }
+                        NavigationChevron()
+                    }
+                    val updateNote = when (appUpdate.status) {
+                        AppUpdateStatus.CHECKING -> stringResource(R.string.app_update_checking)
+                        AppUpdateStatus.UP_TO_DATE -> stringResource(R.string.app_update_up_to_date)
+                        AppUpdateStatus.ERROR -> appUpdate.error?.let { stringResource(it) }
+                        else -> null
+                    }
+                    if (updateNote != null && appUpdate.available == null) {
+                        Text(
+                            text = updateNote,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (appUpdate.status == AppUpdateStatus.ERROR) colors.error else colors.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                        )
+                    }
+                }
             }
             if (privacyUrl != null) {
                 HorizontalDivider(

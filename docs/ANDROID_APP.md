@@ -127,6 +127,8 @@ In Help’s **Requests** tab, each request shows its topic, date, and current st
 
 To sign out, open **Account → Settings → Sign out** and confirm. Choose **Stay signed in** to return to Account.
 
+Open **Account → Settings → Check for updates** (အပ်ဒိတ် စစ်ဆေးရန်) to check for a newer direct APK release manually. Reed also checks automatically on launch when online. When an update is available, tap **Update now** (ယခု အပ်ဒိတ်လုပ်ရန်) to download and SHA-256 verify the APK in-app, grant **Install unknown apps** if prompted, and tap **Install now** (ယခု ထည့်သွင်းရန်) to upgrade in place while keeping your account and offline packs. If the update is required, the dialog stays visible until installed. **Download in browser** is available as a fallback.
+
 Open **Account → Settings → Privacy policy** (ကိုယ်ရေးလုံခြုံမှု မူဝါဒ) or the **Privacy policy** link on the sign-in screen to read Reed’s bilingual privacy policy in the browser.
 
 To permanently delete your account while online, open **Account → Settings → Delete account** (အကောင့်ဖျက်ရန်), check the confirmation box, and tap **Delete permanently** (အပြီးတိုင် ဖျက်ရန်). This removes your Firebase sign-in account, profile photo, bookmarks, support tickets, support chat history, learning profile, non-ranked practice history, and local offline data. Anonymized finalized competition records (*Deleted learner*) and required payment audit ledgers remain retained. If Firebase requires a recent sign-in, sign out, sign back in, and retry. Staff accounts cannot be self-deleted from the learner app.

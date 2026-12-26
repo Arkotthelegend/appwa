@@ -1,5 +1,14 @@
 # Admin CMS
 
+## Direct APK app updates
+
+Open **Administration → App updates** (`?desk=app-release`, Superadmin only) to publish or pause in-app OTA APK releases for direct-distribution Android builds (`org.reedlearning.app`).
+
+1. Enter the new release's `versionCode` (higher than the previously distributed APK), `versionName` (e.g. `1.0.1`), and `minVersionCode` (devices below this code see a mandatory, non-dismissible update prompt).
+2. Paste the direct HTTPS URL to the signed APK (e.g. GitHub Releases, Cloudflare R2, or static hosting) and its 64-character hexadecimal **SHA-256** checksum.
+3. Add short English and Myanmar release notes, then click **Publish update**.
+4. Copy the permanent landing-page link (`/v1/app-release/download`) or metadata JSON (`/v1/app-release`) for your website download button. Use **Pause / clear release** to stop update prompts without redeploying.
+
 ## Subject notes
 
 Open **Content → Notes** (မှတ်စုများ, `?desk=notes`). The editor starts with 58 Myanmar topics and 140 Physics, Chemistry, Economics and English topics. Use **Grammar notes** for the separate Grammar library and its Premium self-checks. Question type filters apply to the question bank.

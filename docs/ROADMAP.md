@@ -1,5 +1,13 @@
 # Reed development roadmap
 
+## Direct APK distribution & in-app OTA updater, December 26, 2026
+
+Client switched to **direct APK distribution** from the landing page (`org.reedlearning.app`, no Play Store upload). Re-enabled full KPay/Wave payments (`KPAY_REFERENCE_SUBMISSION = true`) on `release`, added `AppRelease` (`20261226010000_app_release`), `GET /v1/app-release`, `GET /v1/app-release/download`, Superadmin `GET/PUT/DELETE /v1/admin/app-release`, **Admin → Administration → App updates** (`AppReleaseDesk.tsx`), the Android in-app OTA self-updater (`AppUpdater.kt`, HTTPS + SHA-256 verification + `FileProvider` + `REQUEST_INSTALL_PACKAGES` + optional/forced prompts + **Account → Settings → Check for updates**), and updated `signed-release` CI to build and verify signed `.apk` artifacts. [Verification record](PHASE_PROGRESS.md#direct-apk-distribution--in-app-ota-updater-december-26-2026)
+
+Local verification passed backend build/lint/`203` unit tests, Admin CMS lint + Firebase Vite build, and Android `59` unit tests, `lintDebug`, `assembleDebug`, `assembleBeta`, and R8-shrunk `assembleRelease`. Built signed production `Reed-1.0.0.apk` (`6,225,320` bytes, SHA-256 `d5b0a5ec3ce6289543516c146469993b989ba384e6b7f2d78925eea4aafc4155`, `KPAY_REFERENCE_SUBMISSION=true`, `IN_APP_APK_UPDATE=true`, `FIREBASE_TELEMETRY_AVAILABLE=true`).
+
+Pending rollout: apply `20261226010000_app_release` on Supabase, push and deploy Render API + Render Admin + Firebase `hosting:admin`, upload `Reed-1.0.0.apk` to HTTPS storage, publish it in **Admin → App updates**, point the landing page Download button at `/v1/app-release/download`, and run a physical-device test including one live OTA upgrade (`1.0.0` → `1.0.1`).
+
 ## Google Play Store readiness, December 26, 2026
 
 Implemented code blockers for a consumption-only Google Play release (`org.reedlearning.app`, keeping `org.myanmarpractice.app.beta` for private beta): account deletion (`20261226000000_account_deletion`, `DELETE /v1/me`, in-app UI + local cleanup, and public web form), bilingual Privacy Policy (`GET /legal/privacy`) and Account Deletion (`GET/POST /legal/delete-account`) pages, `X-Reed-Distribution: play` support chat/FAQ filtering, Play-safe locked-chapter labels, release signing config, R8/ProGuard (`proguard-rules.pro`), and `:app:bundleRelease` / `signed-release` CI workflow. Local verification passed backend build/lint/198 unit tests and Android 55 unit tests, `lintDebug`, `assembleDebug`, `assembleBeta`, `assembleRelease`, and R8-minified `bundleRelease` (`app-release.aab`, 10,424,913 bytes; Gson DTO field names preserved in `mapping.txt`). [Verification record](PHASE_PROGRESS.md#google-play-store-readiness-december-26-2026) · [Play compliance guide](GOOGLE_PLAY_COMPLIANCE.md)

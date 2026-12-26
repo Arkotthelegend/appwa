@@ -2,6 +2,12 @@
 
 The Phase 8 API verifies Firebase ID tokens with the Admin SDK before checking the account and resolving the PostgreSQL UUID. Staff permissions remain server-side. The API generates an `X-Request-Id` and records sanitized error metadata. Help answers are plain text with audited staff edits and version checks. Android diagnostics are available only on configured builds and require tester opt-in. [Authentication](AUTHENTICATION.md) · [Phase 8 audit](PHASE8_AUDIT.md)
 
+## Direct APK self-updates
+
+- `GET /v1/app-release` and `GET /v1/app-release/download` are public metadata/redirect endpoints. Only Superadmins (`admin.manage` + `superadmin === true`) can publish or clear releases via `PUT`/`DELETE /v1/admin/app-release`, with optimistic version locking and audit logging (`app_release.publish` / `app_release.clear`).
+- Release URLs must use `https://` with no embedded credentials, and the client verifies final redirect targets remain HTTPS before enforcing a 150 MiB download ceiling and matching the full **SHA-256** checksum before invoking Android's installer via `FileProvider`.
+- Keep the direct release signing keystore strictly offline/restricted; Android rejects in-place updates from a different signer.
+
 ## Account deletion and legal endpoints
 
 - `DELETE /v1/me` requires `{ "confirm": true }`, blocks staff accounts (`UserRole` rows) before calling Firebase (`403 STAFF_ACCOUNT_PROTECTED`), and deletes the Firebase account before modifying PostgreSQL so `REAUTH_REQUIRED` or upstream failures leave local data untouched.

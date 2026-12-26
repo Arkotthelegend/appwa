@@ -15,14 +15,14 @@ on:
         description: Android version name for the signed APK
         type: string
       signed_release:
-        description: Build a signed Google Play AAB using the play-release environment
+        description: Build a signed direct-distribution release APK using the play-release environment
         type: boolean
         default: false
       release_version_code:
-        description: Increasing Android version code for the signed Play AAB
+        description: Increasing Android version code for the signed release APK
         type: string
       release_version_name:
-        description: Android version name for the signed Play AAB
+        description: Android version name for the signed release APK
         type: string
 
 permissions:
@@ -102,7 +102,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
-      - run: bash gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleBeta :app:bundleRelease -PPRACTICE_API_RELEASE=https://api.example.com
+      - run: bash gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleBeta :app:assembleRelease -PPRACTICE_API_RELEASE=https://api.example.com
       - name: Enable emulator hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -256,7 +256,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
-      - name: Build and verify the signed Play AAB
+      - name: Build and verify the signed direct release APK
         env:
           PRACTICE_GOOGLE_WEB_CLIENT_ID: ${{ vars.PRACTICE_GOOGLE_WEB_CLIENT_ID }}
           PRACTICE_API_RELEASE: ${{ vars.PRACTICE_API_RELEASE }}
@@ -300,22 +300,26 @@ jobs:
           PY
             telemetry_flag=true
           fi
-          PRACTICE_FIREBASE_TELEMETRY="$telemetry_flag" bash gradlew :app:bundleRelease
-      - name: Verify AAB signature and record metadata
+          PRACTICE_FIREBASE_TELEMETRY="$telemetry_flag" bash gradlew :app:assembleRelease
+      - name: Verify APK signature and record metadata
         run: |
-          aab=app/build/outputs/bundle/release/app-release.aab
-          jarsigner -verify "$aab"
-          keytool -printcert -jarfile "$aab"
-          aab_digest=$(sha256sum "$aab")
-          printf 'git_sha=%s\npackage_id=%s\nversion_code=%s\nversion_name=%s\naab_sha256=%s\n' \
-            "$(git rev-parse HEAD)" "org.reedlearning.app" "${{ inputs.release_version_code }}" "${{ inputs.release_version_name }}" "${aab_digest%% *}" \
-            > "$(dirname "$aab")/release-metadata.txt"
+          apk=app/build/outputs/apk/release/app-release.apk
+          signature=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk")
+          cert_digest=$(awk -F ': ' '/^Signer #1 certificate SHA-256 digest:/ { print $2 }' <<< "$signature")
+          [[ "$cert_digest" =~ ^[[:xdigit:]]{64}$ ]]
+          apk_summary=$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" apk summary "$apk")
+          read -r package_id version_code version_name <<< "$apk_summary"
+          [[ "$package_id" == org.reedlearning.app && "$version_code" =~ ^[1-9][0-9]*$ && -n "$version_name" ]]
+          apk_digest=$(sha256sum "$apk")
+          printf 'git_sha=%s\npackage_id=%s\nversion_code=%s\nversion_name=%s\ncertificate_sha256=%s\napk_sha256=%s\n' \
+            "$(git rev-parse HEAD)" "$package_id" "$version_code" "$version_name" "$cert_digest" "${apk_digest%% *}" \
+            > "$(dirname "$apk")/release-metadata.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: reed-signed-release-${{ inputs.release_version_code }}-${{ github.sha }}
           path: |
-            android-app/app/build/outputs/bundle/release/app-release.aab
-            android-app/app/build/outputs/bundle/release/release-metadata.txt
+            android-app/app/build/outputs/apk/release/app-release.apk
+            android-app/app/build/outputs/apk/release/release-metadata.txt
             android-app/app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
           retention-days: 7

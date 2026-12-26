@@ -4,6 +4,15 @@
 
 Public `GET /v1/notes` returns an array of `{id, liveVersion}` for published edits and archive markers. No row means use bundled content. `GET /v1/notes/:id` returns `{version, topicId, topic}` with the stable Android ID. Null topic removes that ID. Never-published drafts return 404. Fetch changed entries only, match the manifest version before activating and retain the last complete cache through failures.
 
+## Direct APK releases (OTA self-updater)
+
+Public `GET /v1/app-release` (`Cache-Control: public, max-age=60`, `Access-Control-Allow-Origin: *`) returns `{ published: false }` when no release is active, or `{ published: true, versionCode, versionName, minVersionCode, apkUrl, sha256, notesEn, notesMy, updatedAt }`. Public `GET /v1/app-release/download` responds with `302` redirect to the current `apkUrl` (or `404` when unpublished) so landing pages can keep a permanent download link.
+
+Superadmin-only routes (require `admin.manage` and `superadmin === true`):
+- `GET /v1/admin/app-release` returns `{ release, version }`.
+- `PUT /v1/admin/app-release` accepts `{ version, versionCode, versionName, minVersionCode, apkUrl, sha256, notesEn, notesMy }`, validates HTTPS URL (no credentials), 64-hex SHA-256, and `minVersionCode <= versionCode`, enforces optimistic `version` locking (`409` on conflict), and writes an `app_release.publish` audit event.
+- `DELETE /v1/admin/app-release` clears the published release, pauses update prompts, and writes an `app_release.clear` audit event.
+
 Authenticated `GET /v1/admin/notes` lists summaries. Append `/:id` for the working document. POST to the collection with optional id, working version (0 for new or untouched), status DRAFT, PUBLISHED or ARCHIVED, and note. A note contains title, group, items (q/a), noteBlocks (type/text) and pictures (caption/data URL). Groups use G10–G12 with poetry, prose, play or figures for Myanmar, phy/definitions or phy/formulas, chem/definitions, eco/definitions, en/dialogues or en/qa. Max request 5 MiB. The response includes the saved working document with processed images. Stale writes return 409. [Permissions](AUTHENTICATION.md#subject-notes) · [Limits](ADMIN_CMS.md#subject-notes)
 
 ## Android app text

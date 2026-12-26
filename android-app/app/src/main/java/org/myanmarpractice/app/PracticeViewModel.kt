@@ -119,6 +119,7 @@ data class PracticeState(
     val subjectNoteTopicId: String? = null,
     val grammarCatalog: GrammarCatalog? = null,
     val grammarSyncing: Boolean = false,
+    val appUpdate: AppUpdateUi = AppUpdateUi(),
 ) {
     val questionKey: String?
         get() = if (screen == Screen.Question) run?.let { it.session.items.getOrNull(it.index)?.id } else null
@@ -136,6 +137,7 @@ class PracticeViewModel @Inject constructor(
     private val offlineSettings: OfflineSettings,
     private val competitions: CompetitionRepository,
     private val telemetry: ReedTelemetry,
+    private val appUpdater: AppUpdateDownloader,
 ) : ViewModel() {
     private val mutable = MutableStateFlow(PracticeState())
     private val practiceCueEvents = MutableSharedFlow<PracticeCue>(extraBufferCapacity = 1)
@@ -156,6 +158,8 @@ class PracticeViewModel @Inject constructor(
     private var profilePhotoRequest: Job? = null
     private var profilePhotoReading = false
     private var offlineAccessWatch: Job? = null
+    private var updateCheckJob: Job? = null
+    private var updateDownloadJob: Job? = null
     private val examWrites = ExamWrites(viewModelScope, save = { id, answer ->
         val session = repository.saveExam(id, answer.itemId, ExamAnswerInput(optionIds = answer.optionIds))
         val current = mutable.value
@@ -177,7 +181,141 @@ class PracticeViewModel @Inject constructor(
         }
     })
 
-    init { restore() }
+    init {
+        restore()
+        if (BuildConfig.IN_APP_APK_UPDATE) {
+            appUpdater.pruneOld(BuildConfig.VERSION_CODE)
+            checkAppUpdate(manual = false)
+        }
+    }
+
+    fun checkAppUpdate(manual: Boolean = false) {
+        if (!BuildConfig.IN_APP_APK_UPDATE) return
+        val currentStatus = mutable.value.appUpdate.status
+        if (currentStatus == AppUpdateStatus.DOWNLOADING || currentStatus == AppUpdateStatus.VERIFYING) return
+        updateCheckJob?.cancel()
+        if (manual) {
+            mutable.update {
+                it.copy(appUpdate = it.appUpdate.copy(status = AppUpdateStatus.CHECKING, error = null))
+            }
+        }
+        updateCheckJob = viewModelScope.launch {
+            try {
+                if (!offlineSettings.connected()) {
+                    if (manual) {
+                        mutable.update {
+                            it.copy(appUpdate = it.appUpdate.copy(status = AppUpdateStatus.ERROR, error = R.string.app_update_offline))
+                        }
+                    }
+                    return@launch
+                }
+                val release = repository.appRelease()
+                val available = evaluateAppUpdate(BuildConfig.VERSION_CODE, release)
+                if (available == null) {
+                    mutable.update {
+                        it.copy(
+                            appUpdate = AppUpdateUi(
+                                status = if (manual) AppUpdateStatus.UP_TO_DATE else AppUpdateStatus.IDLE,
+                            ),
+                        )
+                    }
+                } else {
+                    mutable.update { state ->
+                        val prev = state.appUpdate
+                        val sameRelease = prev.available?.versionCode == available.versionCode &&
+                            prev.available.sha256 == available.sha256
+                        if (sameRelease && prev.status in setOf(AppUpdateStatus.PERMISSION_REQUIRED, AppUpdateStatus.READY_TO_INSTALL)) {
+                            state.copy(appUpdate = prev.copy(available = available, dismissed = false))
+                        } else {
+                            state.copy(
+                                appUpdate = AppUpdateUi(
+                                    status = AppUpdateStatus.AVAILABLE,
+                                    available = available,
+                                    dismissed = false,
+                                ),
+                            )
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (manual) {
+                    mutable.update {
+                        it.copy(appUpdate = it.appUpdate.copy(status = AppUpdateStatus.ERROR, error = R.string.app_update_check_failed))
+                    }
+                }
+            }
+        }
+    }
+
+    fun startAppUpdate() {
+        val update = mutable.value.appUpdate.available ?: return
+        if (updateDownloadJob?.isActive == true) return
+        updateDownloadJob = viewModelScope.launch {
+            mutable.update {
+                it.copy(
+                    appUpdate = it.appUpdate.copy(
+                        status = AppUpdateStatus.DOWNLOADING,
+                        downloadedBytes = 0L,
+                        totalBytes = -1L,
+                        error = null,
+                    ),
+                )
+            }
+            try {
+                val apkFile = appUpdater.downloadVerified(update) { downloaded, total ->
+                    mutable.update { state ->
+                        if (state.appUpdate.available?.versionCode != update.versionCode) state
+                        else state.copy(
+                            appUpdate = state.appUpdate.copy(
+                                status = if (total > 0L && downloaded >= total) AppUpdateStatus.VERIFYING else AppUpdateStatus.DOWNLOADING,
+                                downloadedBytes = downloaded,
+                                totalBytes = total,
+                            ),
+                        )
+                    }
+                }
+                val canInstall = appUpdater.canInstallPackages()
+                mutable.update { state ->
+                    state.copy(
+                        appUpdate = state.appUpdate.copy(
+                            status = if (canInstall) AppUpdateStatus.READY_TO_INSTALL else AppUpdateStatus.PERMISSION_REQUIRED,
+                            apkFile = apkFile,
+                            error = null,
+                        ),
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: UpdateIntegrityException) {
+                mutable.update {
+                    it.copy(appUpdate = it.appUpdate.copy(status = AppUpdateStatus.ERROR, error = R.string.app_update_checksum_failed))
+                }
+            } catch (_: Exception) {
+                mutable.update {
+                    it.copy(appUpdate = it.appUpdate.copy(status = AppUpdateStatus.ERROR, error = R.string.app_update_download_failed))
+                }
+            }
+        }
+    }
+
+    fun dismissAppUpdate() {
+        mutable.update { state ->
+            if (state.appUpdate.available?.mandatory == true) state
+            else state.copy(appUpdate = state.appUpdate.copy(dismissed = true))
+        }
+    }
+
+    fun onResumeAppUpdateCheck() {
+        val current = mutable.value.appUpdate
+        if (current.status == AppUpdateStatus.PERMISSION_REQUIRED && current.apkFile != null && appUpdater.canInstallPackages()) {
+            mutable.update { it.copy(appUpdate = current.copy(status = AppUpdateStatus.READY_TO_INSTALL)) }
+        }
+    }
+
+    fun installUpdateIntent(apkFile: java.io.File) = appUpdater.installIntent(apkFile)
+    fun unknownSourcesIntent() = appUpdater.unknownSourcesIntent()
 
     val diagnosticsAvailable get() = telemetry.available
     val diagnosticsEnabled get() = telemetry.enabled

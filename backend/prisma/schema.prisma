@@ -1294,3 +1294,17 @@ model StudyNote {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
+
+model AppRelease {
+  id             String   @id @default("android-direct")
+  versionCode    Int
+  versionName    String
+  minVersionCode Int
+  apkUrl         String
+  sha256         String
+  notesEn        String   @default("")
+  notesMy        String   @default("")
+  version        Int      @default(1)
+  updatedById    String?  @db.Uuid
+  updatedAt      DateTime @updatedAt
+}

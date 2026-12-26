@@ -221,6 +221,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         applyDisplayRefreshRate()
+        viewModel.onResumeAppUpdateCheck()
     }
 
     @Suppress("DEPRECATION")
@@ -354,6 +355,23 @@ private fun PracticeApp(
             text = { Text(notice.feedback ?: stringResource(if (approved) R.string.payment_premium_details else R.string.payment_hold_details)) },
             confirmButton = { TextButton(onClick = { viewModel.dismissPaymentNotice(notice.id) }) { Text(stringResource(R.string.close)) } },
         )
+    }
+    state.appUpdate.available?.let { update ->
+        if (!state.appUpdate.dismissed && (update.mandatory || state.screen != Screen.Question)) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            AppUpdateDialog(
+                ui = state.appUpdate,
+                onStartDownload = viewModel::startAppUpdate,
+                onOpenUnknownSources = { runCatching { context.startActivity(viewModel.unknownSourcesIntent()) } },
+                onInstallReady = {
+                    state.appUpdate.apkFile?.let { file ->
+                        runCatching { context.startActivity(viewModel.installUpdateIntent(file)) }
+                    }
+                },
+                onDownloadInBrowser = { openExternalUrl(context, update.apkUrl) },
+                onDismiss = viewModel::dismissAppUpdate,
+            )
+        }
     }
     PracticeBackdrop {
         Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) { padding ->

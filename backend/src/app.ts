@@ -49,12 +49,13 @@ import { GitHubQuestionImports } from './github-question-imports';
 import { GitHubQuestionSource } from './github-question-source';
 import { GrammarNotesAdminController, GrammarNotesController } from './grammar-controller';
 import { NotesController } from './notes-controller';
+import { AppReleaseController } from './app-release-controller';
 import { AppTextController } from './app-text-controller';
 import { GrammarNotes } from './grammar-notes';
 import { LegalController } from './legal-controller';
 
 @Module({
-  controllers: [NotesController, AppTextController, LegalController, HealthController, IdentityController, ProfilePhotoController, AdminController, GitHubImportController, WorkflowController, PracticeController, LearningController,
+  controllers: [NotesController, AppTextController, AppReleaseController, LegalController, HealthController, IdentityController, ProfilePhotoController, AdminController, GitHubImportController, WorkflowController, PracticeController, LearningController,
     OfflineController, CompetitionController, CompetitionAdminController,
     DailyExamController, DailyExamAdminController, DailyExamSchedulerController,
     PaymentController, PaymentAdminController, ProductsController, EntitlementController, SupportController, SupportAdminController,

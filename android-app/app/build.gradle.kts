@@ -59,6 +59,7 @@ android {
         buildConfigField("String", "FIREBASE_PROJECT_ID", buildConfigString(setting("PRACTICE_FIREBASE_PROJECT_ID").trim()))
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", buildConfigString(setting("PRACTICE_GOOGLE_WEB_CLIENT_ID").trim()))
         buildConfigField("boolean", "FIREBASE_TELEMETRY_AVAILABLE", telemetryAvailable.toString())
+        buildConfigField("boolean", "IN_APP_APK_UPDATE", "true")
     }
     buildFeatures {
         compose = true
@@ -93,7 +94,7 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
-            buildConfigField("boolean", "KPAY_REFERENCE_SUBMISSION", "false")
+            buildConfigField("boolean", "KPAY_REFERENCE_SUBMISSION", "true")
             buildConfigField("String", "API_URL", buildConfigString(baseUrl("PRACTICE_API_RELEASE", "https://unconfigured.invalid")))
         }
         create("beta") {

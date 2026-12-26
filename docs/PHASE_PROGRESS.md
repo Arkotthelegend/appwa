@@ -1,5 +1,24 @@
 # Phase progress
 
+## Direct APK distribution & in-app OTA updater, December 26, 2026
+
+Windows working tree based on `4c63740`. Switched `org.reedlearning.app` (`release`) from Google Play consumption-only mode to **direct APK distribution** for the client's landing page:
+
+- **Backend:** Added `AppRelease` model and additive migration `20261226010000_app_release` (LF line endings), `AppReleaseController` (`GET /v1/app-release`, `GET /v1/app-release/download` 302 redirect, and Superadmin-only `GET/PUT/DELETE /v1/admin/app-release` with optimistic version locking and audit logs), and 5 unit tests in `backend/test/app-release.test.ts`.
+- **Admin CMS:** Added **Administration → App updates** (`admin-web/src/AppReleaseDesk.tsx`, Superadmin-only) with live status, copyable landing-page download and metadata URLs, forced-update `minVersionCode`, HTTPS URL and 64-hex SHA-256 validation, bilingual notes, and pause/clear support.
+- **Android:** Set `KPAY_REFERENCE_SUBMISSION = true` and `IN_APP_APK_UPDATE = true` on `release` (`org.reedlearning.app`, keeping R8 shrinking and `release` signing). Added `REQUEST_INSTALL_PACKAGES`, `FileProvider` (`res/xml/file_paths.xml`), `AppUpdater.kt` (HTTPS redirect-aware downloader, 150 MiB limit, SHA-256 verification, cached APK pruning, `ON_RESUME` unknown-sources return, optional/mandatory dialog, browser fallback), **Account → Settings → Check for updates**, bilingual strings, and 4 unit tests in `AppUpdaterTest.kt`.
+- **CI:** Updated `.github/workflows/ci.yml` so the `android` job builds `:app:assembleRelease` and `signed-release` verifies and uploads `app-release.apk`, `release-metadata.txt`, and `mapping.txt`.
+
+Verification:
+- **Backend:** `npm run build`, `npm run lint` (`tsc --noEmit`), and `npm test` passed (`20` passed, `7` DB suites skipped; `203` passed, `104` skipped, `0` failed).
+- **Admin CMS:** `npm run lint` and `npm run build -- --mode firebase` passed (`AppReleaseDesk-dbFezTjP.js` emitted).
+- **Android:** `:app:testDebugUnitTest` (`59` tests passed after fixing the SHA-256 expectation in `AppUpdaterTest.kt`), `:app:lintDebug`, `:app:assembleDebug`, `:app:assembleBeta`, and `:app:assembleRelease` passed (`BUILD SUCCESSFUL in 3m 43s`).
+- **Signed production APK:** Built and `apksigner` v2-verified `C:\Users\stephen\.reed-signing\direct-release-1.0.0\Reed-1.0.0.apk` (`org.reedlearning.app`, `1.0.0` code `1`, `6,225,320` bytes, SHA-256 `d5b0a5ec3ce6289543516c146469993b989ba384e6b7f2d78925eea4aafc4155`, signer cert SHA-256 `d6931e614b59b7dcc14a410f45d4ddb6d74599cc3fdab7a5cf77d3d558f70ecd`, `API_URL=https://reed-v0z7.onrender.com/`, `KPAY_REFERENCE_SUBMISSION=true`, `IN_APP_APK_UPDATE=true`, `FIREBASE_TELEMETRY_AVAILABLE=true`, Crashlytics mapping uploaded, `AppReleaseResponse` and `DeleteAccountRequest` preserved in `mapping.txt`).
+
+Pending rollout:
+- Apply `20261226010000_app_release` to production Supabase, deploy Render API, Render Admin, and Firebase `hosting:admin`.
+- Host `Reed-1.0.0.apk` on HTTPS object/release storage, publish it in **Admin → App updates**, point the client's landing page Download button to `https://reed-v0z7.onrender.com/v1/app-release/download`, and verify a physical-device install + KPay/Wave review + OTA update drill (`1.0.0` → `1.0.1`).
+
 ## Google Play Store readiness, December 26, 2026
 
 Windows working tree based on `f1c1d3c`. Implemented all code, packaging, and documentation blockers for a Google Play consumption-only release:

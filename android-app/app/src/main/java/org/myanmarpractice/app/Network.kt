@@ -119,6 +119,9 @@ interface PracticeApi {
     @GET("v1/app-text")
     suspend fun appText(@Query("version") version: Int): com.google.gson.JsonObject
 
+    @GET("v1/app-release")
+    suspend fun appRelease(): AppReleaseResponse
+
     @GET("v1/me")
     suspend fun account(@Header("Authorization") bearer: String): Account
 

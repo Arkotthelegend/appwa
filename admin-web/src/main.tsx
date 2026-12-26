@@ -5,6 +5,7 @@ import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } fr
 import {
   LayoutDashboard,
   Languages,
+  Download,
   HelpCircle,
   BookOpen,
   NotebookPen,
@@ -45,6 +46,7 @@ const PaymentDesk = lazy(() => import('./PaymentDesk').then(({ PaymentDesk }) =>
 const QuestionEditor = lazy(() => import('./QuestionEditor').then(({ QuestionEditor }) => ({ default: QuestionEditor })));
 const GitHubQuestionImport = lazy(() => import('./GitHubQuestionImport').then(({ GitHubQuestionImport }) => ({ default: GitHubQuestionImport })));
 const AppTextDesk = lazy(() => import('./AppTextDesk'));
+const AppReleaseDesk = lazy(() => import('./AppReleaseDesk'));
 const NotesDesk = lazy(() => import('./NotesDesk'));
 const GrammarDesk = lazy(() => import('./GrammarDesk').then(({ GrammarDesk }) => ({ default: GrammarDesk })));
 
@@ -138,7 +140,7 @@ function Login() {
   );
 }
 
-type Section = 'notes' | 'app-text' | 'dashboard' | 'questions' | 'grammar' | 'catalog' | 'explanations' | 'reports' | 'people' | 'audit' | 'competitions' | 'payments' | 'support';
+type Section = 'notes' | 'app-text' | 'app-release' | 'dashboard' | 'questions' | 'grammar' | 'catalog' | 'explanations' | 'reports' | 'people' | 'audit' | 'competitions' | 'payments' | 'support';
 type Account = { id: string; permissions: string[]; superadmin?: boolean };
 
 const sectionIcons: Record<Section, typeof LayoutDashboard> = {
@@ -147,6 +149,7 @@ const sectionIcons: Record<Section, typeof LayoutDashboard> = {
   notes: NotebookPen,
   grammar: BookOpen,
   'app-text': Languages,
+  'app-release': Download,
   catalog: FolderTree,
   explanations: FileText,
   reports: AlertTriangle,
@@ -161,7 +164,7 @@ const navigation: { title?: keyof Translations; sections: Section[] }[] = [
   { sections: ['dashboard'] },
   { title: 'navContent', sections: ['questions', 'notes', 'grammar'] },
   { title: 'navOperations', sections: ['competitions', 'payments', 'support'] },
-  { title: 'navAdministration', sections: ['app-text', 'people'] },
+  { title: 'navAdministration', sections: ['app-text', 'app-release', 'people'] },
 ];
 
 function Workspace({ email }: { email: string | null }) {
@@ -295,6 +298,7 @@ function Workspace({ email }: { email: string | null }) {
     overviewSection,
     { value: 'questions', label: t('navQuestions'), enabled: canReadQuestions },
     { value: 'app-text', label: lang === 'en' ? 'App text' : 'အက်ပ်စာသားများ', enabled: canManageAdmin },
+    { value: 'app-release', label: lang === 'en' ? 'App updates' : 'အက်ပ် အပ်ဒိတ်များ', enabled: Boolean(account?.superadmin && canManageAdmin) },
     { value: 'notes', label: lang === 'en' ? 'Notes' : 'မှတ်စုများ', enabled: canReadQuestions },
     { value: 'grammar', label: t('navGrammar'), enabled: canReadQuestions },
     { value: 'catalog', label: t('navCatalog'), enabled: can('catalog:write') || canReadQuestions },
@@ -590,6 +594,7 @@ function Workspace({ email }: { email: string | null }) {
             </div>}
             {activePage === 'explanations' && <ExplanationDesk {...queueLocation} can={can} userId={account.id} onEdit={open} />}
             {activePage === 'app-text' && <AppTextDesk onDirtyChange={onDirtyChange} />}
+            {activePage === 'app-release' && <AppReleaseDesk onDirtyChange={onDirtyChange} />}
             {activePage === 'notes' && <NotesDesk {...queueLocation} canWrite={can('question.create') && can('question.publish')} onDirtyChange={onDirtyChange} />}
             {activePage === 'grammar' && <GrammarDesk canWrite={can('question.create')} />}
             {(activePage === 'people' || activePage === 'audit') && (

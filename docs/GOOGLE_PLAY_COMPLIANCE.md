@@ -1,4 +1,8 @@
-# Google Play consumption-only design
+# Distribution mode (Direct APK vs. future Google Play)
+
+> **Current decision (December 26, 2026):** Reed ships via **direct APK distribution** from the client's landing page (`org.reedlearning.app`) with **no Google Play submission** at this time. Accordingly, `release` sets `KPAY_REFERENCE_SUBMISSION = true` (full KPay & Wave payments enabled) and `IN_APP_APK_UPDATE = true` (`REQUEST_INSTALL_PACKAGES` + `FileProvider` OTA self-updater). If Google Play distribution is ever revisited later, flip both flags to `false` on a Play-specific build type/flavor and strip `REQUEST_INSTALL_PACKAGES` via manifest merger so the backend switches to `X-Reed-Distribution: play`.
+
+The sections below retain the consumption-only Play reference design for future use.
 
 The `release` Android variant follows the consumption-only design for Google Play distribution. Users can sign in, use free content, refresh their Premium status, use content already granted to their accounts, view the Privacy Policy, and permanently delete their account. The KPay and Wave reference form and history are enabled only in the `debug` and privately distributed `beta` variants (`BuildConfig.KPAY_REFERENCE_SUBMISSION = true`).
 

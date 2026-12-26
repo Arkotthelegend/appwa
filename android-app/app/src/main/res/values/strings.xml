@@ -708,4 +708,24 @@
     <string name="delete_account_staff_blocked">ဝန်ထမ်းအကောင့်များကို ဤအက်ပ်မှ ဖျက်သိမ်း၍ မရပါ။</string>
     <string name="delete_account_failed">အကောင့်ဖျက်သိမ်း၍ မရပါ။ ထပ်မံကြိုးစားပါ။</string>
     <string name="delete_account_done">သင့်အကောင့်ကို အပြီးတိုင် ဖျက်သိမ်းပြီးပါပြီ။</string>
+    <string name="app_update_check">အပ်ဒိတ် စစ်ဆေးရန်</string>
+    <string name="app_update_checking">အပ်ဒိတ် စစ်ဆေးနေပါသည်…</string>
+    <string name="app_update_up_to_date">နောက်ဆုံးဗားရှင်းကို အသုံးပြုနေပါသည်။</string>
+    <string name="app_update_offline">အပ်ဒိတ်စစ်ဆေးရန် အင်တာနက် ချိတ်ဆက်ပါ။</string>
+    <string name="app_update_check_failed">အပ်ဒိတ် စစ်ဆေး၍ မရပါ။ ထပ်မံကြိုးစားပါ။</string>
+    <string name="app_update_available_title">အပ်ဒိတ်အသစ် ရရှိပါပြီ (v%1$s)</string>
+    <string name="app_update_required_title">အပ်ဒိတ်လုပ်ရန် လိုအပ်ပါသည် (v%1$s)</string>
+    <string name="app_update_available_body">Reed ဗားရှင်းအသစ် အဆင်သင့်ရှိပါပြီ။ အပ်ဒိတ်လုပ်သော်လည်း အကောင့်နှင့် အော့ဖ်လိုင်း မေးခွန်းများ မပျောက်ပါ။</string>
+    <string name="app_update_required_body">ဆက်လက်အသုံးပြုရန် Reed ကို အပ်ဒိတ်လုပ်ပါ။ အကောင့်နှင့် အော့ဖ်လိုင်း မေးခွန်းများ မပျောက်ပါ။</string>
+    <string name="app_update_downloading">အပ်ဒိတ် ဒေါင်းလုဒ်လုပ်နေသည်… %1$s</string>
+    <string name="app_update_verifying">ဖိုင်လုံခြုံမှု စစ်ဆေးနေသည်…</string>
+    <string name="app_update_permission_body">နောက်စာမျက်နှာတွင် Reed အတွက် "အမည်မသိအက်ပ်များ ထည့်သွင်းခွင့်" ကို ဖွင့်ပြီး ဤနေရာသို့ ပြန်လာ၍ ထည့်သွင်းပါ။</string>
+    <string name="app_update_ready_body">အပ်ဒိတ်ဖိုင်ကို ဒေါင်းလုဒ်နှင့် စစ်ဆေးပြီးပါပြီ။ ယခုထည့်သွင်းရန် ကို နှိပ်ပါ။</string>
+    <string name="app_update_allow_install">ခွင့်ပြုပြီး ဆက်လုပ်ရန်</string>
+    <string name="app_update_install_now">ယခု ထည့်သွင်းရန်</string>
+    <string name="app_update_now">ယခု အပ်ဒိတ်လုပ်ရန်</string>
+    <string name="app_update_later">နောက်မှ</string>
+    <string name="app_update_download_browser">Browser မှ ဒေါင်းလုဒ်လုပ်ရန်</string>
+    <string name="app_update_checksum_failed">ဒေါင်းလုဒ်ဖိုင် စစ်ဆေးမှု မအောင်မြင်ပါ။ ထပ်မံကြိုးစားပါ သို့မဟုတ် Browser မှ ဒေါင်းလုဒ်လုပ်ပါ။</string>
+    <string name="app_update_download_failed">ဒေါင်းလုဒ် မအောင်မြင်ပါ။ အင်တာနက်စစ်ပြီး ထပ်စမ်းပါ သို့မဟုတ် Browser မှ ဒေါင်းလုဒ်လုပ်ပါ။</string>
 </resources>

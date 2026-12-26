@@ -228,6 +228,34 @@ export const typeText: Record<QuestionType, string> = {
 export const difficultyText: Record<Difficulty, string> = { EASY: 'လွယ်', MEDIUM: 'အလယ်အလတ်', HARD: 'ခက်' };
 
 export type PersonSummary = { displayName?: string | null; email?: string | null };
+export function accountUsername(person: PersonSummary | null | undefined): string | null {
+  const email = person?.email?.trim();
+  if (!email) return null;
+  const at = email.indexOf('@');
+  if (at <= 0) return null;
+  const local = email.slice(0, at).trim();
+  return local || null;
+}
+
+export function personDisplay(person: PersonSummary | null | undefined, fallbackId?: string | null) {
+  const name = person?.displayName?.trim() || null;
+  const email = person?.email?.trim() || null;
+  const username = accountUsername(person);
+  const fromEmail = !name && !!username;
+  const primary = name ?? username ?? (fallbackId ? fallbackId.slice(0, 8) : '');
+  const parts = primary.split(/[\s._-]+/).filter(Boolean);
+  const initials = parts.length >= 2
+    ? (Array.from(parts[0]!)[0] ?? '') + (Array.from(parts[1]!)[0] ?? '')
+    : Array.from(primary.trim()).slice(0, 2).join('');
+  return {
+    primary,
+    username,
+    email,
+    fromEmail,
+    initials: (initials || '?').toUpperCase(),
+  };
+}
+
 export function personLabel(person: PersonSummary | null | undefined, fallbackId?: string | null) {
   const name = person?.displayName?.trim();
   const mail = person?.email?.trim();
@@ -239,7 +267,13 @@ export function personLabel(person: PersonSummary | null | undefined, fallbackId
 export type Page<T> = { items: T[]; next: string | null };
 export type NumberedPage<T> = Page<T> & { total: number; page: number; pageSize: number; totalPages: number };
 export type UserRow = { id: string; createdAt: string; roles: { roleCode: string }[]; displayName?: string | null; email?: string | null };
-export type DirectoryUser = UserRow & { displayName: string | null; email: string | null };
+export type DirectoryUser = UserRow & {
+  displayName: string | null;
+  email: string | null;
+  lastActiveDay?: string | null;
+  schoolGrade?: SchoolGrade | null;
+  subjectCombination?: SubjectCombination | null;
+};
 export type ExplanationTask = {
   id: string; questionId: string; sourceRevisionId: string; workingRevision: Revision; assigneeId: string;
   assignedById: string; note: string; status: string; version: number; updatedAt: string;

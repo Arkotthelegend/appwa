@@ -141,12 +141,12 @@ Support endpoints (`/v1/support/context`, `/v1/support/faqs`, and `/v1/support/c
 | `GET /v1/admin/reports` | Filter and page the report inbox. Use `mine=true` for the caller's assignments and `status=OPEN` for open reports. |
 | `GET/PATCH /v1/admin/reports/:id` | Read exact revision and history or change assignment and priority |
 | `POST /v1/admin/reports/:id/resolve` | Close an open report with a resolution |
-| `GET /v1/admin/users?admins=true&q=<name-or-email>&page=1&pageSize=20` | Admin and Superadmin directory with optional case-insensitive name or email search, staff filter, numbered pagination (`page`, `pageSize`, `total`, `totalPages`), and legacy `after=<UUID>` cursor support |
+| `GET /v1/admin/users?admins=true&q=<name-email-or-uuid>&page=1&pageSize=20` | Admin and Superadmin directory with optional case-insensitive name/email or exact UUID search, `lastActiveDay`/`schoolGrade`/`subjectCombination` metadata, staff filter, numbered pagination (`page`, `pageSize`, `total`, `totalPages`), and legacy `after=<UUID>` cursor support |
 | `GET /v1/admin/roles` | List roles and their permissions |
 | `POST /v1/admin/users/:id/roles` | Assign ADMIN or SUPER_ADMIN to another registered user. Only a Superadmin can change Superadmin access |
 | `DELETE /v1/admin/users/:id/roles/:roleId` | Revoke a role by its code |
 | `GET /v1/admin/assignees?kind=explanation\|report` | Find eligible assignees with display names and emails |
-| `GET /v1/admin/audit-logs?entity=<name>&q=<query>&page=1&pageSize=20` | Read append-only administrative audit events with optional `entity` filter, `q` text search (`action`, `entity`, `entityId`, actor name/email), actor profile details, numbered pagination (`page`, `pageSize`, `total`, `totalPages`), and legacy `after=<UUID>` cursor support |
+| `GET /v1/admin/audit-logs?entity=<name>&q=<query>&page=1&pageSize=20` | Read append-only administrative audit events with optional `entity` filter, `q` text search (`action`, `entity`, `entityId`, actor name/email, or exact `actorId` UUID), actor profile details, batched `targetUser` resolution on `user` entries, numbered pagination (`page`, `pageSize`, `total`, `totalPages`), and legacy `after=<UUID>` cursor support |
 | `POST /v1/admin/assets` | Upload multipart `image` plus `alt` text |
 | `GET /v1/admin/assets/:id` | Read an authorized private diagram (`Cache-Control: private, max-age=86400, immutable`) |
 | `GET /v1/subjects` | Subjects with published questions |

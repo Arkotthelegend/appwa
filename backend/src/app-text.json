@@ -135,6 +135,86 @@
     "en": "Reed",
     "my": "Reed"
   },
+  "app_update_allow_install": {
+    "en": "Allow & continue",
+    "my": "ခွင့်ပြုပြီး ဆက်လုပ်ရန်"
+  },
+  "app_update_available_body": {
+    "en": "A new version of Reed is ready. Updating keeps your account and offline packs safe.",
+    "my": "Reed ဗားရှင်းအသစ် အဆင်သင့်ရှိပါပြီ။ အပ်ဒိတ်လုပ်သော်လည်း အကောင့်နှင့် အော့ဖ်လိုင်း မေးခွန်းများ မပျောက်ပါ။"
+  },
+  "app_update_available_title": {
+    "en": "Update available (v%1$s)",
+    "my": "အပ်ဒိတ်အသစ် ရရှိပါပြီ (v%1$s)"
+  },
+  "app_update_check": {
+    "en": "Check for updates",
+    "my": "အပ်ဒိတ် စစ်ဆေးရန်"
+  },
+  "app_update_check_failed": {
+    "en": "Could not check for updates. Please try again.",
+    "my": "အပ်ဒိတ် စစ်ဆေး၍ မရပါ။ ထပ်မံကြိုးစားပါ။"
+  },
+  "app_update_checking": {
+    "en": "Checking for updates…",
+    "my": "အပ်ဒိတ် စစ်ဆေးနေပါသည်…"
+  },
+  "app_update_checksum_failed": {
+    "en": "The downloaded file failed verification. Please try again or download in your browser.",
+    "my": "ဒေါင်းလုဒ်ဖိုင် စစ်ဆေးမှု မအောင်မြင်ပါ။ ထပ်မံကြိုးစားပါ သို့မဟုတ် Browser မှ ဒေါင်းလုဒ်လုပ်ပါ။"
+  },
+  "app_update_download_browser": {
+    "en": "Download in browser",
+    "my": "Browser မှ ဒေါင်းလုဒ်လုပ်ရန်"
+  },
+  "app_update_download_failed": {
+    "en": "Download failed. Check your connection or download in your browser.",
+    "my": "ဒေါင်းလုဒ် မအောင်မြင်ပါ။ အင်တာနက်စစ်ပြီး ထပ်စမ်းပါ သို့မဟုတ် Browser မှ ဒေါင်းလုဒ်လုပ်ပါ။"
+  },
+  "app_update_downloading": {
+    "en": "Downloading update… %1$s",
+    "my": "အပ်ဒိတ် ဒေါင်းလုဒ်လုပ်နေသည်… %1$s"
+  },
+  "app_update_install_now": {
+    "en": "Install now",
+    "my": "ယခု ထည့်သွင်းရန်"
+  },
+  "app_update_later": {
+    "en": "Later",
+    "my": "နောက်မှ"
+  },
+  "app_update_now": {
+    "en": "Update now",
+    "my": "ယခု အပ်ဒိတ်လုပ်ရန်"
+  },
+  "app_update_offline": {
+    "en": "Connect to the internet to check for updates.",
+    "my": "အပ်ဒိတ်စစ်ဆေးရန် အင်တာနက် ချိတ်ဆက်ပါ။"
+  },
+  "app_update_permission_body": {
+    "en": "Allow \"Install unknown apps\" for Reed on the next screen, then return here to finish installing.",
+    "my": "နောက်စာမျက်နှာတွင် Reed အတွက် \"အမည်မသိအက်ပ်များ ထည့်သွင်းခွင့်\" ကို ဖွင့်ပြီး ဤနေရာသို့ ပြန်လာ၍ ထည့်သွင်းပါ။"
+  },
+  "app_update_ready_body": {
+    "en": "Update downloaded and verified. Tap Install now to update in place.",
+    "my": "အပ်ဒိတ်ဖိုင်ကို ဒေါင်းလုဒ်နှင့် စစ်ဆေးပြီးပါပြီ။ ယခုထည့်သွင်းရန် ကို နှိပ်ပါ။"
+  },
+  "app_update_required_body": {
+    "en": "Please update Reed to continue. Your account and offline packs will stay safe.",
+    "my": "ဆက်လက်အသုံးပြုရန် Reed ကို အပ်ဒိတ်လုပ်ပါ။ အကောင့်နှင့် အော့ဖ်လိုင်း မေးခွန်းများ မပျောက်ပါ။"
+  },
+  "app_update_required_title": {
+    "en": "Update required (v%1$s)",
+    "my": "အပ်ဒိတ်လုပ်ရန် လိုအပ်ပါသည် (v%1$s)"
+  },
+  "app_update_up_to_date": {
+    "en": "You are using the latest version.",
+    "my": "နောက်ဆုံးဗားရှင်းကို အသုံးပြုနေပါသည်။"
+  },
+  "app_update_verifying": {
+    "en": "Verifying update integrity…",
+    "my": "ဖိုင်လုံခြုံမှု စစ်ဆေးနေသည်…"
+  },
   "around_me": {
     "en": "Around me",
     "my": "ကိုယ့်အဆင့်နဲ့ နီးစပ်သူများ"
@@ -642,6 +722,46 @@
   "delete": {
     "en": "Delete",
     "my": "ဖျက်ရန်"
+  },
+  "delete_account": {
+    "en": "Delete account",
+    "my": "အကောင့်ဖျက်ရန်"
+  },
+  "delete_account_confirm_action": {
+    "en": "Delete permanently",
+    "my": "အပြီးတိုင် ဖျက်ရန်"
+  },
+  "delete_account_confirm_body": {
+    "en": "This permanently removes your Reed sign-in account, profile photo, bookmarks, support tickets, support chat history, learning profile, and non-ranked practice history. Anonymized finalized competition records (shown as Deleted learner) and required payment audit records are retained.",
+    "my": "ဤလုပ်ဆောင်ချက်သည် သင့် Reed အကောင့်၊ ကိုယ်ရေးပုံ၊ မှတ်သားချက်များ၊ အကူအညီတောင်းဆိုချက်များ၊ စကားပြောမှတ်တမ်း၊ သင်ယူမှုအချက်အလက်နှင့် ပုံမှန်လေ့ကျင့်မှုမှတ်တမ်းများကို အပြီးတိုင် ဖျက်သိမ်းပါမည်။ အတည်ပြုပြီးသား ပြိုင်ပွဲအဆင့်ဇယားမှတ်တမ်းများကို Deleted learner အဖြစ်နှင့် လိုအပ်သော ငွေစာရင်းမှတ်တမ်းများကိုသာ အမည်မဖော်ဘဲ သိမ်းဆည်းပါမည်။"
+  },
+  "delete_account_confirm_checkbox": {
+    "en": "I understand this permanently deletes my account and cannot be undone.",
+    "my": "ဤလုပ်ဆောင်ချက်ကို ပြန်လည်ပြင်ဆင်၍ မရကြောင်း နားလည်ပါသည်။"
+  },
+  "delete_account_confirm_title": {
+    "en": "Delete your account permanently?",
+    "my": "အကောင့်ကို အပြီးတိုင် ဖျက်မည်လား။"
+  },
+  "delete_account_done": {
+    "en": "Your account has been permanently deleted.",
+    "my": "သင့်အကောင့်ကို အပြီးတိုင် ဖျက်သိမ်းပြီးပါပြီ။"
+  },
+  "delete_account_failed": {
+    "en": "Could not delete your account. Please try again.",
+    "my": "အကောင့်ဖျက်သိမ်း၍ မရပါ။ ထပ်မံကြိုးစားပါ။"
+  },
+  "delete_account_online_required": {
+    "en": "Connect to the internet to delete your account.",
+    "my": "အကောင့်ဖျက်ရန် အင်တာနက် ချိတ်ဆက်ပါ။"
+  },
+  "delete_account_reauth_required": {
+    "en": "For security, sign out and sign in again, then retry deleting your account.",
+    "my": "လုံခြုံရေးအရ အကောင့်မှထွက်ပြီး ပြန်ဝင်ကာ အကောင့်ဖျက်ခြင်းကို ထပ်မံကြိုးစားပါ။"
+  },
+  "delete_account_staff_blocked": {
+    "en": "Staff accounts cannot be deleted from the learner app.",
+    "my": "ဝန်ထမ်းအကောင့်များကို ဤအက်ပ်မှ ဖျက်သိမ်း၍ မရပါ။"
   },
   "delete_pack_notice": {
     "en": "Your practice history and answers will stay on this phone.",
@@ -1787,6 +1907,10 @@
     "en": "Previous week",
     "my": "ယခင်အပတ်"
   },
+  "privacy_policy": {
+    "en": "Privacy policy",
+    "my": "ကိုယ်ရေးလုံခြုံမှု မူဝါဒ"
+  },
   "profile_accuracy": {
     "en": "Accuracy",
     "my": "အဖြေမှန်နှုန်း"
@@ -2106,18 +2230,6 @@
   "resume_exam": {
     "en": "Resume exam",
     "my": "စာမေးပွဲ ဆက်ဖြေရန်"
-  },
-  "resume_offline_practice": {
-    "en": "Resume offline practice",
-    "my": "အော့ဖ်လိုင်း လေ့ကျင့်မှု ဆက်ရန်"
-  },
-  "resume_practice_subject": {
-    "en": "Resume practice · %1$s",
-    "my": "လေ့ကျင့်မှု ဆက်ရန် · %1$s"
-  },
-  "resume_saved_practice": {
-    "en": "Resume saved practice",
-    "my": "သိမ်းထားသော လေ့ကျင့်မှု ဆက်ရန်"
   },
   "retry_download": {
     "en": "Retry download",

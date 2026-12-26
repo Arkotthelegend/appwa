@@ -38,9 +38,9 @@ const AdminOverview = lazy(() => import('./AdminOverview').then(({ AdminOverview
 const Catalog = lazy(() => import('./Catalog').then(({ Catalog }) => ({ default: Catalog })));
 const SupportDesk = lazy(() => import('./SupportDesk').then(({ SupportDesk }) => ({ default: SupportDesk })));
 const QuestionRegister = lazy(() => import('./QuestionRegister').then(({ QuestionRegister }) => ({ default: QuestionRegister })));
-const AuditLog = lazy(() => import('./WorkflowPanels').then(({ AuditLog }) => ({ default: AuditLog })));
+const AuditLog = lazy(() => import('./AccountsAuditDesk').then(({ AuditLog }) => ({ default: AuditLog })));
 const ExplanationDesk = lazy(() => import('./WorkflowPanels').then(({ ExplanationDesk }) => ({ default: ExplanationDesk })));
-const People = lazy(() => import('./WorkflowPanels').then(({ People }) => ({ default: People })));
+const People = lazy(() => import('./AccountsAuditDesk').then(({ People }) => ({ default: People })));
 const CompetitionDesk = lazy(() => import('./CompetitionDesk').then(({ CompetitionDesk }) => ({ default: CompetitionDesk })));
 const PaymentDesk = lazy(() => import('./PaymentDesk').then(({ PaymentDesk }) => ({ default: PaymentDesk })));
 const QuestionEditor = lazy(() => import('./QuestionEditor').then(({ QuestionEditor }) => ({ default: QuestionEditor })));
@@ -618,13 +618,17 @@ function Workspace({ email }: { email: string | null }) {
                   </div>
                 )}
                 {(activePage === 'audit' || search.get('view') === 'audit' || !canManageAdmin) && canReadAudit ? (
-                  <AuditLog {...queueLocation} />
+                  <AuditLog
+                    {...queueLocation}
+                    onAccount={canManageAdmin ? (q) => showPage('people', { q }) : undefined}
+                  />
                 ) : (
                   <People
                     {...queueLocation}
                     userId={account.id}
                     superadmin={can('payment.read')}
                     onEntitlements={can('entitlement.read') && canManageAdmin ? (id) => showPage('payments', { view: 'entitlements', userId: id }) : undefined}
+                    onAudit={canReadAudit ? (q) => showPage('people', { view: 'audit', q }) : undefined}
                   />
                 )}
               </section>

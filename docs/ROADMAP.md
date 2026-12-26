@@ -1,5 +1,13 @@
 # Reed development roadmap
 
+## Accounts & Audit optimization and UI/UX upgrade, December 26, 2026
+
+Optimized `GET /v1/admin/users` and `GET /v1/admin/audit-logs` (UUID search, parallel cursor/page-1 queries, `lastActiveDay`/grade metadata, and batched `targetUser` resolution for `entity: 'user'` audit rows) and rebuilt **Admin → Accounts & Audit** as a dedicated lazy-loaded ledger (`AccountsAuditDesk.tsx`) with email-username fallback, monogram avatars, `Active today` status, copyable IDs, inline role drawers, full audit categories, bilingual action labels, structured detail chips, and one-click cross-links between Accounts and Audit Log. Deploy both backend (Render API) and `admin-web` (Render Admin + Firebase `hosting:admin`) to roll out. [Verification record](PHASE_PROGRESS.md#accounts--audit-optimization-and-uiux-upgrade-december-26-2026)
+
+## Admin App text catalog sync, December 26, 2026
+
+Verified **Administration → App text** (`?desk=app-text`) across Admin CMS, live Render API/Admin probes, and Android `stringResource` wiring, and refreshed `backend/src/app-text.json` via `python scripts/app-text.py` from `708` to `736` paired Android strings (+31 OTA updater / account deletion / privacy policy keys, -3 removed resume keys). Added catalog-parity and Nest HTTP round-trip tests in `backend/test/app-text.test.ts` and updated `docs/ADMIN_CMS.md`. Push to `main` (without `[skip render]`) to deploy the updated catalog to Render API; no Admin frontend redeploy is needed because `AppTextDesk` loads `defaults` from `/v1/admin/app-text`. [Verification record](PHASE_PROGRESS.md#admin-app-text-check--catalog-sync-december-26-2026)
+
 ## Today subject card & Support payment auto-navigation, December 26, 2026
 
 Moved **Choose a subject** on the **Today** tab directly below **Today’s practice** (`LearningScreens.kt`), reusing the Today’s practice card layout with a stronger gold border, horizontal gradient wash, books artwork, and high-contrast **Practice** pill CTA. Restored and broadened automatic **Payments** tab navigation in Support chat for English and Myanmar payment-related queries across both Android (`SupportChatModels.kt`, working immediately against the current backend when `KPAY_REFERENCE_SUBMISSION` is enabled) and backend (`support-knowledge.ts`, `support-guides.ts`, `support-chat.ts`), while preserving Play-safe suppression, privacy filtering, and exclusions for unrelated bills and academic terms (`sound wave`, `heat transfer`, `price elasticity`). [Verification record](PHASE_PROGRESS.md#today-subject-card--support-payment-auto-navigation-december-26-2026)

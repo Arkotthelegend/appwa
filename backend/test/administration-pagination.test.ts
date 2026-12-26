@@ -146,5 +146,124 @@ describe('Administration numbered and cursor pagination', () => {
     expect(result.items).toHaveLength(5);
     expect(result.next).toBe('log-4');
     expect(result.total).toBe(12);
+    expect(db.appUser.findMany).not.toHaveBeenCalled();
+  });
+
+  it('supports UUID search on users, parallelizes page-1 queries, and returns activity/grade fields', async () => {
+    const db = createMockDb();
+    const userId = '11111111-2222-3333-4444-555555555555';
+    db.appUser.count.mockResolvedValue(1);
+    db.appUser.findMany.mockResolvedValue([
+      {
+        id: userId,
+        createdAt: new Date('2026-12-13T10:00:00Z'),
+        displayName: null,
+        email: 'student.mg@example.com',
+        lastActiveDay: new Date('2026-12-26T00:00:00Z'),
+        schoolGrade: 'G12',
+        subjectCombination: 'BIO',
+        roles: [],
+      },
+    ]);
+
+    const admin = new Administration(db);
+    const result = await admin.users({ page: 1, pageSize: 20, search: userId });
+
+    expect(db.appUser.count).toHaveBeenCalledWith({
+      where: {
+        deletedAt: null,
+        OR: [
+          { displayName: { contains: userId, mode: 'insensitive' } },
+          { email: { contains: userId, mode: 'insensitive' } },
+          { id: userId },
+        ],
+      },
+    });
+    expect(db.appUser.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      select: expect.objectContaining({
+        lastActiveDay: true,
+        schoolGrade: true,
+        subjectCombination: true,
+      }),
+      skip: 0,
+      take: 20,
+    }));
+    expect(result.items[0]).toMatchObject({
+      id: userId,
+      schoolGrade: 'G12',
+      subjectCombination: 'BIO',
+    });
+  });
+
+  it('batches targetUser lookup for user audit rows and supports actorId UUID search', async () => {
+    const db = createMockDb();
+    const targetA = 'aaaaaaaa-1111-2222-3333-444444444444';
+    const targetMissing = 'bbbbbbbb-1111-2222-3333-444444444444';
+    const actorUuid = 'cccccccc-1111-2222-3333-444444444444';
+    db.adminAuditLog.count.mockResolvedValue(3);
+    db.adminAuditLog.findMany.mockResolvedValue([
+      {
+        id: 'log-1',
+        actorId: actorUuid,
+        action: 'admin.role.grant',
+        entity: 'user',
+        entityId: targetA,
+        createdAt: new Date('2026-12-26T10:00:00Z'),
+        actor: { displayName: 'Super', email: 'super@example.com' },
+      },
+      {
+        id: 'log-2',
+        actorId: actorUuid,
+        action: 'admin.role.revoke',
+        entity: 'user',
+        entityId: targetA,
+        createdAt: new Date('2026-12-26T09:00:00Z'),
+        actor: { displayName: 'Super', email: 'super@example.com' },
+      },
+      {
+        id: 'log-3',
+        actorId: actorUuid,
+        action: 'admin.role.grant',
+        entity: 'user',
+        entityId: targetMissing,
+        createdAt: new Date('2026-12-26T08:00:00Z'),
+        actor: { displayName: 'Super', email: 'super@example.com' },
+      },
+    ]);
+    db.appUser.findMany.mockResolvedValue([
+      { id: targetA, displayName: 'Su Su', email: 'susu@example.com' },
+    ]);
+
+    const admin = new Administration(db);
+    const result = await admin.history({ page: 1, pageSize: 20, search: actorUuid });
+
+    expect(db.adminAuditLog.count).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { action: { contains: actorUuid, mode: 'insensitive' } },
+          { entity: { contains: actorUuid, mode: 'insensitive' } },
+          { entityId: { contains: actorUuid, mode: 'insensitive' } },
+          { actor: { displayName: { contains: actorUuid, mode: 'insensitive' } } },
+          { actor: { email: { contains: actorUuid, mode: 'insensitive' } } },
+          { actorId: actorUuid },
+        ],
+      },
+    });
+    expect(db.appUser.findMany).toHaveBeenCalledTimes(1);
+    expect(db.appUser.findMany).toHaveBeenCalledWith({
+      where: { id: { in: [targetA, targetMissing] } },
+      select: { id: true, displayName: true, email: true },
+    });
+    expect((result.items[0] as { targetUser?: unknown }).targetUser).toEqual({
+      id: targetA,
+      displayName: 'Su Su',
+      email: 'susu@example.com',
+    });
+    expect((result.items[1] as { targetUser?: unknown }).targetUser).toEqual({
+      id: targetA,
+      displayName: 'Su Su',
+      email: 'susu@example.com',
+    });
+    expect((result.items[2] as { targetUser?: unknown }).targetUser).toBeNull();
   });
 });

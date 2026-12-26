@@ -1,5 +1,24 @@
 # Phase progress
 
+## Accounts & Audit optimization and UI/UX upgrade, December 26, 2026
+
+Windows working tree based on `6a6eb79` (after the App text catalog sync). Optimized and redesigned **Administration → Accounts & Audit** (`?desk=people` / `?desk=people&view=audit`):
+
+- **Backend (`backend/src/administration.ts`):** Added exact UUID search (`id` on `users()`, `actorId` on `history()`), parallelized `count` + `findMany` via `Promise.all` on cursor and page-1 loads (preserving `count`-first clamping for `page > 1`), added `lastActiveDay`, `schoolGrade`, and `subjectCombination` to `directorySelect`, and added batched `attachTargetUsers()` so `entity: 'user'` audit rows resolve `targetUser` (`{ id, displayName, email }`) in one deduplicated query with zero extra queries on non-user pages.
+- **Tests (`backend/test/administration-pagination.test.ts`):** Kept all 4 existing tests passing and added tests for UUID search + page-1 metadata on `users()`, batched/deduplicated `targetUser` resolution + `actorId` UUID search on `history()`, and skipping `appUser.findMany` when no user audit entries are present.
+- **Admin UI (`admin-web/src/AccountsAuditDesk.tsx`, `api.ts`, `main.tsx`, `WorkflowPanels.tsx`, `i18n.tsx`, `styles.css`):** Extracted **Accounts** and **Audit Log** into a dedicated lazy-loaded ledger module. Added `accountUsername()` / `personDisplay()` email local-part fallback, role-tinted monogram avatars, `@username` + email display, curriculum grade pills, Yangon-safe `Active today` / last-active dates, copyable IDs, inline role-management drawers, loading skeletons, empty-state filter resets, complete Audit entity categories (including `AppTextRevision`, `AppRelease`, `StudyNote`, `assignment`, `asset`, `competition-season`, `daily_exam_scheduler`, `support.ai`), human-readable bilingual action labels with semantic status dots, clickable actor/target chips linking **Audit Log ↔ Accounts**, and structured detail chips for audit payloads.
+- **Docs:** Updated `docs/ADMIN_CMS.md`, `docs/API.md`, and `docs/ROADMAP.md`. No production database writes or deployments performed.
+
+## Admin App text check & catalog sync, December 26, 2026
+
+Windows working tree based on `6a6eb79`. Checked **Administration → App text** (`?desk=app-text`) across `admin-web`, `backend`, `android-app`, and live hosted endpoints:
+
+- **Live read-only probes:** `GET https://reed-v0z7.onrender.com/v1/app-text` → HTTP `200` `{"version":0,"overrides":{}}`, `GET /v1/app-text?version=0` → HTTP `200` `{"version":0}`, anonymous `GET /v1/admin/app-text` → HTTP `401`, and CORS preflights from `https://reed-774b9.web.app` and `https://reed-admin.onrender.com` → HTTP `204` allowing `POST`. Both Admin hosts serve `index-DnXQN0bk.js`.
+- **Android & Admin wiring:** Verified `AppTextDesk.tsx` uses a plain object body in `api()` (no double-`JSON.stringify`), `AppText.kt` handles overrides safely, and all Kotlin string usages route through `org.myanmarpractice.app.stringResource(...)`.
+- **Catalog synced (`backend/src/app-text.json`):** Re-ran `python scripts/app-text.py`, updating the catalog from `708` to `736` paired Android strings: added `31` missing keys (`20` `app_update_*` strings from `fcd3584`, `10` `delete_account*` strings, and `privacy_policy` from `bbb9ee4`) and removed `3` obsolete keys (`resume_offline_practice`, `resume_practice_subject`, `resume_saved_practice` from `f1c1d3c`). Updated `docs/ADMIN_CMS.md` to reflect `736` pairs.
+- **Tests expanded (`backend/test/app-text.test.ts`):** Added a catalog-parity test against `android-app/app/src/main` string resources and a Nest HTTP round-trip test using `configureApp` (covering auth `401`, permission `403`, workspace load, draft save `201`, draft isolation, revision read/404, stale write `409`, placeholder validation `400`, publish `201`, and unchanged version response).
+- **Remaining:** Push/deploy `backend` to Render API to serve the `736`-key catalog in the hosted Admin Dashboard (no `admin-web` redeploy required because `AppTextDesk` loads `defaults` dynamically from `/v1/admin/app-text`). No production database writes or deployments were performed.
+
 ## Today subject card & Support payment auto-navigation, December 26, 2026
 
 Windows working tree based on `59dff46`. Fixed two items for the main APK (`org.reedlearning.app`) and synced backend support routing and docs:

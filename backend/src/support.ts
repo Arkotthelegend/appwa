@@ -12,6 +12,7 @@ import { paymentAudit } from './payments';
 import { permissions as p } from './permissions';
 import { SupportAi } from './support-ai';
 import { chatInput, SupportChat } from './support-chat';
+import { isPlaySafeSupportText, type SupportDistribution } from './support-guides';
 import { faqAdminQuery, faqChange, faqCreate, faqPublicQuery, SupportKnowledge } from './support-knowledge';
 
 const ticketPage = (offset: number) => ({ skip: offset, take: 21, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] } as const);
@@ -156,19 +157,32 @@ export class SupportController {
     @Inject(SupportChat) private readonly chat: SupportChat, @Inject(SupportAi) private readonly ai: SupportAi) {}
 
   @Get('context')
-  async context(@CurrentUser() user: Identity) {
+  async context(@CurrentUser() user: Identity, @Headers('x-reed-distribution') distribution?: string) {
+    const dist: SupportDistribution = distribution?.trim().toLowerCase() === 'play' ? 'play' : 'beta';
     const [context, faqs] = await Promise.all([this.support.context(user.id), this.knowledge.legacyList()]);
-    return { ...context, faqs };
+    const filtered = dist === 'play' ? faqs.filter((row) => isPlaySafeSupportText(row.answer)) : faqs;
+    return { ...context, faqs: filtered };
   }
 
   @Get('faqs')
-  faqs(@Query() query: unknown) { return this.knowledge.learnerList(read(faqPublicQuery, query)); }
+  async faqs(@Query() query: unknown, @Headers('x-reed-distribution') distribution?: string) {
+    const dist: SupportDistribution = distribution?.trim().toLowerCase() === 'play' ? 'play' : 'beta';
+    const page = await this.knowledge.learnerList(read(faqPublicQuery, query));
+    if (dist !== 'play') return page;
+    return { ...page, items: page.items.filter((row) => isPlaySafeSupportText(row.answer)) };
+  }
 
   @Post('chat')
   @BodyContract(chatInput)
-  send(@CurrentUser() user: Identity, @Body() body: unknown, @Headers('x-reed-support-entry') entry?: string) {
+  send(
+    @CurrentUser() user: Identity,
+    @Body() body: unknown,
+    @Headers('x-reed-support-entry') entry?: string,
+    @Headers('x-reed-distribution') distribution?: string,
+  ) {
     const origin = entry === 'account' || entry === 'help' ? entry : undefined;
-    return this.chat.send(user.id, read(chatInput, body), (owner, source) => this.support.context(owner, source), origin);
+    const dist: SupportDistribution = distribution?.trim().toLowerCase() === 'play' ? 'play' : 'beta';
+    return this.chat.send(user.id, read(chatInput, body), (owner, source) => this.support.context(owner, source), origin, dist);
   }
 
   @Get('conversations')

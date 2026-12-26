@@ -146,6 +146,7 @@ model AppUser {
   schoolGrade SchoolGrade?
   subjectCombination SubjectCombination?
   curriculumUpdatedAt DateTime?
+  deletedAt   DateTime?
   profilePhoto ProfilePhoto?
   roles       UserRole[]
   sessions    PracticeSession[]
@@ -195,6 +196,7 @@ model AppUser {
 
   @@unique([firebaseProjectId, firebaseUid])
   @@index([lastActiveDay])
+  @@index([deletedAt])
 }
 
 model ProfilePhoto {

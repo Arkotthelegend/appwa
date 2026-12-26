@@ -1,11 +1,12 @@
 import { type INestApplication, Module } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { json } from 'express';
+import { json, urlencoded } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { Access, AuthGuard, FirebaseAuth, FirebaseIdTokens, PermissionGuard } from './auth';
 import { ENV, loadEnvironment, type Environment } from './config';
+import { AccountDeletion } from './account-deletion';
 import { Administration } from './administration';
 import { Assets } from './assets';
 import { AdminController, HealthController, IdentityController, PracticeController, WorkflowController } from './controllers';
@@ -50,16 +51,17 @@ import { GrammarNotesAdminController, GrammarNotesController } from './grammar-c
 import { NotesController } from './notes-controller';
 import { AppTextController } from './app-text-controller';
 import { GrammarNotes } from './grammar-notes';
+import { LegalController } from './legal-controller';
 
 @Module({
-  controllers: [NotesController, AppTextController, HealthController, IdentityController, ProfilePhotoController, AdminController, GitHubImportController, WorkflowController, PracticeController, LearningController,
+  controllers: [NotesController, AppTextController, LegalController, HealthController, IdentityController, ProfilePhotoController, AdminController, GitHubImportController, WorkflowController, PracticeController, LearningController,
     OfflineController, CompetitionController, CompetitionAdminController,
     DailyExamController, DailyExamAdminController, DailyExamSchedulerController,
     PaymentController, PaymentAdminController, ProductsController, EntitlementController, SupportController, SupportAdminController,
     GrammarNotesController, GrammarNotesAdminController],
   providers: [
     { provide: ENV, useFactory: loadEnvironment },
-    Database, Questions, GitHubQuestionImports, GitHubQuestionSource, GrammarNotes, Practice, ProfilePhotoRateLimit, Explanations, Reports, Administration, Assets, FirebaseAuth, FirebaseIdTokens, Access, AuthGuard, PermissionGuard,
+    Database, AccountDeletion, Questions, GitHubQuestionImports, GitHubQuestionSource, GrammarNotes, Practice, ProfilePhotoRateLimit, Explanations, Reports, Administration, Assets, FirebaseAuth, FirebaseIdTokens, Access, AuthGuard, PermissionGuard,
     Curriculum,
     LearningClock, LearningSessions, LearningProgress,
     OfflineRateLimit, OfflineCursors, OfflinePacks, OfflineSync,
@@ -76,6 +78,7 @@ export function configureApp(app: INestApplication, config: Environment) {
   app.use(helmet());
   app.use('/v1/admin/notes', json({ limit: '5mb' }));
   app.use('/v1/admin/app-text', json({ limit: '1mb' }));
+  app.use('/legal/delete-account', urlencoded({ extended: false, limit: '8kb' }));
   app.use((_request: Request, response: Response, next: NextFunction) => {
     const requestId = randomUUID();
     response.locals.requestId = requestId;
@@ -86,7 +89,7 @@ export function configureApp(app: INestApplication, config: Environment) {
   app.enableCors({
     origin: config.CORS_ORIGINS,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Authorization', 'Content-Type', 'If-Match', rankingPhotosHeader, 'X-Reed-Support-Entry'],
+    allowedHeaders: ['Authorization', 'Content-Type', 'If-Match', rankingPhotosHeader, 'X-Reed-Support-Entry', 'X-Reed-Distribution'],
     exposedHeaders: ['X-Request-Id', 'ETag', rankingPhotoVisibilityHeader],
   });
   app.useGlobalFilters(new ApiErrors());

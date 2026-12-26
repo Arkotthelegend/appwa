@@ -702,4 +702,15 @@
     <string name="notes_explanation">Explanation</string>
     <string name="notes_visible">Answer shown</string>
     <string name="notes_hidden">Answer hidden</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="delete_account">Delete account</string>
+    <string name="delete_account_confirm_title">Delete your account permanently?</string>
+    <string name="delete_account_confirm_body">This permanently removes your Reed sign-in account, profile photo, bookmarks, support tickets, support chat history, learning profile, and non-ranked practice history. Anonymized finalized competition records (shown as Deleted learner) and required payment audit records are retained.</string>
+    <string name="delete_account_confirm_checkbox">I understand this permanently deletes my account and cannot be undone.</string>
+    <string name="delete_account_confirm_action">Delete permanently</string>
+    <string name="delete_account_online_required">Connect to the internet to delete your account.</string>
+    <string name="delete_account_reauth_required">For security, sign out and sign in again, then retry deleting your account.</string>
+    <string name="delete_account_staff_blocked">Staff accounts cannot be deleted from the learner app.</string>
+    <string name="delete_account_failed">Could not delete your account. Please try again.</string>
+    <string name="delete_account_done">Your account has been permanently deleted.</string>
 </resources>

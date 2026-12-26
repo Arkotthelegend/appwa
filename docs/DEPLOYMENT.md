@@ -62,7 +62,7 @@ Firebase Hosting on the Spark plan serves the two Vite sites over HTTPS. Firebas
 
 5. Set the API's `CORS_ORIGINS` to both sites' exact HTTPS origins and add their hostnames to Firebase Auth's authorized domains. From the repository root, run `firebase deploy --only hosting --project YOUR_PROJECT_ID`. The predeploy hooks build both sites with their Firebase-mode settings. Confirm hosted sign-in, practice availability and the payment portal with test accounts.
 
-For Android, the login screen offers **Create account** when Email/Password is enabled. On successful Firebase registration, the app calls `/v1/me` to create the learner profile and opens the home screen. For Google Play, build a signed release AAB using the production HTTPS API origin. In-app signup also requires account-deletion access in the app and on the web before Play release. [Google Play account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111)
+For Android, the login screen offers **Create account** when Email/Password is enabled. On successful Firebase registration, the app calls `/v1/me` to create the learner profile and opens the home screen. For Google Play, apply migration `20261226000000_account_deletion` (adds `AppUser.deletedAt` and index) and deploy the API so `/legal/privacy`, `/legal/delete-account`, `DELETE /v1/me`, and `X-Reed-Distribution: play` are live, then build a signed release `.aab` with `:app:bundleRelease` (or the `signed-release` CI job) using the production HTTPS API origin. [Google Play distribution checklist](GOOGLE_PLAY_COMPLIANCE.md) · [Google Play account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111)
 
 ## Render Admin update
 

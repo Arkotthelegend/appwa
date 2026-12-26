@@ -29,6 +29,7 @@ describe('Administration numbered and cursor pagination', () => {
 
     expect(db.appUser.count).toHaveBeenCalledWith({
       where: {
+        deletedAt: null,
         roles: { some: {} },
         OR: [
           { displayName: { contains: '100\\%\\_real\\\\user', mode: 'insensitive' } },
@@ -68,7 +69,7 @@ describe('Administration numbered and cursor pagination', () => {
     const result = await admin.users({ after: 'user-0', pageSize: 10 });
 
     expect(db.appUser.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: { gt: 'user-0' } },
+      where: { deletedAt: null, id: { gt: 'user-0' } },
       orderBy: { id: 'asc' },
       take: 11,
     }));

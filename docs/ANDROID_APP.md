@@ -17,7 +17,7 @@ Under **Study → Ranked competitions**, open a scheduled event to see the Myanm
 | **Study** (လေ့လာရန်) | A compact menu for wrong-answer review, bookmarks, progress, history, the offline library, and ranked competitions. |
 | **Old questions** (မေးခွန်းဟောင်း) | Grade 12 only. Practise past papers by subject, chapter or unit, and quiz type. |
 | **Notes** (မှတ်စု) | Free offline **Grammar** notes and full Premium self-check cards, **Myanmar** vocabulary and figures of speech by grade, plus **Physics**, **Chemistry**, **Economics**, and **English Dialogues & Q&A** notes by grade. |
-| **Account** (အကောင့်) | **Profile** shows your photo and opens Buy Premium or View Premium plan, Daily Leaderboard and Leaderboard. **Settings** contains language, practice sounds and sign-out. **Support** opens Help, Support chat and My reports. |
+| **Account** (အကောင့်) | **Profile** shows your photo and opens Buy Premium or View Premium plan (or Subscriptions in Play builds), Daily Leaderboard and Leaderboard. **Settings** contains language, practice sounds, Privacy policy, sign-out and Delete account. **Support** opens Help, Support chat and My reports. |
 
 ## Free and Premium
 
@@ -126,6 +126,10 @@ In **Payment history** and **My reports**, look for the **Support reply** panel 
 In Help’s **Requests** tab, each request shows its topic, date, and current status above the original message. Staff responses appear below the message under **Support reply**. Tap **Reload status** by the section heading to check for updates, or **More requests** below the list to see older requests.
 
 To sign out, open **Account → Settings → Sign out** and confirm. Choose **Stay signed in** to return to Account.
+
+Open **Account → Settings → Privacy policy** (ကိုယ်ရေးလုံခြုံမှု မူဝါဒ) or the **Privacy policy** link on the sign-in screen to read Reed’s bilingual privacy policy in the browser.
+
+To permanently delete your account while online, open **Account → Settings → Delete account** (အကောင့်ဖျက်ရန်), check the confirmation box, and tap **Delete permanently** (အပြီးတိုင် ဖျက်ရန်). This removes your Firebase sign-in account, profile photo, bookmarks, support tickets, support chat history, learning profile, non-ranked practice history, and local offline data. Anonymized finalized competition records (*Deleted learner*) and required payment audit ledgers remain retained. If Firebase requires a recent sign-in, sign out, sign back in, and retry. Staff accounts cannot be self-deleted from the learner app.
 
 
 ## Payments

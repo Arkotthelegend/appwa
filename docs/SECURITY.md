@@ -2,6 +2,13 @@
 
 The Phase 8 API verifies Firebase ID tokens with the Admin SDK before checking the account and resolving the PostgreSQL UUID. Staff permissions remain server-side. The API generates an `X-Request-Id` and records sanitized error metadata. Help answers are plain text with audited staff edits and version checks. Android diagnostics are available only on configured builds and require tester opt-in. [Authentication](AUTHENTICATION.md) · [Phase 8 audit](PHASE8_AUDIT.md)
 
+## Account deletion and legal endpoints
+
+- `DELETE /v1/me` requires `{ "confirm": true }`, blocks staff accounts (`UserRole` rows) before calling Firebase (`403 STAFF_ACCOUNT_PROTECTED`), and deletes the Firebase account before modifying PostgreSQL so `REAUTH_REQUIRED` or upstream failures leave local data untouched.
+- Deletion removes personal rows (`ProfilePhoto`, `SupportMessage`, `SupportConversation`, `SupportTicket`, `DailyQuestionAllowance`, `OfflineQuestionPermit`, `PaymentNotice`, `SyncEventReceipt`, `QuestionBookmark`, `BookmarkSyncState`, `Progression`, and non-ranked `PracticeSession` trees) while preserving immutable ranked competition and payment audit tables with anonymized `AppUser` (`deletedAt` set, identifiers cleared) and `UserRating` (`displayName = 'Deleted learner'`).
+- Deleted accounts (`deletedAt IS NOT NULL`) are excluded from Admin account directory and dashboard active user counts.
+- `GET/POST /legal/delete-account` renders Helmet-CSP-safe HTML with no inline scripts and rate-limits web deletion attempts per IP (5 attempts per 15 minutes). `GET /legal/privacy` discloses data collection, student safety (no ads, `AD_ID` removed), retention, and deletion options.
+
 Both staff roles can use the account directory with `admin.manage`. Names and emails are served with `Cache-Control: no-store`. The API enforces the Superadmin boundary when a staff action would change Superadmin access and blocks self-service role changes. [Admin account API](API.md#admin-account-activity)
 
 ## Support chat

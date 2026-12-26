@@ -69,6 +69,7 @@ data class PracticeState(
     val screen: Screen = Screen.Login,
     val busy: Boolean = false,
     @get:StringRes val error: Int? = null,
+    @get:StringRes val loginNotice: Int? = null,
     val offline: Boolean = false,
     val canRetry: Boolean = false,
     val account: Account? = null,
@@ -219,7 +220,7 @@ class PracticeViewModel @Inject constructor(
     }
 
     fun clearAuthenticationError() {
-        mutable.update { it.copy(error = null) }
+        mutable.update { it.copy(error = null, loginNotice = null) }
     }
     private suspend fun enter(account: Account, resumeExam: Boolean) {
         useAccount(account)
@@ -315,6 +316,35 @@ class PracticeViewModel @Inject constructor(
         }
         clearGoogleCredentialState(context)
         reset()
+    }
+
+    fun deleteAccount(onComplete: () -> Unit = {}) = perform(retryable = false) {
+        val accountId = mutable.value.account?.id ?: return@perform
+        try {
+            repository.deleteAccount(accountId)
+        } catch (error: HttpException) {
+            val code = error.response()?.errorBody()?.use { body ->
+                runCatching { JsonParser.parseReader(body.charStream()).asJsonObject.get("code").asString }.getOrNull()
+            }
+            val message = when (code) {
+                "REAUTH_REQUIRED" -> R.string.delete_account_reauth_required
+                "STAFF_ACCOUNT_PROTECTED" -> R.string.delete_account_staff_blocked
+                else -> R.string.delete_account_failed
+            }
+            mutable.update { it.copy(error = message, canRetry = false) }
+            return@perform
+        }
+        dashboardRequest?.cancel()
+        dashboardCards?.cancel()
+        profilePhotoRequest?.cancel()
+        offlineWork.cancelAccount(accountId)
+        runCatching { downloads.clearAccount(accountId) }
+        repository.signOut(accountId)
+        clearGoogleCredentialState(context)
+        FormulaViewPool.clear()
+        reset()
+        mutable.update { it.copy(loginNotice = R.string.delete_account_done) }
+        onComplete()
     }
 
     fun refreshProfilePhoto() = requestProfilePhoto(R.string.profile_photo_load_error, readOnly = true) { repository.profilePhoto(it) }

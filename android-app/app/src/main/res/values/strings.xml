@@ -697,4 +697,15 @@
     <string name="notes_explanation">ရှင်းလင်းချက်</string>
     <string name="notes_visible">အဖြေကို ပြထားသည်</string>
     <string name="notes_hidden">အဖြေကို ဖုံးထားသည်</string>
+    <string name="privacy_policy">ကိုယ်ရေးလုံခြုံမှု မူဝါဒ</string>
+    <string name="delete_account">အကောင့်ဖျက်ရန်</string>
+    <string name="delete_account_confirm_title">အကောင့်ကို အပြီးတိုင် ဖျက်မည်လား။</string>
+    <string name="delete_account_confirm_body">ဤလုပ်ဆောင်ချက်သည် သင့် Reed အကောင့်၊ ကိုယ်ရေးပုံ၊ မှတ်သားချက်များ၊ အကူအညီတောင်းဆိုချက်များ၊ စကားပြောမှတ်တမ်း၊ သင်ယူမှုအချက်အလက်နှင့် ပုံမှန်လေ့ကျင့်မှုမှတ်တမ်းများကို အပြီးတိုင် ဖျက်သိမ်းပါမည်။ အတည်ပြုပြီးသား ပြိုင်ပွဲအဆင့်ဇယားမှတ်တမ်းများကို Deleted learner အဖြစ်နှင့် လိုအပ်သော ငွေစာရင်းမှတ်တမ်းများကိုသာ အမည်မဖော်ဘဲ သိမ်းဆည်းပါမည်။</string>
+    <string name="delete_account_confirm_checkbox">ဤလုပ်ဆောင်ချက်ကို ပြန်လည်ပြင်ဆင်၍ မရကြောင်း နားလည်ပါသည်။</string>
+    <string name="delete_account_confirm_action">အပြီးတိုင် ဖျက်ရန်</string>
+    <string name="delete_account_online_required">အကောင့်ဖျက်ရန် အင်တာနက် ချိတ်ဆက်ပါ။</string>
+    <string name="delete_account_reauth_required">လုံခြုံရေးအရ အကောင့်မှထွက်ပြီး ပြန်ဝင်ကာ အကောင့်ဖျက်ခြင်းကို ထပ်မံကြိုးစားပါ။</string>
+    <string name="delete_account_staff_blocked">ဝန်ထမ်းအကောင့်များကို ဤအက်ပ်မှ ဖျက်သိမ်း၍ မရပါ။</string>
+    <string name="delete_account_failed">အကောင့်ဖျက်သိမ်း၍ မရပါ။ ထပ်မံကြိုးစားပါ။</string>
+    <string name="delete_account_done">သင့်အကောင့်ကို အပြီးတိုင် ဖျက်သိမ်းပြီးပါပြီ။</string>
 </resources>

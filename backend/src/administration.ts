@@ -56,9 +56,9 @@ export class Administration {
     const day = yangonDay(new Date());
     const [row] = await this.db.$queryRaw<{ totalUsers: number; totalAdmins: number; dailyOnlineUsers: number }[]>`
       SELECT
-        (SELECT count(*)::int FROM "AppUser") AS "totalUsers",
+        (SELECT count(*)::int FROM "AppUser" WHERE "deletedAt" IS NULL) AS "totalUsers",
         (SELECT count(DISTINCT "userId")::int FROM "UserRole") AS "totalAdmins",
-        (SELECT count(*)::int FROM "AppUser" WHERE "lastActiveDay" = ${day}::date) AS "dailyOnlineUsers"
+        (SELECT count(*)::int FROM "AppUser" WHERE "deletedAt" IS NULL AND "lastActiveDay" = ${day}::date) AS "dailyOnlineUsers"
     `;
     return {
       totalUsers: row?.totalUsers ?? 0,
@@ -72,6 +72,7 @@ export class Administration {
     const limit = clampPageSize(options.pageSize);
     const term = escapeContains(options.search);
     const baseWhere: Prisma.AppUserWhereInput = {
+      deletedAt: null,
       ...(options.adminsOnly ? { roles: { some: {} } } : {}),
       ...(term ? {
         OR: [

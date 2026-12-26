@@ -4,9 +4,9 @@ Use the Gradle wrapper in `android-app/` with Android SDK Platform 37.0 and Buil
 
 | Variant | Package | API setting | Signing |
 | --- | --- | --- | --- |
-| `debug` | `org.myanmarpractice.app.debug` | `PRACTICE_API_DEBUG` | Local Android debug key |
+| `debug` | `org.reedlearning.app.debug` | `PRACTICE_API_DEBUG` | Local Android debug key |
 | `beta` | `org.myanmarpractice.app.beta` | `PRACTICE_API_BETA`, HTTPS origin | Operator-managed beta key |
-| `release` | `org.myanmarpractice.app` | `PRACTICE_API_RELEASE`, HTTPS origin | Future release procedure |
+| `release` | `org.reedlearning.app` | `PRACTICE_API_RELEASE`, HTTPS origin | Play upload keystore (`PRACTICE_RELEASE_*`) |
 
 Set `PRACTICE_FIREBASE_PROJECT_ID` and `PRACTICE_FIREBASE_API_KEY` for the existing project through your shell or private Gradle properties. Debug permits a loopback development origin. For an online test set the Render HTTPS origin explicitly. Set `PRACTICE_VERSION_CODE` and `PRACTICE_VERSION_NAME` for each distributed build. Increase the beta version code and reuse its signing key for each update.
 
@@ -37,6 +37,18 @@ When the key settings are absent, Gradle produces `app-beta-unsigned.apk` for bu
 To use CI for signing, configure required reviewers on the GitHub `private-beta` environment, then add `PRACTICE_API_BETA`, `PRACTICE_FIREBASE_PROJECT_ID`, and `PRACTICE_FIREBASE_API_KEY` as environment variables. Add `BETA_KEYSTORE_BASE64` and the three signing secrets `PRACTICE_BETA_STORE_PASSWORD`, `PRACTICE_BETA_KEY_ALIAS`, and `PRACTICE_BETA_KEY_PASSWORD`. Add `BETA_GOOGLE_SERVICES_JSON_BASE64` with the base64-encoded JSON downloaded for `org.myanmarpractice.app.beta` from the same Firebase project. The job checks the project and package before building and removes both temporary files after signing.
 
 Run **Platform CI** manually from the release candidate commit with signed beta enabled, a version code greater than the previous beta, and the intended version name. The signing job waits for the test jobs, including the Android emulator suite, and for the environment’s configured review. Keep artifact access limited to authorized collaborators. The artifact name includes the version code and Git SHA. Its `release-metadata.txt` records the checked-out commit, application ID, version code, version name, signing certificate SHA-256, and APK SHA-256. Verify the APK against that digest before installing it for the [acceptance checks](BETA_TESTING.md#release-checklist).
+
+## Google Play release bundles (`.aab`) and R8
+
+The `release` variant enables R8 code shrinking, resource shrinking, and obfuscation using [proguard-rules.pro](../android-app/app/proguard-rules.pro) (keeping Gson DTO field names, Retrofit interfaces, Room entities/DAOs, and Hilt/WorkManager workers). To sign a local Play upload bundle, set all four settings together: `PRACTICE_RELEASE_KEYSTORE`, `PRACTICE_RELEASE_STORE_PASSWORD`, `PRACTICE_RELEASE_KEY_ALIAS`, and `PRACTICE_RELEASE_KEY_PASSWORD`. Build the bundle with:
+
+~~~powershell
+.\gradlew.bat '-PPRACTICE_API_RELEASE=https://reed-v0z7.onrender.com' '-PPRACTICE_VERSION_CODE=1' '-PPRACTICE_VERSION_NAME=1.0.0' :app:bundleRelease
+~~~
+
+The bundle is written to `app/build/outputs/bundle/release/app-release.aab` and the R8 mapping file to `app/build/outputs/mapping/release/mapping.txt`. Upload `mapping.txt` to Play Console / Crashlytics alongside the `.aab` for symbolication.
+
+To build a signed Play bundle in CI, configure the GitHub `play-release` environment with variables `PRACTICE_API_RELEASE`, `PRACTICE_FIREBASE_PROJECT_ID`, `PRACTICE_FIREBASE_API_KEY` (and optional `PRACTICE_GOOGLE_WEB_CLIENT_ID`), plus secrets `RELEASE_KEYSTORE_BASE64`, `PRACTICE_RELEASE_STORE_PASSWORD`, `PRACTICE_RELEASE_KEY_ALIAS`, `PRACTICE_RELEASE_KEY_PASSWORD`, and optional `RELEASE_GOOGLE_SERVICES_JSON_BASE64` (for `org.reedlearning.app`; enables `PRACTICE_FIREBASE_TELEMETRY=true` when present). Trigger **Platform CI** manually with `signed_release=true`, `release_version_code`, and `release_version_name`. The `signed-release` job verifies the bundle with `jarsigner -verify -strict` and uploads `app-release.aab`, `release-metadata.txt`, and `mapping.txt`.
 
 ## Firebase monitoring
 

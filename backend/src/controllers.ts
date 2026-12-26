@@ -6,10 +6,11 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
+import { AccountDeletion } from './account-deletion';
 import { Administration } from './administration';
 import { Assets, imageUploadLimits, type UploadedImage } from './assets';
 import { audit } from './audit';
-import { Access, AuthGuard, codesFor, CurrentUser, type Identity, PermissionGuard, requireCode, Requires, RequiresAny } from './auth';
+import { Access, AuthGuard, BearerToken, codesFor, CurrentUser, type Identity, PermissionGuard, requireCode, Requires, RequiresAny } from './auth';
 import { BodyContract, topicInput, practiceSubjectQuery, read, startInput, subjectInput, subjectPatchInput } from './contracts';
 import { applicabilityFor, Curriculum, curriculumInput } from './curriculum';
 import { Database } from './database';
@@ -44,6 +45,8 @@ export class HealthController {
   }
 }
 
+const deleteMeInput = z.strictObject({ confirm: z.literal(true) });
+
 @ApiTags('identity')
 @ApiBearerAuth()
 @UseGuards(AuthGuard)
@@ -53,6 +56,7 @@ export class IdentityController {
     @Inject(Access) private readonly access: Access,
     @Inject(Database) private readonly db: Database,
     @Inject(Curriculum) private readonly curriculum: Curriculum,
+    @Inject(AccountDeletion) private readonly accountDeletion: AccountDeletion,
   ) {}
 
   @Get('me')
@@ -64,6 +68,13 @@ export class IdentityController {
       this.curriculum.getProfile(this.db, user.id),
     ]);
     return { id: user.id, displayName: user.displayName ?? null, ...staff, ...profile };
+  }
+
+  @Delete('me')
+  @BodyContract(deleteMeInput)
+  deleteMe(@CurrentUser() user: Identity, @BearerToken() token: string, @Body() body: unknown) {
+    read(deleteMeInput, body);
+    return this.accountDeletion.deleteLearnerAccount(user.id, token);
   }
 
   @Get('me/curriculum')
@@ -142,9 +153,9 @@ export class AdminController {
         pendingPayments: number; openTickets: number; unavailableDailyExams: number;
       }[]>`
         SELECT
-          (SELECT count(*)::int FROM "AppUser") AS "totalUsers",
+          (SELECT count(*)::int FROM "AppUser" WHERE "deletedAt" IS NULL) AS "totalUsers",
           (SELECT count(DISTINCT "userId")::int FROM "UserRole") AS "totalAdmins",
-          (SELECT count(*)::int FROM "AppUser" WHERE "lastActiveDay" = ${day}::date) AS "dailyOnlineUsers",
+          (SELECT count(*)::int FROM "AppUser" WHERE "deletedAt" IS NULL AND "lastActiveDay" = ${day}::date) AS "dailyOnlineUsers",
           (SELECT count(*)::int FROM "QuestionReport" WHERE status = 'OPEN') AS "openReports",
           (SELECT count(*)::int FROM "QuestionReport" WHERE status = 'OPEN' AND "assigneeId" = ${user.id}::uuid) AS "assignedReports",
           (SELECT count(*)::int FROM "ExplanationAssignment" WHERE "assigneeId" = ${user.id}::uuid AND status IN ('ASSIGNED', 'CHANGES_REQUESTED', 'SUBMITTED')) AS "assignedExplanations",

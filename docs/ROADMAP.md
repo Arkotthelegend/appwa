@@ -1,5 +1,11 @@
 # Reed development roadmap
 
+## Google Play Store readiness, December 26, 2026
+
+Implemented code blockers for a consumption-only Google Play release: account deletion (`20261226000000_account_deletion`, `DELETE /v1/me`, in-app UI + local cleanup, and public web form), bilingual Privacy Policy (`GET /legal/privacy`) and Account Deletion (`GET/POST /legal/delete-account`) pages, `X-Reed-Distribution: play` support chat/FAQ filtering, Play-safe locked-chapter labels, release signing config, R8/ProGuard (`proguard-rules.pro`), and `:app:bundleRelease` / `signed-release` CI workflow. Local verification passed backend build/lint/198 unit tests and Android 55 unit tests, `lintDebug`, `assembleDebug`, `assembleBeta`, `assembleRelease`, and R8-minified `bundleRelease` (`app-release.aab`, 10,424,913 bytes; Gson DTO field names preserved in `mapping.txt`). [Verification record](PHASE_PROGRESS.md#google-play-store-readiness-december-26-2026) · [Play compliance guide](GOOGLE_PLAY_COMPLIANCE.md)
+
+Production rollout of `20261226000000_account_deletion` and the API, creating/uploading the Play upload keystore and `play-release` CI secrets, registering the Play App Signing SHA-1/SHA-256 in Firebase for `org.reedlearning.app`, Play Console declarations (Data safety, Target audience for Grade 10–12 minors, Privacy Policy & Account Deletion URLs, store listing, reviewer test account), and physical-device internal-track testing remain open.
+
 ## Beta 54 rollout, December 23, 2026
 
 [Signed beta 54](ANDROID_UX_AUDIT.md#beta-54-rollout-december-23-2026) built for `4a372ff`. [Production checks](PHASE_PROGRESS.md#beta-54-rollout-december-23-2026) passed for both public sync endpoints, the signed-in Firebase Admin workspaces and both Admin hosting targets. Signed Android device acceptance remains open.

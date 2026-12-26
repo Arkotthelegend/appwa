@@ -2,7 +2,10 @@
 
 package org.myanmarpractice.app
 
+import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.SystemClock
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -77,6 +80,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -173,6 +177,8 @@ internal fun LearningHome(
         )
         HomeTab.Account -> {
             var confirmSignOut by rememberSaveable { mutableStateOf(false) }
+            var confirmDelete by rememberSaveable { mutableStateOf(false) }
+            var deleteAcknowledged by rememberSaveable { mutableStateOf(false) }
             when (section) {
                 R.string.section_profile -> {
                     LearnerProfile(state, vm)
@@ -195,7 +201,12 @@ internal fun LearningHome(
                     soundsEnabled = soundsEnabled,
                     onSoundsChange = setSoundsEnabled,
                     busy = state.busy,
+                    offline = state.offline,
                     onSignOutClick = { confirmSignOut = true },
+                    onDeleteAccountClick = {
+                        deleteAcknowledged = false
+                        confirmDelete = true
+                    },
                 )
                 R.string.section_support -> {
                     val chatLanguage = if (usesMyanmarLayout()) "my" else "en"
@@ -220,7 +231,66 @@ internal fun LearningHome(
                     dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.stay_signed_in)) } },
                 )
             }
+            if (confirmDelete) {
+                StudyDialog(
+                    onDismissRequest = { confirmDelete = false },
+                    title = { Text(stringResource(R.string.delete_account_confirm_title)) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(stringResource(R.string.delete_account_confirm_body))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .toggleable(
+                                        value = deleteAcknowledged,
+                                        role = Role.Checkbox,
+                                        onValueChange = { deleteAcknowledged = it },
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Checkbox(checked = deleteAcknowledged, onCheckedChange = null)
+                                Text(
+                                    stringResource(R.string.delete_account_confirm_checkbox),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = deleteAcknowledged && !state.busy && !state.offline,
+                            onClick = {
+                                confirmDelete = false
+                                vm.deleteAccount()
+                            },
+                        ) {
+                            Text(
+                                stringResource(R.string.delete_account_confirm_action),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmDelete = false }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    },
+                )
+            }
         }
+    }
+}
+
+internal fun legalUrl(path: String): String? {
+    val base = BuildConfig.API_URL
+    if (base.isBlank() || base == "https://unconfigured.invalid/") return null
+    return base.trimEnd('/') + "/" + path.trimStart('/')
+}
+
+internal fun openExternalUrl(context: Context, url: String) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
 }
 
@@ -229,9 +299,13 @@ private fun AccountSettingsCard(
     soundsEnabled: Boolean,
     onSoundsChange: (Boolean) -> Unit,
     busy: Boolean,
+    offline: Boolean,
     onSignOutClick: () -> Unit,
+    onDeleteAccountClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val privacyUrl = legalUrl("legal/privacy")
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -341,6 +415,66 @@ private fun AccountSettingsCard(
                     modifier = Modifier.weight(1f),
                 )
                 NavigationChevron(color = colors.error.copy(alpha = 0.7f))
+            }
+            if (privacyUrl != null) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                    color = colors.outlineVariant.copy(alpha = 0.35f),
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(role = Role.Button) { openExternalUrl(context, privacyUrl) }
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.privacy_policy),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    NavigationChevron()
+                }
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                color = colors.outlineVariant.copy(alpha = 0.35f),
+            )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(
+                            enabled = !busy && !offline,
+                            role = Role.Button,
+                            onClick = onDeleteAccountClick,
+                        )
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.delete_account),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (!busy && !offline) colors.error else colors.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    NavigationChevron(color = (if (!busy && !offline) colors.error else colors.onSurfaceVariant).copy(alpha = 0.7f))
+                }
+                if (offline) {
+                    Text(
+                        text = stringResource(R.string.delete_account_online_required),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                    )
+                }
             }
         }
     }
@@ -723,7 +857,7 @@ internal fun TopicSelection(
                     lockedTopic = null
                     upgradeChapter(topic.id)
                 }) {
-                    Text(stringResource(R.string.upgrade_premium))
+                    Text(stringResource(if (BuildConfig.KPAY_REFERENCE_SUBMISSION) R.string.upgrade_premium else R.string.view_account_access))
                 }
             },
             dismissButton = { TextButton(onClick = { lockedTopic = null }) { Text(stringResource(android.R.string.cancel)) } },

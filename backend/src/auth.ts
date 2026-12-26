@@ -1,5 +1,5 @@
 import {
-  CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable,
+  CanActivate, ConflictException, ExecutionContext, ForbiddenException, Inject, Injectable,
   ServiceUnavailableException, SetMetadata, UnauthorizedException, createParamDecorator,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -26,7 +26,7 @@ function resolveBuiltInRoles(roles: { roleCode: string }[]): { permissions: stri
   }
   return { permissions: [...perms], superadmin };
 }
-type AuthenticatedRequest = Request & { identity?: Identity };
+type AuthenticatedRequest = Request & { identity?: Identity; idToken?: string };
 const firebaseClockSkewSeconds = 5;
 const tokenClaims = z.object({
   iss: z.string(), aud: z.string(), sub: firebaseUid,
@@ -125,6 +125,68 @@ export class FirebaseAuth {
     this.lookupCache.set(cacheKey, { identity, expiresAt: Math.min(nowMs + 30_000, claims.data.exp * 1000) });
     return identity;
   }
+
+  async deleteAccount(idToken: string): Promise<void> {
+    const url = new URL('https://identitytoolkit.googleapis.com/v1/accounts:delete');
+    url.searchParams.set('key', this.environment.FIREBASE_API_KEY);
+    let response: globalThis.Response;
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+        signal: AbortSignal.timeout(7000),
+        redirect: 'error',
+      });
+    } catch {
+      throw new ServiceUnavailableException('Sign-in service is temporarily unavailable');
+    }
+    if (response.status === 400 || response.status === 401) {
+      const error = await response.json().catch(() => null);
+      const code = error?.error?.message;
+      if (code === 'CREDENTIAL_TOO_OLD_LOGIN_AGAIN') {
+        throw new ConflictException({
+          code: 'REAUTH_REQUIRED',
+          message: 'Sign in again to confirm account deletion.',
+        });
+      }
+      if (code === 'USER_NOT_FOUND') {
+        this.lookupCache.clear();
+        return;
+      }
+      if (['INVALID_ID_TOKEN', 'TOKEN_EXPIRED', 'USER_DISABLED'].includes(code)) {
+        throw new UnauthorizedException('Sign in again');
+      }
+    }
+    if (!response.ok) throw new ServiceUnavailableException('Sign-in service is temporarily unavailable');
+    this.lookupCache.clear();
+  }
+
+  async signInWithPassword(email: string, password: string): Promise<{ idToken: string; localId: string }> {
+    const url = new URL('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword');
+    url.searchParams.set('key', this.environment.FIREBASE_API_KEY);
+    let response: globalThis.Response;
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password, returnSecureToken: true }),
+        signal: AbortSignal.timeout(7000),
+        redirect: 'error',
+      });
+    } catch {
+      throw new ServiceUnavailableException('Sign-in service is temporarily unavailable');
+    }
+    if (response.status === 400 || response.status === 401) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+    if (!response.ok) throw new ServiceUnavailableException('Sign-in service is temporarily unavailable');
+    const parsed = z.object({ idToken: z.string().min(1), localId: firebaseUid }).safeParse(
+      await response.json().catch(() => null),
+    );
+    if (!parsed.success) throw new UnauthorizedException('Invalid email or password');
+    return parsed.data;
+  }
 }
 
 @Injectable()
@@ -167,6 +229,7 @@ export class AuthGuard implements CanActivate {
     }
     const staff = resolveBuiltInRoles(user.roles);
     request.identity = { id: user.id, displayName, ...(staff ?? {}) };
+    request.idToken = match[1];
     return true;
   }
 }
@@ -230,4 +293,10 @@ export const CurrentUser = createParamDecorator((_: unknown, context: ExecutionC
   const identity = context.switchToHttp().getRequest<AuthenticatedRequest>().identity;
   if (!identity) throw new UnauthorizedException();
   return identity;
+});
+
+export const BearerToken = createParamDecorator((_: unknown, context: ExecutionContext): string => {
+  const token = context.switchToHttp().getRequest<AuthenticatedRequest>().idToken;
+  if (!token) throw new UnauthorizedException('Sign in to continue');
+  return token;
 });

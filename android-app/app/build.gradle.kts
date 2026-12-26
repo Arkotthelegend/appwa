@@ -22,6 +22,12 @@ require(betaSigning.values.all(String::isBlank) || betaSigning.values.none(Strin
     "Supply all four beta signing settings together"
 }
 
+val releaseSigning = listOf("PRACTICE_RELEASE_KEYSTORE", "PRACTICE_RELEASE_STORE_PASSWORD", "PRACTICE_RELEASE_KEY_ALIAS", "PRACTICE_RELEASE_KEY_PASSWORD")
+    .associateWith { setting(it) }
+require(releaseSigning.values.all(String::isBlank) || releaseSigning.values.none(String::isBlank)) {
+    "Supply all four release signing settings together"
+}
+
 fun baseUrl(name: String, defaultValue: String, debug: Boolean = false): String {
     val value = setting(name, defaultValue).trim().trimEnd('/') + "/"
     val uri = URI(value)
@@ -43,7 +49,7 @@ android {
     namespace = "org.myanmarpractice.app"
     compileSdk { version = release(37) }
     defaultConfig {
-        applicationId = "org.myanmarpractice.app"
+        applicationId = "org.reedlearning.app"
         minSdk = 26
         targetSdk = 36
         versionCode = setting("PRACTICE_VERSION_CODE", "1").toInt().also { require(it > 0) }
@@ -67,6 +73,14 @@ android {
                 keyPassword = betaSigning.getValue("PRACTICE_BETA_KEY_PASSWORD")
             }
         }
+        if (releaseSigning.values.none(String::isBlank)) {
+            create("release") {
+                storeFile = file(releaseSigning.getValue("PRACTICE_RELEASE_KEYSTORE"))
+                storePassword = releaseSigning.getValue("PRACTICE_RELEASE_STORE_PASSWORD")
+                keyAlias = releaseSigning.getValue("PRACTICE_RELEASE_KEY_ALIAS")
+                keyPassword = releaseSigning.getValue("PRACTICE_RELEASE_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         debug {
@@ -75,12 +89,15 @@ android {
             buildConfigField("String", "API_URL", buildConfigString(baseUrl("PRACTICE_API_DEBUG", "http://10.0.2.2:3000", debug = true)))
         }
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
             buildConfigField("boolean", "KPAY_REFERENCE_SUBMISSION", "false")
             buildConfigField("String", "API_URL", buildConfigString(baseUrl("PRACTICE_API_RELEASE", "https://unconfigured.invalid")))
         }
         create("beta") {
             initWith(getByName("release"))
-            applicationIdSuffix = ".beta"
             versionNameSuffix = "-beta"
             matchingFallbacks += "release"
             signingConfig = signingConfigs.findByName("beta")
@@ -91,6 +108,12 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("beta")) { variant ->
+        variant.applicationId.set("org.myanmarpractice.app.beta")
     }
 }
 

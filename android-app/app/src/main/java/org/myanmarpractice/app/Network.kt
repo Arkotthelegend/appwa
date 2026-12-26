@@ -18,6 +18,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.Field
 import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.Header
 import retrofit2.http.Multipart
 import retrofit2.http.Part
@@ -57,6 +58,8 @@ data class CurriculumProfile(
     val curriculumRequired: Boolean = true,
 )
 data class UpdateCurriculumRequest(val schoolGrade: String, val subjectCombination: String)
+data class DeleteAccountRequest(val confirm: Boolean = true)
+data class DeleteAccountResponse(val deleted: Boolean = false)
 data class Subject(
     val id: String,
     val name: String,
@@ -118,6 +121,12 @@ interface PracticeApi {
 
     @GET("v1/me")
     suspend fun account(@Header("Authorization") bearer: String): Account
+
+    @HTTP(method = "DELETE", path = "v1/me", hasBody = true)
+    suspend fun deleteAccount(
+        @Header("Authorization") bearer: String,
+        @Body input: DeleteAccountRequest = DeleteAccountRequest(),
+    ): DeleteAccountResponse
 
     @GET("v1/me/curriculum")
     suspend fun curriculum(@Header("Authorization") bearer: String): CurriculumProfile

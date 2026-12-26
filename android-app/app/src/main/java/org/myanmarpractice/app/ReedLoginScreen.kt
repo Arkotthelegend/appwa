@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +68,8 @@ internal fun ReedLoginScreen(
     var showPassword by remember { mutableStateOf(false) }
     val busy = state.busy
     val activity = LocalActivity.current
+    val context = LocalContext.current
+    val privacyUrl = legalUrl("legal/privacy")
     val mismatch = confirmation.isNotEmpty() && confirmation != password
     val canSubmit = !busy && email.isNotBlank() && password.isNotEmpty() &&
         (!creatingAccount || password.length >= 6 && confirmation == password)
@@ -119,6 +122,11 @@ internal fun ReedLoginScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Section(stringResource(action))
+                    state.loginNotice?.let { notice ->
+                        StudyPanel(tone = StudyTone.Success) {
+                            Text(stringResource(notice), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                     LearningStatus(state, retry)
                     OutlinedTextField(
                         value = email,
@@ -202,6 +210,19 @@ internal fun ReedLoginScreen(
                         shape = fieldShape,
                     ) {
                         Text(stringResource(if (creatingAccount) R.string.back_to_sign_in else R.string.create_account))
+                    }
+                    if (privacyUrl != null) {
+                        TextButton(
+                            onClick = { openExternalUrl(context, privacyUrl) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+                            shape = fieldShape,
+                        ) {
+                            Text(
+                                stringResource(R.string.privacy_policy),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }

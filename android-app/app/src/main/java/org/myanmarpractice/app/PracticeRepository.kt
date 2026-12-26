@@ -104,6 +104,10 @@ class PracticeRepository @Inject constructor(
         }
     }
 
+    suspend fun deleteAccount(ownerId: String) {
+        sessions.authorized(ownerId) { api.deleteAccount(it) }
+    }
+
     suspend fun updateCurriculum(ownerId: String, grade: SchoolGrade, combination: SubjectCombination): Account {
         val profile = sessions.authorized(ownerId) {
             api.updateCurriculum(it, UpdateCurriculumRequest(grade.wire, combination.wire))

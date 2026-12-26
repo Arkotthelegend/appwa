@@ -1,5 +1,24 @@
 # Phase progress
 
+## Google Play Store readiness, December 26, 2026
+
+Windows working tree based on `f1c1d3c`. Implemented all code, packaging, and documentation blockers for a Google Play consumption-only release:
+
+- **Account deletion:** Added `AppUser.deletedAt` and index (`20261226000000_account_deletion`), filtered soft-deleted accounts from Admin dashboard counts and user directory queries, implemented `AccountDeletion` + `DELETE /v1/me` (blocks staff accounts before Firebase deletion; deletes Firebase auth before PostgreSQL transaction; deletes `QuestionBookmark` before `BookmarkSyncState`; preserves immutable ranked/payment rows with anonymized `UserRating.displayName = 'Deleted learner'` and cleared `AppUser` identifiers), and added in-app **Account → Settings → Delete account** with confirmation checkbox and full local cache/offline pack/outbox cleanup.
+- **Hosted bilingual legal pages:** Added `LegalController` serving Helmet-CSP-safe English + Myanmar HTML at `GET /legal/privacy` and `GET/POST /legal/delete-account` (no inline scripts, no `payment-web` links, IP rate limit 5 attempts per 15 minutes). Linked Privacy Policy on the Android sign-in screen and under **Account → Settings → Privacy policy**.
+- **Play consumption-only support & UI:** Android sends `X-Reed-Distribution: play` on `release` builds (`beta` on `debug`/`beta`). The backend suppresses `OPEN_KPAY_PAYMENTS`, switches `payment`/`access`/`chapters` guides to neutral consumption-only replies, and filters FAQs mentioning external payment methods. Locked-chapter dialogs in `release` show **View subscriptions** instead of **Upgrade to Premium**.
+- **Release signing, R8 & `.aab` CI:** Added `PRACTICE_RELEASE_*` signing config, enabled `isMinifyEnabled = true` and `isShrinkResources = true` with `android-app/app/proguard-rules.pro` (preserving Gson DTO fields, Retrofit interfaces, Room entities/DAOs, and Hilt/WorkManager workers), updated `android-app/.env.example`, and added `:app:bundleRelease` plus the `signed-release` job to `.github/workflows/ci.yml`.
+
+Verification:
+- **Backend:** `prisma generate`, `npm run build`, `npm run lint` (`tsc --noEmit`), and `npm test` passed (`19` suites passed, `7` DB-backed suites skipped; `198` tests passed, `104` skipped, `0` failed), including 8 new tests in `test/account-deletion.test.ts` and updated `deletedAt: null` expectations in `test/administration-pagination.test.ts`.
+- **Android:** With `JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'` and `-PPRACTICE_API_RELEASE=https://api.example.com -PPRACTICE_API_BETA=https://api.example.com`, `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleBeta :app:assembleRelease :app:bundleRelease` exited `0` (`BUILD SUCCESSFUL in 4m 35s`). All `55` JVM unit tests across `14` suites passed (`0` failures, `0` errors), including 3 new tests in `PlayReleaseTest.kt`. Generated `android-app/app/build/outputs/bundle/release/app-release.aab` (`10,424,913` bytes) and `android-app/app/build/outputs/mapping/release/mapping.txt` (`66,527,494` bytes); verified Gson DTO classes (`Account`, `AccountAccess`, `ChatTurn`, `CurriculumProfile`, `DeleteAccountRequest`, `DeleteAccountResponse`, `PracticeSession`) retained their class names and field names in `mapping.txt`.
+
+Remaining before Play Console submission:
+- Apply `20261226000000_account_deletion` and deploy the API commit to production.
+- Generate an upload keystore, configure the `play-release` GitHub environment secrets/variables, and run `signed-release` to produce a signed `app-release.aab`.
+- Register the Play App Signing certificate SHA-1/SHA-256 in Firebase for `org.reedlearning.app`.
+- Complete Play Console declarations (Privacy Policy URL, Account Deletion URL, Data Safety, Target Audience for Grade 10–12 minors, store listing assets, content rating, and reviewer test credentials) and verify the signed internal-track release on a physical device.
+
 ## Beta 54 rollout, December 23, 2026
 
 Pushed `4a372ff98fd0297057954a255f752270cd76b67a` to main. On December 23 around 12:59 Myanmar time, Render API readiness returned 200, both new anonymous admin routes returned 401 and both public sync endpoints returned 500. The deployed commit and database state were unconfirmed. Render Admin and Firebase Admin served `index-KWyoB1b0.js`. Local Firebase-mode build produced `index-BCMO7pcI.js` and passed hosting target verification. Production backup, migration and Admin releases were pending at that check. No payment deployment.

@@ -6,7 +6,7 @@ import { Membership } from './membership';
 import { SUPPORT_AI_ENV, SupportAi, type RoutingInput, type SupportAiConfig } from './support-ai';
 import { asksAboutQuestionCatalog, supportCatalogOverview } from './support-catalog';
 import { clarifyFragment, localStudyAnswer } from './support-local';
-import { asksAboutAndroidPayment, asksForPaymentStatus, asksToStartPayment, currentWorkflowGuide, detailedGuide, guideAnswer, isFollowUp, matchingGuides, myanmarWorkflowGuide, priorGuide, supportGuides, timingQuestion, workflowGuide, type SupportEntry } from './support-guides';
+import { asksAboutAndroidPayment, asksForPaymentStatus, asksToStartPayment, currentWorkflowGuide, detailedGuide, guideAnswer, isFollowUp, isPlaySafeSupportText, matchingGuides, myanmarWorkflowGuide, priorGuide, supportGuides, timingQuestion, workflowGuide, type SupportDistribution, type SupportEntry } from './support-guides';
 import { faqEvidence, faqLanguage, normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, SupportKnowledge, supportFacets, supportFaqQuery, supportIntents, type FaqLanguage } from './support-knowledge';
 
 export const chatInput = z.strictObject({
@@ -33,6 +33,7 @@ const copy = {
     androidReview: 'Your latest Android payment review status is ',
     premium: 'Premium access is active on your account. Open View Premium plan to check the remaining days.',
     free: 'Your account currently has free access. Open Buy Premium on your profile if available.',
+    freePlay: 'Your account currently has free access. Open Account → Profile → Subscriptions to check your access status.',
     premiumAi: 'Everyday AI is included with Premium. You can still use regular Reed chat.',
     plans: 'Free learners can practise Chapter 1 of every subject in Grades 10, 11, and 12 with no daily question limit. Premium unlocks all chapters and includes Everyday AI when available. Regular Reed chat is available on both plans.',
   },
@@ -54,6 +55,7 @@ const copy = {
     androidReview: 'Android မှ တင်ထားတဲ့ သင့်ငွေပေးချေမှု နောက်ဆုံး စစ်ဆေးချက်မှာ ',
     premium: 'သင့်အကောင့်မှာ Premium အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «Premium Plan ကြည့်ရန်» မှာ ကြည့်နိုင်ပါတယ်။',
     free: 'သင့်အကောင့်မှာ လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «Premium ဝယ်ရန်» မှာ ကြည့်နိုင်ပါတယ်။',
+    freePlay: 'သင့်အကောင့်မှာ လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါတယ်။ အကောင့် → ကိုယ်ရေးအချက်အလက် → စာရင်းသွင်းမှုများ မှာ အသုံးပြုခွင့်ကို စစ်ဆေးနိုင်ပါတယ်။',
     premiumAi: 'နေ့စဉ် AI ကို ပရီမီယံဖြင့် အသုံးပြုနိုင်ပါတယ်။ ပုံမှန် Reed စကားပြောစနစ်ကို အသုံးပြုနိုင်ပါတယ်။',
     plans: 'အခမဲ့ အကောင့်ဖြင့် တန်း ၁၀၊ ၁၁ နှင့် ၁၂ ရှိ ဘာသာရပ်တိုင်း၏ အခန်း ၁ ကို နေ့စဉ် ကန့်သတ်ချက်မရှိ လေ့ကျင့်နိုင်ပါတယ်။ Premium ဖြင့် အခန်းအားလုံးကို ဖွင့်နိုင်ပြီး ရရှိနိုင်ချိန်တွင် နေ့စဉ် AI ကို သုံးနိုင်ပါတယ်။ ပုံမှန် Reed စကားပြောစနစ်ကို အကောင့်နှစ်မျိုးလုံး သုံးနိုင်ပါတယ်။',
   },
@@ -114,7 +116,7 @@ export class SupportChat {
     @Inject(SupportAi) private readonly ai: SupportAi, @Inject(SUPPORT_AI_ENV) private readonly env: SupportAiConfig,
     @Optional() @Inject(Membership) private readonly membership?: Membership) {}
 
-  async send(userId: string, input: z.infer<typeof chatInput>, account: SupportAccountReader, entry?: SupportEntry) {
+  async send(userId: string, input: z.infer<typeof chatInput>, account: SupportAccountReader, entry?: SupportEntry, distribution: SupportDistribution = 'beta') {
     if (input.message.length > this.env.SUPPORT_CHAT_MAX_INPUT) throw new BadRequestException('Support message is too long');
     const safe = safeSupportQuestion(input.message);
     const normalized = normalizeSupport(input.message);
@@ -160,7 +162,7 @@ export class SupportChat {
     const reply: Reply = turn.existing
       ? { answer: copy[input.language].escalate, source: 'ESCALATE', notice: 'UNAVAILABLE' }
       : premiumRequired ? { answer: copy[input.language].premiumAi, source: 'GUIDE', notice: 'PREMIUM_REQUIRED' }
-      : safe ? await this.answer(userId, input, normalized, account, everyday, turn.recent, entry) : { answer: copy[input.language].unsafe, source: 'ESCALATE' };
+      : safe ? await this.answer(userId, input, normalized, account, everyday, turn.recent, entry, distribution) : { answer: copy[input.language].unsafe, source: 'ESCALATE' };
     await this.db.supportMessage.updateMany({ where: { id: turn.id, source: 'PENDING' }, data: reply });
     const saved = await this.db.supportMessage.findUnique({ where: { id: turn.id }, select: transcript });
     if (!saved) throw new NotFoundException('Conversation not found');
@@ -168,22 +170,27 @@ export class SupportChat {
   }
 
   private async answer(userId: string, input: z.infer<typeof chatInput>, normal: string, account: SupportAccountReader,
-    everyday: boolean, recent: PriorTurn[], entry?: SupportEntry): Promise<Reply> {
+    everyday: boolean, recent: PriorTurn[], entry?: SupportEntry, distribution: SupportDistribution = 'beta'): Promise<Reply> {
     const { message, language, faqId } = input;
     const messages = copy[language];
     const reedOnly = explicitReed.test(normal);
+    const playSafe = (text: string) => distribution !== 'play' || isPlaySafeSupportText(text);
+    const answerGuide = (id: Parameters<typeof guideAnswer>[0], msg: string) => guideAnswer(id, language, msg, entry, distribution);
     if (unsupported(normal)) return { answer: messages.escalate, source: 'ESCALATE' };
     if (faqId) {
       const faq = await this.knowledge.selected(faqId, language);
-      return faq ? { answer: faq.answer, source: 'FAQ' } : { answer: messages.escalate, source: 'ESCALATE' };
+      return faq && playSafe(faq.answer) ? { answer: faq.answer, source: 'FAQ' } : { answer: messages.escalate, source: 'ESCALATE' };
     }
     if (greetings.has(normal)) return { answer: messages.greeting, source: 'GREETING' };
     if (smallTalk.test(normal)) return { answer: messages.smallTalk, source: 'GREETING' };
     if (thanks.test(normal)) return { answer: messages.thanks, source: 'GREETING' };
     const currentWorkflow = currentWorkflowGuide(normal);
-    if (currentWorkflow) return { answer: guideAnswer(currentWorkflow, language, normal, entry), source: 'GUIDE' };
+    if (currentWorkflow) return { answer: answerGuide(currentWorkflow, normal), source: 'GUIDE' };
     if (asksToStartPayment(normal)) {
-      return { answer: guideAnswer('payment', language, normal, entry), source: 'GUIDE', notice: 'OPEN_KPAY_PAYMENTS' };
+      if (distribution === 'play') {
+        return { answer: answerGuide('payment', normal), source: 'GUIDE' };
+      }
+      return { answer: answerGuide('payment', normal), source: 'GUIDE', notice: 'OPEN_KPAY_PAYMENTS' };
     }
     const myanmarWorkflow = myanmarWorkflowGuide(normal);
     if (this.membership?.enabled && membershipPlans.test(normal) && myanmarWorkflow !== 'payment') {
@@ -196,10 +203,10 @@ export class SupportChat {
       const previousText = normalizeSupport(last.question);
       const guides = matchingGuides(previousText);
       if (guides.length === 1 && guides[0] && clarifyFragment(previousText, language) === last.answer) {
-        return { answer: guideAnswer(guides[0], language, normal, entry), source: 'GUIDE' };
+        return { answer: answerGuide(guides[0], normal), source: 'GUIDE' };
       }
       const search = supportFaqQuery(previousText);
-      const choices = await this.knowledge.lookup(search, language);
+      const choices = (await this.knowledge.lookup(search, language)).filter(row => playSafe(row.answer));
       const confirmed = choices.filter(row => confirmFaq(row.question, language) === last.answer);
       if (confirmed.length === 1 && confirmed[0]) return { answer: confirmed[0].answer, source: 'FAQ' };
       return { answer: messages.clarify, source: 'CLARIFY' };
@@ -216,9 +223,9 @@ export class SupportChat {
     if (last?.source === 'CLARIFY' && (firstChoice.test(normal) || secondChoice.test(normal))) {
       const first = firstChoice.test(normal);
       if (Object.values(copy).some(labels => labels.clarifyDownload === last.answer)) {
-        if (!first) return { answer: guideAnswer('offline', language, normal, entry), source: 'GUIDE' };
+        if (!first) return { answer: answerGuide('offline', normal), source: 'GUIDE' };
         const search = supportFaqQuery('apk');
-        const faq = reliableFaq(search, await this.knowledge.lookup(search, language));
+        const faq = reliableFaq(search, (await this.knowledge.lookup(search, language)).filter(row => playSafe(row.answer)));
         if (faq) return { answer: faq.answer, source: 'FAQ' };
         return { answer: messages.escalate, source: 'ESCALATE' };
       }
@@ -226,7 +233,7 @@ export class SupportChat {
       if (Object.keys(copy).some(lang => clarifyFragment(previousText, lang as FaqLanguage) === last.answer)) {
         const options = matchingGuides(previousText);
         const topic = options[first ? 0 : 1];
-        if (options.length >= 2 && topic) return { answer: guideAnswer(topic, language, normal, entry), source: 'GUIDE' };
+        if (options.length >= 2 && topic) return { answer: answerGuide(topic, normal), source: 'GUIDE' };
       }
     }
     const previous = recent.find((item) => ['GUIDE', 'FAQ', 'AI', 'ACCOUNT', 'CATALOG'].includes(item.source) &&
@@ -244,7 +251,7 @@ export class SupportChat {
           ['GUIDE', 'FAQ', 'AI'].includes(previous.source) ? priorGuide(previous.question) : undefined
       );
       if (guide && (!timingQuestion.test(normal) || guide === 'payment')) {
-        return { answer: guideAnswer(guide === 'about' && /\bstart\b/u.test(normal) ? 'practice' : guide, language, normal, entry), source: 'GUIDE' };
+        return { answer: answerGuide(guide === 'about' && /\bstart\b/u.test(normal) ? 'practice' : guide, normal), source: 'GUIDE' };
       }
       return { answer: messages.clarify, source: 'CLARIFY' };
     }
@@ -255,7 +262,7 @@ export class SupportChat {
     }
     const guide = workflowGuide(normal);
     if (guide === 'access' || guide === 'payment') {
-      return { answer: guideAnswer(guide, language, normal, entry), source: 'GUIDE' };
+      return { answer: answerGuide(guide, normal), source: 'GUIDE' };
     }
     if (asksForPaymentStatus(normal)) {
       const android = asksAboutAndroidPayment(normal);
@@ -268,29 +275,32 @@ export class SupportChat {
     }
     if (accountAccess.test(normal)) {
       const data = await account(userId);
-      return { answer: data.access.access === 'PREMIUM' ? messages.premium : messages.free, source: 'ACCOUNT' };
+      return {
+        answer: data.access.access === 'PREMIUM' ? messages.premium : (distribution === 'play' ? messages.freePlay : messages.free),
+        source: 'ACCOUNT',
+      };
     }
     const detail = detailedGuide(normal);
-    if (detail) return { answer: guideAnswer(detail, language, normal, entry), source: 'GUIDE' };
+    if (detail) return { answer: answerGuide(detail, normal), source: 'GUIDE' };
     const topics = supportIntents(normal);
     const focus = inferenceFocus(normal);
     const allowPair = focus === 'comparison' && matchingGuides(normal).length >= 2 && topics.length >= 2;
     if (guide && !allowPair && (!everyday || guide === myanmarWorkflow)) {
-      return { answer: guideAnswer(guide, language, normal, entry), source: 'GUIDE' };
+      return { answer: answerGuide(guide, normal), source: 'GUIDE' };
     }
     const search = supportFaqQuery(normal);
-    const matches = await this.knowledge.lookup(search, language);
+    const matches = (await this.knowledge.lookup(search, language)).filter(row => playSafe(row.answer));
     const direct = allowPair ? undefined : reliableFaq(normal, matches) ?? (search !== normal ? reliableFaq(search, matches) : undefined);
     if (direct) return { answer: direct.answer, source: 'FAQ' };
     if (everyday && guide && !allowPair && (reedOnly || normal.split(' ').length <= 3)) {
-      return { answer: guideAnswer(guide, language, normal, entry), source: 'GUIDE' };
+      return { answer: answerGuide(guide, normal), source: 'GUIDE' };
     }
     if (everyday) {
       const faqChoices = matches.slice(0, guide ? 4 : 5).map((row) => ({
         title: row.question, answer: async () => (await this.knowledge.selected(row.id, language))?.answer,
       }));
       const choices = [...faqChoices, ...(guide ? [{
-        title: supportGuides[guide].title[language], answer: async () => guideAnswer(guide, language, normal, entry),
+        title: supportGuides[guide].title[language], answer: async () => answerGuide(guide, normal),
       }] : [])];
       if (!choices.length) return { answer: clarifyFragment(normal, language) ?? messages.reedOnly, source: 'CLARIFY' };
       const selected = await this.ai.converse(userId, {

@@ -1,6 +1,11 @@
 import { compactMyanmarSupport, normalizeSupport, supportTopicText, type FaqLanguage } from './support-knowledge';
 
 export type SupportEntry = 'account' | 'help';
+export type SupportDistribution = 'play' | 'beta';
+
+export function isPlaySafeSupportText(value: string): boolean {
+  return !/\b(?:kpay|kbzpay|wave\s*pay|wave|buy\s+premium|private\s+android\s+beta|payment\s+portal)\b/iu.test(value);
+}
 type Localized = Record<FaqLanguage, string>;
 type Guide = {
   screen: string;
@@ -479,7 +484,40 @@ export function isFollowUp(text: string) {
   return /^(?:(?:and|so) )?(?:how long(?: does (?:it|approval|review) take| (?:before|until) approval)?|when will it (?:be ready|finish|be approved)|where(?: is it| (?:do|can) i (?:find|open|check) it)|how (?:do|can) i (?:start|do|open|check) (?:it|that)|what (?:is next|next|do i do next)|(?:အတည်ပြု.{0,14})?ဘယ်လောက်\s*ကြာ(?:မလဲ|လဲ)?|ဘယ်မှာ(?:\s*ကြည့်ရမလဲ)?|ဘာဆက်လုပ်ရမလဲ)$/u.test(text);
 }
 
-export function guideAnswer(id: GuideId, language: FaqLanguage, message: string, entry?: SupportEntry) {
+export function guideAnswer(
+  id: GuideId,
+  language: FaqLanguage,
+  message: string,
+  entry?: SupportEntry,
+  distribution: SupportDistribution = 'beta',
+) {
+  if (distribution === 'play') {
+    if (id === 'payment') {
+      return language === 'my'
+        ? 'ဤဗားရှင်းတွင် အက်ပ်အတွင်း ဝယ်ယူမှုများ မပါဝင်ပါ။ သင့်အကောင့်တွင် ရှိပြီးသား အသုံးပြုခွင့်ကို အကောင့် → ကိုယ်ရေးအချက်အလက် → စာရင်းသွင်းမှုများ → အသုံးပြုခွင့် ပြန်စစ်ရန် မှာ ကြည့်ရှုနိုင်ပါသည်။ အကူအညီလိုပါက အကူအညီ → တောင်းဆိုမှုအသစ် မှ ဆက်သွယ်ပါ။'
+        : 'In-app purchases are not available in this version of Reed. To check your existing access status, open Account → Profile → Subscriptions and tap Check access again. For account help, open Help → New request.';
+    }
+    if (id === 'access') {
+      if (blockedAccess.test(message)) {
+        return language === 'my'
+          ? 'အင်တာနက် ပြန်ချိတ်ပြီး သက်ဆိုင်ရာ Reed အကောင့်ဖြင့် ဝင်ပါ။ အကောင့် → ကိုယ်ရေးအချက်အလက် → စာရင်းသွင်းမှုများမှာ အသုံးပြုခွင့် ပြန်စစ်ရန်ကို နှိပ်ပါ။ မရသေးပါက အကူအညီ → တောင်းဆိုမှုအသစ် မှ ဆက်သွယ်ပါ။'
+          : 'Reconnect and sign in with the same Reed account. Open Account → Profile → Subscriptions and tap Check access again. Check that your existing access covers the subject or pack and is still active. If it is still locked, use Help → New request.';
+      }
+      if (/^(?:(?:reed )?premium|is reed free|ပရီမီယံ)$/u.test(supportTopicText(message))) {
+        return language === 'my'
+          ? 'အခမဲ့ အကောင့်ဖြင့် ဘာသာရပ်တိုင်း၏ အခန်း ၁ ကို နေ့စဉ် ကန့်သတ်ချက်မရှိ လေ့ကျင့်နိုင်ပါတယ်။ Premium အသုံးပြုခွင့်ရှိသူများသည် အခန်းအားလုံးကို အသုံးပြုနိုင်ပါတယ်။ သင့်အကောင့်၏ လက်ရှိအခြေအနေကို အကောင့် → ကိုယ်ရေးအချက်အလက် → စာရင်းသွင်းမှုများ မှာ ကြည့်ရှုနိုင်ပါတယ်။'
+          : 'Free learners can practise Chapter 1 in every subject without a daily question limit. Accounts with active Premium access can open every chapter. Open Account → Profile → Subscriptions to check what your account can use.';
+      }
+      return language === 'my'
+        ? 'အကောင့် → ကိုယ်ရေးအချက်အလက် → စာရင်းသွင်းမှုများ ကို ဖွင့်ပြီး သင့်အကောင့်၏ လက်ရှိအခြေအနေနှင့် အသုံးပြုနိုင်သည့် အကြောင်းအရာများကို ကြည့်ရှုနိုင်ပါတယ်။'
+        : 'Go to Account → Profile → Subscriptions to check your current access status and available content.';
+    }
+    if (id === 'chapters') {
+      return language === 'my'
+        ? 'လေ့ကျင့်ဖို့ အခန်းတစ်ခန်း၊ မေးခွန်းအမျိုးအစားနဲ့ အခန်းတစ်ခုလုံး သို့မဟုတ် အခန်းခွဲကို ရွေးပါ။ ပိတ်ထားသော အခန်းများသည် လက်ရှိအသုံးပြုခွင့်ဖြင့် မဖွင့်နိုင်သေးပါ။ အချိန်ကန့်သတ် စာမေးပွဲမှာသာ အသုံးပြုနိုင်သော အခန်းအားလုံး ပါစေချင်ရင် မခြစ်ဘဲ ဆက်ရန်ကို နှိပ်ပါ။'
+        : 'For practice, choose one chapter, a quiz type and Whole chapter or a subsection. Locked chapters require active access on your account. In Timed exam only, leave the boxes clear for All available chapters and tap Continue.';
+    }
+  }
   if (id === 'access' && /^(?:(?:reed )?premium|is reed free|ပရီမီယံ)$/u.test(supportTopicText(message))) return language === 'my'
     ? 'အခမဲ့ အကောင့်ဖြင့် ဘာသာရပ်တိုင်း၏ အခန်း ၁ ကို နေ့စဉ် ကန့်သတ်ချက်မရှိ လေ့ကျင့်နိုင်ပါတယ်။ Premium ဖြင့် အခန်းအားလုံးကို ဖွင့်နိုင်ပါတယ်။ သင့်အကောင့်နဲ့ ဘာတွေသုံးနိုင်လဲ သိဖို့ အကောင့် → ကိုယ်ရေးအချက်အလက် → Premium ဝယ်ရန် သို့မဟုတ် Premium Plan ကြည့်ရန်ကို ကြည့်ပါ။'
     : 'Free learners can practise Chapter 1 in every subject without a daily question limit. Premium unlocks every chapter. Tap a locked chapter to upgrade. Open Account → Profile → Buy Premium or View Premium plan to see what your account can use.';

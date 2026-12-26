@@ -251,4 +251,19 @@ interface OfflineDao {
 
     @Query("DELETE FROM OfflineQuestionAllowance WHERE ownerId = :owner")
     suspend fun deleteQuestionAllowance(owner: String)
+
+    @Query("DELETE FROM OfflinePack WHERE ownerId = :owner")
+    suspend fun clearPacks(owner: String)
+
+    @Query("DELETE FROM OfflineTransfer WHERE ownerId = :owner")
+    suspend fun clearTransfers(owner: String)
+
+    @Query("DELETE FROM OfflineSession WHERE ownerId = :owner")
+    suspend fun clearSessions(owner: String)
+
+    @Query("DELETE FROM OfflineBookmark WHERE ownerId = :owner")
+    suspend fun clearBookmarks(owner: String)
+
+    @Query("DELETE FROM OfflineSyncState WHERE ownerId = :owner")
+    suspend fun clearSync(owner: String)
 }

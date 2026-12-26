@@ -97,7 +97,12 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | Method and path | Purpose |
 | --- | --- |
 | `GET /v1/me` | User UUID, assigned permissions, and `superadmin` role indicator |
-| `GET /v1/admin/dashboard` | Subject and question counts, revision totals by status, operational triage alerts (`pendingPayments`, `openTickets`, `unavailableDailyExams`), and account activity |
+| `DELETE /v1/me` | Permanently delete the caller's learner account and personal data (JSON body `{ "confirm": true }`). Blocks staff accounts (`403 STAFF_ACCOUNT_PROTECTED`) and returns `409 REAUTH_REQUIRED` if Firebase requires recent sign-in. |
+| `GET /legal/privacy` | Public bilingual (English + Myanmar) Privacy Policy HTML page (`Cache-Control: public, max-age=300`) |
+| `GET/POST /legal/delete-account` | Public bilingual web account-deletion page and rate-limited Email/Password deletion form (`Cache-Control: no-store`) |
+| `GET /v1/admin/dashboard` | Subject and question counts, revision totals by status, operational triage alerts (`pendingPayments`, `openTickets`, `unavailableDailyExams`), and account activity (excludes soft-deleted accounts) |
+
+Support endpoints (`/v1/support/context`, `/v1/support/faqs`, and `/v1/support/chat`) accept an optional `X-Reed-Distribution` header (`play` or `beta`, defaulting to `beta`). When set to `play`, responses omit external payment instructions (KPay, Wave, Buy Premium, private Android beta), suppress `OPEN_KPAY_PAYMENTS` notices, and return neutral consumption-only status wording.
 | `GET /v1/admin/catalog` | Subjects ordered by `sortOrder` then name, their topics, and published question counts (`publishedPublicCount`, `publishedRankedCount`) |
 | `POST /v1/admin/subjects` | Create a subject with `{ name }` |
 | `PATCH /v1/admin/subjects/:subjectId` | Rename a subject |

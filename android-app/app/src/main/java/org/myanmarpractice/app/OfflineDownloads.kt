@@ -216,6 +216,22 @@ class OfflineDownloads @Inject constructor(
         }
     }
 
+    suspend fun clearAccount(owner: String) = withContext(Dispatchers.IO) {
+        storageLock.withLock {
+            db.withTransaction {
+                dao.clearPacks(owner)
+                dao.clearTransfers(owner)
+                dao.clearSessions(owner)
+                dao.clearBookmarks(owner)
+                dao.clearSync(owner)
+                dao.deleteQuestionAllowance(owner)
+                db.outbox().clearOwner(owner)
+                db.cache().clear(owner)
+            }
+            folder(owner).deleteRecursively()
+        }
+    }
+
     suspend fun clean(owner: String) = withContext(Dispatchers.IO) {
         storageLock.withLock { clean(owner, folder(owner)) }
     }

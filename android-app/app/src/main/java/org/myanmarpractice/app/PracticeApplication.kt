@@ -62,9 +62,15 @@ object Dependencies {
         .callTimeout(85, TimeUnit.SECONDS)
         .addInterceptor { chain ->
             val request = chain.request()
-            val activeExam = request.url.encodedPath.startsWith("/v1/exams/")
-            if (activeExam) chain.withConnectTimeout(10, TimeUnit.SECONDS).withReadTimeout(20, TimeUnit.SECONDS).proceed(request)
-            else chain.proceed(request)
+            val isApi = request.url.toString().startsWith(BuildConfig.API_URL)
+            val next = if (isApi) {
+                request.newBuilder()
+                    .header("X-Reed-Distribution", if (BuildConfig.KPAY_REFERENCE_SUBMISSION) "beta" else "play")
+                    .build()
+            } else request
+            val activeExam = next.url.encodedPath.startsWith("/v1/exams/")
+            if (activeExam) chain.withConnectTimeout(10, TimeUnit.SECONDS).withReadTimeout(20, TimeUnit.SECONDS).proceed(next)
+            else chain.proceed(next)
         }
         .build()
 

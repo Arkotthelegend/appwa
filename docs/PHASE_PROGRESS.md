@@ -13,8 +13,18 @@ Verification:
 - **Backend:** `prisma generate`, `npm run build`, `npm run lint` (`tsc --noEmit`), and `npm test` passed (`19` suites passed, `7` DB-backed suites skipped; `198` tests passed, `104` skipped, `0` failed), including 8 new tests in `test/account-deletion.test.ts` and updated `deletedAt: null` expectations in `test/administration-pagination.test.ts`.
 - **Android:** With `JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'` and `-PPRACTICE_API_RELEASE=https://api.example.com -PPRACTICE_API_BETA=https://api.example.com`, `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleBeta :app:assembleRelease :app:bundleRelease` exited `0` (`BUILD SUCCESSFUL in 4m 35s`). All `55` JVM unit tests across `14` suites passed (`0` failures, `0` errors), including 3 new tests in `PlayReleaseTest.kt`. Generated `android-app/app/build/outputs/bundle/release/app-release.aab` (`10,424,913` bytes) and `android-app/app/build/outputs/mapping/release/mapping.txt` (`66,527,494` bytes); verified Gson DTO classes (`Account`, `AccountAccess`, `ChatTurn`, `CurriculumProfile`, `DeleteAccountRequest`, `DeleteAccountResponse`, `PracticeSession`) retained their class names and field names in `mapping.txt`.
 
+Production rollout (`bbb9ee4`, December 26, 2026):
+- **Supabase (`gfdyftldrsvsqchrucnx`):** Pre-flight confirmed `34` applied migrations, `0` failed, `7` `AppUser` rows, and `0` active timed exams. Applied `20261226000000_account_deletion` atomically via SQL Editor (no external `pg_dump` export taken because `pg_dump` is unavailable locally; migration is strictly additive nullable `TIMESTAMPTZ(6)` column + index). Post-migration verified `quiz."AppUser"."deletedAt"` (`timestamp with time zone`), checksum `91db10bce6aa5c374c5cb4d6720cd39a349b0c1ad35beddf0eb01ea879d76f8d`, `finished_at = 2026-12-26 04:04:52.097855+00`, `applied_steps_count = 1`, `35` applied migrations, and `7` `AppUser` rows.
+- **Render API (`srv-dbtbertckfvc73ec75u0`):** Auto-deploy `dep-dcnjq6jbc2fs73fbvuo0` built commit `bbb9ee4` (`bbb9ee43ef737c8a2a74408a1fc278c151159239`) and reached `Live` in `58.8s` (dec 26, 2026 at 10:35:46 AM GMT+6:30). No `reed-admin` or Firebase Hosting rollout was needed (`admin-web/` and `payment-web/` were unchanged).
+- **Live HTTPS probes:**
+  - `GET /health`, `/health/live`, `/health/ready` → HTTP `200` `{"status":"ok"}`.
+  - `GET /legal/privacy` → HTTP `200` (`text/html; charset=utf-8`, `Cache-Control: public, max-age=300`), bilingual English + Myanmar content, links `/legal/delete-account`, no `<script` or `payment-web`.
+  - `GET /legal/delete-account` → HTTP `200` (`text/html; charset=utf-8`, `Cache-Control: no-store`), bilingual content, `<form method="POST" action="/legal/delete-account" autocomplete="off">`, no `<script`.
+  - `DELETE /v1/me` (anonymous, `{"confirm":true}`) → HTTP `401`.
+  - `OPTIONS /v1/support/chat` (Origin `https://reed-774b9.web.app`, requesting `Authorization, X-Reed-Distribution`) → HTTP `204`, `Access-Control-Allow-Headers` includes `X-Reed-Distribution`.
+  - `GET https://reed-admin.onrender.com` and `GET https://reed-774b9.web.app` → HTTP `200`.
+
 Remaining before Play Console submission:
-- Apply `20261226000000_account_deletion` and deploy the API commit to production.
 - Generate an upload keystore, configure the `play-release` GitHub environment secrets/variables, and run `signed-release` to produce a signed `app-release.aab`.
 - Register the Play App Signing certificate SHA-1/SHA-256 in Firebase for `org.reedlearning.app`.
 - Complete Play Console declarations (Privacy Policy URL, Account Deletion URL, Data Safety, Target Audience for Grade 10–12 minors, store listing assets, content rating, and reviewer test credentials) and verify the signed internal-track release on a physical device.

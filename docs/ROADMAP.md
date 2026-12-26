@@ -6,7 +6,9 @@ Client switched to **direct APK distribution** from the landing page (`org.reedl
 
 Local verification passed backend build/lint/`203` unit tests, Admin CMS lint + Firebase Vite build, and Android `59` unit tests, `lintDebug`, `assembleDebug`, `assembleBeta`, and R8-shrunk `assembleRelease`. Built signed production `Reed-1.0.0.apk` (`6,225,320` bytes, SHA-256 `d5b0a5ec3ce6289543516c146469993b989ba384e6b7f2d78925eea4aafc4155`, `KPAY_REFERENCE_SUBMISSION=true`, `IN_APP_APK_UPDATE=true`, `FIREBASE_TELEMETRY_AVAILABLE=true`).
 
-Pending rollout: apply `20261226010000_app_release` on Supabase, push and deploy Render API + Render Admin + Firebase `hosting:admin`, upload `Reed-1.0.0.apk` to HTTPS storage, publish it in **Admin → App updates**, point the landing page Download button at `/v1/app-release/download`, and run a physical-device test including one live OTA upgrade (`1.0.0` → `1.0.1`).
+**Production rollout complete (`fcd3584`):** Supabase `gfdyftldrsvsqchrucnx` applied `20261226010000_app_release` (`quiz."AppRelease"`, checksum `a9aa90a56e3cd88ca79e78ea3e71f381142c75c261446c22e93b46fb02ca635c`, `36` applied, `0` failed, `app_users` unchanged at `7`). Render API auto-deployed `dep-dcnnic6q1p3s73c5e990` (`57.8s`, Live), Render Admin manually deployed `dep-dcnnj25ckfvc73eg7fm0` (`27.4s`, Live), and Firebase Hosting `hosting:admin` deployed to `https://reed-774b9.web.app` (`AppReleaseDesk-dbFezTjP.js`). Live HTTPS probes passed for `/health/ready` (`200`), `/v1/app-release` (`200`, `{"published":false}`, `public, max-age=60`, `ACAO: *`), `/v1/app-release/download` (`404`, no release published yet), anonymous `/v1/admin/app-release` (`401`), `reed-admin.onrender.com` (`200`), and `reed-774b9.web.app` (`200`).
+
+Remaining launch steps: upload `Reed-1.0.0.apk` to `Arkotthelegend/reference` Releases (`v1.0.0`), publish its URL and SHA-256 in **Admin → Administration → App updates**, point the `reededucation.net` Download button at `https://reed-v0z7.onrender.com/v1/app-release/download`, and run a physical-device test including KPay/Wave review and one live OTA upgrade (`1.0.0` → `1.0.1`).
 
 ## Google Play Store readiness, December 26, 2026
 

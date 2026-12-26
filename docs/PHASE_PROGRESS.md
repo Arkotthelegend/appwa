@@ -15,9 +15,20 @@ Verification:
 - **Android:** `:app:testDebugUnitTest` (`59` tests passed after fixing the SHA-256 expectation in `AppUpdaterTest.kt`), `:app:lintDebug`, `:app:assembleDebug`, `:app:assembleBeta`, and `:app:assembleRelease` passed (`BUILD SUCCESSFUL in 3m 43s`).
 - **Signed production APK:** Built and `apksigner` v2-verified `C:\Users\stephen\.reed-signing\direct-release-1.0.0\Reed-1.0.0.apk` (`org.reedlearning.app`, `1.0.0` code `1`, `6,225,320` bytes, SHA-256 `d5b0a5ec3ce6289543516c146469993b989ba384e6b7f2d78925eea4aafc4155`, signer cert SHA-256 `d6931e614b59b7dcc14a410f45d4ddb6d74599cc3fdab7a5cf77d3d558f70ecd`, `API_URL=https://reed-v0z7.onrender.com/`, `KPAY_REFERENCE_SUBMISSION=true`, `IN_APP_APK_UPDATE=true`, `FIREBASE_TELEMETRY_AVAILABLE=true`, Crashlytics mapping uploaded, `AppReleaseResponse` and `DeleteAccountRequest` preserved in `mapping.txt`).
 
-Pending rollout:
-- Apply `20261226010000_app_release` to production Supabase, deploy Render API, Render Admin, and Firebase `hosting:admin`.
-- Host `Reed-1.0.0.apk` on HTTPS object/release storage, publish it in **Admin → App updates**, point the client's landing page Download button to `https://reed-v0z7.onrender.com/v1/app-release/download`, and verify a physical-device install + KPay/Wave review + OTA update drill (`1.0.0` → `1.0.1`).
+Production rollout (`fcd3584`, December 26, 2026):
+- **Supabase (`gfdyftldrsvsqchrucnx`):** Applied `20261226010000_app_release` atomically with `quiz.` schema qualification (strictly additive `CREATE TABLE IF NOT EXISTS quiz."AppRelease"` + `_prisma_migrations` record, checksum `a9aa90a56e3cd88ca79e78ea3e71f381142c75c261446c22e93b46fb02ca635c`). Verified `quiz."AppRelease"` exists, `36` applied migrations, `0` failed migrations, and `7` `quiz."AppUser"` rows.
+- **Render API (`srv-dbtbertckfvc73ec75u0`):** Auto-deploy `dep-dcnnic6q1p3s73c5e990` built commit `fcd3584` (`fcd358476616908dac27100e1497ec0ef165e3d3`) and reached `Live` in `57.8s` (Dec 26, 2026 at 2:52:08 PM GMT+6:30).
+- **Render Admin (`srv-dbtc6jgae00c73aam3jg`):** Manual deploy `dep-dcnnj25ckfvc73eg7fm0` built commit `fcd3584` and reached `Live` in `27.4s` (Dec 26, 2026 at 2:53:36 PM GMT+6:30).
+- **Firebase Hosting (`hosting:admin`, project `reed-774b9`):** Built (`tsc --noEmit && vite build --mode firebase`, emitting `AppReleaseDesk-dbFezTjP.js` and `index-ClRNNRwx.js`) and deployed cleanly to `https://reed-774b9.web.app`.
+- **Live HTTPS probes:**
+  - `GET https://reed-v0z7.onrender.com/health/ready` → HTTP `200` `{"status":"ok"}`.
+  - `GET https://reed-v0z7.onrender.com/v1/app-release` → HTTP `200` (`Cache-Control: public, max-age=60`, `Access-Control-Allow-Origin: *`), `{"published":false}`.
+  - `GET https://reed-v0z7.onrender.com/v1/app-release/download` → HTTP `404` (`Cache-Control: no-store`, no release published yet).
+  - `GET https://reed-v0z7.onrender.com/v1/admin/app-release` (anonymous) → HTTP `401` (`Cache-Control: no-store`).
+  - `GET https://reed-admin.onrender.com/` and `GET https://reed-774b9.web.app/` → HTTP `200`.
+
+Pending launch steps:
+- Upload `Reed-1.0.0.apk` to `Arkotthelegend/reference` Releases (`v1.0.0`), publish its URL and SHA-256 in **Admin → Administration → App updates**, point the `reededucation.net` Download button to `https://reed-v0z7.onrender.com/v1/app-release/download`, and verify a physical-device install + KPay/Wave review + OTA update drill (`1.0.0` → `1.0.1`).
 
 ## Google Play Store readiness, December 26, 2026
 

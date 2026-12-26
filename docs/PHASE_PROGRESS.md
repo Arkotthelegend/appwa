@@ -27,8 +27,16 @@ Production rollout (`fcd3584`, December 26, 2026):
   - `GET https://reed-v0z7.onrender.com/v1/admin/app-release` (anonymous) → HTTP `401` (`Cache-Control: no-store`).
   - `GET https://reed-admin.onrender.com/` and `GET https://reed-774b9.web.app/` → HTTP `200`.
 
+Release publication & body-parser fixes (`9241968`, `66b5897`, December 26, 2026):
+- **Admin CMS body fix (`9241968`):** Removed double `JSON.stringify()` in `admin-web/src/AppReleaseDesk.tsx` (passing a plain object to `api()`). Rebuilt cleanly (`AppReleaseDesk-Bs2Ot3Qx.js`, `index-DnXQN0bk.js`), redeployed Render Admin (`dep-dcnnp9t6e07s738j0bdg`, `26.6s`, `Live`) and Firebase Hosting `hosting:admin`.
+- **Backend global body-parser fix (`66b5897`):** Path-scoped `json()` / `urlencoded()` middleware registered before `app.listen()` caused NestJS 11's `ExpressAdapter.isMiddlewareApplied()` to detect `jsonParser` / `urlencodedParser` on `router.stack` and skip registering global parsers, leaving `req.body === undefined` on non-scoped routes (including `PUT /v1/admin/app-release`). Added explicit global `app.use(json())` and `app.use(urlencoded({ extended: true }))` in `backend/src/app.ts` and an HTTP regression test in `backend/test/app-release.test.ts`. Verified `npm run lint`, `npm run build`, and `npm test` (`204` passed, `104` skipped, `0` failed; `app-release.test.ts` `6/6` passed). Render API auto-deployed `dep-dcnnruc9v7es73cird0g` (`1m`, `Live`).
+- **GitHub Release & Admin CMS publication:** `Reed-1.0.0.apk` (`6,225,320` bytes) is live on `Arkotthelegend/reference` Release `v1.0.0` (`https://github.com/Arkotthelegend/reference/releases/download/v1.0.0/Reed-1.0.0.apk`). Published via **Admin → Administration → App updates** (`PUT /v1/admin/app-release` → HTTP `200`, `versionCode: 1`, `versionName: "1.0.0"`, `minVersionCode: 1`, SHA-256 `d5b0a5ec3ce6289543516c146469993b989ba384e6b7f2d78925eea4aafc4155`, `version: 1`, `updatedAt: "2026-12-26T08:44:48.640Z"`).
+- **Live HTTPS probes:**
+  - `GET https://reed-v0z7.onrender.com/v1/app-release` → HTTP `200` (`Cache-Control: public, max-age=60`, `Access-Control-Allow-Origin: *`), `{"published":true,"versionCode":1,"versionName":"1.0.0","minVersionCode":1,...}`.
+  - `GET https://reed-v0z7.onrender.com/v1/app-release/download` → HTTP `302` (`Cache-Control: no-store`), `Location: https://github.com/Arkotthelegend/reference/releases/download/v1.0.0/Reed-1.0.0.apk`.
+
 Pending launch steps:
-- Upload `Reed-1.0.0.apk` to `Arkotthelegend/reference` Releases (`v1.0.0`), publish its URL and SHA-256 in **Admin → Administration → App updates**, point the `reededucation.net` Download button to `https://reed-v0z7.onrender.com/v1/app-release/download`, and verify a physical-device install + KPay/Wave review + OTA update drill (`1.0.0` → `1.0.1`).
+- Point the `reededucation.net` Download button (`Arkotthelegend/reference` `index.html`) to `https://reed-v0z7.onrender.com/v1/app-release/download`, and verify a physical-device install + KPay/Wave review + OTA update drill (`1.0.0` → `1.0.1`).
 
 ## Google Play Store readiness, December 26, 2026
 

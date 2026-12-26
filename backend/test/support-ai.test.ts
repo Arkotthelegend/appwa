@@ -40,6 +40,9 @@ describe('support knowledge matching', () => {
       expect(safeSupportCopy(value)).toBe(false);
     }
     expect(safeSupportQuestion('How do I pay with KPay?')).toBe(true);
+    expect(safeSupportQuestion('I want to pay with KPay')).toBe(true);
+    expect(safeSupportQuestion('Pay with Wave')).toBe(true);
+    expect(safeSupportQuestion('KPay ငွေလွှဲရန်')).toBe(true);
     expect(safeSupportQuestion('How do I pay with KPay: example?')).toBe(false);
     expect(safeSupportQuestion('How do I pay with KPay? My reference is 123456.')).toBe(false);
   });

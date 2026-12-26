@@ -566,10 +566,9 @@ internal fun TodayPracticeActions(
         exam != null && state.activeExam?.result == null -> exam
         else -> null
     }
-    Action(stringResource(R.string.choose_subject), online && !state.busy && !state.curriculumSaving,
-        primary = true, icon = PracticeIcon.Notebook) { startSession(Mode.PRACTICE) }
     daily()
     TodayPracticeCard(state.summary, primary, state.busy)
+    ChooseSubjectCard(enabled = online && !state.busy && !state.curriculumSaving) { startSession(Mode.PRACTICE) }
     val otherActions = listOfNotNull(exam, offline).filter { it !== primary }
     if (otherActions.isNotEmpty()) DividedList {
         otherActions.forEachIndexed { index, action ->
@@ -592,6 +591,94 @@ internal fun TodayPracticeActions(
         }
     }
     TimedExamButton(enabled = online && !state.busy) { startSession(Mode.EXAM) }
+}
+
+internal data class ChooseSubjectCardColors(
+    val gradientStart: Color,
+    val gradientEnd: Color,
+    val border: Color,
+    val title: Color,
+    val pillContainer: Color,
+    val pillContent: Color,
+)
+
+internal fun ColorScheme.chooseSubjectCardColors(): ChooseSubjectCardColors = if (isReedDark) {
+    ChooseSubjectCardColors(
+        gradientStart = ReedPalette.SurfaceContainer,
+        gradientEnd = ReedPalette.PrimaryContainer,
+        border = ReedPalette.DarkPrimary,
+        title = ReedPalette.TextPrimary,
+        pillContainer = ReedPalette.DarkPrimary,
+        pillContent = ReedPalette.OnPrimary,
+    )
+} else {
+    ChooseSubjectCardColors(
+        gradientStart = ReedPalette.Paper,
+        gradientEnd = ReedPalette.LightPrimaryContainer,
+        border = ReedPalette.Primary,
+        title = ReedPalette.OnPrimary,
+        pillContainer = ReedPalette.Primary,
+        pillContent = ReedPalette.OnPrimary,
+    )
+}
+
+@Composable
+private fun ChooseSubjectCard(enabled: Boolean, start: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val card = colors.chooseSubjectCardColors()
+    val wash = if (enabled) {
+        Modifier.background(Brush.horizontalGradient(listOf(card.gradientStart, card.gradientEnd)))
+    } else Modifier
+    val pillContainer = if (enabled) card.pillContainer else colors.surfaceContainerHighest
+    val pillContent = if (enabled) card.pillContent else colors.onSurfaceVariant
+    Surface(
+        onClick = start,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = if (enabled) card.gradientStart else colors.surface,
+        contentColor = if (enabled) card.title else colors.onSurfaceVariant,
+        border = if (enabled) BorderStroke(1.5.dp, card.border) else panelEdge(),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().then(wash).padding(ReedLayout.inset),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    stringResource(R.string.choose_subject),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (enabled) card.title else colors.onSurfaceVariant,
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = pillContainer,
+                    contentColor = pillContent,
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        PracticeSymbol(PracticeIcon.Notebook, Modifier.size(16.dp))
+                        Text(
+                            stringResource(R.string.regular_practice),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        NavigationChevron(color = pillContent)
+                    }
+                }
+            }
+            Image(
+                painterResource(R.drawable.reed_3d_books),
+                contentDescription = null,
+                modifier = Modifier.size(64.dp).alpha(if (enabled) 1f else .45f),
+            )
+        }
+    }
 }
 
 @Composable

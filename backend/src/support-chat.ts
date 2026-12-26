@@ -6,7 +6,7 @@ import { Membership } from './membership';
 import { SUPPORT_AI_ENV, SupportAi, type RoutingInput, type SupportAiConfig } from './support-ai';
 import { asksAboutQuestionCatalog, supportCatalogOverview } from './support-catalog';
 import { clarifyFragment, localStudyAnswer } from './support-local';
-import { asksAboutAndroidPayment, asksForPaymentStatus, asksToStartPayment, currentWorkflowGuide, detailedGuide, guideAnswer, isFollowUp, isPlaySafeSupportText, matchingGuides, myanmarWorkflowGuide, priorGuide, supportGuides, timingQuestion, workflowGuide, type SupportDistribution, type SupportEntry } from './support-guides';
+import { asksAboutAndroidPayment, asksForPaymentStatus, asksToStartPayment, currentWorkflowGuide, detailedGuide, guideAnswer, isFollowUp, isPaymentRelatedGuideTopic, isPlaySafeSupportText, matchingGuides, myanmarWorkflowGuide, priorGuide, supportGuides, timingQuestion, workflowGuide, type SupportDistribution, type SupportEntry } from './support-guides';
 import { faqEvidence, faqLanguage, normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, SupportKnowledge, supportFacets, supportFaqQuery, supportIntents, type FaqLanguage } from './support-knowledge';
 
 export const chatInput = z.strictObject({
@@ -175,6 +175,7 @@ export class SupportChat {
     const messages = copy[language];
     const reedOnly = explicitReed.test(normal);
     const playSafe = (text: string) => distribution !== 'play' || isPlaySafeSupportText(text);
+    const paymentNotice = distribution === 'play' ? {} : { notice: 'OPEN_KPAY_PAYMENTS' as const };
     const answerGuide = (id: Parameters<typeof guideAnswer>[0], msg: string) => guideAnswer(id, language, msg, entry, distribution);
     if (unsupported(normal)) return { answer: messages.escalate, source: 'ESCALATE' };
     if (faqId) {
@@ -187,10 +188,7 @@ export class SupportChat {
     const currentWorkflow = currentWorkflowGuide(normal);
     if (currentWorkflow) return { answer: answerGuide(currentWorkflow, normal), source: 'GUIDE' };
     if (asksToStartPayment(normal)) {
-      if (distribution === 'play') {
-        return { answer: answerGuide('payment', normal), source: 'GUIDE' };
-      }
-      return { answer: answerGuide('payment', normal), source: 'GUIDE', notice: 'OPEN_KPAY_PAYMENTS' };
+      return { answer: answerGuide('payment', normal), source: 'GUIDE', ...paymentNotice };
     }
     const myanmarWorkflow = myanmarWorkflowGuide(normal);
     if (this.membership?.enabled && membershipPlans.test(normal) && myanmarWorkflow !== 'payment') {
@@ -251,7 +249,8 @@ export class SupportChat {
           ['GUIDE', 'FAQ', 'AI'].includes(previous.source) ? priorGuide(previous.question) : undefined
       );
       if (guide && (!timingQuestion.test(normal) || guide === 'payment')) {
-        return { answer: answerGuide(guide === 'about' && /\bstart\b/u.test(normal) ? 'practice' : guide, normal), source: 'GUIDE' };
+        const resolved = guide === 'about' && /\bstart\b/u.test(normal) ? 'practice' : guide;
+        return { answer: answerGuide(resolved, normal), source: 'GUIDE', ...(resolved === 'payment' ? paymentNotice : {}) };
       }
       return { answer: messages.clarify, source: 'CLARIFY' };
     }
@@ -262,7 +261,8 @@ export class SupportChat {
     }
     const guide = workflowGuide(normal);
     if (guide === 'access' || guide === 'payment') {
-      return { answer: answerGuide(guide, normal), source: 'GUIDE' };
+      const emitPayment = guide === 'payment' || isPaymentRelatedGuideTopic(normal);
+      return { answer: answerGuide(guide, normal), source: 'GUIDE', ...(emitPayment ? paymentNotice : {}) };
     }
     if (asksForPaymentStatus(normal)) {
       const android = asksAboutAndroidPayment(normal);
@@ -271,7 +271,7 @@ export class SupportChat {
       const label = state ? reviewLabels[state]?.[language] : undefined;
       const prefix = android ? messages.androidReview : messages.review;
       const empty = android ? messages.noAndroidReview : messages.noReview;
-      return { answer: label ? prefix + label + (language === 'my' ? ' ဖြစ်ပါသည်။' : '.') : empty, source: 'ACCOUNT' };
+      return { answer: label ? prefix + label + (language === 'my' ? ' ဖြစ်ပါသည်။' : '.') : empty, source: 'ACCOUNT', ...paymentNotice };
     }
     if (accountAccess.test(normal)) {
       const data = await account(userId);

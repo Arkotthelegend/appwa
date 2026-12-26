@@ -33,8 +33,8 @@ export const supportGuides = {
     title: { en: 'What’s new in Reed', my: 'Reed ရဲ့ လုပ်ဆောင်ချက်အသစ်များ' },
     feature: /^(?:what s new|what is new|new features|recent changes)$|\b(?:what(?: s| is) new in (?:reed|the (?:reed )?app)|reed (?:new features|recent changes)|new reed features|what changed (?:in|on) (?:reed|the (?:reed )?app|(?:the )?today tab)|what(?: s| is) on (?:the )?today tab)\b|reed.{0,16}(?:ဘာအသစ်|ဘာတွေ\s*ပြောင်း|လုပ်ဆောင်ချက်\s*အသစ်)/u,
     answer: {
-      en: 'On Today, the gold Daily Exam card shows the schedule and the action available now. Tap your photo at the top to open Profile. The trophy beside your name shows your Elo when available. Tap Choose a subject at the top. Tap Today’s practice for daily statistics, or Timed exam below. Find recent sessions in Study → History, and open Notes → Grammar for free notes and Premium self-checks. In Account → Profile, the calendar opens Daily Leaderboard and the trophy opens Leaderboard.',
-      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အချိန်ဇယားနဲ့ လက်ရှိ သုံးနိုင်တဲ့ ခလုတ်ကို ပြပါတယ်။ အပေါ်က ကိုယ်ရေးပုံကို နှိပ်ရင် Profile ပွင့်ပါတယ်။ Elo ရှိရင် နာမည်ဘေးက ဆုဖလားပုံနဲ့အတူ ပြပါတယ်။ အပေါ်ဆုံးက ဘာသာရပ် ရွေးပါ ကို နှိပ်ပါ။ ယနေ့ လေ့ကျင့်မှုမှာ စာရင်းအင်းကြည့်နိုင်ပြီး အောက်မှာ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်ပါတယ်။ အရင်လေ့ကျင့်မှုတွေကို လေ့လာရန် → မှတ်တမ်းမှာ ကြည့်ပါ။ မှတ်စု → Grammar မှာ မှတ်စုကို အခမဲ့ဖတ်နိုင်ပြီး ကိုယ်တိုင်ဖြေဆိုဖို့ Premium အပြည့်လိုပါတယ်။ အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ပြက္ခဒိန်ပုံက နေ့စဉ် အဆင့်ဇယားကို ဖွင့်ပြီး ဖလားပုံက အဆင့်စာရင်းကို ဖွင့်ပါတယ်။',
+      en: 'On Today, the gold Daily Exam card shows the schedule and the action available now. Tap your photo at the top to open Profile. The trophy beside your name shows your Elo when available. Tap Today’s practice for daily statistics, Choose a subject directly below it, or Timed exam below. Find recent sessions in Study → History, and open Notes → Grammar for free notes and Premium self-checks. In Account → Profile, the calendar opens Daily Leaderboard and the trophy opens Leaderboard.',
+      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အချိန်ဇယားနဲ့ လက်ရှိ သုံးနိုင်တဲ့ ခလုတ်ကို ပြပါတယ်။ အပေါ်က ကိုယ်ရေးပုံကို နှိပ်ရင် Profile ပွင့်ပါတယ်။ Elo ရှိရင် နာမည်ဘေးက ဆုဖလားပုံနဲ့အတူ ပြပါတယ်။ ယနေ့ လေ့ကျင့်မှုမှာ စာရင်းအင်းကြည့်နိုင်ပြီး သူ့အောက်မှာ ဘာသာရပ် ရွေးပါ နဲ့ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်ပါတယ်။ အရင်လေ့ကျင့်မှုတွေကို လေ့လာရန် → မှတ်တမ်းမှာ ကြည့်ပါ။ မှတ်စု → Grammar မှာ မှတ်စုကို အခမဲ့ဖတ်နိုင်ပြီး ကိုယ်တိုင်ဖြေဆိုဖို့ Premium အပြည့်လိုပါတယ်။ အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ပြက္ခဒိန်ပုံက နေ့စဉ် အဆင့်ဇယားကို ဖွင့်ပြီး ဖလားပုံက အဆင့်စာရင်းကို ဖွင့်ပါတယ်။',
     },
     related: ['dailyExam', 'grammarNotes', 'learningProfile', 'practiceHistory'],
   },
@@ -211,7 +211,7 @@ export const supportGuides = {
   payment: {
     screen: 'Account → Profile → Buy Premium or View Premium plan',
     title: { en: 'Payment review', my: 'ငွေပေးချေမှု စစ်ဆေးခြင်း' },
-    feature: /\b(?:kpay|kbzpay|wave|payments?|receipts?|vouchers?|transaction (?:reference|id)|no premium packages)\b|ငွေပေးချေ|ငွေလွှဲ|ငွေ\s*စစ်ဆေး/u,
+    feature: /\b(?:kpay|kbzpay|wave\s*(?:pay|money)|payments?|receipts?|vouchers?|transaction (?:reference|id)|no premium packages)\b|(?<!\b(?:sound|light|radio|water|electromagnetic|transverse|longitudinal|standing|sine|seismic|shock|heat|air|ocean|sea|micro)\s)\bwave\b(?!\s+(?:length|speed|frequency|equation|formula|motion|theory|nature|properties|interference|diffraction|reflection|refraction)\b)|ငွေပေးချေ|ငွေလွှဲ|ငွေ\s*စစ်ဆေး/u,
     answer: {
       en: 'Open Account → Profile → Buy Premium. If you have a plan, open View Premium plan → Payments. Choose a package and an available method (KPay or Wave). Tap Copy, paste the number into the selected wallet and check the name and amount before transferring. In Submit a payment, enter the voucher reference and tap Send for review. Staff verify the transfer. Check Payment history for updates. Payments are available in the private Android beta. If the tab is missing, use Help → New request. Never share a PIN or one-time code.',
       my: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → Premium ဝယ်ရန် ကို နှိပ်ပါ။ ဝယ်ပြီးသားဆိုရင် Premium Plan ကြည့်ရန် → ငွေပေးချေမှု ကို ဖွင့်ပါ။ ပရီမီယံ အစီအစဉ်နဲ့ KPay သို့မဟုတ် Wave ကို ရွေးပါ။ ဖုန်းနံပါတ်ကို ကူးယူပြီး ရွေးထားတဲ့အက်ပ်မှာ ငွေလက်ခံသူအမည်နဲ့ ပမာဏကို စစ်ပြီးမှ လွှဲပါ။ ငွေပေးချေမှု တင်သွင်းရန်မှာ ပြေစာထဲက ငွေလွှဲအမှတ်ကို ထည့်ပြီး စစ်ဆေးရန် ပို့ရန် ကို နှိပ်ပါ။ ငွေပေးချေမှု မှတ်တမ်းမှာ အခြေအနေ ကြည့်ပါ။ သီးသန့် Android beta မှာသာ ရပါတယ်။ မပေါ်ရင် အကူအညီ → တောင်းဆိုမှုအသစ်ကို သုံးပါ။ PIN နဲ့ တစ်ကြိမ်သုံးကုဒ်ကို မပေးပါနဲ့။',
@@ -363,14 +363,20 @@ export const supportGuides = {
 export type GuideId = keyof typeof supportGuides;
 export const timingQuestion = /\b(?:how long|when (?:will|does)|how many (?:days|hours)|eta)\b|ဘယ်လောက်\s*ကြာ|ဘယ်တော့|ဘယ်နှစ်\s*ရက်/u;
 const navigation = /\b(?:where|start|begin|navigate|how (?:do|can|to)|find)\b|ဘယ်မှာ|ဘယ်က|ဘယ်နေရာ|ဘယ်လို|စရမလဲ|စဖြေရမလဲ/u;
-const purchase = /\b(?:buy|purchase|pay for|pay with)\b.{0,40}\b(?:reed|subject|premium|kpay|kbzpay|wave)\b|(?:ဘာသာရပ်|ပရီမီယံ).{0,35}ဝယ်/u;
-const paymentShortcut = /^(?:pay|payment|kpay|kbzpay|wave|how (?:to|(?:do|can) i) pay|ငွေပေးချေ(?:မှု)?|ငွေလွှဲ|ငွေ\s*ဘယ်လို\s*ပေးရမလဲ|ဘယ်လို\s*ငွေပေးချေရမလဲ)$/u;
+const unrelatedPayment = /\b(?:rent|electricity|water|utility|utilities|phone bill|internet bill|wifi bill|tax|taxes|loan|salary|tuition|grocery|groceries|restaurant|hotel|flight|parking)\b/u;
+const purchase = /\b(?:buy|purchase|pay for|pay with)\b.{0,40}\b(?:reed|subject|premium|kpay|kbzpay|wave(?:pay| money)?)\b|(?:ဘာသာရပ်|ပရီမီယံ).{0,35}ဝယ်/u;
+const paymentShortcut = /^(?:pay|payment|payments|kpay|kbzpay|wave|wavepay|wave money|wavemoney|how (?:to|(?:do|can) i) pay|ငွေပေးချေ(?:မှု)?|ငွေလွှဲ|ငွေ\s*ဘယ်လို\s*ပေးရမလဲ|ဘယ်လို\s*ငွေပေးချေရမလဲ)$/u;
 const afterPayment = /\b(?:after (?:my |the )?(?:payment|transfer|paying|i pay|i paid)|i (?:ve )?(?:already )?paid)\b|ငွေ(?:လွှဲ|ပေး(?:ချေ)?).{0,24}ပြီး/u;
 const paymentRequest = /^(?:please )?(?:(?:how|where) (?:to|(?:do|can|should) i)|(?:can|may) i|i (?:want|need) to|i d like to) /u;
-const paymentStart = /^(?:pay|make (?:a |the )?(?:k(?:bz)?pay )?payment)(?:$| (?:please|now)$| (?:with|via|using|in|on) (?:the app|reed|k(?:bz)?pay)\b| for (?:a |the )?(?:reed|subject|premium)\b)/u;
+const paymentStart = /^(?:pay|make (?:a |the )?(?:(?:k(?:bz)?pay|wave(?:pay| money)?) )?payment)(?:$| (?:please|now)$| (?:with|via|using|in|on) (?:the app|reed|k(?:bz)?pay|wave(?:pay| money)?)\b| for (?:a |the )?(?:reed|subject|premium)\b)/u;
 const premiumPurchase = /^(?:(?:buy|purchase) (?:a |the )?(?:reed|subject|premium)\b|(?:get|subscribe to|upgrade to) (?:reed )?premium\b)/u;
 const paymentDetails = /\b(?:reference|receipt|voucher|transaction id|refund|cancel|review|verification|status|price|cost|how much)\b|ငွေလွှဲအမှတ်|ပြေစာ|စစ်ဆေး|ငွေပြန်|ဘယ်လောက်|ဈေးနှုန်း|မပေးချင်|မဝယ်ချင်/u;
-const process = /\b(?:kpay|kbzpay|wave|transaction (?:reference|id)|payment (?:reference|code|process|work|verification)|(?:submit|enter|paste|upload).{0,24}(?:receipt|voucher))\b|ငွေလွှဲ.{0,30}(?:ပြီး|ဘယ်လို|ထည့်|တင်)|ငွေပေးချေ.{0,30}(?:ဘယ်လို|စစ်ဆေး)/u;
+const process = /\b(?:kpay|kbzpay|wave(?:pay| money)?|transaction (?:reference|id)|payment (?:reference|code|process|work|verification)|(?:submit|enter|paste|upload).{0,24}(?:receipt|voucher))\b|ငွေလွှဲ.{0,30}(?:ပြီး|ဘယ်လို|ထည့်|တင်)|ငွေပေးချေ.{0,30}(?:ဘယ်လို|စစ်ဆေး)/u;
+const directPaymentTopic = /\b(?:kpay|kbzpay|wavepay|wave money|wavemoney|pay|pays|paying|paid|payment|payments|billing|premium|premuim|subscribe|subscription|subscriptions|upgrade|upgrading|purchase|purchasing|buy|buying|receipt|receipts|voucher|vouchers|transaction (?:id|reference|code)|refund|telegram id)\b/u;
+const contextualWaveTopic = /^wave$|\bwave\b.*\b(?:pay|pays|paying|paid|payment|payments|wallet|premium|premuim|transfer|buy|number|status|receipt|voucher|account|app|reed)\b|\b(?:pay|pays|paying|paid|payment|payments|wallet|premium|premuim|transfer|buy|number|status|receipt|voucher|account|app|reed)\b.*\bwave\b|\bwave\b.*(?:ငွေ|ပရီမီယ|ဝယ်|လွှဲ|ပြေစာ|ပိုက်ဆံ)|(?:ငွေ|ပရီမီယ|ဝယ်|လွှဲ|ပြေစာ|ပိုက်ဆံ).*\bwave\b/u;
+const contextualTransferTopic = /\btransfer\b.*\b(?:payment|money|kpay|kbzpay|wave|premium|premuim|bank|voucher|receipt|reference|status|approved|rejected|reed|app)\b|\b(?:payment|money|kpay|kbzpay|wave|premium|premuim|bank|voucher|receipt|reference|status|approved|rejected|reed|app)\b.*\btransfer\b/u;
+const contextualPriceTopic = /^(?:price|prices|pricing|how much(?: is it)?)$|\b(?:price|prices|pricing|cost|costs|how much)\b.*\b(?:reed|app|premium|premuim|plan|plans|package|packages|subject|subjects|subscription|pay|buy|month|monthly|week|weekly|year|yearly)\b|\b(?:reed|app|premium|premuim|plan|plans|package|packages|subject|subjects|subscription|pay|buy|month|monthly|week|weekly|year|yearly)\b.*\b(?:price|prices|pricing|cost|costs|how much)\b/u;
+const myanmarPaymentTopic = /ငွေပေး|ငွေလွှဲ|ငွေချေ|ငွေသွင်း|ငွေပြန်|ပိုက်ဆံ|ပရီမီယ(?:ံ|မ်)|ဈေးနှုန်း|ဈေး|ပြေစာ|စာရင်းသွင်းမှု|ဘယ်လောက်(?:ကျ|လဲ|ပေး)|အခကြေးငွေ/u;
 const missingPaymentForm = /\b(?:can t|cannot|unable to|don t) (?:find|see|open|submit)\b|\b(?:missing|unavailable|doesn t (?:appear|show)|not (?:showing|available)|no premium packages)\b|မတွေ့|မပေါ်|တင်လို့မရ|တင်မရ/u;
 const rejectedPayment = /\b(?:reference|payment|receipt|voucher) (?:was |got |is |has been )?rejected\b|\b(?:correct|fix|mistyped|wrong|invalid|resubmit).{0,24}(?:reference|payment code|voucher)\b|ပယ်ချခံရ|ပယ်ချပြီး|ငွေလွှဲအမှတ်.{0,12}(?:မှား|ပြင်|ပြန်တင်)/u;
 const paymentHistory = /\b(?:kpay|kbzpay|wave|payment|receipt|review) history\b|\b(?:where|how (?:do|can) i (?:see|find|open|check))\b.{0,45}\b(?:status|feedback|review (?:updates|result))\b|ငွေပေးချေမှု\s*မှတ်တမ်း|(?:အခြေအနေ|စစ်ဆေးချက်|မှတ်ချက်).{0,20}ဘယ်မှာ|ဘယ်မှာ.{0,20}(?:အခြေအနေ|စစ်ဆေးချက်)/u;
@@ -414,12 +420,25 @@ export function asksForPaymentStatus(text: string) {
   return paymentStatus.test(text);
 }
 
+export function isPaymentRelatedGuideTopic(text: string) {
+  if (!text || unrelatedPayment.test(text)) return false;
+  const compactMyanmar = compactMyanmarSupport(text);
+  return asksToStartPayment(text) ||
+    asksForPaymentStatus(text) ||
+    paymentShortcut.test(text) ||
+    directPaymentTopic.test(text) ||
+    contextualWaveTopic.test(text) ||
+    contextualTransferTopic.test(text) ||
+    contextualPriceTopic.test(text) ||
+    myanmarPaymentTopic.test(compactMyanmar);
+}
+
 export function asksToStartPayment(text: string) {
-  if (asksForPaymentStatus(text) || afterPayment.test(text) || timingQuestion.test(text) || paymentHistory.test(text) ||
+  if (unrelatedPayment.test(text) || asksForPaymentStatus(text) || afterPayment.test(text) || timingQuestion.test(text) || paymentHistory.test(text) ||
       missingPaymentForm.test(text) || rejectedPayment.test(text) || paymentDetails.test(text)) return false;
   const request = text.match(paymentRequest);
   if (myanmarWorkflowGuide(text) === 'payment') return true;
-  if (!request) return /^pay (?:with|via|using) k(?:bz)?pay\b/u.test(text);
+  if (!request) return /^pay (?:with|via|using) (?:k(?:bz)?pay|wave(?:pay| money)?)\b/u.test(text);
   const action = text.slice(request[0].length);
   return paymentStart.test(action) || premiumPurchase.test(action);
 }
@@ -464,6 +483,7 @@ export function myanmarWorkflowGuide(text: string): 'payment' | 'support' | 'pra
 
 export function workflowGuide(text: string): GuideId | undefined {
   if (blockedAccess.test(text)) return 'access';
+  if (unrelatedPayment.test(text)) return undefined;
   if (asksAboutPayment(text) && (timingQuestion.test(text) || paymentHistory.test(text) || missingPaymentForm.test(text) || rejectedPayment.test(text))) return 'payment';
   if (asksForPaymentStatus(text)) return undefined;
   if (paymentShortcut.test(text) || purchase.test(text) || afterPayment.test(text) ||
@@ -472,6 +492,7 @@ export function workflowGuide(text: string): GuideId | undefined {
   if (myanmar) return myanmar;
   const shortcut = shortGuide(text);
   if (shortcut) return shortcut;
+  if (isPaymentRelatedGuideTopic(text)) return 'payment';
   const matches = matchingGuides(text);
   if (matches.includes('signin') && loginProblem.test(text)) return 'signin';
   if (matches.includes('improve')) return 'improve';

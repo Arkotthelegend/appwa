@@ -374,13 +374,14 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     });
     expect((await sendPaymentQuestion('ပရီမီယံ ဝယ်ချင်ပါတယ်', 'my')).body.notice).toBe('OPEN_KPAY_PAYMENTS');
     for (const [question, language] of [
-      ['KPay', 'en'], ['How do I pay my rent?', 'en'], ['How much does it cost to buy Premium?', 'en'],
+      ['KPay', 'en'], ['How much does it cost to buy Premium?', 'en'],
       ['Where do I paste the transaction ID from my voucher?', 'en'], ['How long does KPay verification take?', 'en'],
       ['What is my payment status?', 'en'], ['KPay ငွေလွှဲပြီးရင် ဘာလုပ်ရမလဲ', 'my'],
       ['KPay ငွေလွှဲအမှတ် ဘယ်လိုထည့်ရမလဲ', 'my'], ['KPay ငွေပေးချေမှု အခြေအနေ ဘယ်မှာကြည့်ရမလဲ', 'my'],
     ] as const) {
-      expect((await sendPaymentQuestion(question, language)).body.notice, question).not.toBe('OPEN_KPAY_PAYMENTS');
+      expect((await sendPaymentQuestion(question, language)).body.notice, question).toBe('OPEN_KPAY_PAYMENTS');
     }
+    expect((await sendPaymentQuestion('How do I pay my rent?', 'en')).body.notice).not.toBe('OPEN_KPAY_PAYMENTS');
   });
 
   it('uses Help context for directions and ignores unsupported context headers', async () => {

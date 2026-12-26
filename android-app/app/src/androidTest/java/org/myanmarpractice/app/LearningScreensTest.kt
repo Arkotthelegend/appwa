@@ -307,6 +307,9 @@ class LearningScreensTest {
         compose.onNodeWithText("G10").assertDoesNotExist()
         capturePreview("dark-today.png")
         compose.onNodeWithText("Start practice").assertDoesNotExist()
+        val todayBounds = compose.onNodeWithText("Today’s practice").performScrollTo().fetchSemanticsNode().boundsInRoot
+        val chooseBounds = compose.onNodeWithText("Choose a subject").performScrollTo().fetchSemanticsNode().boundsInRoot
+        assertEquals(true, todayBounds.bottom <= chooseBounds.top)
         compose.onNodeWithText("View daily statistics").performScrollTo().performClick()
         compose.onNodeWithText("6 questions answered").assertIsDisplayed()
         compose.onNodeWithText("Close").performClick()

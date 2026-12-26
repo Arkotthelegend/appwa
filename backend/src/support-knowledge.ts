@@ -55,11 +55,13 @@ export function safeSupportCopy(value: string) {
 
 export function safeSupportQuestion(value: string) {
   if (safeSupportCopy(value)) return true;
-  // Learners can ask about KPay. Keep the original copy policy for answers and non-questions.
-  const question = /^(?:how|where|when|can|what|do|will)\s|ဘယ်လို|ဘယ်မှာ|ဘယ်လောက်|ရမလဲ/iu;
-  return question.test(value.trim()) &&
-    /\b(?:kbzpay|kpay)\b/iu.test(value) &&
-    safeSupportCopy(value.replace(/\b(?:kbzpay|kpay)\b(?!\s*:)/giu, 'payment'));
+  return !hasSensitiveSupportText(value) &&
+    !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value) &&
+    safeSupportCopy(
+      value
+        .replace(/\b(?:kbzpay|kpay|wave\s*pay|wallet)\b(?!\s*:)/giu, 'payment')
+        .replace(/ငွေ\s*လွှဲ\s*ရန်/gu, 'ငွေပေးချေ'),
+    );
 }
 
 const supportText = (max: number) => z.string().trim().min(1).max(max).refine(safeSupportCopy,

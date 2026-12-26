@@ -37,21 +37,34 @@ describe('KPay navigation phrasing', () => {
   it.each([
     ['How to pay', 'en'],
     ['Where can I pay?', 'en'],
+    ['payment', 'en'],
+    ['KPay', 'en'],
+    ['Wave Pay', 'en'],
     ['Can I pay with KBZPay?', 'en'],
+    ['Can I pay with Wave?', 'en'],
+    ['I want to pay with KPay', 'en'],
     ['How do I make a payment with KPay?', 'en'],
     ['How can I subscribe to Premium?', 'en'],
     ['I want to get Premium', 'en'],
+    ['How much is Premium?', 'en'],
+    ['How long does KPay verification take?', 'en'],
+    ['Where do I submit my KPay reference for review?', 'en'],
+    ['My KPay reference was rejected', 'en'],
+    ['ငွေပေးချေမှု', 'my'],
+    ['ပရီမီယံ', 'my'],
     ['ငွေ ဘယ်လို ပေးရမလဲ', 'my'],
     ['ပိုက်ဆံ ဘယ်လိုပေးမလဲရှင့်', 'my'],
     ['ပရီ မီ ယံ ယူချင်လို့ ငွေ ဘယ်က ပေးလို့ ရမလဲရှင်', 'my'],
+    ['KPay ငွေလွှဲပြီးရင် ဘာလုပ်ရမလဲ', 'my'],
   ] as const)('opens KPay payments for %s', async (question, language) => {
     expect(await fixture()(question, language)).toMatchObject({ source: 'GUIDE', notice: 'OPEN_KPAY_PAYMENTS' });
   });
 
   it.each([
-    ['How long does KPay verification take?', 'en'],
     ['How do I make a payment for my electricity bill?', 'en'],
-    ['KPay ငွေလွှဲပြီးရင် ဘာလုပ်ရမလဲ', 'my'],
+    ['How do I pay my rent?', 'en'],
+    ['What is a sound wave?', 'en'],
+    ['How do I practice?', 'en'],
   ] as const)('keeps the reply in chat for %s', async (question, language) => {
     expect((await fixture()(question, language)).notice).not.toBe('OPEN_KPAY_PAYMENTS');
   });

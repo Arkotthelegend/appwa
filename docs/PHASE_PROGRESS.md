@@ -35,8 +35,17 @@ Release publication & body-parser fixes (`9241968`, `66b5897`, December 26, 2026
   - `GET https://reed-v0z7.onrender.com/v1/app-release` → HTTP `200` (`Cache-Control: public, max-age=60`, `Access-Control-Allow-Origin: *`), `{"published":true,"versionCode":1,"versionName":"1.0.0","minVersionCode":1,...}`.
   - `GET https://reed-v0z7.onrender.com/v1/app-release/download` → HTTP `302` (`Cache-Control: no-store`), `Location: https://github.com/Arkotthelegend/reference/releases/download/v1.0.0/Reed-1.0.0.apk`.
 
-Pending launch steps:
-- Point the `reededucation.net` Download button (`Arkotthelegend/reference` `index.html`) to `https://reed-v0z7.onrender.com/v1/app-release/download`, and verify a physical-device install + KPay/Wave review + OTA update drill (`1.0.0` → `1.0.1`).
+Landing page rollout (`Arkotthelegend/reference` `b3cd3ec8`, December 26, 2026):
+- Pushed `b3cd3ec8` (`b3cd3ec8f28058107e3bee1461865698016a550b`) to `Arkotthelegend/reference` `main` (`index.html`), deploying pure borderless dark Neumorphism (`#1B273B` base, `#0D1420` / `#293A56` opposing soft shadows, zero borders) to `https://reededucation.net` while scoping the three pre-existing global `box-shadow: none !important` rules to `html:not([data-reed-shell="web"])` so the Telegram Mini App is unchanged.
+- Preserved both `Download Android APK` (`https://reed-v0z7.onrender.com/v1/app-release/download`) and `Open in Telegram` (`https://t.me/reededucation_bot`) in the hero, mobile dock, and How to Start step 1, with `Join Telegram Channel` in the footer.
+- **Live HTTPS probes:**
+  - `GET https://reededucation.net/` → HTTP `200`, `HAS_1B273B=True`, `HAS_SCOPE=True`, `APK_LINKS=3`, `TG_BOT_LINKS=3`, `TG_CH_LINKS=1`.
+  - `GET https://reed-v0z7.onrender.com/v1/app-release` → HTTP `200` (`public, max-age=60`), `published: true`, `versionName: "1.0.0"`, `versionCode: 1`. *(Note: an immediate probe briefly saw HTTP `429` before recovering to `200` / `302`.)*
+  - `GET https://reed-v0z7.onrender.com/v1/app-release/download` → HTTP `302` (`no-store`) → `https://github.com/Arkotthelegend/reference/releases/download/v1.0.0/Reed-1.0.0.apk`.
+  - `HEAD https://github.com/Arkotthelegend/reference/releases/download/v1.0.0/Reed-1.0.0.apk` → HTTP `302` → `release-assets.githubusercontent.com` CDN.
+
+Pending acceptance check:
+- Verify a physical-device install from `reededucation.net`, sign-in, KPay/Wave submission/review, and one live OTA update drill (`1.0.0` → `1.0.1`).
 
 ## Google Play Store readiness, December 26, 2026
 

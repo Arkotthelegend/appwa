@@ -137,7 +137,7 @@ export default function AppReleaseDesk({ onDirtyChange }: { onDirtyChange: (dirt
     await run(async () => {
       const saved = await api<Workspace>(endpoint, {
         method: 'PUT',
-        body: JSON.stringify({
+        body: {
           version: data.version,
           versionCode,
           versionName: form.versionName.trim(),
@@ -146,7 +146,7 @@ export default function AppReleaseDesk({ onDirtyChange }: { onDirtyChange: (dirt
           sha256,
           notesEn: form.notesEn.trim(),
           notesMy: form.notesMy.trim(),
-        }),
+        },
       });
       setData(saved);
       setForm(toForm(saved.release));

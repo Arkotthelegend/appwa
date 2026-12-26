@@ -24,9 +24,15 @@ Production rollout (`bbb9ee4`, December 26, 2026):
   - `OPTIONS /v1/support/chat` (Origin `https://reed-774b9.web.app`, requesting `Authorization, X-Reed-Distribution`) → HTTP `204`, `Access-Control-Allow-Headers` includes `X-Reed-Distribution`.
   - `GET https://reed-admin.onrender.com` and `GET https://reed-774b9.web.app` → HTTP `200`.
 
-Remaining before Play Console submission:
-- Generate an upload keystore, configure the `play-release` GitHub environment secrets/variables, and run `signed-release` to produce a signed `app-release.aab`.
-- Register the Play App Signing certificate SHA-1/SHA-256 in Firebase for `org.reedlearning.app`.
+Signed Play bundle (`1.0.0`, versionCode `1`, built from `445d019`):
+- **Upload keystore:** Generated RSA-2048 PKCS12 keystore outside the repository (`C:\Users\stephen\.reed-signing\reed-play-upload.keystore`, alias `reed-play-upload`, restricted ACL). Upload certificate SHA-1 `D5:B8:E8:9C:C1:56:A4:58:23:C3:74:67:39:AE:80:57:4F:D5:64:EA`, SHA-256 `D6:93:1E:61:4B:59:B7:DC:C1:4A:41:0F:45:D4:DD:B6:D7:45:99:CC:3F:DA:B7:A5:CF:77:D3:D5:58:F7:0E:CD`.
+- **Firebase (`reed-774b9`):** Created Android app `Reed Play Release` (`1:1095033748787:android:43b01c2af651a137c65246`, package `org.reedlearning.app`) and registered both upload certificate SHAs. Downloaded `release-google-services.json` outside the repo and removed the temporary copy under `android-app/app/src/release/` after the build.
+- **Bundle verification:** `:app:bundleRelease` succeeded (`BUILD SUCCESSFUL in 3m 27s`) with `APPLICATION_ID="org.reedlearning.app"`, `VERSION_CODE=1`, `VERSION_NAME="1.0.0"`, `API_URL="https://reed-v0z7.onrender.com/"`, `FIREBASE_PROJECT_ID="reed-774b9"`, `FIREBASE_TELEMETRY_AVAILABLE=true`, `KPAY_REFERENCE_SUBMISSION=false`, and Crashlytics mapping upload (`uploadCrashlyticsMappingFileRelease`). Verified signature via `jarsigner -verify` (`jar verified.`) and `keytool -printcert -jarfile`. Updated `.github/workflows/ci.yml` to use `jarsigner -verify` instead of `-strict` (which rejects self-signed Android upload certificates).
+- **Archived artifacts (outside repo):** `C:\Users\stephen\.reed-signing\play-release-1.0.0\app-release.aab` (`10,439,090` bytes, SHA-256 `d239bf87da176397bf723d378155a9bc517bb05d64b1229f8d652130c557456a`), `mapping.txt`, and `release-metadata.txt`.
+
+Remaining before Play Console production:
+- Back up `reed-play-upload.keystore` and `play-release.properties` securely off-device, and optionally configure the `play-release` GitHub environment secrets/variables for future CI builds.
+- Upload `app-release.aab` to Play Console (internal testing first), then register the **Play App Signing** certificate SHA-1/SHA-256 in Firebase for `org.reedlearning.app` (for **Continue with Google**).
 - Complete Play Console declarations (Privacy Policy URL, Account Deletion URL, Data Safety, Target Audience for Grade 10–12 minors, store listing assets, content rating, and reviewer test credentials) and verify the signed internal-track release on a physical device.
 
 ## Beta 54 rollout, December 23, 2026

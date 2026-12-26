@@ -6,7 +6,9 @@ Implemented code blockers for a consumption-only Google Play release (`org.reedl
 
 **Production rollout complete (`bbb9ee4`):** Supabase `gfdyftldrsvsqchrucnx` applied `20261226000000_account_deletion` (35 applied, 0 failed; `app_users` unchanged at 7), and Render API auto-deployed `dep-dcnjq6jbc2fs73fbvuo0` (`58.8s`, Live). Live HTTPS probes passed for `/health`, `/health/live`, `/health/ready`, `/legal/privacy`, `/legal/delete-account`, anonymous `DELETE /v1/me` (`401`), `X-Reed-Distribution` CORS preflight (`204`), and both Admin hosts (`200`). No Admin/Payment web rollout was needed.
 
-Creating/uploading the Play upload keystore and `play-release` CI secrets, registering the Play App Signing SHA-1/SHA-256 in Firebase for `org.reedlearning.app`, Play Console declarations (Data safety, Target audience for Grade 10–12 minors, Privacy Policy & Account Deletion URLs, store listing, reviewer test account), and physical-device internal-track testing remain open.
+**Signed Play bundle ready (`1.0.0`, code `1`):** Registered `org.reedlearning.app` in Firebase `reed-774b9` (`1:1095033748787:android:43b01c2af651a137c65246`) with the upload key SHAs, built and verified signed `app-release.aab` (`10,439,090` bytes, SHA-256 `d239bf87da176397bf723d378155a9bc517bb05d64b1229f8d652130c557456a`, `upload_cert_sha256=D6:93:1E:...0E:CD`) with `https://reed-v0z7.onrender.com/`, R8 shrinking, and Firebase telemetry/Crashlytics mapping upload.
+
+Remaining manual steps: back up the upload keystore off-device, optionally mirror signing secrets into the GitHub `play-release` environment, upload `app-release.aab` to Play Console, register the **Play App Signing** certificate SHA-1/SHA-256 in Firebase for `org.reedlearning.app`, complete Play Console declarations (Data safety, Target audience for Grade 10–12 minors, Privacy Policy & Account Deletion URLs, store listing, reviewer test account), and test the internal-track release on a physical device.
 
 ## Beta 54 rollout, December 23, 2026
 

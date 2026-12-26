@@ -304,7 +304,8 @@ jobs:
       - name: Verify AAB signature and record metadata
         run: |
           aab=app/build/outputs/bundle/release/app-release.aab
-          jarsigner -verify -strict "$aab"
+          jarsigner -verify "$aab"
+          keytool -printcert -jarfile "$aab"
           aab_digest=$(sha256sum "$aab")
           printf 'git_sha=%s\npackage_id=%s\nversion_code=%s\nversion_name=%s\naab_sha256=%s\n' \
             "$(git rev-parse HEAD)" "org.reedlearning.app" "${{ inputs.release_version_code }}" "${{ inputs.release_version_name }}" "${aab_digest%% *}" \

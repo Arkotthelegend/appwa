@@ -1,5 +1,8 @@
-import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import 'reflect-metadata';
+import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Module, NotFoundException, Put } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
 import { describe, expect, it, vi } from 'vitest';
+import { configureApp } from '../src/app';
 import { AppReleaseController } from '../src/app-release-controller';
 
 const sampleSha = 'a'.repeat(64);
@@ -142,5 +145,35 @@ describe('AppReleaseController', () => {
     expect(cleared).toEqual({ cleared: true });
     expect(getRow()).toBeNull();
     expect(auditLogs).toHaveLength(2);
+  });
+
+  it('parses JSON request bodies on non-scoped routes when configureApp is applied', async () => {
+    @Controller('v1')
+    class EchoController {
+      @Put('admin/app-release')
+      echo(@Body() body: unknown) {
+        return { received: body };
+      }
+    }
+
+    @Module({ controllers: [EchoController] })
+    class EchoModule {}
+
+    const app = await NestFactory.create(EchoModule, { logger: false });
+    try {
+      configureApp(app, { CORS_ORIGINS: [], ENABLE_SWAGGER: false } as never);
+      await app.listen(0, '127.0.0.1');
+      const address = app.getHttpServer().address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      const response = await fetch(`http://127.0.0.1:${port}/v1/admin/app-release`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ version: 0, versionCode: 1 }),
+      });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ received: { version: 0, versionCode: 1 } });
+    } finally {
+      await app.close();
+    }
   });
 });

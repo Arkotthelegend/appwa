@@ -80,6 +80,10 @@ export function configureApp(app: INestApplication, config: Environment) {
   app.use('/v1/admin/notes', json({ limit: '5mb' }));
   app.use('/v1/admin/app-text', json({ limit: '1mb' }));
   app.use('/legal/delete-account', urlencoded({ extended: false, limit: '8kb' }));
+  // Explicitly register global parsers after path-scoped limits: NestJS skips default
+  // body parsers when any layer named jsonParser / urlencodedParser is already on router.stack.
+  app.use(json());
+  app.use(urlencoded({ extended: true }));
   app.use((_request: Request, response: Response, next: NextFunction) => {
     const requestId = randomUUID();
     response.locals.requestId = requestId;

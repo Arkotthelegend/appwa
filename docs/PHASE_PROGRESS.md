@@ -1,5 +1,19 @@
 # Phase progress
 
+## Admin Priority 3 & Reed v1.0.3 rollout, December 27, 2026
+
+- **Admin Priority 3 (`ac4eee6`, deployed to `https://reed-774b9.web.app`):**
+  - Refactored `admin-web/src/GrammarDesk.tsx` into a responsive split-pane workspace reusing `.notes-columns`, `.notes-sidebar`, `.notes-index`, `.notes-editor-shell`, and `.notes-mobile-back`, with `AdminDialog` unsaved-changes discard prompts when switching topics, opening Create, or returning to list on narrow screens.
+  - Cleaned up `admin-web/src/CompetitionDesk.tsx` Special Events: renamed tab to **Special Events (Optional)**, added an informational banner clarifying **Daily Exam Automation**, replaced all `window.confirm` calls with `AdminDialog`, added an unsaved-draft guard when on Special Events, and localized remaining status/validation messages.
+  - Verification: `admin-web` `npm run lint`, `npm run build`, and `npm run build -- --mode firebase` passed; Firebase Hosting deployed `112` files (`index-w1wkFaAE.js`, `GrammarDesk-CtYoA8BZ.js`, `CompetitionDesk-DL7_qP05.js`, all `200`).
+- **Production rollout (`0cfe256` & `35dc228`):** Pushed `9ed315b..0cfe256` to `origin/main` (Render API auto-deploy verified: `GET /health/ready` `200`, anonymous `GET /v1/admin/entitlements?q=test` `401`, CORS `OPTIONS` `PATCH /v1/admin/payment-recipients/:id` `204`) and deployed `hosting:admin` to `https://reed-774b9.web.app`.
+- **Android `Reed v1.0.3` (`versionCode=4`, `minVersionCode=2`, built from `ac4eee6`):**
+  - Verification: `:app:testDebugUnitTest :app:lintDebug` passed (`BUILD SUCCESSFUL in 1m 46s`); signed R8 `:app:assembleRelease` passed (`BUILD SUCCESSFUL in 3m 5s`, `lintVitalRelease` & `uploadCrashlyticsMappingFileRelease` succeeded); `apksigner` v2 verified (`Signer #1 SHA-256: d6931e614b59b7dcc14a410f45d4ddb6d74599cc3fdab7a5cf77d3d558f70ecd`); `mapping.txt` retained `NotificationSummaryResponse` and `NotificationPollWorker`.
+  - Artifact archived at `C:\Users\stephen\.reed-signing\direct-release-1.0.3\Reed-1.0.3.apk` (`6,267,876` bytes, SHA-256 `406310998ad24b367b8db31102f29521e272112d0987550112bd06d485cf3073`). Temporary `android-app/app/src/release/google-services.json` removed.
+  - **GitHub Release (`v1.0.3`):** Published as **Latest** at `https://github.com/Arkotthelegend/reference/releases/tag/v1.0.3`; `HEAD .../Reed-1.0.3.apk` returned `302 Found` to GitHub CDN.
+  - **Admin OTA publication:** Published via **Admin → App settings → App updates** (`https://reed-774b9.web.app/?desk=app-settings&view=release`, `updatedAt: "2026-12-27T09:48:02.945Z"`). Live probes: `GET https://reed-v0z7.onrender.com/v1/app-release` → `200 OK` (exact `versionCode: 4`, `versionName: "1.0.3"`, `minVersionCode: 2`, SHA-256), `HEAD /v1/app-release/download` → `302 Found` to `Reed-1.0.3.apk`.
+  - **Remaining:** Optionally redeploy Render Admin mirror (`reed-admin.onrender.com`) manually in Render Dashboard, and verify the updated notification bell/tab badges on a physical Android device.
+
 ## Admin Dashboard UI/UX cleanup & optimization (Priority 1 + 2), December 27, 2026
 
 - **Dark-mode tokens & shared modal (`styles.css`, `AdminDialog.tsx`):** Added missing `@theme inline` token mappings (`amber-100`, `emerald-100`, `emerald-800`, `rose-100`, `rose-300`) and created `AdminDialog` (accessible `role="dialog"`, Escape/backdrop dismiss, optional required textarea prompt mode). Replaced native `window.confirm`/`window.prompt` across `PaymentDesk.tsx`, `DailyExamAutomation.tsx`, `GrammarDesk.tsx`, `AppReleaseDesk.tsx`, and `AnnouncementsDesk.tsx`.

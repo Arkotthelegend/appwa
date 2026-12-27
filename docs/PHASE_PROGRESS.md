@@ -17,6 +17,12 @@ Verification (local Windows working tree, December 27, 2026):
 - **Android:** `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug` succeeded (`BUILD SUCCESSFUL in 1m 55s`). Unit tests: `15` suites, `63` tests, `0` failures, `0` errors, `0` skipped (including `ReedPaletteTest#studyBannerAdaptsToLightAndDarkThemesWithContrast`).
 - **Remaining:** Apply migration `20261227000000_learner_notifications` to Supabase, deploy Backend & Admin CMS, build a signed release APK, and verify notifications/system alerts on an Android device.
 
+**Signed `Reed-1.0.2.apk` ready (`dd2b491`, December 27, 2026):**
+- **Local commit:** `dd2b491` (`dd2b49141bf617cbfccec1a34a4f9dcc661be468`, not pushed yet so Render API waits for the Supabase migration).
+- **Migration checksum:** `backend/prisma/migrations/20261227000000_learner_notifications/migration.sql` (LF endings, SHA-256 `be3cd29140a455d277c30d18ee25b0f7192c08b0afba8645478f5440e9926707`).
+- **Android release checks:** `:app:lintDebug` passed (`BUILD SUCCESSFUL in 1m 41s`, telemetry off) and signed R8 `:app:assembleRelease` passed (`BUILD SUCCESSFUL in 3m 35s`, `uploadCrashlyticsMappingFileRelease` and `lintVitalRelease` succeeded).
+- **Artifact & signature:** Archived to `C:\Users\stephen\.reed-signing\direct-release-1.0.2\Reed-1.0.2.apk` (`org.reedlearning.app`, `versionCode=3`, `versionName=1.0.2`, `6,267,872` bytes, SHA-256 `ddc20586272ed758a57c033c1d2572c9e75fd5805af15310773235b27efa4d8f`, `apksigner` v2 verified, signer cert SHA-256 `d6931e614b59b7dcc14a410f45d4ddb6d74599cc3fdab7a5cf77d3d558f70ecd`, `API_URL=https://reed-v0z7.onrender.com/`, `KPAY_REFERENCE_SUBMISSION=true`, `IN_APP_APK_UPDATE=true`, `FIREBASE_TELEMETRY_AVAILABLE=true`). `mapping.txt` verified keeping `NotificationSummaryResponse`, `NotificationsFeedResponse`, `LearnerNotificationItem`, `MarkNotificationsReadInput`, `MarkNotificationsReadResponse`, and `NotificationPollWorker`. Temporary `android-app/app/src/release/google-services.json` removed.
+
 ## Accounts & Audit optimization and UI/UX upgrade, December 26, 2026
 
 Windows working tree based on `6a6eb79` (after the App text catalog sync). Optimized and redesigned **Administration → Accounts & Audit** (`?desk=people` / `?desk=people&view=audit`):

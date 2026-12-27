@@ -635,6 +635,9 @@
     <string name="daily_exam_cancelled">Today’s Daily Exam was cancelled.</string>
     <string name="daily_exam_unsaved_warning">Some answers have not been acknowledged by the server yet. Check your connection.</string>
     <string name="daily_exam_completed_title">Daily Exam Completed</string>
+    <string name="daily_exam_calculating_short">Calculating today’s leaderboard. Updates at 9:00 PM.</string>
+    <string name="daily_exam_calculating_badge">Calculating</string>
+    <string name="daily_exam_calculating_body">Calculating today’s leaderboard. Final standings update at 9:00 PM Myanmar time.</string>
     <string name="daily_leaderboard_title">Daily Leaderboard</string>
     <string name="join_daily_exam">Join Daily Exam</string>
     <string name="view_details">View Details</string>

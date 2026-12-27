@@ -8,6 +8,8 @@ on:
     - cron: '25 11 * * *'
     # 18:10 Asia/Yangon (11:40 UTC): finalize completed occurrences, grade expired sessions, prepare tomorrow's papers
     - cron: '40 11 * * *'
+    # 21:00 Asia/Yangon (14:30 UTC): release Daily Exam leaderboard & confirm all occurrences finalized
+    - cron: '30 14 * * *'
     # 00:05 Asia/Yangon (17:35 UTC): daily midnight sweep & next-day preparation recovery
     - cron: '35 17 * * *'
   workflow_dispatch:

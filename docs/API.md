@@ -178,7 +178,7 @@ Support endpoints (`/v1/support/context`, `/v1/support/faqs`, and `/v1/support/c
 | `POST /v1/exams` | Start or retry an exam using its request UUID |
 | `GET /v1/exams/:id` | Restore saved choices, flags, timing and status |
 | `PUT /v1/exams/:id/answers/:itemId` | Record a visit, save an answer, or change its review mark |
-| `POST /v1/exams/:id/submit` | Finalize an exam and return the persisted result. Optional JSON body `{"expectedAnswers":[{"itemId":"<UUID>","optionIds":["<UUID>"]}]}` checks up to 200 distinct items, each with 0–8 distinct options. Under the session lock, a mismatch returns `409 EXAM_ANSWERS_PENDING` without grading. Empty selections mean cleared answers. Order is irrelevant. The check never writes answers. Omitted items and bodyless clients use stored answers. Already completed or expired sessions return the server result. |
+| `POST /v1/exams/:id/submit` | Finalize an exam and return the persisted result. Optional JSON body supports `expectedAnswers` (legacy save precondition returning `409 EXAM_ANSWERS_PENDING` on mismatch) and `answers` (batch-submit `[{itemId, optionIds}]` used by Daily Exam so learners avoid mid-exam writes). For Daily Exam, batch submissions remain accepted up to 45 seconds after `deadline` for transit jitter while clamping scored `completedAt` to `deadline`. Already completed or expired sessions return the server result. |
 | `GET /v1/exams/:id/result` | Detailed finalized exam result |
 | `GET /v1/progress` | Cumulative `{ subject, answered, correct }` per subject |
 | `GET /v1/progress/summary` | Totals, distinct questions, last practice, daily goal, streak, `todayAnswered` and `todayCorrect` by Myanmar date. The completed-session count includes only sessions with at least one question. |
@@ -336,12 +336,12 @@ When `CURRICULUM_REQUIRED=true` (the default), `GET /v1/me` includes nullable `s
 | `GET /v1/me/curriculum` | Read current curriculum profile and allowed subjects (`COMMON` + `BIOLOGY` or `ECONOMICS`) |
 | `PUT /v1/me/curriculum` | Set or update `{ schoolGrade, subjectCombination }` unless an active exam exists |
 | `GET /v1/admin/catalog/summary` | Admin grade-by-subject slot matrix and incomplete mapping warnings |
-| `GET /v1/daily-exam/today` | Current Myanmar-day Daily Exam schedule, readiness, paper metadata, and own entry |
+| `GET /v1/daily-exam/today` | Current Myanmar-day Daily Exam schedule, readiness, paper metadata, own entry, `leaderboardReady`, and `leaderboardReleasesAt` |
 | `POST /v1/daily-exam/enter` | Enter within the active entry window (returns or resumes the owned `PracticeSession`) |
-| `POST /v1/daily-exam/submit` | Grade and verify own Daily Exam entry early or at expiry |
-| `GET /v1/daily-exam/result?day=YYYY-MM-DD` | Detailed result and review for caller's Daily Exam entry |
-| `GET /v1/daily-exam/leaderboard?day=YYYY-MM-DD&grade=G10..G12` | Grade-separated Daily Exam standings (`PROVISIONAL` / `FINAL`) with BIO+ECO combined |
-| `GET /v1/daily-exam/history` | Paginated own Daily Exam attempt history |
+| `POST /v1/daily-exam/submit` | Grade and verify own Daily Exam entry early or at expiry (accepts optional batch `{ answers }` or `{ expectedAnswers }`; 45s post-deadline transit grace with `completedAt` clamped to `deadline`) |
+| `GET /v1/daily-exam/result?day=YYYY-MM-DD` | Detailed result and review for caller's Daily Exam entry (`score` immediate; `rank` null until `leaderboardReady` at 21:00 `Asia/Yangon`) |
+| `GET /v1/daily-exam/leaderboard?day=YYYY-MM-DD&grade=G10..G12` | Grade-separated Daily Exam standings (`BIO`+`ECO` combined). Returns `leaderboardReady: false` with empty rows until 21:00 `Asia/Yangon`; omitting `day` keeps the previous day's published standings visible until today's Daily Exam starts |
+| `GET /v1/daily-exam/history` | Paginated own Daily Exam attempt history (batched rank lookup; unreleased ranks return `null`) |
 | `GET /v1/admin/daily-exam/overview` | Consolidated Daily Exam dashboard payload (`config`, `readiness`, `occurrences`, `runs`) |
 | `GET, PUT /v1/admin/daily-exam/config` | Read and update versioned Daily Exam config with optimistic `version` and audit log |
 | `GET /v1/admin/daily-exam/readiness`, `/preview` | Per-grade/subject published MCQ readiness counts and schedule preview |

@@ -199,8 +199,10 @@ export class AuthGuard implements CanActivate {
     const header = request.headers.authorization;
     const match = header && header.length <= 8192 && /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i.exec(header);
     if (!match || !match[1]) throw new UnauthorizedException('Sign in to continue');
-    const allowCache = /^\/v1\/(?:exams|competitions|daily-exam)\//.test(request.path) ||
-      ((request.method === 'GET' || request.method === 'HEAD') && /^\/v1\/admin\//.test(request.path));
+    const allowCache =
+      /^\/v1\/(?:exams|competitions|daily-exam)\//.test(request.path) ||
+      ((request.method === 'GET' || request.method === 'HEAD') &&
+        /^\/v1\/(?:admin\/|me\/notifications|learning\/active|subjects|questions\/available-count|progress|bookmarks|review|grammar-notes)/.test(request.path));
     const { uid, displayName, email } = await this.auth.verify(match[1], allowCache);
     const firebaseAccount = { firebaseProjectId: this.environment.FIREBASE_PROJECT_ID, firebaseUid: uid };
     // Prisma represents a PostgreSQL DATE as midnight UTC on the named calendar day.

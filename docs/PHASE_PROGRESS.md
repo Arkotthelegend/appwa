@@ -1,5 +1,29 @@
 # Phase progress
 
+## Free-tier Daily Exam tuning, 9:00 PM leaderboard & security hardening, December 27, 2026
+
+- **Zero-mid-exam-write Daily Exam batch submit (`contracts.ts`, `learning-controller.ts`, `learning-sessions.ts`, `daily-exam-controller.ts`, `daily-exam-scheduler.ts`, `ExamWrites.kt`, `PracticeViewModel.kt`):**
+  - Extended `examSubmitInput` with optional `answers: [{ itemId, optionIds }]` while retaining `expectedAnswers` and legacy `PUT /v1/exams/:id/answers/:itemId` support for older `Reed v1.0.0–v1.0.3` builds.
+  - Granted a `45s` post-deadline transit grace (`DAILY_EXAM_SUBMIT_GRACE_MS = 45_000`) for Daily Exam batch submissions and read/scheduler expiry while keeping scored `completedAt` clamped to `deadline` and strict `410 EXAM_EXPIRED` on late per-question `PUT`s.
+  - Added pure-JVM-testable `DailyExamDraftStore` (backed by `SharedPreferences`) so Daily Exam taps and review flags persist locally with zero mid-exam HTTP writes, then send one batch submission on finish or after `150–2,000 ms` expiry jitter. Cleared drafts on completion, sign-out, and account deletion.
+- **9:00 PM leaderboard release & retention (`daily-exam-rules.ts`, `daily-exam.ts`, `daily-exam-scheduler.yml`, `DailyExamScreens.kt`, `CompetitionApi.kt`, `DailyExamAutomation.tsx`, `support-guides.ts`):**
+  - Added `dailyLeaderboardReleasesAt` (`21:00 Asia/Yangon`, or `endsAt + 45s` if later), `isDailyLeaderboardReleased`, and `resolveDefaultLeaderboardDates` (retains yesterday’s published leaderboard until today’s Daily Exam starts).
+  - Returned personal `score` immediately on submit/result/today while withholding rankings (`leaderboardReady: false`, `rank: null`, `rows: []`) until 9:00 PM; added `21:00 Asia/Yangon` (`30 14 * * *` UTC) scheduler cron; removed 15s Daily Leaderboard polling; added jittered `250–3,000 ms` refresh at `18:00:00` countdown expiry; added bilingual **Calculating** (**တွက်ချက်နေသည်**) strings (`757` paired strings in `backend/src/app-text.json`).
+  - Cached Daily Exam config (`30s`), frozen grade papers (`10 min`, single-transaction `enter()` skipping second `FOR UPDATE` read), and completed grade leaderboards (`30 min`, invalidated via `DailyExamAdmin`). Avoided unconditional `scheduler.maybeRecover()` on non-overdue reads and replaced `getHistory()` N+1 `rankOf()` queries with cache hits + one batched `PARTITION BY "occurrenceId"` query.
+- **Security & free-tier hardening (`app.ts`, `auth.ts`, `app-text-controller.ts`, `notes-controller.ts`, `app-release-controller.ts`, `notifications.ts`, `MainActivity.kt`):**
+  - Enabled Express `trust proxy = 1` so `POST /legal/delete-account` IP rate limiting resolves real client IPs behind Render’s reverse proxy.
+  - Added bounded per-IP rate limiting (`240 GET/HEAD/min`, max `4,096` IPs) for public `/v1/notes`, `/v1/app-text`, and `/v1/app-release` routes, per-account limits on `/v1/me/notifications/*` (`60 reads/min`, `30 writes/min`), and instance-scoped TTL caches (`60s` public reads, `30s` published announcements).
+  - Expanded `AuthGuard` 30s verified-token lookup cache to safe learner GET routes while keeping identity/deletion/payment/entitlement/mutation routes uncached.
+  - Throttled Android foreground polling (`pollNotifications` `20s → 120s`, `AppTextCache` & `NotesCache` `60s → 15 min`, exam `synchronize` `20s → 30s` and skipped during Daily Exam).
+- **Docs updated:** `docs/API.md`, `docs/COMPETITIONS.md`, `docs/LEADERBOARDS.md`, `docs/ANDROID_APP.md`, `docs/SECURITY.md`, `docs/ROADMAP.md`.
+
+Verification (local Windows working tree, December 27, 2026):
+- **String catalog:** `python scripts/app-text.py` → `757 paired strings`.
+- **Backend:** `npm run lint`, `npm run build` (Prisma generate + `tsc`), and `npx vitest run test/daily-exam-rules.test.ts test/app-text.test.ts test/app-release.test.ts test/study-notes.test.ts test/notifications.test.ts test/account-deletion.test.ts test/auth.test.ts test/support-local.test.ts test/support-chat.test.ts` passed (`8` suites passed, `1` skipped; `154` passed, `62` skipped, `0` failed).
+- **Admin CMS:** `npm run lint` and `npm run build` passed (`dist/assets/CompetitionDesk-CGODQv4Y.js`, `dist/assets/index-DOm_CrzF.js`).
+- **Android:** `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug` passed (`BUILD SUCCESSFUL in 47s`; `64/64` unit tests passed across `15` suites, including new `dailyExamDraftStorePersistsSelectionsMarksOverlayAndBatchSubmission`).
+- **Pending:** PostgreSQL integration test run (`RUN_DB_TESTS=1 RUN_DAILY_EXAM_LOAD=1 npx vitest run test/daily-exam-integration.test.ts`) because local Docker daemon was not running, backend/admin deployment, and signed OTA APK rollout.
+
 ## Admin Priority 3 & Reed v1.0.3 rollout, December 27, 2026
 
 - **Admin Priority 3 (`ac4eee6`, deployed to `https://reed-774b9.web.app`):**

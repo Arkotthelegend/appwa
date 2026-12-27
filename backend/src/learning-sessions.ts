@@ -7,6 +7,7 @@ import { Database } from './database';
 import { catalogLabel, chooseRevisions, retryRevisions } from './learning-catalog';
 import { gradeChoices, itemView, updateProgress } from './practice';
 import { scoringRules } from './competition-rules';
+import { DAILY_EXAM_SUBMIT_GRACE_MS } from './daily-exam-rules';
 import { readableRevision } from './entitlements';
 import { LearningClock } from './learning-clock';
 export { LearningClock } from './learning-clock';
@@ -89,7 +90,9 @@ export class LearningSessions {
   }
 
   state(userId: string, id: string, mode: LearningMode) {
-    if (mode === 'EXAM') return this.exam(userId, id, (tx, session, now) => this.view(tx, session, now));
+    if (mode === 'EXAM') {
+      return this.exam(userId, id, (tx, session, now) => this.view(tx, session, now), { allowDailyExamGrace: true });
+    }
     return this.db.$transaction(async (tx) => this.view(tx, await this.owned(tx, userId, id, mode), await this.clock.now(tx)));
   }
 
@@ -146,12 +149,39 @@ export class LearningSessions {
     return state;
   }
 
-  submitExam(userId: string, id: string, expected?: z.infer<typeof examSubmitInput>['expectedAnswers']) {
+  submitExam(
+    userId: string,
+    id: string,
+    expected?: z.infer<typeof examSubmitInput>['expectedAnswers'],
+    answers?: z.infer<typeof examSubmitInput>['answers'],
+  ) {
     return this.exam(userId, id, async (tx, session, now, alreadyCompleted) => {
       if (alreadyCompleted && session.competitionEntry) {
         await tx.competitionSignal.createMany({
           data: { entryId: session.competitionEntry.id, kind: 'SUBMISSION_REPLAY' }, skipDuplicates: true,
         });
+      }
+      if (!session.completedAt && answers !== undefined) {
+        const items = new Map(session.items.map(item => [item.id, item]));
+        const isRanked = Boolean(session.competitionEventId || session.dailyExamPaperId);
+        const readable = isRanked ? undefined : await readableRevision(tx, userId);
+        const overrideAnswers = new Map<string, string[]>();
+        for (const { itemId, optionIds } of answers) {
+          const item = items.get(itemId);
+          if (!item) throw new NotFoundException('Exam question not found');
+          if (readable && !await tx.questionRevision.count({ where: { id: item.revisionId, AND: readable } })) {
+            throw new ForbiddenException({ code: 'PREMIUM_LOCKED', message: 'This question requires active account access' });
+          }
+          if (optionIds.length) {
+            gradeChoices(item.revision.options, optionIds, item.revision.type === 'MULTIPLE_CHOICE');
+          }
+          overrideAnswers.set(itemId, optionIds);
+        }
+        const effectiveCompletedAt = session.deadline && now.getTime() > session.deadline.getTime()
+          ? session.deadline
+          : now;
+        await this.finalizeExam(tx, session, effectiveCompletedAt, overrideAnswers);
+        return this.view(tx, session, now);
       }
       // The exam lock covers both this precondition and grading. A submit never writes answers.
       if (!session.completedAt && expected?.length) {
@@ -165,15 +195,25 @@ export class LearningSessions {
       }
       if (!session.completedAt) await this.finalizeExam(tx, session, now);
       return this.view(tx, session, now);
-    });
+    }, { allowDailyExamGrace: answers !== undefined });
   }
 
   async expire(userId: string) {
+    const now = await this.clock.now(this.db);
+    const dailyCutoff = new Date(now.getTime() - DAILY_EXAM_SUBMIT_GRACE_MS);
     const session = await this.db.practiceSession.findFirst({
-      where: { userId, mode: 'EXAM', completedAt: null, deadline: { lte: await this.clock.now(this.db) } },
+      where: {
+        userId,
+        mode: 'EXAM',
+        completedAt: null,
+        OR: [
+          { dailyExamPaperId: null, deadline: { lte: now } },
+          { dailyExamPaperId: { not: null }, deadline: { lte: dailyCutoff } },
+        ],
+      },
       select: { id: true },
     });
-    if (session) await this.exam(userId, session.id, () => undefined);
+    if (session) await this.exam(userId, session.id, () => undefined, { allowDailyExamGrace: true });
   }
 
   private async owned(tx: Prisma.TransactionClient, userId: string, id: string, mode: LearningMode) {
@@ -184,7 +224,7 @@ export class LearningSessions {
 
   private exam<T>(userId: string, id: string, work: (
     tx: Prisma.TransactionClient, session: Session, now: Date, alreadyCompleted: boolean,
-  ) => T | Promise<T>) {
+  ) => T | Promise<T>, options?: { allowDailyExamGrace?: boolean }) {
     return this.db.$transaction(async (tx) => {
       const scope = await tx.practiceSession.findFirst({
         where: { id, userId, mode: 'EXAM' }, select: { competitionEventId: true },
@@ -202,28 +242,38 @@ export class LearningSessions {
       const session = await this.owned(tx, userId, id, 'EXAM');
       const now = await this.clock.now(tx);
       const alreadyCompleted = session.completedAt !== null;
-      if (!session.completedAt && session.deadline! <= now) await this.finalizeExam(tx, session, session.deadline!);
+      const graceMs = options?.allowDailyExamGrace && session.dailyExamPaperId ? DAILY_EXAM_SUBMIT_GRACE_MS : 0;
+      if (!session.completedAt && session.deadline!.getTime() + graceMs <= now.getTime()) {
+        await this.finalizeExam(tx, session, session.deadline!);
+      }
       return work(tx, session, now, alreadyCompleted);
     }, { isolationLevel: 'ReadCommitted', maxWait: 15_000, timeout: 15_000 });
   }
 
-  private async finalizeExam(tx: Prisma.TransactionClient, session: Session, completedAt: Date) {
+  private async finalizeExam(
+    tx: Prisma.TransactionClient,
+    session: Session,
+    completedAt: Date,
+    overrideAnswers?: Map<string, string[]>,
+  ) {
     const grades: Prisma.AnswerCreateManyInput[] = [];
     const selections: Prisma.AnswerSelectionCreateManyInput[] = [];
     for (const item of session.items) {
-      const optionIds = item.examSelections.map(({ optionId }) => optionId);
+      const optionIds = overrideAnswers?.get(item.id) ?? item.examSelections.map(({ optionId }) => optionId);
       if (!optionIds.length) continue;
       const isCorrect = gradeChoices(item.revision.options, optionIds, item.revision.type === 'MULTIPLE_CHOICE');
       const { id: itemId, revisionId } = item;
       grades.push({ itemId, revisionId, optionId: optionIds[0]!, isCorrect, answeredAt: completedAt });
       selections.push(...optionIds.map((optionId) => ({ itemId, revisionId, optionId })));
-      item.answer = { isCorrect, selections: item.examSelections };
+      item.answer = { isCorrect, selections: optionIds.map((optionId) => ({ optionId })) };
     }
     const correct = grades.filter(({ isCorrect }) => isCorrect).length;
     if (grades.length) {
       await tx.answer.createMany({ data: grades });
       await tx.answerSelection.createMany({ data: selections });
-      await tx.examSelection.deleteMany({ where: { item: { sessionId: session.id } } });
+      if (session.items.some((item) => item.examSelections.length > 0)) {
+        await tx.examSelection.deleteMany({ where: { item: { sessionId: session.id } } });
+      }
       if (!session.competitionEventId && !session.dailyExamPaperId && session.subjectId) {
         await updateProgress(tx, session.userId, session.subjectId, grades.length, correct);
       }

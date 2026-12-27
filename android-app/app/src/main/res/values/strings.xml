@@ -633,6 +633,9 @@
     <string name="daily_exam_cancelled">ယနေ့ နေ့စဉ် စာမေးပွဲကို ပယ်ဖျက်ထားပါသည်။</string>
     <string name="daily_exam_unsaved_warning">အချို့အဖြေများ ဆာဗာသို့ မပို့ရသေးပါ။ အင်တာနက် ချိတ်ဆက်မှုကို စစ်ဆေးပါ။</string>
     <string name="daily_exam_completed_title">နေ့စဉ် စာမေးပွဲ ပြီးဆုံးပါပြီ</string>
+    <string name="daily_exam_calculating_short">ယနေ့ အဆင့်ဇယားကို တွက်ချက်နေပါသည်။ ည 9:00 PM တွင် ထုတ်ပြန်ပါမည်။</string>
+    <string name="daily_exam_calculating_badge">တွက်ချက်နေသည်</string>
+    <string name="daily_exam_calculating_body">ယနေ့ အဆင့်ဇယားကို တွက်ချက်နေပါသည်။ ည ၉:၀၀ နာရီ (မြန်မာစံတော်ချိန်) တွင် အဆင့်စာရင်း ထုတ်ပြန်ပေးပါမည်။</string>
     <string name="daily_leaderboard_title">နေ့စဉ် အဆင့်ဇယား</string>
     <string name="join_daily_exam">စာမေးပွဲ ဝင်ဖြေမည်</string>
     <string name="view_details">အသေးစိတ်ကြည့်ရန်</string>

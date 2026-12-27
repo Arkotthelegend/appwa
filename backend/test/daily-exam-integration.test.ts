@@ -289,7 +289,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily exam with Po
     const resumeLate = await api().post('/v1/daily-exam/enter').set(...auth(learnerLate)).expect(201);
     expect(resumeLate.body.id).toBe(enterLate.body.id);
 
-    // Late entrant saves 1 answer at 18:05:40
+    // Late entrant saves 1 answer at 18:05:40 via legacy PUT
     now = new Date('2027-03-15T18:05:40+06:30');
     await api()
       .put(`/v1/exams/${enterLate.body.id}/answers/${enterLate.body.items[0].id}`)
@@ -297,7 +297,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily exam with Po
       .send({ optionIds: [enterLate.body.items[0].revision.options[0].id] })
       .expect(200);
 
-    // 18:06:00 -> Final event boundary: late answer rejected (410 EXAM_EXPIRED), scheduler finalizes without learner traffic
+    // 18:06:00 -> Final event boundary: late per-question PUT rejected (410 EXAM_EXPIRED)
     now = new Date('2027-03-15T18:06:00+06:30');
     await api()
       .put(`/v1/exams/${enterLate.body.id}/answers/${enterLate.body.items[1].id}`)
@@ -305,7 +305,20 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily exam with Po
       .send({ optionIds: [enterLate.body.items[1].revision.options[0].id] })
       .expect(410);
 
-    // G10 learner enters and completes on G10 leaderboard? (cutoff passed for today, so let's check G11 finalization via scheduler)
+    // Verify batch submit within 45s post-deadline grace window on a separate learner (G10)
+    now = new Date('2027-03-15T18:04:00+06:30');
+    const enterG10 = await api().post('/v1/daily-exam/enter').set(...auth(learnerG10)).expect(201);
+    now = new Date('2027-03-15T18:05:30+06:30'); // 30s past G10 deadline (18:05:00), within 45s grace
+    const g10GraceSubmit = await api()
+      .post('/v1/daily-exam/submit')
+      .set(...auth(learnerG10))
+      .send({ answers: [{ itemId: enterG10.body.items[0].id, optionIds: [enterG10.body.items[0].revision.options[0].id] }] })
+      .expect(201);
+    expect(g10GraceSubmit.body.result.score).toBe(1);
+    expect(g10GraceSubmit.body.result.durationSeconds).toBe(60);
+
+    // Before 21:00 -> personal score is returned immediately, while leaderboard reports calculating
+    now = new Date('2027-03-15T18:10:00+06:30');
     const finalizeTick = await scheduler.tick('SCHEDULER');
     expect(finalizeTick.skipped).toBe(false);
     if (!finalizeTick.skipped) {
@@ -315,12 +328,32 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily exam with Po
       );
     }
 
-    // Check G11 leaderboard: Eco1 (#1, 3 pts), Late (#2, 1 pt), Bio1 (#3, 0 pts). G10 leaderboard is separate!
+    const preReleaseResult = await api()
+      .get('/v1/daily-exam/result')
+      .query({ day: '2027-03-15' })
+      .set(...auth(learnerLate))
+      .expect(200);
+    expect(preReleaseResult.body.score).toBe(1);
+    expect(preReleaseResult.body.rank).toBeNull();
+    expect(preReleaseResult.body.leaderboardReady).toBe(false);
+
+    const preReleaseBoard = await api()
+      .get('/v1/daily-exam/leaderboard')
+      .query({ day: '2027-03-15', grade: 'G11' })
+      .set(...auth(learnerLate))
+      .expect(200);
+    expect(preReleaseBoard.body.leaderboardReady).toBe(false);
+    expect(preReleaseBoard.body.rows).toEqual([]);
+    expect(preReleaseBoard.body.me).toBeNull();
+
+    // At 21:00:00 -> G11 leaderboard releases: Eco1 (#1, 3 pts), Late (#2, 1 pt), Bio1 (#3, 0 pts)
+    now = new Date('2027-03-15T21:00:00+06:30');
     const g11Board = await api()
       .get('/v1/daily-exam/leaderboard')
       .query({ day: '2027-03-15', grade: 'G11' })
       .set(...auth(learnerLate))
       .expect(200);
+    expect(g11Board.body.leaderboardReady).toBe(true);
     expect(g11Board.body.rankingStatus).toBe('FINAL');
     expect(g11Board.body.rows.map((r: { score: number }) => r.score)).toEqual([3, 1, 0]);
     expect(g11Board.body.me.rank).toBe(2);
@@ -330,10 +363,32 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily exam with Po
       .query({ day: '2027-03-15', grade: 'G10' })
       .set(...auth(learnerG10))
       .expect(200);
-    expect(g10Board.body.rows).toHaveLength(0);
+    expect(g10Board.body.leaderboardReady).toBe(true);
+    expect(g10Board.body.rows).toHaveLength(1);
+    expect(g10Board.body.rows[0].score).toBe(1);
+    expect(g10Board.body.rows[0].durationMs).toBe(60_000);
 
-    // Active ordinary exam prevents joining tomorrow's Daily Exam
+    // Next morning before 18:00 -> default leaderboard retains yesterday's 9:00 PM standings
+    now = new Date('2027-03-16T10:00:00+06:30');
+    const morningBoard = await api()
+      .get('/v1/daily-exam/leaderboard')
+      .query({ grade: 'G11' })
+      .set(...auth(learnerLate))
+      .expect(200);
+    expect(morningBoard.body.eventDate).toBe('2027-03-15');
+    expect(morningBoard.body.leaderboardReady).toBe(true);
+    expect(morningBoard.body.rows.map((r: { score: number }) => r.score)).toEqual([3, 1, 0]);
+
+    // Active ordinary exam prevents joining tomorrow's Daily Exam, and default leaderboard switches to today at 18:00
     now = new Date('2027-03-16T18:01:00+06:30');
+    const startedDayBoard = await api()
+      .get('/v1/daily-exam/leaderboard')
+      .query({ grade: 'G11' })
+      .set(...auth(learnerLate))
+      .expect(200);
+    expect(startedDayBoard.body.eventDate).toBe('2027-03-16');
+    expect(startedDayBoard.body.leaderboardReady).toBe(false);
+    expect(startedDayBoard.body.rows).toEqual([]);
     const g10Math = await db.subject.findFirstOrThrow({ where: { schoolGrade: 'G10', curriculumSubject: 'MATHEMATICS' } });
     const g10Topic = await db.topic.findFirstOrThrow({ where: { subjectId: g10Math.id } });
     const pubQ = await api().post('/v1/admin/questions').set(...auth(author)).send({
@@ -443,25 +498,31 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily exam with Po
     );
     expect(new Set(sessions.map((s) => s.body.id)).size).toBe(loadLearners.length);
 
-    await runBurst('DailyExam save answer burst', loadLearners, (id, idx) => {
+    await runBurst('DailyExam batch submit burst (within 45s grace)', loadLearners, (id, idx) => {
       const sess = sessions[idx]!.body;
       const item = sess.items[0];
       return api()
-        .put(`/v1/exams/${sess.id}/answers/${item.id}`)
+        .post(`/v1/exams/${sess.id}/submit`)
         .set(...auth(id))
-        .send({ optionIds: [item.revision.options[0].id] })
-        .expect(200);
+        .send({ answers: [{ itemId: item.id, optionIds: [item.revision.options[0].id] }] })
+        .expect(201);
     });
 
-    await runBurst('DailyExam submit burst', loadLearners, (id) =>
-      api().post('/v1/daily-exam/submit').set(...auth(id)).expect(201),
-    );
-
-    await runBurst('DailyExam result + leaderboard burst', loadLearners, (id) =>
+    await runBurst('DailyExam result + pre-release leaderboard burst', loadLearners, (id) =>
       Promise.all([
         api().get('/v1/daily-exam/result').set(...auth(id)).expect(200),
         api().get('/v1/daily-exam/leaderboard').set(...auth(id)).expect(200),
       ]),
+    );
+
+    // Verify 9:00 PM leaderboard burst after finalization
+    now = new Date('2027-03-18T21:00:00+06:30');
+    await scheduler.tick('SCHEDULER');
+    await runBurst('DailyExam 9PM leaderboard burst', loadLearners, (id) =>
+      api().get('/v1/daily-exam/leaderboard').set(...auth(id)).expect(200).expect(({ body }) => {
+        expect(body.leaderboardReady).toBe(true);
+        expect(body.rankingStatus).toBe('FINAL');
+      }),
     );
   }, 90_000);
 });

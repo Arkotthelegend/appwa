@@ -78,4 +78,50 @@ class CurriculumAndDailyExamTest {
         assertEquals(55L, countdown.secondsAt(1000L))
         assertEquals(0L, countdown.secondsAt(56_000L))
     }
+
+    @Test
+    fun dailyExamDraftStorePersistsSelectionsMarksOverlayAndBatchSubmission() {
+        var persisted: String? = null
+        val store = DailyExamDraftStore(readRaw = { persisted }, writeRaw = { persisted = it })
+        val items = listOf(
+            LearningItem("item-1", 0, Question("r1", "Q1", listOf(Choice("a", "A"), Choice("b", "B"))), false, false, emptyList(), false, null),
+            LearningItem("item-2", 1, Question("r2", "Q2", listOf(Choice("c", "C"), Choice("d", "D"))), false, false, emptyList(), false, null),
+        )
+        val session = LearningSession(
+            id = "daily-1",
+            mode = Mode.EXAM,
+            subject = null,
+            createdAt = "2026-12-27T11:30:00Z",
+            deadline = "2026-12-27T11:31:00Z",
+            serverNow = "2026-12-27T11:30:00Z",
+            status = SessionStatus.ACTIVE,
+            items = items,
+            result = null,
+            dailyExamPaperId = "paper-1",
+            dailyExamOccurrenceId = "occ-1",
+        )
+
+        store.select("daily-1", "item-1", listOf("a"))
+        store.select("daily-1", "item-1", emptyList()) // clear choice
+        store.select("daily-1", "item-2", listOf("d"))
+        store.setMarked("daily-1", "item-1", true)
+
+        // Simulate process restart with a fresh store reading persisted JSON
+        val restored = DailyExamDraftStore(readRaw = { persisted }, writeRaw = { persisted = it })
+        val overlaid = restored.overlay(session)
+        assertTrue(overlaid.items[0].visited)
+        assertTrue(overlaid.items[0].marked)
+        assertEquals(emptyList<String>(), overlaid.items[0].selectedIds)
+        assertEquals(listOf("d"), overlaid.items[1].selectedIds)
+
+        val submission = restored.submissionFor(session)
+        assertNull(submission.expectedAnswers)
+        assertEquals(
+            listOf(ExpectedAnswer("item-1", emptyList()), ExpectedAnswer("item-2", listOf("d"))),
+            submission.answers,
+        )
+
+        restored.clear("daily-1")
+        assertNull(persisted)
+    }
 }

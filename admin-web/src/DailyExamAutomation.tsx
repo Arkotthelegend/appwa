@@ -387,7 +387,9 @@ export function DailyExamAutomation({
               <div className="inline-box text-xs space-y-1">
                 <p>
                   <strong>{tr('Entry closes', 'ဝင်ခွင့်ပိတ်ချိန်')}:</strong> {entryCutoffPreview} ·{' '}
-                  <strong>{tr('Latest finish', 'နောက်ဆုံး ပြီးဆုံးချိန်')}:</strong> {latestCompletionPreview}
+                  <strong>{tr('Latest finish', 'နောက်ဆုံး ပြီးဆုံးချိန်')}:</strong> {latestCompletionPreview} ·{' '}
+                  <strong>{tr('Leaderboard release', 'အဆင့်ဇယား ထုတ်ပြန်ချိန်')}:</strong>{' '}
+                  {tr('21:00 (9:00 PM)', '21:00 (ည ၉:၀၀ နာရီ)')}
                 </p>
                 <p className="muted">
                   {tr(

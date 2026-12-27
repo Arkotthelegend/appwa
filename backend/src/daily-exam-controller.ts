@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { AuthGuard, CurrentUser, PermissionGuard, Requires, type Identity } from './auth';
 import { CompetitionRateLimit, rankingPhotosHeader } from './competition-controller';
 import { ENV, type Environment } from './config';
-import { BodyContract, id, read } from './contracts';
+import { BodyContract, examSubmitInput, id, read } from './contracts';
 import { DailyExamService } from './daily-exam';
 import { DailyExamAdmin } from './daily-exam-admin';
 import {
@@ -61,9 +61,11 @@ export class DailyExamController {
   }
 
   @Post('submit')
-  submit(@CurrentUser() user: Identity) {
+  @BodyContract(examSubmitInput, false)
+  submit(@CurrentUser() user: Identity, @Body() body?: unknown) {
     this.rate.check(user.id, 'exam');
-    return this.dailyExam.submit(user.id);
+    const { expectedAnswers, answers } = read(examSubmitInput, body ?? {});
+    return this.dailyExam.submit(user.id, expectedAnswers, answers);
   }
 
   @Get('result')

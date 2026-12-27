@@ -66,9 +66,11 @@ export const countQuery = z.strictObject({
   difficulties: z.string().transform((value) => value.split(',')).pipe(uniqueList(difficulty, 3)).optional(),
 });
 export const examAnswerInput = z.strictObject({ optionIds: uniqueList(id, 8).optional(), marked: z.boolean().optional() });
+const submittedAnswerList = z.array(z.strictObject({ itemId: id, optionIds: uniqueList(id, 8) })).max(200)
+  .refine(rows => new Set(rows.map(row => row.itemId)).size === rows.length, 'Duplicate exam item');
 export const examSubmitInput = z.strictObject({
-  expectedAnswers: z.array(z.strictObject({ itemId: id, optionIds: uniqueList(id, 8) })).max(200)
-    .refine(rows => new Set(rows.map(row => row.itemId)).size === rows.length, 'Duplicate exam item').optional(),
+  expectedAnswers: submittedAnswerList.optional(),
+  answers: submittedAnswerList.optional(),
 });
 export const collectionQuery = z.strictObject({ subjectId: id.optional(), topicId: id.optional(), after: id.optional() });
 export const bookmarkInput = z.strictObject({ questionId: id });

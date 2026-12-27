@@ -174,6 +174,7 @@ class PracticeViewModel @Inject constructor(
     private var offlineAccessWatch: Job? = null
     private var updateCheckJob: Job? = null
     private var updateDownloadJob: Job? = null
+    private val dailyExamDrafts = DailyExamDraftStore.fromContext(context)
     private val examWrites = ExamWrites(viewModelScope, save = { id, answer ->
         val session = repository.saveExam(id, answer.itemId, ExamAnswerInput(optionIds = answer.optionIds))
         val current = mutable.value
@@ -968,7 +969,11 @@ class PracticeViewModel @Inject constructor(
                     dailyExam = state.dailyExam.copy(unacknowledgedItemIds = state.dailyExam.unacknowledgedItemIds - targetItem.id),
                 )
             }
-            examWrites.select(run.session.id, targetItem.id, nextSelected)
+            if (run.session.isDailyExam) {
+                dailyExamDrafts.select(run.session.id, targetItem.id, nextSelected)
+            } else {
+                examWrites.select(run.session.id, targetItem.id, nextSelected)
+            }
         } else {
             mutable.update { it.copy(run = run.copy(draft = run.item.select(optionId, run.draft))) }
         }
@@ -1024,9 +1029,25 @@ class PracticeViewModel @Inject constructor(
         }
     }
 
-    fun mark() = perform {
-        val run = mutable.value.run ?: return@perform
-        if (!examTimeUp()) saveExam(run, ExamAnswerInput(marked = !run.item.marked))
+    fun mark() {
+        val run = mutable.value.run ?: return
+        if (mutable.value.busy || examTimeUp()) return
+        if (run.session.isDailyExam) {
+            val nextMarked = !run.item.marked
+            val items = run.session.items.toMutableList().also {
+                it[run.index] = run.item.copy(visited = true, marked = nextMarked)
+            }
+            mutable.update { state ->
+                if (state.run?.session?.id != run.session.id) state
+                else state.copy(run = state.run.copy(session = state.run.session.copy(items = items)))
+            }
+            dailyExamDrafts.setMarked(run.session.id, run.item.id, nextMarked)
+            return
+        }
+        perform {
+            val currentRun = mutable.value.run ?: return@perform
+            if (!examTimeUp()) saveExam(currentRun, ExamAnswerInput(marked = !currentRun.item.marked))
+        }
     }
 
     private suspend fun visitExamItem(run: LearningRun) {
@@ -1059,6 +1080,19 @@ class PracticeViewModel @Inject constructor(
         if (mutable.value.offlineRun) localWrite { offlinePractice.finish(it, run.session.id) }
         else if (run.session.mode == Mode.EXAM) {
             val id = run.session.id
+            if (run.session.isDailyExam) {
+                val submission = dailyExamDrafts.submissionFor(run.session)
+                if (mutable.value.run?.session?.id != id) return@perform
+                val submitted = try {
+                    repository.finish(Mode.EXAM, id, submission)
+                } catch (error: HttpException) {
+                    if (error.code() != 409 && error.code() != 410) throw error
+                    error.response()?.errorBody()?.close()
+                    repository.session(Mode.EXAM, id)
+                }
+                display(submitted)
+                return@perform
+            }
             val submission = examWrites.flush(id)
             if (mutable.value.run?.session?.id != id) return@perform
             try {
@@ -1085,13 +1119,35 @@ class PracticeViewModel @Inject constructor(
         val run = mutable.value.run ?: return
         if (mutable.value.busy || run.session.mode != Mode.EXAM || run.session.result != null ||
             !examTimeUp() || autoSubmitAttempt == run.session.id) return
-        autoSubmitAttempt = run.session.id
+        val sessionId = run.session.id
+        autoSubmitAttempt = sessionId
+        if (run.session.isDailyExam) {
+            viewModelScope.launch {
+                delay(kotlin.random.Random.nextLong(150L, 2_000L))
+                val current = mutable.value
+                if (!current.busy && current.run?.session?.id == sessionId && current.run.session.result == null) {
+                    refreshExpired()
+                }
+            }
+            return
+        }
         refreshExpired()
     }
 
     fun refreshExpired() = perform(diagnostic = ReedTelemetry.Diagnostic.EXAM_REFRESH) {
         val run = mutable.value.run ?: return@perform
-        val refreshed = repository.session(Mode.EXAM, run.session.id)
+        val refreshed = if (run.session.isDailyExam && run.session.result == null) {
+            val submission = dailyExamDrafts.submissionFor(run.session)
+            try {
+                repository.finish(Mode.EXAM, run.session.id, submission)
+            } catch (error: HttpException) {
+                if (error.code() != 409 && error.code() != 410) throw error
+                error.response()?.errorBody()?.close()
+                repository.session(Mode.EXAM, run.session.id)
+            }
+        } else {
+            repository.session(Mode.EXAM, run.session.id)
+        }
         if (refreshed.result == null) autoSubmitAttempt = null
         display(refreshed)
     }
@@ -1099,6 +1155,7 @@ class PracticeViewModel @Inject constructor(
     fun synchronize() {
         val current = mutable.value
         val run = current.run ?: return
+        if (run.session.isDailyExam) return
         if (current.screen != Screen.Question || run.session.mode != Mode.EXAM || current.busy || synchronization?.isActive == true) return
         synchronization = viewModelScope.launch {
             try {
@@ -1133,10 +1190,14 @@ class PracticeViewModel @Inject constructor(
 
     private fun display(incoming: LearningSession): LearningRun {
         if (incoming.mode == Mode.EXAM && incoming.result != null) examWrites.clear()
-        val session = if (incoming.mode != Mode.EXAM || incoming.result != null) incoming else
-            incoming.copy(items = incoming.items.map { item ->
+        if (incoming.isDailyExam && incoming.result != null) dailyExamDrafts.clear(incoming.id)
+        val session = when {
+            incoming.mode != Mode.EXAM || incoming.result != null -> incoming
+            incoming.isDailyExam -> dailyExamDrafts.overlay(incoming)
+            else -> incoming.copy(items = incoming.items.map { item ->
                 examWrites.choices(incoming.id, item.id)?.let { item.copy(selectedIds = it, visited = true) } ?: item
             })
+        }
         val existing = mutable.value.run?.takeIf { it.session.id == session.id }
         if (existing != null && existing.session.result == null && session.result != null) {
             telemetry.event(if (session.mode == Mode.EXAM) ReedTelemetry.Event.EXAM_COMPLETED else ReedTelemetry.Event.PRACTICE_COMPLETED)
@@ -2309,6 +2370,7 @@ class PracticeViewModel @Inject constructor(
         pendingCurriculumAction = null
         autoSubmitAttempt = null
         examWrites.clear()
+        dailyExamDrafts.clear()
         saved.remove<String>("session")
         saved.remove<String>("item")
         mutable.value = PracticeState()

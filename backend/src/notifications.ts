@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpException,
   Inject,
   Injectable,
   NotFoundException,
@@ -92,7 +93,43 @@ interface LatestCandidate {
 
 @Injectable()
 export class Notifications {
+  private announcementsCache: {
+    rows: {
+      id: string;
+      kind: string;
+      titleEn: string;
+      titleMy: string;
+      bodyEn: string;
+      bodyMy: string;
+      createdAt: Date;
+    }[];
+    expiresAt: number;
+  } | null = null;
+
   constructor(@Inject(Database) private readonly db: Database) {}
+
+  private async publishedAnnouncements() {
+    const now = Date.now();
+    if (this.announcementsCache && this.announcementsCache.expiresAt > now) {
+      return this.announcementsCache.rows;
+    }
+    const rows = await this.db.appAnnouncement.findMany({
+      where: { published: true },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 50,
+      select: {
+        id: true,
+        kind: true,
+        titleEn: true,
+        titleMy: true,
+        bodyEn: true,
+        bodyMy: true,
+        createdAt: true,
+      },
+    });
+    this.announcementsCache = { rows, expiresAt: now + 30_000 };
+    return rows;
+  }
 
   async summary(userId: string) {
     const [
@@ -122,20 +159,7 @@ export class Notifications {
           createdAt: true,
         },
       }),
-      this.db.appAnnouncement.findMany({
-        where: { published: true },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: 50,
-        select: {
-          id: true,
-          kind: true,
-          titleEn: true,
-          titleMy: true,
-          bodyEn: true,
-          bodyMy: true,
-          createdAt: true,
-        },
-      }),
+      this.publishedAnnouncements(),
       this.db.announcementRead.findMany({
         where: { userId },
         select: { announcementId: true },
@@ -192,12 +216,8 @@ export class Notifications {
   }
 
   async feed(userId: string) {
-    const [announcements, readAnnouncementRows, personalUpdates, unreadReportRows] = await Promise.all([
-      this.db.appAnnouncement.findMany({
-        where: { published: true },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: 40,
-      }),
+    const [allAnnouncements, readAnnouncementRows, personalUpdates, unreadReportRows] = await Promise.all([
+      this.publishedAnnouncements(),
       this.db.announcementRead.findMany({
         where: { userId },
         select: { announcementId: true },
@@ -212,6 +232,7 @@ export class Notifications {
         select: { id: true, referenceId: true },
       }),
     ]);
+    const announcements = allAnnouncements.slice(0, 40);
 
     const readIds = new Set(readAnnouncementRows.map((row) => row.announcementId));
     const announcementItems = announcements.map((row) => ({
@@ -344,6 +365,7 @@ export class Notifications {
         kind: row.kind,
         published: row.published,
       });
+      this.announcementsCache = null;
       return row;
     });
   }
@@ -367,6 +389,7 @@ export class Notifications {
         kind: row.kind,
         published: row.published,
       });
+      this.announcementsCache = null;
       return row;
     });
   }
@@ -377,6 +400,7 @@ export class Notifications {
       if (!existing) throw new NotFoundException('Announcement not found');
       await tx.appAnnouncement.delete({ where: { id: announcementId } });
       await audit(tx, actorId, 'announcement.delete', 'AppAnnouncement', announcementId, {});
+      this.announcementsCache = null;
       return { deleted: true };
     });
   }
@@ -387,21 +411,41 @@ export class Notifications {
 @UseGuards(AuthGuard)
 @Controller('v1/me/notifications')
 export class NotificationsController {
+  private minute = 0;
+  private readonly counts = new Map<string, number>();
+
   constructor(@Inject(Notifications) private readonly notifications: Notifications) {}
+
+  private checkLimit(userId: string, write = false) {
+    const minute = Math.floor(Date.now() / 60_000);
+    if (minute !== this.minute) {
+      this.minute = minute;
+      this.counts.clear();
+    }
+    const key = (write ? 'w:' : 'r:') + userId;
+    const count = this.counts.get(key) ?? 0;
+    if (count >= (write ? 30 : 60) || (count === 0 && this.counts.size >= 8192)) {
+      throw new HttpException('Too many requests. Retry shortly.', 429);
+    }
+    this.counts.set(key, count + 1);
+  }
 
   @Get('summary')
   summary(@CurrentUser() user: Identity) {
+    this.checkLimit(user.id);
     return this.notifications.summary(user.id);
   }
 
   @Get()
   feed(@CurrentUser() user: Identity) {
+    this.checkLimit(user.id);
     return this.notifications.feed(user.id);
   }
 
   @Post('read')
   @BodyContract(markReadInput)
   markRead(@CurrentUser() user: Identity, @Body() body: unknown) {
+    this.checkLimit(user.id, true);
     return this.notifications.markRead(user.id, read(markReadInput, body));
   }
 }

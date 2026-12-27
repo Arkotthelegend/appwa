@@ -87,6 +87,8 @@ data class DailyExamSummary(
     val score: Int? = null,
     val rank: Int? = null,
     val rankingStatus: String? = null,
+    val leaderboardReady: Boolean? = null,
+    val leaderboardReleasesAt: String? = null,
     val unavailableReason: String? = null,
 )
 
@@ -108,6 +110,8 @@ data class DailyExamResult(
     val durationMs: Long,
     val rank: Int?,
     val rankingStatus: String,
+    val leaderboardReady: Boolean? = null,
+    val leaderboardReleasesAt: String? = null,
     val verifiedAt: String?,
 )
 
@@ -129,6 +133,8 @@ data class DailyExamLeaderboard(
     val grade: String,
     val status: String,
     val rankingStatus: String,
+    val leaderboardReady: Boolean? = null,
+    val leaderboardReleasesAt: String? = null,
     val rows: List<DailyExamLeaderboardRow>,
     val me: DailyExamLeaderboardRow?,
     val total: Int,

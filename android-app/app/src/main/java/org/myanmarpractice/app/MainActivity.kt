@@ -138,10 +138,14 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 viewModel.onForeground()
                 viewModel.synchronize()
+                var tick = 0
                 while (true) {
-                    delay(20_000)
+                    delay(30_000)
+                    tick += 1
                     viewModel.synchronize()
-                    viewModel.pollNotifications()
+                    if (tick % 4 == 0) {
+                        viewModel.pollNotifications()
+                    }
                 }
             }
         }
@@ -169,7 +173,7 @@ class MainActivity : ComponentActivity() {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     while (true) {
                         appText = cache.refresh(appText, appTextApi::appText)
-                        delay(60_000)
+                        delay(15 * 60_000L)
                     }
                 }
             }
@@ -186,7 +190,7 @@ class MainActivity : ComponentActivity() {
                         } catch (_: Exception) {
                             // Keep the last complete library through network or storage failures.
                         }
-                        delay(60_000)
+                        delay(15 * 60_000L)
                     }
                 }
             }

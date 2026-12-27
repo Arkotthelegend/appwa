@@ -55,36 +55,61 @@ function requireSuperadmin(user: Identity) {
   }
 }
 
+type ReleasePayload =
+  | { published: false }
+  | {
+      published: true;
+      versionCode: number;
+      versionName: string;
+      minVersionCode: number;
+      apkUrl: string;
+      sha256: string;
+      notesEn: string;
+      notesMy: string;
+      updatedAt: string;
+    };
+
 @ApiTags('app release')
 @Controller('v1')
 export class AppReleaseController {
+  private releaseCache: { value: ReleasePayload; expiresAt: number } | null = null;
+
   constructor(@Inject(Database) private readonly db: Database) {}
+
+  private async readCachedRelease(): Promise<ReleasePayload> {
+    const now = Date.now();
+    if (this.releaseCache && this.releaseCache.expiresAt > now) return this.releaseCache.value;
+    const row = await this.db.appRelease.findUnique({ where: { id: RELEASE_ID } });
+    const value: ReleasePayload = row
+      ? {
+          published: true,
+          versionCode: row.versionCode,
+          versionName: row.versionName,
+          minVersionCode: row.minVersionCode,
+          apkUrl: row.apkUrl,
+          sha256: row.sha256,
+          notesEn: row.notesEn,
+          notesMy: row.notesMy,
+          updatedAt: row.updatedAt.toISOString(),
+        }
+      : { published: false };
+    this.releaseCache = { value, expiresAt: now + 60_000 };
+    return value;
+  }
 
   @Get('app-release')
   @Header('Cache-Control', 'public, max-age=60')
   @Header('Access-Control-Allow-Origin', '*')
   async latest() {
-    const row = await this.db.appRelease.findUnique({ where: { id: RELEASE_ID } });
-    if (!row) return { published: false };
-    return {
-      published: true,
-      versionCode: row.versionCode,
-      versionName: row.versionName,
-      minVersionCode: row.minVersionCode,
-      apkUrl: row.apkUrl,
-      sha256: row.sha256,
-      notesEn: row.notesEn,
-      notesMy: row.notesMy,
-      updatedAt: row.updatedAt.toISOString(),
-    };
+    return this.readCachedRelease();
   }
 
   @Get('app-release/download')
   @Header('Cache-Control', 'no-store')
   async download(@Res() response: Response) {
-    const row = await this.db.appRelease.findUnique({ where: { id: RELEASE_ID }, select: { apkUrl: true } });
-    if (!row) throw new NotFoundException('No app release is published');
-    response.redirect(302, row.apkUrl);
+    const cached = await this.readCachedRelease();
+    if (!cached.published) throw new NotFoundException('No app release is published');
+    response.redirect(302, cached.apkUrl);
   }
 
   @Get('admin/app-release')
@@ -143,6 +168,7 @@ export class AppReleaseController {
         minVersionCode: saved.minVersionCode,
         sha256: saved.sha256,
       });
+      this.releaseCache = null;
       return { release: saved, version: saved.version };
     }, true);
   }
@@ -159,6 +185,7 @@ export class AppReleaseController {
         await tx.appRelease.delete({ where: { id: RELEASE_ID } });
       }
       await audit(tx, user.id, 'app_release.clear', 'AppRelease', RELEASE_ID, {});
+      this.releaseCache = null;
       return { cleared: true };
     }, true);
   }

@@ -192,7 +192,10 @@ internal fun DailyExamTodayCard(
     } else null
 
     LaunchedEffect(startCountdown == 0L, closeCountdown == 0L, summary.serverNow) {
-        if (enabled && (startCountdown == 0L || closeCountdown == 0L)) refresh()
+        if (enabled && (startCountdown == 0L || closeCountdown == 0L)) {
+            delay(kotlin.random.Random.nextLong(250L, 3_000L))
+            refresh()
+        }
     }
     DailyExamCard(openDetails, badge = {
         if (summary.canEnter || summary.canResume) {
@@ -246,6 +249,13 @@ internal fun DailyExamTodayCard(
                             Text("#$rank", style = MaterialTheme.typography.titleLarge)
                         }
                     }
+                }
+                if (summary.leaderboardReady == false) {
+                    Text(
+                        stringResource(R.string.daily_exam_calculating_short),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Action(stringResource(R.string.view_leaderboard), enabled, primary = false) {
                     openLeaderboard(DailyExamLeaderboardRequest(grade = summary.grade, day = summary.eventDate))
@@ -446,9 +456,16 @@ internal fun DailyExamResultScreen(state: PracticeState, vm: PracticeViewModel) 
                 Text("${accuracyPct}%", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             result?.let { res ->
-                val final = res.rankingStatus == "FINAL"
+                val calculating = res.leaderboardReady == false
+                val final = !calculating && res.rankingStatus == "FINAL"
                 StudyTag(
-                    stringResource(if (final) R.string.rank_final else R.string.rank_provisional),
+                    stringResource(
+                        when {
+                            calculating -> R.string.daily_exam_calculating_badge
+                            final -> R.string.rank_final
+                            else -> R.string.rank_provisional
+                        },
+                    ),
                     if (final) StudyTone.Success else StudyTone.Warning,
                 )
             }
@@ -463,6 +480,12 @@ internal fun DailyExamResultScreen(state: PracticeState, vm: PracticeViewModel) 
         }
         result?.eventDate?.let { date ->
             ResultStatRow(stringResource(R.string.exam_date), date)
+        }
+    }
+
+    if (result?.leaderboardReady == false) {
+        StudyPanel(tone = StudyTone.Warning) {
+            Text(stringResource(R.string.daily_exam_calculating_body))
         }
     }
 
@@ -499,11 +522,7 @@ internal fun DailyExamLeaderboardScreen(state: PracticeState, vm: PracticeViewMo
 
     LaunchedEffect(request, refresh) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                val keepPolling = vm.pollDailyExamLeaderboard()
-                if (!keepPolling) break
-                delay(15_000L)
-            }
+            vm.pollDailyExamLeaderboard()
         }
     }
 
@@ -551,18 +570,26 @@ internal fun DailyExamLeaderboardScreen(state: PracticeState, vm: PracticeViewMo
         return
     }
 
-    val final = board.rankingStatus == "FINAL"
+    val calculating = board.leaderboardReady == false
+    val final = !calculating && board.rankingStatus == "FINAL"
     StudyPanel(tone = StudyTone.Brand) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 board.me?.let { RankingAvatar(it.photoThumbnail, Modifier.size(40.dp)) }
                 Column {
                     Text(
-                        board.me?.let { stringResource(R.string.my_rank, it.rank) } ?: stringResource(R.string.no_rank),
+                        if (calculating) stringResource(R.string.daily_exam_calculating_badge)
+                        else board.me?.let { stringResource(R.string.my_rank, it.rank) } ?: stringResource(R.string.no_rank),
                         style = MaterialTheme.typography.titleLarge,
                     )
                     StudyTag(
-                        stringResource(if (final) R.string.rank_final else R.string.rank_provisional),
+                        stringResource(
+                            when {
+                                calculating -> R.string.daily_exam_calculating_badge
+                                final -> R.string.rank_final
+                                else -> R.string.rank_provisional
+                            },
+                        ),
                         if (final) StudyTone.Success else StudyTone.Warning,
                     )
                 }
@@ -577,13 +604,17 @@ internal fun DailyExamLeaderboardScreen(state: PracticeState, vm: PracticeViewMo
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SecondaryButton(onClick = { refresh++ }) { Text(stringResource(R.string.reload)) }
             SecondaryButton(
-                enabled = board.me != null && !request.near,
+                enabled = !calculating && board.me != null && !request.near,
                 onClick = { vm.openDailyExamLeaderboard(request.copy(near = true, offset = 0)) },
             ) { Text(stringResource(R.string.around_me)) }
         }
     }
 
-    if (board.rows.isEmpty()) {
+    if (calculating) {
+        StudyPanel(tone = StudyTone.Warning) {
+            Text(stringResource(R.string.daily_exam_calculating_body))
+        }
+    } else if (board.rows.isEmpty()) {
         StudyPanel { Text(stringResource(R.string.no_verified_results)) }
     } else {
         val mapped = board.rows.map { row ->

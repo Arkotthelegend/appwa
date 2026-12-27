@@ -13,6 +13,9 @@ export const DAILY_EXAM_SLOTS = [
   'ELECTIVE',
 ] as const;
 
+export const DAILY_EXAM_SUBMIT_GRACE_MS = 45_000;
+export const DAILY_EXAM_LEADERBOARD_RELEASE_MINUTE = 21 * 60;
+
 export type DailyExamSlot = (typeof DAILY_EXAM_SLOTS)[number];
 
 export const DEFAULT_DAILY_EXAM_CONFIG = {
@@ -131,6 +134,30 @@ export function yangonWindowForDate(
   const entryClosesAt = new Date(startsAt.getTime() + entryWindowSeconds * 1000);
   const endsAt = new Date(entryClosesAt.getTime() + durationSeconds * 1000);
   return { startsAt, entryClosesAt, endsAt };
+}
+
+export function dailyLeaderboardReleasesAt(eventDate: string, endsAt?: Date | null): Date {
+  const ninePmMs = Date.parse(`${eventDate}T00:00:00+06:30`) + DAILY_EXAM_LEADERBOARD_RELEASE_MINUTE * 60_000;
+  if (endsAt && endsAt.getTime() + DAILY_EXAM_SUBMIT_GRACE_MS > ninePmMs) {
+    return new Date(endsAt.getTime() + DAILY_EXAM_SUBMIT_GRACE_MS);
+  }
+  return new Date(ninePmMs);
+}
+
+export function isDailyLeaderboardReleased(eventDate: string, now: Date, endsAt?: Date | null): boolean {
+  return now.getTime() >= dailyLeaderboardReleasesAt(eventDate, endsAt).getTime();
+}
+
+export function resolveDefaultLeaderboardDates(
+  now: Date,
+  startMinuteOfDay: number,
+): { preferredDate: string; fallbackDate: string } {
+  const today = yangonDay(now);
+  const todayStartsAtMs = Date.parse(`${today}T00:00:00+06:30`) + startMinuteOfDay * 60_000;
+  if (now.getTime() < todayStartsAtMs) {
+    return { preferredDate: nextYangonDate(today, -1), fallbackDate: today };
+  }
+  return { preferredDate: today, fallbackDate: today };
 }
 
 export type SubjectAllocationMap = Record<DailyExamSlot, number>;

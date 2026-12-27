@@ -2,6 +2,7 @@ import { ConflictException, Inject, Injectable, NotFoundException } from '@nestj
 import { Prisma, type DailyExamOccurrenceStatus } from '@prisma/client';
 import { audit } from './audit';
 import { codesFor, requireCode } from './auth';
+import { DailyExamService } from './daily-exam';
 import { DailyExamGenerator } from './daily-exam-generator';
 import {
   computeSubjectAllocation,
@@ -27,6 +28,7 @@ export class DailyExamAdmin {
     @Inject(LearningClock) private readonly clock: LearningClock,
     @Inject(DailyExamGenerator) private readonly generator: DailyExamGenerator,
     @Inject(DailyExamScheduler) private readonly scheduler: DailyExamScheduler,
+    @Inject(DailyExamService) private readonly dailyExam: DailyExamService,
   ) {}
 
   private buildConfigResponse(
@@ -181,6 +183,7 @@ export class DailyExamAdmin {
         },
       });
 
+      this.dailyExam.clearCaches();
       return this.getConfig();
     });
   }
@@ -294,6 +297,7 @@ export class DailyExamAdmin {
         schoolGrade: occ.schoolGrade,
         resultingStatus: updated.status,
       });
+      this.dailyExam.clearCaches();
       return updated;
     });
   }
@@ -330,6 +334,7 @@ export class DailyExamAdmin {
         schoolGrade: occ.schoolGrade,
         reason,
       });
+      this.dailyExam.invalidateOccurrenceCache(occ.id);
       return updated;
     });
   }
@@ -351,6 +356,7 @@ export class DailyExamAdmin {
         userId: entry.userId,
         reason,
       });
+      this.dailyExam.invalidateOccurrenceCache(entry.occurrenceId);
       return updated;
     });
   }
@@ -365,6 +371,7 @@ export class DailyExamAdmin {
   async runNow(actorId: string) {
     requireCode(await codesFor(this.db, actorId), p.competition);
     const result = await this.scheduler.tick('MANUAL');
+    this.dailyExam.clearCaches();
     await this.db.$transaction((tx) =>
       audit(tx, actorId, 'daily_exam.scheduler.run', 'daily_exam_scheduler', 'default', result as unknown as Prisma.InputJsonObject),
     );

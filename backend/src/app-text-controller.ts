@@ -39,15 +39,23 @@ const metadata = { version: true, createdAt: true, published: true } as const;
 @ApiTags('app text')
 @Controller('v1')
 export class AppTextController {
+  private publishedCache: { version: number; overrides: unknown; expiresAt: number } | null = null;
+
   constructor(@Inject(Database) private readonly db: Database) {}
 
   // Login screens also need the published copy. Never expose drafts or actor information.
   @Get('app-text')
   async published(@Query('version') known?: string) {
-    const current = await this.db.appTextRevision.findFirst({ where: { published: true }, orderBy, select: { version: true } });
-    const version = current?.version ?? 0;
+    const now = Date.now();
+    if (!this.publishedCache || this.publishedCache.expiresAt <= now) {
+      const current = await this.db.appTextRevision.findFirst({ where: { published: true }, orderBy, select: { version: true } });
+      const version = current?.version ?? 0;
+      const overrides = version ? (await this.db.appTextRevision.findUniqueOrThrow({ where: { version } })).overrides : {};
+      this.publishedCache = { version, overrides, expiresAt: now + 60_000 };
+    }
+    const { version, overrides } = this.publishedCache;
     if (known === String(version)) return { version };
-    return { version, overrides: version ? (await this.db.appTextRevision.findUniqueOrThrow({ where: { version } })).overrides : {} };
+    return { version, overrides };
   }
 
   @Get('admin/app-text')
@@ -88,6 +96,7 @@ export class AppTextController {
       const next = version + 1;
       await tx.appTextRevision.create({ data: { version: next, published: publish, overrides, actorId: user.id } });
       await audit(tx, user.id, publish ? 'app_text.publish' : 'app_text.draft', 'AppTextRevision', String(next), { edits: changes.length });
+      this.publishedCache = null;
       return { version: next };
     }, true);
   }

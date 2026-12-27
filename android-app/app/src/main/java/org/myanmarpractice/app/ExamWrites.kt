@@ -1,5 +1,7 @@
 package org.myanmarpractice.app
 
+import android.content.Context
+import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -9,7 +11,123 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 
 data class ExpectedAnswer(val itemId: String, val optionIds: List<String>)
-data class ExamSubmission(val expectedAnswers: List<ExpectedAnswer>)
+data class ExamSubmission(
+    val expectedAnswers: List<ExpectedAnswer>? = null,
+    val answers: List<ExpectedAnswer>? = null,
+)
+
+private data class StoredDailyExamDraft(
+    val sessionId: String,
+    val selections: Map<String, List<String>> = emptyMap(),
+    val marked: Set<String> = emptySet(),
+)
+
+internal class DailyExamDraftStore(
+    private val readRaw: () -> String? = { null },
+    private val writeRaw: (String?) -> Unit = {},
+    private val gson: Gson = Gson(),
+) {
+    private var activeSessionId: String? = null
+    private val selections = mutableMapOf<String, List<String>>()
+    private val marked = mutableSetOf<String>()
+    private var loaded = false
+
+    private fun ensureLoaded() {
+        if (loaded) return
+        loaded = true
+        val raw = readRaw() ?: return
+        val parsed = runCatching { gson.fromJson(raw, StoredDailyExamDraft::class.java) }.getOrNull() ?: return
+        activeSessionId = parsed.sessionId
+        selections.clear()
+        parsed.selections.forEach { (itemId, optionIds) -> selections[itemId] = optionIds.toList() }
+        marked.clear()
+        marked.addAll(parsed.marked)
+    }
+
+    private fun persist() {
+        val id = activeSessionId
+        if (id == null) {
+            writeRaw(null)
+            return
+        }
+        writeRaw(gson.toJson(StoredDailyExamDraft(id, selections.toMap(), marked.toSet())))
+    }
+
+    private fun ensureSession(sessionId: String) {
+        ensureLoaded()
+        if (activeSessionId != sessionId) {
+            activeSessionId = sessionId
+            selections.clear()
+            marked.clear()
+        }
+    }
+
+    fun select(sessionId: String, itemId: String, optionIds: List<String>) {
+        ensureSession(sessionId)
+        selections[itemId] = optionIds.toList()
+        persist()
+    }
+
+    fun setMarked(sessionId: String, itemId: String, value: Boolean) {
+        ensureSession(sessionId)
+        if (value) marked.add(itemId) else marked.remove(itemId)
+        persist()
+    }
+
+    fun overlay(session: LearningSession): LearningSession {
+        if (!session.isDailyExam || session.result != null) return session
+        ensureLoaded()
+        if (activeSessionId != session.id) return session
+        return session.copy(
+            items = session.items.map { item ->
+                val localChoices = selections[item.id]
+                val localMarked = item.id in marked
+                if (localChoices == null && !localMarked) item
+                else item.copy(
+                    selectedIds = localChoices ?: item.selectedIds,
+                    visited = item.visited || localChoices != null || localMarked,
+                    marked = item.marked || localMarked,
+                )
+            },
+        )
+    }
+
+    fun submissionFor(session: LearningSession): ExamSubmission {
+        ensureLoaded()
+        val hasDraft = activeSessionId == session.id
+        val answers = session.items.map { item ->
+            val chosen = if (hasDraft) selections[item.id] ?: item.selectedIds else item.selectedIds
+            ExpectedAnswer(item.id, chosen.toList())
+        }
+        return ExamSubmission(answers = answers)
+    }
+
+    fun clear(sessionId: String? = null) {
+        ensureLoaded()
+        if (sessionId != null && activeSessionId != sessionId) return
+        activeSessionId = null
+        selections.clear()
+        marked.clear()
+        writeRaw(null)
+    }
+
+    companion object {
+        private const val PREFS_NAME = "daily_exam_drafts"
+        private const val KEY_DRAFT = "active_draft_v1"
+
+        fun fromContext(context: Context, gson: Gson = Gson()): DailyExamDraftStore {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return DailyExamDraftStore(
+                readRaw = { prefs.getString(KEY_DRAFT, null) },
+                writeRaw = { raw ->
+                    if (raw == null) prefs.edit().remove(KEY_DRAFT).apply()
+                    else prefs.edit().putString(KEY_DRAFT, raw).apply()
+                },
+                gson = gson,
+            )
+        }
+    }
+}
 
 // Confined to the ViewModel's main dispatcher. Different questions can save concurrently.
 internal class ExamWrites(
@@ -73,7 +191,7 @@ internal class ExamWrites(
             if (latest[item] === next) pending.remove(item)
         }
         if (session != id || pending.isNotEmpty()) throw IOException("Exam answers still pending")
-        return ExamSubmission(latest.values.toList())
+        return ExamSubmission(expectedAnswers = latest.values.toList())
     }
 
     fun compare(id: String, saved: Map<String, List<String>>) {

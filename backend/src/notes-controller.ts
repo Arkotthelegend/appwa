@@ -54,22 +54,38 @@ const summary = { id: true, title: true, group: true, status: true, version: tru
 @ApiTags('study notes')
 @Controller('v1')
 export class NotesController {
+  private manifestCache: { value: { id: string; liveVersion: number | null }[]; expiresAt: number } | null = null;
+  private readonly noteCache = new Map<string, { value: { version: number; topicId: string; topic: (Content & { id: string }) | null }; expiresAt: number }>();
+
   constructor(@Inject(Database) private readonly db: Database) {}
 
   @Get('notes')
   async manifest() {
-    return this.db.studyNote.findMany({
+    const now = Date.now();
+    if (this.manifestCache && this.manifestCache.expiresAt > now) return this.manifestCache.value;
+    const value = await this.db.studyNote.findMany({
       where: { liveVersion: { not: null } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       select: { id: true, liveVersion: true },
     });
+    this.manifestCache = { value, expiresAt: now + 60_000 };
+    return value;
   }
 
   @Get('notes/:id')
   async published(@Param('id') id: string) {
+    const now = Date.now();
+    const cached = this.noteCache.get(id);
+    if (cached && cached.expiresAt > now) return cached.value;
     const row = await this.db.studyNote.findUnique({ where: { id }, select: { live: true, liveVersion: true } });
     if (!row?.liveVersion) throw new NotFoundException();
     const topicId = books.get(id)?.id ?? id;
-    return { version: row.liveVersion, topicId, topic: row.live ? { ...row.live as Content, id: topicId } : null };
+    const value = { version: row.liveVersion, topicId, topic: row.live ? { ...row.live as Content, id: topicId } : null };
+    if (this.noteCache.size >= 256) {
+      const oldest = this.noteCache.keys().next().value;
+      if (oldest !== undefined) this.noteCache.delete(oldest);
+    }
+    this.noteCache.set(id, { value, expiresAt: now + 60_000 });
+    return value;
   }
 
   @Get('admin/notes')
@@ -128,6 +144,8 @@ export class NotesController {
           throw error;
         });
       await audit(tx, actor.id, 'note.' + status.toLowerCase(), 'StudyNote', id, { version, group: note.group });
+      this.manifestCache = null;
+      this.noteCache.delete(id);
       return saved;
     });
   }

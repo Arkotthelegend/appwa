@@ -104,8 +104,8 @@ export class LearningController {
   @BodyContract(examSubmitInput, false)
   submitExam(@CurrentUser() user: Identity, @Param('id') sessionId: string, @Body() body: unknown) {
     this.rate.check(user.id, 'exam');
-    const { expectedAnswers } = read(examSubmitInput, body ?? {});
-    return this.sessions.submitExam(user.id, read(id, sessionId), expectedAnswers);
+    const { expectedAnswers, answers } = read(examSubmitInput, body ?? {});
+    return this.sessions.submitExam(user.id, read(id, sessionId), expectedAnswers, answers);
   }
 
   @Get('exams/:id/result')

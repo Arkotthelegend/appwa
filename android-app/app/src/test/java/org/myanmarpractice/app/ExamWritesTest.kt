@@ -38,7 +38,7 @@ class ExamWritesTest {
         release.complete(Unit)
         val final = submit.await()
         assertEquals(listOf("d", "a", "c"), saved.map { it.optionIds.single() })
-        assertEquals(listOf("c", "d"), final.expectedAnswers.map { it.optionIds.single() })
+        assertEquals(listOf("c", "d"), final.expectedAnswers!!.map { it.optionIds.single() })
     }
 
     @Test fun failedSaveBlocksFinishAndRetryIncludesExplicitClear() = runBlocking {
@@ -64,7 +64,7 @@ class ExamWritesTest {
         assertEquals(listOf("two"), saves)
         writes.clear()
         assertNull(writes.choices("exam", "one"))
-        assertTrue(writes.flush("new").expectedAnswers.isEmpty())
+        assertTrue(writes.flush("new").expectedAnswers!!.isEmpty())
     }
 
     @Test fun switchingSessionCancelsOldWrites() = runBlocking {

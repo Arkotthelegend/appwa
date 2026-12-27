@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   DAILY_EXAM_SLOTS,
+  DAILY_EXAM_SUBMIT_GRACE_MS,
   computeSubjectAllocation,
   dailyExamConfigInput,
+  dailyLeaderboardReleasesAt,
   effectiveOccurrenceStatus,
+  isDailyLeaderboardReleased,
   requiredPerCurriculumSubject,
+  resolveDefaultLeaderboardDates,
   resolveEffectiveConfigDate,
   yangonWindowForDate,
 } from '../src/daily-exam-rules';
@@ -110,5 +114,35 @@ describe('daily exam rules and allocation', () => {
     expect(resolveEffectiveConfigDate(beforeOpen, 'SCHEDULED', 18 * 60)).toBe('2026-12-09');
     const afterOpen = new Date('2026-12-08T18:01:00+06:30');
     expect(resolveEffectiveConfigDate(afterOpen, null, 18 * 60)).toBe('2026-12-09');
+  });
+
+  it('releases the Daily Leaderboard at 9:00 PM Asia/Yangon with late-exam safety fallback', () => {
+    const win = yangonWindowForDate('2026-12-08', 18 * 60, 300, 60);
+    const release = dailyLeaderboardReleasesAt('2026-12-08', win.endsAt);
+    expect(release.toISOString()).toBe('2026-12-08T14:30:00.000Z'); // 21:00:00 +06:30
+    expect(isDailyLeaderboardReleased('2026-12-08', new Date('2026-12-08T18:01:00+06:30'), win.endsAt)).toBe(false);
+    expect(isDailyLeaderboardReleased('2026-12-08', new Date('2026-12-08T20:59:59+06:30'), win.endsAt)).toBe(false);
+    expect(isDailyLeaderboardReleased('2026-12-08', new Date('2026-12-08T21:00:00+06:30'), win.endsAt)).toBe(true);
+
+    const lateEndsAt = new Date('2026-12-08T21:10:00+06:30');
+    const lateRelease = dailyLeaderboardReleasesAt('2026-12-08', lateEndsAt);
+    expect(lateRelease.getTime()).toBe(lateEndsAt.getTime() + DAILY_EXAM_SUBMIT_GRACE_MS);
+    expect(isDailyLeaderboardReleased('2026-12-08', new Date('2026-12-08T21:10:30+06:30'), lateEndsAt)).toBe(false);
+    expect(isDailyLeaderboardReleased('2026-12-08', new Date('2026-12-08T21:10:45+06:30'), lateEndsAt)).toBe(true);
+  });
+
+  it('keeps the previous day as default leaderboard until today Daily Exam opens', () => {
+    expect(resolveDefaultLeaderboardDates(new Date('2026-12-09T00:00:00+06:30'), 18 * 60)).toEqual({
+      preferredDate: '2026-12-08',
+      fallbackDate: '2026-12-09',
+    });
+    expect(resolveDefaultLeaderboardDates(new Date('2026-12-09T17:59:59+06:30'), 18 * 60)).toEqual({
+      preferredDate: '2026-12-08',
+      fallbackDate: '2026-12-09',
+    });
+    expect(resolveDefaultLeaderboardDates(new Date('2026-12-09T18:00:00+06:30'), 18 * 60)).toEqual({
+      preferredDate: '2026-12-09',
+      fallbackDate: '2026-12-09',
+    });
   });
 });

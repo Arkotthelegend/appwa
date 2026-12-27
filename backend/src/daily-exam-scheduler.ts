@@ -2,7 +2,12 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { SCHOOL_GRADES } from './curriculum';
 import { DailyExamGenerator } from './daily-exam-generator';
-import { DEFAULT_DAILY_EXAM_CONFIG, nextYangonDate, yangonWindowForDate } from './daily-exam-rules';
+import {
+  DAILY_EXAM_SUBMIT_GRACE_MS,
+  DEFAULT_DAILY_EXAM_CONFIG,
+  nextYangonDate,
+  yangonWindowForDate,
+} from './daily-exam-rules';
 import { Database } from './database';
 import { LearningClock } from './learning-clock';
 import { LearningSessions } from './learning-sessions';
@@ -101,9 +106,10 @@ export class DailyExamScheduler {
           }
         }
 
+        const graceCutoff = new Date(now.getTime() - DAILY_EXAM_SUBMIT_GRACE_MS);
         const dueOccurrences = await tx.dailyExamOccurrence.findMany({
           where: {
-            endsAt: { lte: now },
+            endsAt: { lte: graceCutoff },
             status: { in: ['SCHEDULED', 'OPEN', 'ENTRY_CLOSED', 'FINALIZING'] },
           },
           orderBy: [{ endsAt: 'asc' }, { schoolGrade: 'asc' }],

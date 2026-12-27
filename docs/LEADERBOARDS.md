@@ -23,5 +23,6 @@ Android shows each learner's shared thumbnail in the podium and ordered list, wi
 `GET /v1/daily-exam/leaderboard` serves grade-separated rankings (`G10`, `G11`, `G12`) where `BIO` and `ECO` learners compete together within their grade over their matching `COMMON` + elective paper:
 
 - Ordering uses `score DESC`, `correctCount DESC`, server-measured `durationMs ASC`, `verifiedAt ASC`, and internal `entryId ASC`.
-- Standings indicate `PROVISIONAL` while entries are still unsubmitted/being finalized and transition to `FINAL` once all entries in the grade occurrence are verified after closing. Invalidated entries are excluded from standings while keeping an audit trail.
+- Today’s standings remain withheld (`leaderboardReady: false`, empty `rows`, `rank: null`) while learners see a **Calculating** state until **9:00 PM (`21:00 Asia/Yangon`)** (or `endsAt + 45s` if an admin configures an event finishing after 9:00 PM). Personal `score` and breakdown remain visible immediately upon finishing.
+- Once released at 9:00 PM, completed grade leaderboards are served from a bounded in-memory cache (`leaderboardCache`, invalidated on cancellation or entry invalidation) and stay visible as the default leaderboard until the next day’s Daily Exam starts. Invalidated entries are excluded from standings while keeping an audit trail.
 

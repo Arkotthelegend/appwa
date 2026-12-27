@@ -78,7 +78,35 @@ import { LegalController } from './legal-controller';
 export class AppModule {}
 
 export function configureApp(app: INestApplication, config: Environment) {
+  const expressApp = app.getHttpAdapter()?.getInstance?.();
+  if (expressApp && typeof expressApp.set === 'function') {
+    expressApp.set('trust proxy', 1);
+  }
   app.use(helmet());
+  let publicRateMinute = 0;
+  const publicRateCounts = new Map<string, number>();
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    if ((request.method === 'GET' || request.method === 'HEAD') &&
+        /^\/v1\/(?:notes(?:\/|$)|app-text(?:\/|$)|app-release(?:\/|$))/.test(request.path)) {
+      const minute = Math.floor(Date.now() / 60_000);
+      if (minute !== publicRateMinute) {
+        publicRateMinute = minute;
+        publicRateCounts.clear();
+      }
+      const key = request.ip || request.socket.remoteAddress || 'unknown';
+      const count = publicRateCounts.get(key) ?? 0;
+      if (count >= 240 || (count === 0 && publicRateCounts.size >= 4096)) {
+        response.status(429).json({
+          statusCode: 429,
+          code: 'RATE_LIMITED',
+          message: 'Too many requests. Retry shortly.',
+        });
+        return;
+      }
+      publicRateCounts.set(key, count + 1);
+    }
+    next();
+  });
   app.use('/v1/admin/notes', json({ limit: '5mb' }));
   app.use('/v1/admin/app-text', json({ limit: '1mb' }));
   app.use('/legal/delete-account', urlencoded({ extended: false, limit: '8kb' }));

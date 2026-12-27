@@ -654,529 +654,173 @@ export function GrammarDesk({
     (currentSentencePage + 1) * SENTENCES_PAGE_SIZE,
   );
 
-  if (selectedId) {
-    return (
-      <section className="stack">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            onClick={() => {
-              setSelectedId(null);
-              setDetail(null);
-              setEditingItemId(null);
-              setError('');
-              setFeedback('');
-            }}
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{labels.backToList}</span>
-          </Button>
-          {detail && canWrite && (
+  function confirmLeaveIfDirty(nextAction: () => void) {
+    if (!isDirty) {
+      nextAction();
+      return;
+    }
+    setDialog({
+      title: lang === 'en' ? 'Discard unsaved changes?' : 'မသိမ်းရသေးသော ပြင်ဆင်ချက်များကို ပယ်ဖျက်မလား။',
+      description: lang === 'en'
+        ? 'You have unsaved edits in this Grammar topic. Switching now will lose them.'
+        : 'ဤ Grammar ခေါင်းစဉ်တွင် မသိမ်းရသေးသော ပြင်ဆင်ချက်များ ရှိနေပါသည်။ ပြောင်းလဲပါက ပျောက်ဆုံးသွားပါမည်။',
+      confirmLabel: lang === 'en' ? 'Discard & continue' : 'ပယ်ဖျက်ပြီး ဆက်သွားမည်',
+      tone: 'destructive',
+      onConfirm: nextAction,
+    });
+  }
+
+  function openTopic(topicId: string) {
+    if (topicId === selectedId && !creating) return;
+    confirmLeaveIfDirty(() => {
+      setCreating(false);
+      setEditingItemId(null);
+      setShowPreview(false);
+      setBulkOpen(false);
+      setError('');
+      setFeedback('');
+      setSelectedId(topicId);
+    });
+  }
+
+  function openCreateForm() {
+    confirmLeaveIfDirty(() => {
+      setSelectedId(null);
+      setDetail(null);
+      setEditingItemId(null);
+      setError('');
+      setFeedback('');
+      setCreating(true);
+    });
+  }
+
+  function backToTopicList() {
+    confirmLeaveIfDirty(() => {
+      setCreating(false);
+      setSelectedId(null);
+      setDetail(null);
+      setEditingItemId(null);
+      setError('');
+      setFeedback('');
+    });
+  }
+
+  const paneOpen = Boolean(selectedId || creating);
+
+  return (
+    <div className={`notes-columns ${paneOpen ? 'is-mobile-editor' : 'is-mobile-list'}`}>
+      <aside className="notes-sidebar" aria-label={labels.title}>
+        <div className="notes-sidebar-head">
+          <div>
+            <h2 className="notes-sidebar-title flex items-center gap-2">
+              <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{labels.title}</span>
+            </h2>
+            <span className="notes-sidebar-count">{numberFmt.format(topics.length)}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={handleDeleteTopic}
-              className="gap-1.5 text-rose-700 border-rose-200 hover:bg-rose-50"
+              size="icon"
+              onClick={refreshAll}
+              disabled={loadingList}
+              aria-label={labels.refresh}
+              title={labels.refresh}
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>{labels.deleteTopic}</span>
-            </Button>
-          )}
-        </div>
-
-        {feedback && (
-          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm flex items-center gap-2" role="status">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{feedback}</span>
-          </div>
-        )}
-        {error && (
-          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-2" role="alert">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {loadingDetail && !detail ? (
-          <div className="h-48 rounded-xl skeleton" role="status" />
-        ) : detail ? (
-          <>
-            <form className="panel stack" onSubmit={handleSaveDetails}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold">{labels.detailsSection}</h2>
-                <span className="text-xs text-slate-500">slug: <code>{detail.slug}</code></span>
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                <label>
-                  <span>{labels.titleLabel}</span>
-                  <input
-                    required
-                    maxLength={160}
-                    disabled={!canWrite}
-                    value={editTitle}
-                    onChange={(e) => setEditTitle(e.target.value)}
-                  />
-                </label>
-                <label>
-                  <span>{labels.ruleLabel}</span>
-                  <input
-                    maxLength={160}
-                    disabled={!canWrite}
-                    placeholder={labels.rulePlaceholder}
-                    value={editRule}
-                    onChange={(e) => setEditRule(e.target.value)}
-                  />
-                </label>
-                <label>
-                  <span>{labels.groupLabel}</span>
-                  <select
-                    disabled={!canWrite}
-                    value={editGroup}
-                    onChange={(e) => setEditGroup(e.target.value as GrammarGroup)}
-                  >
-                    <option value="STANDARD">{labels.standardGroup}</option>
-                    <option value="PAST_EXAM">{labels.pastExamGroup}</option>
-                  </select>
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <label>
-                    <span>{labels.statusLabel}</span>
-                    <select
-                      disabled={!canWrite}
-                      value={editStatus}
-                      onChange={(e) => setEditStatus(e.target.value as GrammarTopicStatus)}
-                    >
-                      <option value="PUBLISHED">{labels.published}</option>
-                      <option value="DRAFT">{labels.draft}</option>
-                      <option value="ARCHIVED">{labels.archived}</option>
-                    </select>
-                  </label>
-                  <label>
-                    <span>{labels.sortOrderLabel}</span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100000}
-                      disabled={!canWrite}
-                      value={editSortOrder}
-                      onChange={(e) => setEditSortOrder(Number(e.target.value) || 0)}
-                    />
-                  </label>
-                </div>
-              </div>
-              {canWrite && (
-                <div>
-                  <Button type="submit" size="sm" disabled={busy || !editTitle.trim()} className="gap-1.5">
-                    <Save className="w-3.5 h-3.5" />
-                    <span>{labels.saveDetails}</span>
-                  </Button>
-                </div>
-              )}
-            </form>
-
-            <section className="panel stack">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-semibold">{labels.noteSection}</h2>
-                  <p className="text-xs text-slate-500">{labels.noteHint}</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowPreview((v) => !v)}
-                    className="gap-1.5"
-                  >
-                    {showPreview ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    <span>{showPreview ? labels.previewOn : labels.previewOff}</span>
-                  </Button>
-                  {canWrite && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setBlocks((prev) => [...prev, { type: 'paragraph', text: '' }])}
-                      className="gap-1.5"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>{labels.addBlock}</span>
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              {showPreview && blocks.length > 0 && (
-                <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 stack text-sm">
-                  {blocks.map((block, idx) => {
-                    if (!block.text.trim()) return null;
-                    if (block.type === 'heading') {
-                      return <h3 key={idx} className="font-semibold text-base">{block.text}</h3>;
-                    }
-                    if (block.type === 'example') {
-                      return (
-                        <div key={idx} className="p-2.5 rounded-lg bg-card border border-slate-200">
-                          {renderBoldText(block.text)}
-                        </div>
-                      );
-                    }
-                    if (block.type === 'bullet') {
-                      return <div key={idx} className="flex gap-2"><span>•</span><span>{renderBoldText(block.text)}</span></div>;
-                    }
-                    return <p key={idx}>{renderBoldText(block.text)}</p>;
-                  })}
-                </div>
-              )}
-
-              {blocks.length === 0 ? (
-                <p className="text-sm text-slate-500">{labels.emptyNoteBlocks}</p>
-              ) : (
-                <div className="stack">
-                  {blocks.map((block, index) => (
-                    <div key={index} className="p-3 rounded-xl border border-slate-200 stack">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <select
-                          disabled={!canWrite}
-                          value={block.type}
-                          onChange={(e) => {
-                            const nextType = e.target.value as NoteBlockType;
-                            setBlocks((prev) => prev.map((b, i) => (i === index ? { ...b, type: nextType } : b)));
-                          }}
-                          className="max-w-[12rem]"
-                        >
-                          {(['heading', 'paragraph', 'example', 'bullet'] as NoteBlockType[]).map((type) => (
-                            <option key={type} value={type}>{labels.blockTypes[type]}</option>
-                          ))}
-                        </select>
-                        {canWrite && (
-                          <div className="flex items-center gap-1">
-                            <Button type="button" variant="outline" size="sm" disabled={index === 0} onClick={() => moveBlock(index, -1)}>
-                              <ArrowUp className="w-3.5 h-3.5" />
-                            </Button>
-                            <Button type="button" variant="outline" size="sm" disabled={index === blocks.length - 1} onClick={() => moveBlock(index, 1)}>
-                              <ArrowDown className="w-3.5 h-3.5" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setBlocks((prev) => prev.filter((_, i) => i !== index))}
-                            >
-                              <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                      <textarea
-                        rows={block.type === 'heading' ? 1 : 2}
-                        maxLength={4000}
-                        disabled={!canWrite}
-                        value={block.text}
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          setBlocks((prev) => prev.map((b, i) => (i === index ? { ...b, text: value } : b)));
-                        }}
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {canWrite && (
-                <div>
-                  <Button type="button" size="sm" disabled={busy} onClick={handleSaveNotes} className="gap-1.5">
-                    <Save className="w-3.5 h-3.5" />
-                    <span>{labels.saveNote}</span>
-                  </Button>
-                </div>
-              )}
-            </section>
-
-            <section className="panel stack">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold">
-                  {labels.sentencesSection} ({detail.items.length})
-                </h2>
-                {canWrite && (
-                  <Button type="button" variant="outline" size="sm" onClick={() => setBulkOpen((v) => !v)} className="gap-1.5">
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>{labels.bulkImportToggle}</span>
-                  </Button>
-                )}
-              </div>
-
-              {canWrite && bulkOpen && (
-                <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 stack">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold">{labels.bulkImportTitle}</h3>
-                    <label className="text-xs font-medium underline cursor-pointer">
-                      <span>{labels.bulkUploadFile}</span>
-                      <input type="file" accept=".json,application/json" className="hidden" onChange={handleJsonFileUpload} />
-                    </label>
-                  </div>
-                  <p className="text-xs text-slate-500">{labels.bulkHint}</p>
-                  <textarea
-                    rows={5}
-                    placeholder='[{"q": "He plays football.", "a": "Football is played by him."}]'
-                    value={bulkText}
-                    onChange={(e) => setBulkText(e.target.value)}
-                  />
-                  {parsedBulk.error && <p className="text-xs text-rose-600">{parsedBulk.error}</p>}
-                  {parsedBulk.items.length > 0 && (
-                    <p className="text-xs text-emerald-700 font-medium">
-                      {labels.validItemsFound}: {parsedBulk.items.length}
-                    </p>
-                  )}
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={skipDuplicates} onChange={(e) => setSkipDuplicates(e.target.checked)} />
-                    <span>{labels.skipDuplicates}</span>
-                  </label>
-                  <div className="flex gap-2">
-                    <Button type="button" size="sm" disabled={busy || parsedBulk.items.length === 0} onClick={handleBulkImport}>
-                      {labels.importBtn}
-                    </Button>
-                    <Button type="button" variant="outline" size="sm" onClick={() => setBulkOpen(false)}>
-                      {labels.cancelBtn}
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {canWrite && (
-                <form className="p-3 rounded-xl border border-slate-200 stack" onSubmit={handleAddSentence}>
-                  <h3 className="text-sm font-semibold">{labels.addSentenceTitle}</h3>
-                  <div className="grid gap-3 md:grid-cols-2">
-                    <label>
-                      <span>{labels.promptLabel}</span>
-                      <textarea
-                        required
-                        rows={2}
-                        maxLength={2000}
-                        placeholder={labels.promptPlaceholder}
-                        value={newPrompt}
-                        onChange={(e) => setNewPrompt(e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      <span>{labels.answerLabel}</span>
-                      <textarea
-                        required
-                        rows={2}
-                        maxLength={2000}
-                        placeholder={labels.answerPlaceholder}
-                        value={newAnswer}
-                        onChange={(e) => setNewAnswer(e.target.value)}
-                      />
-                    </label>
-                  </div>
-                  <div>
-                    <Button type="submit" size="sm" disabled={busy || !newPrompt.trim() || !newAnswer.trim()} className="gap-1.5">
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>{labels.addSentenceBtn}</span>
-                    </Button>
-                  </div>
-                </form>
-              )}
-
-              <input
-                type="search"
-                placeholder={labels.searchSentences}
-                value={sentenceFilter}
-                onChange={(e) => setSentenceFilter(e.target.value)}
-              />
-
-              {filteredSentences.length === 0 ? (
-                <p className="text-sm text-slate-500">{labels.noSentences}</p>
-              ) : (
-                <div className="stack">
-                  {totalSentencePages > 1 && (
-                    <div className="notes-mini-pager" role="navigation" aria-label={lang === 'en' ? 'Sentence pages' : 'စာကြောင်း စာမျက်နှာများ'}>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={currentSentencePage === 0}
-                        onClick={() => setSentencePage((p) => Math.max(0, p - 1))}
-                        aria-label={lang === 'en' ? 'Previous page' : 'ယခင်စာမျက်နှာ'}
-                      >
-                        <ChevronLeft size={15} aria-hidden="true" />
-                      </Button>
-                      <div className="notes-mini-pager-pages">
-                        {visiblePages(currentSentencePage + 1, totalSentencePages).map((entry, i) =>
-                          entry === 'ellipsis' ? (
-                            <span key={`ge-${i}`} className="notes-mini-ellipsis" aria-hidden="true">…</span>
-                          ) : (
-                            <button
-                              key={entry}
-                              type="button"
-                              className={`notes-mini-page-btn ${entry - 1 === currentSentencePage ? 'is-current' : ''}`}
-                              aria-current={entry - 1 === currentSentencePage ? 'page' : undefined}
-                              onClick={() => setSentencePage(entry - 1)}
-                            >
-                              {numberFmt.format(entry)}
-                            </button>
-                          ),
-                        )}
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={currentSentencePage >= totalSentencePages - 1}
-                        onClick={() => setSentencePage((p) => Math.min(totalSentencePages - 1, p + 1))}
-                        aria-label={lang === 'en' ? 'Next page' : 'နောက်စာမျက်နှာ'}
-                      >
-                        <ChevronRight size={15} aria-hidden="true" />
-                      </Button>
-                    </div>
-                  )}
-                  {pageSentences.map((item, idx) => (
-                    <div key={item.id} className="p-3 rounded-xl border border-slate-200 stack">
-                      {editingItemId === item.id ? (
-                        <div className="stack">
-                          <label>
-                            <span>{labels.promptLabel}</span>
-                            <textarea rows={2} maxLength={2000} value={editItemPrompt} onChange={(e) => setEditItemPrompt(e.target.value)} />
-                          </label>
-                          <label>
-                            <span>{labels.answerLabel}</span>
-                            <textarea rows={2} maxLength={2000} value={editItemAnswer} onChange={(e) => setEditItemAnswer(e.target.value)} />
-                          </label>
-                          <div className="flex gap-2">
-                            <Button
-                              type="button"
-                              size="sm"
-                              disabled={busy || !editItemPrompt.trim() || !editItemAnswer.trim()}
-                              onClick={() => handleSaveItem(item.id)}
-                            >
-                              {labels.saveBtn}
-                            </Button>
-                            <Button type="button" variant="outline" size="sm" onClick={() => setEditingItemId(null)}>
-                              {labels.cancelBtn}
-                            </Button>
-                          </div>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="text-xs font-semibold text-slate-500">#{currentSentencePage * SENTENCES_PAGE_SIZE + idx + 1}</span>
-                            {canWrite && (
-                              <div className="flex gap-1.5">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => {
-                                    setEditingItemId(item.id);
-                                    setEditItemPrompt(item.prompt);
-                                    setEditItemAnswer(item.answer);
-                                  }}
-                                >
-                                  {labels.editBtn}
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  disabled={busy}
-                                  onClick={() => handleDeleteItem(item.id)}
-                                >
-                                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                                </Button>
-                              </div>
-                            )}
-                          </div>
-                          <p className="text-sm font-medium">{item.prompt}</p>
-                          <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
-                            {item.answer}
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  ))}
-                  {totalSentencePages > 1 && (
-                    <div className="notes-mini-pager" role="navigation" aria-label={lang === 'en' ? 'Sentence pages' : 'စာကြောင်း စာမျက်နှာများ'}>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={currentSentencePage === 0}
-                        onClick={() => setSentencePage((p) => Math.max(0, p - 1))}
-                        aria-label={lang === 'en' ? 'Previous page' : 'ယခင်စာမျက်နှာ'}
-                      >
-                        <ChevronLeft size={15} aria-hidden="true" />
-                      </Button>
-                      <span className="text-xs muted">
-                        {numberFmt.format(currentSentencePage + 1)} / {numberFmt.format(totalSentencePages)}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={currentSentencePage >= totalSentencePages - 1}
-                        onClick={() => setSentencePage((p) => Math.min(totalSentencePages - 1, p + 1))}
-                        aria-label={lang === 'en' ? 'Next page' : 'နောက်စာမျက်နှာ'}
-                      >
-                        <ChevronRight size={15} aria-hidden="true" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
-          </>
-        ) : null}
-        <AdminDialog state={dialog} onClose={() => setDialog(null)} />
-      </section>
-    );
-  }
-
-  return (
-    <section className="stack">
-      <div className="panel stack">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold flex items-center gap-2">
-              <BookOpen className="w-4 h-4" />
-              <span>{labels.title}</span>
-            </h2>
-            <p className="text-sm text-slate-500">{labels.subtitle}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={refreshAll} disabled={loadingList} className="gap-1.5">
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>{labels.refresh}</span>
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             </Button>
             {canWrite && (
-              <Button type="button" size="sm" onClick={() => setCreating((v) => !v)} className="gap-1.5">
-                <Plus className="w-3.5 h-3.5" />
-                <span>{labels.newTopic}</span>
+              <Button type="button" size="sm" onClick={openCreateForm} className="gap-1.5">
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{lang === 'en' ? 'New' : 'အသစ်'}</span>
               </Button>
             )}
           </div>
         </div>
 
+        <div className="notes-sidebar-filters stack gap-2">
+          <input
+            type="search"
+            placeholder={labels.searchTopics}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <select aria-label={labels.groupLabel} value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
+              <option value="">{labels.allGroups}</option>
+              <option value="STANDARD">{labels.standardGroup}</option>
+              <option value="PAST_EXAM">{labels.pastExamGroup}</option>
+            </select>
+            <select aria-label={labels.statusLabel} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="">{labels.allStatuses}</option>
+              <option value="PUBLISHED">{labels.published}</option>
+              <option value="DRAFT">{labels.draft}</option>
+              <option value="ARCHIVED">{labels.archived}</option>
+            </select>
+          </div>
+        </div>
+
+        {loadingList ? (
+          <div className="h-48 rounded-xl skeleton m-3" role="status" />
+        ) : topics.length === 0 ? (
+          <p className="p-4 text-sm text-slate-600">
+            {groupFilter || statusFilter || searchTerm.trim() ? labels.noMatchingTopics : labels.emptyTopics}
+          </p>
+        ) : (
+          <ul className="notes-index">
+            {topics.map((topic) => (
+              <li key={topic.id}>
+                <button
+                  type="button"
+                  className="notes-index-row"
+                  aria-current={selectedId === topic.id && !creating ? 'true' : undefined}
+                  onClick={() => openTopic(topic.id)}
+                >
+                  <span className="notes-index-title">{topic.title}</span>
+                  <span className="notes-index-meta">
+                    <span>{groupLabel(topic.group)}</span>
+                    <span>·</span>
+                    <span>{statusLabel(topic.status)}</span>
+                    <span>·</span>
+                    <span>{numberFmt.format(topic.itemCount)} {labels.itemsCount}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </aside>
+
+      <section className="notes-editor-shell stack">
+        <div className="notes-mobile-back">
+          <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={backToTopicList}>
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>{labels.backToList}</span>
+          </Button>
+        </div>
+
         {feedback && (
           <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm flex items-center gap-2" role="status">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{feedback}</span>
           </div>
         )}
         {error && (
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-2" role="alert">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
-        {creating && canWrite && (
-          <form className="p-4 rounded-xl border border-slate-200 bg-slate-50 stack" onSubmit={handleCreateTopic}>
-            <h3 className="text-sm font-semibold">{labels.createTopicTitle}</h3>
+        {creating && canWrite ? (
+          <form className="panel stack" onSubmit={handleCreateTopic}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold">{labels.createTopicTitle}</h2>
+              <Button type="button" variant="ghost" size="sm" onClick={backToTopicList}>
+                {labels.cancelBtn}
+              </Button>
+            </div>
             <div className="grid gap-3 md:grid-cols-2">
               <label>
                 <span>{labels.titleLabel}</span>
@@ -1214,70 +858,485 @@ export function GrammarDesk({
             </div>
             <div className="flex gap-2">
               <Button type="submit" size="sm" disabled={busy || !newTitle.trim()}>{labels.createBtn}</Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => setCreating(false)}>{labels.cancelBtn}</Button>
+              <Button type="button" variant="outline" size="sm" onClick={backToTopicList}>{labels.cancelBtn}</Button>
             </div>
           </form>
-        )}
-
-        <div className="grid gap-2.5 md:grid-cols-3">
-          <select value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
-            <option value="">{labels.allGroups}</option>
-            <option value="STANDARD">{labels.standardGroup}</option>
-            <option value="PAST_EXAM">{labels.pastExamGroup}</option>
-          </select>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-            <option value="">{labels.allStatuses}</option>
-            <option value="PUBLISHED">{labels.published}</option>
-            <option value="DRAFT">{labels.draft}</option>
-            <option value="ARCHIVED">{labels.archived}</option>
-          </select>
-          <input
-            type="search"
-            placeholder={labels.searchTopics}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-      </div>
-
-      {loadingList ? (
-        <div className="h-48 rounded-xl skeleton" role="status" />
-      ) : topics.length === 0 ? (
-        <div className="panel text-sm text-slate-600">
-          {groupFilter || statusFilter || searchTerm.trim() ? labels.noMatchingTopics : labels.emptyTopics}
-        </div>
-      ) : (
-        <div className="stack">
-          {topics.map((topic) => (
-            <div key={topic.id} className="panel flex flex-wrap items-center justify-between gap-3">
-              <div className="stack min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <strong className="text-sm">{topic.title}</strong>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200">
-                    {groupLabel(topic.group)}
-                  </span>
-                  {topic.rule && (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700">
-                      {topic.rule}
-                    </span>
-                  )}
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800">
-                    {statusLabel(topic.status)}
-                  </span>
+        ) : selectedId ? (
+          <>
+            {detail && (
+              <div className="panel flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="text-base font-semibold">{detail.title}</h2>
+                  <p className="text-xs text-slate-500">
+                    {groupLabel(detail.group)} · {statusLabel(detail.status)} · {numberFmt.format(detail.noteBlocks.length)} {labels.blocksCount} · {numberFmt.format(detail.items.length)} {labels.itemsCount} · {formatDate(detail.updatedAt)}
+                  </p>
                 </div>
-                <div className="text-xs text-slate-500 flex flex-wrap gap-3">
-                  <span>{topic.noteBlockCount} {labels.blocksCount}</span>
-                  <span>{topic.itemCount} {labels.itemsCount}</span>
-                  <span>{formatDate(topic.updatedAt)}</span>
-                </div>
+                {canWrite && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={handleDeleteTopic}
+                    className="gap-1.5 text-rose-700 border-rose-200 hover:bg-rose-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{labels.deleteTopic}</span>
+                  </Button>
+                )}
               </div>
-              <Button type="button" variant="outline" size="sm" onClick={() => setSelectedId(topic.id)}>
-                {labels.openTopic}
+            )}
+
+            {loadingDetail && !detail ? (
+              <div className="h-48 rounded-xl skeleton" role="status" />
+            ) : detail ? (
+              <>
+                <form className="panel stack" onSubmit={handleSaveDetails}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold">{labels.detailsSection}</h3>
+                    <span className="text-xs text-slate-500">slug: <code>{detail.slug}</code></span>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <label>
+                      <span>{labels.titleLabel}</span>
+                      <input
+                        required
+                        maxLength={160}
+                        disabled={!canWrite}
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      <span>{labels.ruleLabel}</span>
+                      <input
+                        maxLength={160}
+                        disabled={!canWrite}
+                        placeholder={labels.rulePlaceholder}
+                        value={editRule}
+                        onChange={(e) => setEditRule(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      <span>{labels.groupLabel}</span>
+                      <select
+                        disabled={!canWrite}
+                        value={editGroup}
+                        onChange={(e) => setEditGroup(e.target.value as GrammarGroup)}
+                      >
+                        <option value="STANDARD">{labels.standardGroup}</option>
+                        <option value="PAST_EXAM">{labels.pastExamGroup}</option>
+                      </select>
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label>
+                        <span>{labels.statusLabel}</span>
+                        <select
+                          disabled={!canWrite}
+                          value={editStatus}
+                          onChange={(e) => setEditStatus(e.target.value as GrammarTopicStatus)}
+                        >
+                          <option value="PUBLISHED">{labels.published}</option>
+                          <option value="DRAFT">{labels.draft}</option>
+                          <option value="ARCHIVED">{labels.archived}</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span>{labels.sortOrderLabel}</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={100000}
+                          disabled={!canWrite}
+                          value={editSortOrder}
+                          onChange={(e) => setEditSortOrder(Number(e.target.value) || 0)}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                  {canWrite && (
+                    <div>
+                      <Button type="submit" size="sm" disabled={busy || !editTitle.trim()} className="gap-1.5">
+                        <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{labels.saveDetails}</span>
+                      </Button>
+                    </div>
+                  )}
+                </form>
+
+                <section className="panel stack">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold">{labels.noteSection}</h3>
+                      <p className="text-xs text-slate-500">{labels.noteHint}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setShowPreview((v) => !v)}
+                        className="gap-1.5"
+                      >
+                        {showPreview ? <EyeOff className="w-3.5 h-3.5" aria-hidden="true" /> : <Eye className="w-3.5 h-3.5" aria-hidden="true" />}
+                        <span>{showPreview ? labels.previewOn : labels.previewOff}</span>
+                      </Button>
+                      {canWrite && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setBlocks((prev) => [...prev, { type: 'paragraph', text: '' }])}
+                          className="gap-1.5"
+                        >
+                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{labels.addBlock}</span>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  {showPreview && blocks.length > 0 && (
+                    <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 stack text-sm">
+                      {blocks.map((block, idx) => {
+                        if (!block.text.trim()) return null;
+                        if (block.type === 'heading') {
+                          return <h4 key={idx} className="font-semibold text-base">{block.text}</h4>;
+                        }
+                        if (block.type === 'example') {
+                          return (
+                            <div key={idx} className="p-2.5 rounded-lg bg-card border border-slate-200">
+                              {renderBoldText(block.text)}
+                            </div>
+                          );
+                        }
+                        if (block.type === 'bullet') {
+                          return <div key={idx} className="flex gap-2"><span>•</span><span>{renderBoldText(block.text)}</span></div>;
+                        }
+                        return <p key={idx}>{renderBoldText(block.text)}</p>;
+                      })}
+                    </div>
+                  )}
+
+                  {blocks.length === 0 ? (
+                    <p className="text-sm text-slate-500">{labels.emptyNoteBlocks}</p>
+                  ) : (
+                    <div className="stack">
+                      {blocks.map((block, index) => (
+                        <div key={index} className="p-3 rounded-xl border border-slate-200 stack">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <select
+                              disabled={!canWrite}
+                              value={block.type}
+                              onChange={(e) => {
+                                const nextType = e.target.value as NoteBlockType;
+                                setBlocks((prev) => prev.map((b, i) => (i === index ? { ...b, type: nextType } : b)));
+                              }}
+                              className="max-w-[12rem]"
+                            >
+                              {(['heading', 'paragraph', 'example', 'bullet'] as NoteBlockType[]).map((type) => (
+                                <option key={type} value={type}>{labels.blockTypes[type]}</option>
+                              ))}
+                            </select>
+                            {canWrite && (
+                              <div className="flex items-center gap-1">
+                                <Button type="button" variant="outline" size="sm" disabled={index === 0} onClick={() => moveBlock(index, -1)}>
+                                  <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                                </Button>
+                                <Button type="button" variant="outline" size="sm" disabled={index === blocks.length - 1} onClick={() => moveBlock(index, 1)}>
+                                  <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setBlocks((prev) => prev.filter((_, i) => i !== index))}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5 text-rose-600" aria-hidden="true" />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                          <textarea
+                            rows={block.type === 'heading' ? 1 : 2}
+                            maxLength={4000}
+                            disabled={!canWrite}
+                            value={block.text}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              setBlocks((prev) => prev.map((b, i) => (i === index ? { ...b, text: value } : b)));
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {canWrite && (
+                    <div>
+                      <Button type="button" size="sm" disabled={busy} onClick={handleSaveNotes} className="gap-1.5">
+                        <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{labels.saveNote}</span>
+                      </Button>
+                    </div>
+                  )}
+                </section>
+
+                <section className="panel stack">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold">
+                      {labels.sentencesSection} ({detail.items.length})
+                    </h3>
+                    {canWrite && (
+                      <Button type="button" variant="outline" size="sm" onClick={() => setBulkOpen((v) => !v)} className="gap-1.5">
+                        <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{labels.bulkImportToggle}</span>
+                      </Button>
+                    )}
+                  </div>
+
+                  {canWrite && bulkOpen && (
+                    <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 stack">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-sm font-semibold">{labels.bulkImportTitle}</h4>
+                        <label className="text-xs font-medium underline cursor-pointer">
+                          <span>{labels.bulkUploadFile}</span>
+                          <input type="file" accept=".json,application/json" className="hidden" onChange={handleJsonFileUpload} />
+                        </label>
+                      </div>
+                      <p className="text-xs text-slate-500">{labels.bulkHint}</p>
+                      <textarea
+                        rows={5}
+                        placeholder='[{"q": "He plays football.", "a": "Football is played by him."}]'
+                        value={bulkText}
+                        onChange={(e) => setBulkText(e.target.value)}
+                      />
+                      {parsedBulk.error && <p className="text-xs text-rose-600">{parsedBulk.error}</p>}
+                      {parsedBulk.items.length > 0 && (
+                        <p className="text-xs text-emerald-700 font-medium">
+                          {labels.validItemsFound}: {parsedBulk.items.length}
+                        </p>
+                      )}
+                      <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={skipDuplicates} onChange={(e) => setSkipDuplicates(e.target.checked)} />
+                        <span>{labels.skipDuplicates}</span>
+                      </label>
+                      <div className="flex gap-2">
+                        <Button type="button" size="sm" disabled={busy || parsedBulk.items.length === 0} onClick={handleBulkImport}>
+                          {labels.importBtn}
+                        </Button>
+                        <Button type="button" variant="outline" size="sm" onClick={() => setBulkOpen(false)}>
+                          {labels.cancelBtn}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {canWrite && (
+                    <form className="p-3 rounded-xl border border-slate-200 stack" onSubmit={handleAddSentence}>
+                      <h4 className="text-sm font-semibold">{labels.addSentenceTitle}</h4>
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <label>
+                          <span>{labels.promptLabel}</span>
+                          <textarea
+                            required
+                            rows={2}
+                            maxLength={2000}
+                            placeholder={labels.promptPlaceholder}
+                            value={newPrompt}
+                            onChange={(e) => setNewPrompt(e.target.value)}
+                          />
+                        </label>
+                        <label>
+                          <span>{labels.answerLabel}</span>
+                          <textarea
+                            required
+                            rows={2}
+                            maxLength={2000}
+                            placeholder={labels.answerPlaceholder}
+                            value={newAnswer}
+                            onChange={(e) => setNewAnswer(e.target.value)}
+                          />
+                        </label>
+                      </div>
+                      <div>
+                        <Button type="submit" size="sm" disabled={busy || !newPrompt.trim() || !newAnswer.trim()} className="gap-1.5">
+                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{labels.addSentenceBtn}</span>
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+
+                  <input
+                    type="search"
+                    placeholder={labels.searchSentences}
+                    value={sentenceFilter}
+                    onChange={(e) => setSentenceFilter(e.target.value)}
+                  />
+
+                  {filteredSentences.length === 0 ? (
+                    <p className="text-sm text-slate-500">{labels.noSentences}</p>
+                  ) : (
+                    <div className="stack">
+                      {totalSentencePages > 1 && (
+                        <div className="notes-mini-pager" role="navigation" aria-label={lang === 'en' ? 'Sentence pages' : 'စာကြောင်း စာမျက်နှာများ'}>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={currentSentencePage === 0}
+                            onClick={() => setSentencePage((p) => Math.max(0, p - 1))}
+                            aria-label={lang === 'en' ? 'Previous page' : 'ယခင်စာမျက်နှာ'}
+                          >
+                            <ChevronLeft size={15} aria-hidden="true" />
+                          </Button>
+                          <div className="notes-mini-pager-pages">
+                            {visiblePages(currentSentencePage + 1, totalSentencePages).map((entry, i) =>
+                              entry === 'ellipsis' ? (
+                                <span key={`ge-${i}`} className="notes-mini-ellipsis" aria-hidden="true">…</span>
+                              ) : (
+                                <button
+                                  key={entry}
+                                  type="button"
+                                  className={`notes-mini-page-btn ${entry - 1 === currentSentencePage ? 'is-current' : ''}`}
+                                  aria-current={entry - 1 === currentSentencePage ? 'page' : undefined}
+                                  onClick={() => setSentencePage(entry - 1)}
+                                >
+                                  {numberFmt.format(entry)}
+                                </button>
+                              ),
+                            )}
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={currentSentencePage >= totalSentencePages - 1}
+                            onClick={() => setSentencePage((p) => Math.min(totalSentencePages - 1, p + 1))}
+                            aria-label={lang === 'en' ? 'Next page' : 'နောက်စာမျက်နှာ'}
+                          >
+                            <ChevronRight size={15} aria-hidden="true" />
+                          </Button>
+                        </div>
+                      )}
+                      {pageSentences.map((item, idx) => (
+                        <div key={item.id} className="p-3 rounded-xl border border-slate-200 stack">
+                          {editingItemId === item.id ? (
+                            <div className="stack">
+                              <label>
+                                <span>{labels.promptLabel}</span>
+                                <textarea rows={2} maxLength={2000} value={editItemPrompt} onChange={(e) => setEditItemPrompt(e.target.value)} />
+                              </label>
+                              <label>
+                                <span>{labels.answerLabel}</span>
+                                <textarea rows={2} maxLength={2000} value={editItemAnswer} onChange={(e) => setEditItemAnswer(e.target.value)} />
+                              </label>
+                              <div className="flex gap-2">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  disabled={busy || !editItemPrompt.trim() || !editItemAnswer.trim()}
+                                  onClick={() => handleSaveItem(item.id)}
+                                >
+                                  {labels.saveBtn}
+                                </Button>
+                                <Button type="button" variant="outline" size="sm" onClick={() => setEditingItemId(null)}>
+                                  {labels.cancelBtn}
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="flex items-start justify-between gap-2">
+                                <span className="text-xs font-semibold text-slate-500">#{currentSentencePage * SENTENCES_PAGE_SIZE + idx + 1}</span>
+                                {canWrite && (
+                                  <div className="flex gap-1.5">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => {
+                                        setEditingItemId(item.id);
+                                        setEditItemPrompt(item.prompt);
+                                        setEditItemAnswer(item.answer);
+                                      }}
+                                    >
+                                      {labels.editBtn}
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      disabled={busy}
+                                      onClick={() => handleDeleteItem(item.id)}
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5 text-rose-600" aria-hidden="true" />
+                                    </Button>
+                                  </div>
+                                )}
+                              </div>
+                              <p className="text-sm font-medium">{item.prompt}</p>
+                              <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
+                                {item.answer}
+                              </p>
+                            </>
+                          )}
+                        </div>
+                      ))}
+                      {totalSentencePages > 1 && (
+                        <div className="notes-mini-pager" role="navigation" aria-label={lang === 'en' ? 'Sentence pages' : 'စာကြောင်း စာမျက်နှာများ'}>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={currentSentencePage === 0}
+                            onClick={() => setSentencePage((p) => Math.max(0, p - 1))}
+                            aria-label={lang === 'en' ? 'Previous page' : 'ယခင်စာမျက်နှာ'}
+                          >
+                            <ChevronLeft size={15} aria-hidden="true" />
+                          </Button>
+                          <span className="text-xs muted">
+                            {numberFmt.format(currentSentencePage + 1)} / {numberFmt.format(totalSentencePages)}
+                          </span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={currentSentencePage >= totalSentencePages - 1}
+                            onClick={() => setSentencePage((p) => Math.min(totalSentencePages - 1, p + 1))}
+                            aria-label={lang === 'en' ? 'Next page' : 'နောက်စာမျက်နှာ'}
+                          >
+                            <ChevronRight size={15} aria-hidden="true" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+              </>
+            ) : null}
+          </>
+        ) : (
+          <div className="panel stack items-center text-center py-12">
+            <BookOpen className="w-8 h-8 text-slate-400" aria-hidden="true" />
+            <p className="font-semibold text-base">{labels.title}</p>
+            <p className="text-sm text-slate-500 max-w-md">
+              {lang === 'en'
+                ? 'Select a Grammar topic from the list on the left to edit its note blocks and self-check sentences, or create a new topic.'
+                : 'ဘယ်ဘက်စာရင်းမှ Grammar ခေါင်းစဉ်တစ်ခုကို ရွေးပြီး မှတ်စုနှင့် စာကြောင်းများ ပြင်ဆင်နိုင်သည် သို့မဟုတ် ခေါင်းစဉ်အသစ် ဖန်တီးနိုင်ပါသည်။'}
+            </p>
+            {canWrite && (
+              <Button type="button" size="sm" onClick={openCreateForm} className="gap-1.5 mt-1">
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{labels.newTopic}</span>
               </Button>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
+            )}
+          </div>
+        )}
+      </section>
+
+      <AdminDialog state={dialog} onClose={() => setDialog(null)} />
+    </div>
   );
 }

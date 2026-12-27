@@ -1,5 +1,6 @@
 import { useI18n } from './i18n';
 import { useEffect, useState, type FormEvent } from 'react';
+import { AdminDialog, type AdminDialogState } from './AdminDialog';
 import { api, message, type Subject } from './api';
 import { Button } from './components/ui/button';
 import { DailyExamAutomation } from './DailyExamAutomation';
@@ -121,6 +122,29 @@ export function CompetitionDesk({
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [dialog, setDialog] = useState<AdminDialogState | null>(null);
+
+  const eventsDirty = Boolean(
+    isEvents &&
+      (!event || event.status === 'DRAFT') &&
+      ((!event && (draft.title.trim().length > 0 || selected.length > 0)) ||
+        (event &&
+          (draft.title !== event.title ||
+            selected.length !== event.questions.length ||
+            selected.some((item, idx) => item.id !== event.questions[idx]?.revision.id)))),
+  );
+
+  useEffect(() => {
+    if (!isEvents) return;
+    onDirtyChange?.(eventsDirty);
+    if (!eventsDirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      onDirtyChange?.(false);
+    };
+  }, [isEvents, eventsDirty, onDirtyChange]);
 
   useEffect(() => {
     if (!isEvents) return;
@@ -221,7 +245,7 @@ export function CompetitionDesk({
       await work();
       if (changed) {
         setRevision((value) => value + 1);
-        setNotice('သိမ်းဆည်းပြီးပါပြီ။');
+        setNotice(lang === 'en' ? 'Saved.' : 'သိမ်းဆည်းပြီးပါပြီ။');
       }
     } catch (failure) {
       setError(message(failure));
@@ -235,7 +259,11 @@ export function CompetitionDesk({
     const form = new FormData(submit.currentTarget);
     const values = String(form.get('leagues')).split(',').map((value) => value.trim());
     if (values.length !== 5 || values.some((value) => !/^\d+$/.test(value))) {
-      setError('League သတ်မှတ်ချက် ငါးခုကို အနိမ့်မှ အမြင့်သို့ ဖြည့်ပါ။');
+      setError(
+        lang === 'en'
+          ? 'Enter five Elo league thresholds from lowest to highest.'
+          : 'League သတ်မှတ်ချက် ငါးခုကို အနိမ့်မှ အမြင့်သို့ ဖြည့်ပါ။',
+      );
       return;
     }
     void perform(async () => {
@@ -300,19 +328,40 @@ export function CompetitionDesk({
 
   function action(operation: 'publish' | 'cancel' | 'reconcile') {
     if (!event) return;
-    if (operation === 'cancel' && !window.confirm(localize('ပါဝင်သူအားလုံး၏ ရလဒ်ကို ပယ်ဖျက်မည်လား။'))) return;
     const scope = path + '/' + event.id;
-    void perform(async () => {
-      await api(scope + '/' + operation, { method: 'POST', ...(operation === 'cancel' && { body: { reason: reason.trim() } }) });
-      load(await api<Event>(scope));
-    });
+    const execute = () => {
+      void perform(async () => {
+        await api(scope + '/' + operation, { method: 'POST', ...(operation === 'cancel' && { body: { reason: reason.trim() } }) });
+        load(await api<Event>(scope));
+      });
+    };
+    if (operation === 'cancel') {
+      setDialog({
+        title: lang === 'en' ? 'Cancel special event' : 'အထူးပြိုင်ပွဲ ပယ်ဖျက်ရန်',
+        description: localize('ပါဝင်သူအားလုံး၏ ရလဒ်ကို ပယ်ဖျက်မည်လား။'),
+        summary: event.title,
+        confirmLabel: lang === 'en' ? 'Cancel event' : 'ပြိုင်ပွဲ ပယ်ဖျက်မည်',
+        tone: 'destructive',
+        onConfirm: execute,
+      });
+      return;
+    }
+    execute();
   }
 
   function invalidate(entry: Entry) {
-    if (!window.confirm(localize('{name} ၏ ရလဒ်ကို ပယ်ဖျက်မည်လား။', { name: entry.displayName }))) return;
-    void perform(async () => {
-      await api('/admin/competition-entries/' + entry.id + '/invalidate', { method: 'POST', body: { reason: reason.trim() } });
-      setReason('');
+    setDialog({
+      title: lang === 'en' ? 'Invalidate participant result' : 'ရလဒ် ပယ်ဖျက်ရန်',
+      description: localize('{name} ၏ ရလဒ်ကို ပယ်ဖျက်မည်လား။', { name: entry.displayName }),
+      summary: entry.displayName,
+      confirmLabel: lang === 'en' ? 'Invalidate result' : 'ရလဒ် ပယ်ဖျက်မည်',
+      tone: 'destructive',
+      onConfirm: () => {
+        void perform(async () => {
+          await api('/admin/competition-entries/' + entry.id + '/invalidate', { method: 'POST', body: { reason: reason.trim() } });
+          setReason('');
+        });
+      },
     });
   }
 
@@ -343,7 +392,7 @@ export function CompetitionDesk({
           aria-current={isEvents ? 'page' : undefined}
           onClick={() => onViewChange?.('events')}
         >
-          {lang === 'en' ? 'Special Events & Seasons' : 'အထူးပြိုင်ပွဲနှင့် Elo ရာသီများ'}
+          {lang === 'en' ? 'Special Events (Optional)' : 'အထူးပြိုင်ပွဲများ (ရွေးချယ်နိုင်)'}
         </button>
       </div>
 
@@ -354,6 +403,11 @@ export function CompetitionDesk({
           <div className="section-head">
             <h2 id="competition-admin">{lang === 'en' ? 'Special Events & Elo Seasons' : 'အထူးပြိုင်ပွဲနှင့် Elo ရာသီ စီမံခန့်ခွဲမှု'}</h2>
           </div>
+          <p className="notice text-sm">
+            {lang === 'en'
+              ? 'Daily exams run automatically in the Daily Exam Automation tab. Use this section only for optional one-off Elo competitions.'
+              : 'နေ့စဉ် စာမေးပွဲများကို «နေ့စဉ် စာမေးပွဲ အလိုအလျောက် စနစ်» တက်ဘ်က အလိုအလျောက် စီမံပေးပါသည်။ ဤအပိုင်းကို ရွေးချယ်နိုင်သော အထူး Elo ပြိုင်ပွဲများအတွက်သာ အသုံးပြုပါ။'}
+          </p>
           {error && <p className="error" role="alert">{localize(error)}</p>}
           {notice && <p className="notice" role="status">{localize(notice)}</p>}
 
@@ -582,7 +636,13 @@ export function CompetitionDesk({
                   <Button
                     disabled={busy}
                     onClick={() => {
-                      if (window.confirm(localize('သိမ်းထားသော မူကြမ်းကို ထုတ်ဝေမည်လား။'))) action('publish');
+                      setDialog({
+                        title: lang === 'en' ? 'Publish special event' : 'အထူးပြိုင်ပွဲ ထုတ်ဝေရန်',
+                        description: localize('သိမ်းထားသော မူကြမ်းကို ထုတ်ဝေမည်လား။'),
+                        summary: event.title,
+                        confirmLabel: localize('ထုတ်ဝေရန်'),
+                        onConfirm: () => action('publish'),
+                      });
                     }}
                   >
                     {localize('ထုတ်ဝေရန်')}
@@ -669,6 +729,7 @@ export function CompetitionDesk({
           )}
         </section>
       )}
+      <AdminDialog state={dialog} onClose={() => setDialog(null)} />
     </div>
   );
 }

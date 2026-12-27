@@ -234,13 +234,17 @@ internal fun ReedLoginScreen(
 private fun ReedLoginBanner() {
     StudyBanner(primary = true) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(shape = MaterialTheme.shapes.small, color = Color.White) {
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = Color.White,
+                border = if (MaterialTheme.colorScheme.isReedDark) null else panelEdge(),
+            ) {
                 Image(painterResource(R.drawable.reed_logo), contentDescription = null,
                     modifier = Modifier.size(40.dp).padding(4.dp))
             }
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
         }
         Text(stringResource(R.string.reed_login_description), modifier = Modifier.widthIn(max = 260.dp),
-            style = MaterialTheme.typography.bodyMedium, color = StudyBannerTint)
+            style = MaterialTheme.typography.bodyMedium, color = studyBannerTint())
     }
 }

@@ -290,7 +290,7 @@ internal fun DailyExamDetailsScreen(state: PracticeState, vm: PracticeViewModel)
             PracticeSymbol(PracticeIcon.Trophy)
             Title(stringResource(R.string.daily_exam_title))
         }
-        subtitle?.let { Text(it, color = ReedPalette.TextSecondary) }
+        subtitle?.let { Text(it, color = studyBannerTint()) }
     }
 
     if (state.offline) {
@@ -421,7 +421,7 @@ internal fun DailyExamResultScreen(state: PracticeState, vm: PracticeViewModel) 
         Title(stringResource(R.string.daily_exam_completed_title))
         result?.let { res ->
             curriculumSubtitle(res.grade, res.combination)?.let {
-                Text(it, color = ReedPalette.TextSecondary)
+                Text(it, color = studyBannerTint())
             }
         }
     }
@@ -513,7 +513,7 @@ internal fun DailyExamLeaderboardScreen(state: PracticeState, vm: PracticeViewMo
             Title(stringResource(R.string.daily_leaderboard_title))
         }
         board?.let {
-            Text(it.eventDate, color = ReedPalette.TextSecondary)
+            Text(it.eventDate, color = studyBannerTint())
         }
     }
 

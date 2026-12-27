@@ -102,13 +102,27 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        if (intent.action == OPEN_EXAM) viewModel.openExamReminder()
+        when (intent.action) {
+            OPEN_EXAM -> viewModel.openExamReminder()
+            OPEN_NOTIFICATIONS -> {
+                val tab = NotificationsTab.fromWire(intent.getStringExtra(EXTRA_NOTIFICATION_TAB))
+                viewModel.openNotificationsFromSystemAlert(tab)
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_MyanmarPractice)
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null && intent.action == OPEN_EXAM) viewModel.openExamReminder()
+        if (savedInstanceState == null) {
+            when (intent.action) {
+                OPEN_EXAM -> viewModel.openExamReminder()
+                OPEN_NOTIFICATIONS -> {
+                    val tab = NotificationsTab.fromWire(intent.getStringExtra(EXTRA_NOTIFICATION_TAB))
+                    viewModel.openNotificationsFromSystemAlert(tab)
+                }
+            }
+        }
         val playWelcome = savedInstanceState == null && ValueAnimator.areAnimatorsEnabled()
         val display = getSharedPreferences("display", MODE_PRIVATE)
         val savedDarkTheme = if (display.contains("dark_theme")) display.getBoolean("dark_theme", false) else null
@@ -127,6 +141,7 @@ class MainActivity : ComponentActivity() {
                 while (true) {
                     delay(20_000)
                     viewModel.synchronize()
+                    viewModel.pollNotifications()
                 }
             }
         }
@@ -400,10 +415,17 @@ private fun PracticeApp(
                                     )
                                 } else Column(Modifier.fillMaxSize()) {
                                     if (route != Screen.SupportChat) {
-                                        PracticeHeader(state, updateTheme.value, openProfile = {
-                                            accountSection.intValue = R.string.section_profile
-                                            selectTab(HomeTab.Account)
-                                        }) {
+                                        PracticeHeader(
+                                            state,
+                                            updateTheme.value,
+                                            openProfile = {
+                                                accountSection.intValue = R.string.section_profile
+                                                selectTab(HomeTab.Account)
+                                            },
+                                            openNotifications = {
+                                                viewModel.openNotifications(NotificationsTab.UPDATES)
+                                            },
+                                        ) {
                                             if (route == Screen.Question) leavePractice = true else navigateBack.value()
                                         }
                                     }
@@ -459,8 +481,8 @@ private fun PracticeApp(
                                         CollectionScreen(state, viewModel, Modifier.weight(1f))
                                     } else if (route == Screen.OfflineReview || route == Screen.OfflineBookmarks) {
                                         OfflineCollection(state, viewModel, Modifier.weight(1f))
-                                    } else if (route == Screen.Reports) {
-                                        MyReportsScreen(state, viewModel, Modifier.weight(1f))
+                                    } else if (route == Screen.Reports || route == Screen.Notifications) {
+                                        NotificationsScreen(state, viewModel, Modifier.weight(1f))
                                     } else if (route == Screen.MyanmarNotes) {
                                         MyanmarNotesScreen(state.account?.parsedGrade, state.myanmarTopicId,
                                             viewModel::openMyanmarNotes, Modifier.weight(1f))
@@ -532,7 +554,7 @@ private fun PracticeApp(
                                                         )
                                                     }
                                                     Screen.Progress -> ProgressScreen(state, viewModel, section)
-                                                    Screen.Bookmarks, Screen.Review, Screen.Reports -> Unit
+                                                    Screen.Bookmarks, Screen.Review, Screen.Reports, Screen.Notifications -> Unit
                                                     Screen.History, Screen.OfflineHistory -> Unit
                                                     Screen.AccountAccess -> AccountAccessScreen(state, viewModel, section)
                                                     Screen.Support -> SupportScreen(state, viewModel, section)
@@ -622,6 +644,7 @@ internal fun PracticeHeader(
     state: PracticeState,
     toggleTheme: () -> Unit,
     openProfile: () -> Unit,
+    openNotifications: () -> Unit,
     back: () -> Unit,
 ) {
     val route = state.screen
@@ -656,6 +679,12 @@ internal fun PracticeHeader(
                     }
                 }
             }
+            NotificationBellButton(
+                unreadCount = state.notifications.unreadTotal,
+                hasAppUpdate = state.appUpdate.available != null,
+                enabled = !busy,
+                onClick = openNotifications,
+            )
             ThemeToggle(toggleTheme)
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -739,44 +768,6 @@ private fun ReportDialog(busy: Boolean, @StringRes error: Int?, close: () -> Uni
         confirmButton = { TextButton(enabled = !busy && reason != null, onClick = { reason?.let { submit(it, details) } }) { Text(stringResource(R.string.send)) } },
         dismissButton = { TextButton(enabled = !busy, onClick = close) { Text(stringResource(R.string.close)) } },
     )
-}
-
-@Composable
-private fun MyReportsScreen(state: PracticeState, viewModel: PracticeViewModel, modifier: Modifier = Modifier) {
-    ScreenLazyColumn(modifier) {
-        item { LearningStatus(state, viewModel::retry) }
-        item { Title(stringResource(R.string.my_reports)) }
-        item { SecondaryButton(enabled = !state.busy, onClick = { viewModel.reports() }) { Text(stringResource(R.string.refresh_status)) } }
-        if (!state.busy && state.reports.isEmpty() && state.error == null) {
-            item { Text(stringResource(R.string.no_reports)) }
-        }
-        items(state.reports.size, key = { state.reports[it].id }) { index ->
-            val report = state.reports[index]
-            ReadingPanel {
-                QuestionText(report.revision.prompt, style = MaterialTheme.typography.titleLarge)
-                val reason = stringResource(ReportReason.entries.firstOrNull { it.name == report.reasonCode }?.label ?: R.string.other)
-                val status = when (report.status) {
-                    "RESOLVED" -> stringResource(R.string.report_resolved)
-                    "REJECTED", "DISMISSED" -> stringResource(R.string.status_rejected)
-                    "DUPLICATE" -> stringResource(R.string.report_duplicate)
-                    else -> stringResource(R.string.report_pending)
-                }
-                Text(stringResource(R.string.report_revision, reason, status, report.revision.number))
-                StaffReply(report.resolution, when (report.status) {
-                    "RESOLVED" -> StudyTone.Success
-                    "REJECTED", "DISMISSED" -> StudyTone.Error
-                    else -> StudyTone.Neutral
-                })
-            }
-        }
-        if (state.nextReport != null) {
-            item {
-                SecondaryButton(enabled = !state.busy, onClick = { viewModel.reports(more = true) }) {
-                    Text(stringResource(R.string.load_more))
-                }
-            }
-        }
-    }
 }
 
 @Composable

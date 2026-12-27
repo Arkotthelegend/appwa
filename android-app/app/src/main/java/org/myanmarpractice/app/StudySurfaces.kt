@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +50,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -101,8 +104,54 @@ internal fun ColorScheme.todayCardWash(): Color =
     (if (isReedDark) ReedPalette.DarkPrimary else ReedPalette.Primary)
         .copy(alpha = if (isReedDark) .10f else .14f)
 
-internal val StudyBannerInk = ReedPalette.TextPrimary
-internal val StudyBannerTint = ReedPalette.TextSecondary
+internal data class StudyBannerColors(
+    val gradientStart: Color,
+    val gradientEnd: Color,
+    val border: Color?,
+    val ink: Color,
+    val tint: Color,
+    val glass: Boolean,
+)
+
+internal fun ColorScheme.studyBannerColors(primary: Boolean): StudyBannerColors = when {
+    isReedDark && primary -> StudyBannerColors(
+        gradientStart = ReedDarkLayers.GlassTop,
+        gradientEnd = ReedDarkLayers.GlassBottom,
+        border = null,
+        ink = ReedPalette.TextPrimary,
+        tint = ReedPalette.TextSecondary,
+        glass = true,
+    )
+    isReedDark -> StudyBannerColors(
+        gradientStart = ReedPalette.SurfaceContainer,
+        gradientEnd = ReedPalette.SurfaceContainer,
+        border = null,
+        ink = ReedPalette.TextPrimary,
+        tint = ReedPalette.TextSecondary,
+        glass = false,
+    )
+    primary -> StudyBannerColors(
+        gradientStart = ReedPalette.Paper,
+        gradientEnd = ReedPalette.LightPrimaryContainer,
+        border = ReedPalette.Primary,
+        ink = onSurface,
+        tint = onSurfaceVariant,
+        glass = false,
+    )
+    else -> StudyBannerColors(
+        gradientStart = ReedPalette.Paper,
+        gradientEnd = surfaceContainer,
+        border = outlineVariant,
+        ink = onSurface,
+        tint = onSurfaceVariant,
+        glass = false,
+    )
+}
+
+internal val LocalStudyBannerTint = staticCompositionLocalOf { ReedPalette.TextSecondary }
+
+@Composable
+internal fun studyBannerTint(): Color = LocalStudyBannerTint.current
 
 internal val Mode.studyArtwork: Int
     @DrawableRes get() = when (this) {
@@ -116,25 +165,30 @@ internal fun StudyBanner(
     @DrawableRes illustration: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val dark = MaterialTheme.colorScheme.isReedDark
-    val glass = dark && primary
+    val banner = MaterialTheme.colorScheme.studyBannerColors(primary)
     val shape = MaterialTheme.shapes.large
-    val base = when {
-        glass -> Color.Transparent
-        dark -> ReedPalette.SurfaceContainer
-        primary -> ReedPalette.LightInverseSurface
-        else -> Color(0xFF1E2329)
+    val finish = when {
+        banner.glass -> Modifier.studyGlass(shape)
+        banner.gradientStart != banner.gradientEnd ->
+            Modifier.background(Brush.horizontalGradient(listOf(banner.gradientStart, banner.gradientEnd)))
+        else -> Modifier
     }
-    val finish = if (glass) Modifier.studyGlass(shape) else Modifier
-    Surface(modifier = Modifier.fillMaxWidth(), shape = shape,
-        color = base, contentColor = StudyBannerInk) {
-        BoxWithConstraints(finish.padding(horizontal = ReedLayout.inset, vertical = ReedLayout.cardPadding)) {
-            val ampleSpace = maxWidth >= 240.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
-                if (ampleSpace && illustration != null) {
-                    Image(painterResource(illustration), contentDescription = null, modifier = Modifier.size(76.dp))
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = shape,
+        color = if (banner.glass) Color.Transparent else banner.gradientStart,
+        contentColor = banner.ink,
+        border = banner.border?.let { BorderStroke(1.dp, it) },
+    ) {
+        CompositionLocalProvider(LocalStudyBannerTint provides banner.tint) {
+            BoxWithConstraints(finish.padding(horizontal = ReedLayout.inset, vertical = ReedLayout.cardPadding)) {
+                val ampleSpace = maxWidth >= 240.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+                    if (ampleSpace && illustration != null) {
+                        Image(painterResource(illustration), contentDescription = null, modifier = Modifier.size(76.dp))
+                    }
                 }
             }
         }

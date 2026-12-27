@@ -197,7 +197,7 @@ internal fun CurriculumSetupScreen(state: PracticeState, vm: PracticeViewModel) 
 
     StudyBanner(primary = true) {
         Title(stringResource(R.string.learning_profile_title))
-        Text(stringResource(R.string.curriculum_setup_subtitle), color = ReedPalette.TextSecondary)
+        Text(stringResource(R.string.curriculum_setup_subtitle), color = studyBannerTint())
     }
 
     if (state.offline) {

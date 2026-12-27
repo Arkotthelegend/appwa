@@ -193,6 +193,8 @@ model AppUser {
   assignedTickets SupportTicket[] @relation("SupportAssignee")
   supportConversations SupportConversation[]
   supportAiUsage SupportAiUsage[]
+  learnerNotifications LearnerNotification[]
+  announcementReads AnnouncementRead[]
 
   @@unique([firebaseProjectId, firebaseUid])
   @@index([lastActiveDay])
@@ -1307,4 +1309,50 @@ model AppRelease {
   version        Int      @default(1)
   updatedById    String?  @db.Uuid
   updatedAt      DateTime @updatedAt
+}
+
+model AppAnnouncement {
+  id          String             @id @default(uuid()) @db.Uuid
+  kind        String             @default("ANNOUNCEMENT")
+  titleEn     String
+  titleMy     String
+  bodyEn      String
+  bodyMy      String
+  published   Boolean            @default(true)
+  createdById String?            @db.Uuid
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  reads       AnnouncementRead[]
+
+  @@index([published, createdAt(sort: Desc)])
+}
+
+model AnnouncementRead {
+  userId         String          @db.Uuid
+  announcementId String          @db.Uuid
+  readAt         DateTime        @default(now())
+  user           AppUser         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcement   AppAnnouncement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@id([userId, announcementId])
+  @@index([announcementId])
+}
+
+model LearnerNotification {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  category    String
+  kind        String
+  titleEn     String
+  titleMy     String
+  bodyEn      String
+  bodyMy      String
+  referenceId String?   @db.Uuid
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
+  user        AppUser   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt(sort: Desc)])
+  @@index([userId, category, createdAt(sort: Desc)])
 }

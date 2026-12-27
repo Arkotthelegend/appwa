@@ -728,4 +728,22 @@
     <string name="app_update_download_browser">Browser မှ ဒေါင်းလုဒ်လုပ်ရန်</string>
     <string name="app_update_checksum_failed">ဒေါင်းလုဒ်ဖိုင် စစ်ဆေးမှု မအောင်မြင်ပါ။ ထပ်မံကြိုးစားပါ သို့မဟုတ် Browser မှ ဒေါင်းလုဒ်လုပ်ပါ။</string>
     <string name="app_update_download_failed">ဒေါင်းလုဒ် မအောင်မြင်ပါ။ အင်တာနက်စစ်ပြီး ထပ်စမ်းပါ သို့မဟုတ် Browser မှ ဒေါင်းလုဒ်လုပ်ပါ။</string>
+    <string name="notifications">အသိပေးချက်များ</string>
+    <string name="notifications_bell">အသိပေးချက်များ ဖွင့်ရန်</string>
+    <string name="notifications_bell_unread">မဖတ်ရသေးသော အသိပေးချက် %1$d ခု</string>
+    <string name="notifications_tab_updates">အပ်ဒိတ်နှင့် အကောင့်</string>
+    <string name="notifications_tab_reports">တိုင်ကြားချက်များ</string>
+    <string name="notifications_updates_empty">အပ်ဒိတ် သို့မဟုတ် အသိပေးချက် မရှိသေးပါ။</string>
+    <string name="notifications_new_badge">အသစ်</string>
+    <string name="notifications_new_reply_badge">အကြောင်းပြန်ချက်အသစ်</string>
+    <string name="notifications_kind_update">အပ်ဒိတ်</string>
+    <string name="notifications_kind_announcement">ကြေညာချက်</string>
+    <string name="notifications_kind_payment">ငွေပေးချေမှု</string>
+    <string name="notifications_kind_support">အကူအညီ</string>
+    <string name="notifications_permission_title">အသိပေးချက်များ ဖွင့်ထားမလား။</string>
+    <string name="notifications_permission_body">မေးခွန်းတိုင်ကြားချက် အကြောင်းပြန်ချက်နှင့် အပ်ဒိတ်အသစ်များ ရောက်လာပါက ချက်ချင်း သိရှိနိုင်ရန် ဖုန်းအသိပေးချက်ကို ဖွင့်ထားပါ။</string>
+    <string name="notifications_permission_enable">ဖွင့်ရန်</string>
+    <string name="notifications_view_requests">တောင်းဆိုချက်များ ကြည့်ရန်</string>
+    <string name="notifications_channel_name">အပ်ဒိတ်နှင့် အကြောင်းပြန်ချက်များ</string>
+    <string name="notifications_app_update_badge">အက်ပ်အပ်ဒိတ်</string>
 </resources>

@@ -91,9 +91,58 @@ data class AnswerInput(val optionIds: List<String>?, val text: String? = null)
 data class ReportInput(val revisionId: String, val reason: String, val details: String?)
 data class ReportedRevision(val questionId: String, val prompt: String, val number: Int)
 data class LearnerReport(
-    val id: String, val reasonCode: String, val status: String, val resolution: String?, val revision: ReportedRevision,
+    val id: String,
+    val reasonCode: String,
+    val status: String,
+    val resolution: String?,
+    val revision: ReportedRevision,
+    val createdAt: String? = null,
+    val updatedAt: String? = null,
+    val closedAt: String? = null,
 )
 data class ReportPage(val items: List<LearnerReport>, val next: String?)
+data class NotificationSummaryResponse(
+    val unreadTotal: Int = 0,
+    val unreadUpdates: Int = 0,
+    val unreadReports: Int = 0,
+    val latestId: String? = null,
+    val latestCategory: String? = null,
+    val latestKind: String? = null,
+    val latestTitleEn: String? = null,
+    val latestTitleMy: String? = null,
+    val latestBodyEn: String? = null,
+    val latestBodyMy: String? = null,
+    val latestCreatedAt: String? = null,
+)
+data class LearnerNotificationItem(
+    val id: String,
+    val source: String,
+    val kind: String,
+    val titleEn: String,
+    val titleMy: String,
+    val bodyEn: String,
+    val bodyMy: String,
+    val referenceId: String? = null,
+    val read: Boolean = false,
+    val createdAt: String,
+)
+data class NotificationsFeedResponse(
+    val unreadTotal: Int = 0,
+    val unreadUpdates: Int = 0,
+    val unreadReports: Int = 0,
+    val unreadReportIds: List<String> = emptyList(),
+    val updates: List<LearnerNotificationItem> = emptyList(),
+)
+data class MarkNotificationsReadInput(
+    val category: String? = null,
+    val id: String? = null,
+    val source: String? = null,
+)
+data class MarkNotificationsReadResponse(
+    val unreadTotal: Int = 0,
+    val unreadUpdates: Int = 0,
+    val unreadReports: Int = 0,
+)
 data class Credentials(val email: String, val password: String, val returnSecureToken: Boolean = true)
 data class GoogleCredentials(val postBody: String, val requestUri: String = "http://localhost",
     val returnSecureToken: Boolean = true)
@@ -298,6 +347,18 @@ interface PracticeApi {
 
     @GET("v1/me/question-reports")
     suspend fun reports(@Header("Authorization") bearer: String, @Query("after") after: String?): ReportPage
+
+    @GET("v1/me/notifications/summary")
+    suspend fun notificationSummary(@Header("Authorization") bearer: String): NotificationSummaryResponse
+
+    @GET("v1/me/notifications")
+    suspend fun notifications(@Header("Authorization") bearer: String): NotificationsFeedResponse
+
+    @POST("v1/me/notifications/read")
+    suspend fun markNotificationsRead(
+        @Header("Authorization") bearer: String,
+        @Body input: MarkNotificationsReadInput,
+    ): MarkNotificationsReadResponse
 
     @Streaming
     @GET("v1/practice/sessions/{sessionId}/items/{itemId}/assets/{assetId}")

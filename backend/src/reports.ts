@@ -4,6 +4,7 @@ import { audit } from './audit';
 import { codesFor, requireCode } from './auth';
 import { Database } from './database';
 import { readableRevision } from './entitlements';
+import { createLearnerNotification } from './notifications';
 import { permissions as p } from './permissions';
 import type { ReportAssignment, ReportInput, ReportQuery, ReportResolution } from './workflow-contracts';
 
@@ -125,6 +126,29 @@ export class Reports {
         }, include: link,
       });
       await this.record(tx, reportId, actorId, input.status, { note: input.note, duplicateOfId: input.duplicateOfId ?? null });
+      const titleEn = input.status === 'RESOLVED'
+        ? 'Your report was resolved'
+        : input.status === 'DUPLICATE'
+          ? 'Your report was marked duplicate'
+          : 'Update on your report';
+      const titleMy = input.status === 'RESOLVED'
+        ? 'သင့်တိုင်ကြားချက်ကို ဖြေရှင်းပြီးပါပြီ'
+        : input.status === 'DUPLICATE'
+          ? 'သင့်တိုင်ကြားချက်ကို ထပ်နေသည်ဟု မှတ်သားထားသည်'
+          : 'သင့်တိုင်ကြားချက်အတွက် အကြောင်းပြန်ချက်';
+      const trimmedNote = input.note.trim();
+      const excerpt = current.revision.prompt.replace(/\s+/g, ' ').trim().slice(0, 120);
+      await createLearnerNotification(tx, {
+        userId: current.userId,
+        category: 'REPORTS',
+        kind: 'REPORT_REPLY',
+        titleEn,
+        titleMy,
+        bodyEn: trimmedNote || (excerpt ? `Regarding: ${excerpt}` : 'An admin updated your question report.'),
+        bodyMy: trimmedNote || (excerpt ? `မေးခွန်း: ${excerpt}` : 'အက်ဒမင်မှ သင့်တိုင်ကြားချက်ကို အကြောင်းပြန်ထားပါသည်။'),
+        referenceId: report.id,
+        metadata: { status: input.status, questionId: current.revision.questionId },
+      });
       return report;
     });
   }

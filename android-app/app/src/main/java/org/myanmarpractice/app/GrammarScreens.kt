@@ -91,7 +91,7 @@ internal fun GrammarTopicsScreen(
             ) {
                 StudyBanner(primary = true, illustration = R.drawable.reed_study_notebook) {
                     Title(stringResource(R.string.grammar_topics_title))
-                    Text(stringResource(R.string.grammar_loading), color = StudyBannerTint)
+                    Text(stringResource(R.string.grammar_loading), color = studyBannerTint())
                 }
             }
             return@BoxWithConstraints

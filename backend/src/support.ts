@@ -6,6 +6,7 @@ import { AuthGuard, codesFor, CurrentUser, type Identity, PermissionGuard, requi
 import { BodyContract, id, read } from './contracts';
 import { Database } from './database';
 import { Entitlements } from './entitlements';
+import { createLearnerNotification } from './notifications';
 import { PaymentRateLimit } from './payment-controller';
 import { pages, ticket, ticketReply } from './payment-contracts';
 import { paymentAudit } from './payments';
@@ -143,6 +144,16 @@ export class Support {
         response: input.response, closedAt: new Date(), status: 'RESOLVED', assignedToId: actor, version: { increment: 1 },
       } });
       await paymentAudit(tx, actor, action, id, input.requestId);
+      await createLearnerNotification(tx, {
+        userId: row.userId,
+        category: 'UPDATES',
+        kind: 'SUPPORT_REPLY',
+        titleEn: 'Admin replied to your support request',
+        titleMy: 'အကူအညီတောင်းဆိုချက်ကို အက်ဒမင်မှ အကြောင်းပြန်ထားပါသည်',
+        bodyEn: input.response.trim().slice(0, 400),
+        bodyMy: input.response.trim().slice(0, 400),
+        referenceId: row.id,
+      });
       return updated;
     }, true);
   }

@@ -9,6 +9,10 @@ Open **Administration → App updates** (`?desk=app-release`, Superadmin only) t
 3. Add short English and Myanmar release notes, then click **Publish update**.
 4. Copy the permanent landing-page link (`/v1/app-release/download`) or metadata JSON (`/v1/app-release`) for your website download button. Use **Pause / clear release** to stop update prompts without redeploying.
 
+## Learner notices
+
+Open **Administration → Notices** (`?desk=announcements`, requires `admin.manage`) to publish, edit, hide, or delete bilingual **Update** and **Announcement** notices. Published notices appear in the Android app's **Notifications → Updates & Account** tab and increment learners' header bell unread count. Resolving a question report, reviewing an Android payment reference, or replying to a support ticket automatically notifies the affected learner without extra steps.
+
 ## Subject notes
 
 Open **Content → Notes** (မှတ်စုများ, `?desk=notes`). The editor starts with 58 Myanmar topics and 140 Physics, Chemistry, Economics and English topics. Use **Grammar notes** for the separate Grammar library and its Premium self-checks. Question type filters apply to the question bank.

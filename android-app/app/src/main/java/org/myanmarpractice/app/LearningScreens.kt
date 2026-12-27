@@ -154,7 +154,7 @@ internal fun LearningHome(
         HomeTab.Past -> {
             StudyBanner(illustration = R.drawable.reed_3d_review) {
                 Title(stringResource(R.string.past_title))
-                Text(stringResource(R.string.past_intro), color = StudyBannerTint)
+                Text(stringResource(R.string.past_intro), color = studyBannerTint())
             }
             if (!state.offline) {
                 LaunchedEffect(state.busy, state.account?.id, state.pastSubjects) {
@@ -925,8 +925,8 @@ private fun HomeLinkRow(link: HomeLink, enabled: Boolean) {
 internal fun SubjectSelection(state: PracticeState, vm: PracticeViewModel) {
     StudyBanner(primary = state.setup.mode == Mode.PRACTICE, illustration = state.setup.mode.studyArtwork) {
         Title(stringResource(R.string.choose_subject))
-        state.account?.parsedGrade?.let { Text(stringResource(it.label), color = StudyBannerTint) }
-        Text(if (state.setup.past) stringResource(R.string.past_title) else state.setup.mode.label(), color = StudyBannerTint)
+        state.account?.parsedGrade?.let { Text(stringResource(it.label), color = studyBannerTint()) }
+        Text(if (state.setup.past) stringResource(R.string.past_title) else state.setup.mode.label(), color = studyBannerTint())
     }
     if (state.subjects.isEmpty() && !state.busy && state.error == null) {
         StudyPanel { Text(stringResource(R.string.no_published_questions)) }
@@ -1095,7 +1095,7 @@ internal fun SessionSetup(state: PracticeState, vm: PracticeViewModel) {
     StudyBanner(primary = setup.mode == Mode.PRACTICE,
         illustration = setup.mode.studyArtwork) {
         Title(if (setup.mode == Mode.EXAM) stringResource(R.string.set_up_exam) else stringResource(R.string.set_up_practice))
-        setup.subject?.let { Text(it.name, color = StudyBannerTint) }
+        setup.subject?.let { Text(it.name, color = studyBannerTint()) }
     }
     if (setup.mode == Mode.PRACTICE) PracticeSummary(state)
     if (setup.mode == Mode.EXAM) StudyPanel {

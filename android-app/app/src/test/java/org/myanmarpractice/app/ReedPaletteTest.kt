@@ -50,9 +50,27 @@ class ReedPaletteTest {
     @Test fun illustrationSurfacesAndExamTimerKeepTheirTextContrast() {
         assertContrast("pressed action", ReedPalette.OnPrimary, ReedPalette.PrimaryPressed, 4.5f)
         assertContrast("urgent exam timer", ReedPalette.Warning, ReedPalette.WarningContainer, 4.5f)
-        for (fill in listOf(ReedPalette.SurfaceContainer, ReedPalette.SurfaceElevated)) {
-            assertContrast("banner heading", StudyBannerInk, fill, 4.5f)
-            assertContrast("banner caption", StudyBannerTint, fill, 4.5f)
+    }
+
+    @Test fun studyBannerAdaptsToLightAndDarkThemesWithContrast() {
+        for ((mode, colors) in listOf("light" to ReedLightColors, "dark" to ReedDarkColors)) {
+            for (primary in listOf(true, false)) {
+                val banner = colors.studyBannerColors(primary)
+                val startFill = if (banner.glass) banner.gradientStart.compositeOver(ReedDarkLayers.CanvasTop) else banner.gradientStart
+                val endFill = if (banner.glass) banner.gradientEnd.compositeOver(colors.background) else banner.gradientEnd
+                val label = "$mode banner primary=$primary"
+                if (mode == "light") {
+                    assertTrue("$label start should be light", startFill.luminance() > 0.7f)
+                    assertTrue("$label end should be light", endFill.luminance() > 0.7f)
+                } else {
+                    assertTrue("$label start should be dark", startFill.luminance() < 0.25f)
+                    assertTrue("$label end should be dark", endFill.luminance() < 0.1f)
+                }
+                assertContrast("$label ink start", banner.ink, startFill, 4.5f)
+                assertContrast("$label ink end", banner.ink, endFill, 4.5f)
+                assertContrast("$label tint start", banner.tint, startFill, 4.5f)
+                assertContrast("$label tint end", banner.tint, endFill, 4.5f)
+            }
         }
     }
 

@@ -8,6 +8,7 @@ import { ENV, type Environment } from './config';
 import { Database } from './database';
 import { activeGrant } from './entitlements';
 import { LearningClock } from './learning-clock';
+import { createLearnerNotification } from './notifications';
 import { permissions as p } from './permissions';
 import * as input from './payment-contracts';
 import { paymentSales } from './payment-sales';
@@ -495,9 +496,47 @@ export class Payments {
         const event = await this.event(tx, actor, id, data.requestId, row.status, status, action, details);
         if (row.source === 'ANDROID_REFERENCE' && action !== 'assign') {
           await tx.paymentNotice.updateMany({ where: { submissionId: id, seenAt: null }, data: { seenAt: now } });
+          const feedback = typeof changes.customerFeedback === 'string' ? changes.customerFeedback.trim() : '';
           if (status === 'ON_HOLD' || (status === 'APPROVED' && input.snapshot.parse(row.productSnapshot).scope === 'ALL')) {
             await tx.paymentNotice.create({ data: { id: event.id, userId: row.userId, submissionId: id, status,
-              feedback: typeof changes.customerFeedback === 'string' ? changes.customerFeedback : null } });
+              feedback: feedback || null } });
+          }
+          if (status === 'APPROVED' || status === 'REJECTED' || status === 'ON_HOLD' || status === 'MORE_INFO_REQUIRED') {
+            const titleEn = status === 'APPROVED'
+              ? 'Payment approved'
+              : status === 'REJECTED'
+                ? 'Payment rejected'
+                : status === 'ON_HOLD'
+                  ? 'Payment on hold'
+                  : 'More information needed for payment';
+            const titleMy = status === 'APPROVED'
+              ? 'ငွေပေးချေမှု အတည်ပြုပြီးပါပြီ'
+              : status === 'REJECTED'
+                ? 'ငွေပေးချေမှု ပယ်ချထားပါသည်'
+                : status === 'ON_HOLD'
+                  ? 'ငွေပေးချေမှုကို ခေတ္တဆိုင်းငံ့ထားပါသည်'
+                  : 'ငွေပေးချေမှုအတွက် အချက်အလက် ထပ်မံလိုအပ်ပါသည်';
+            const fallbackEn = status === 'APPROVED'
+              ? 'Your Premium access is now active.'
+              : status === 'REJECTED'
+                ? 'Please review your payment details and submit again.'
+                : 'Please check your payment status in Subscriptions.';
+            const fallbackMy = status === 'APPROVED'
+              ? 'သင့် Premium အသုံးပြုခွင့်ကို ဖွင့်ပေးပြီးပါပြီ။'
+              : status === 'REJECTED'
+                ? 'ငွေပေးချေမှု အချက်အလက်များကို ပြန်စစ်ပြီး ထပ်မံတင်ပြပါ။'
+                : 'စာရင်းသွင်းမှုများ စာမျက်နှာတွင် ငွေပေးချေမှု အခြေအနေကို စစ်ဆေးပါ။';
+            await createLearnerNotification(tx, {
+              userId: row.userId,
+              category: 'UPDATES',
+              kind: 'PAYMENT_REVIEW',
+              titleEn,
+              titleMy,
+              bodyEn: feedback || fallbackEn,
+              bodyMy: feedback || fallbackMy,
+              referenceId: id,
+              metadata: { status },
+            });
           }
         }
         return { id, status };

@@ -22,6 +22,8 @@ function makeMockDb(overrides: Record<string, unknown> = {}) {
     dailyQuestionAllowance: { deleteMany: vi.fn(async () => { calls.push('dailyQuestionAllowance.deleteMany'); }) },
     offlineQuestionPermit: { deleteMany: vi.fn(async () => { calls.push('offlineQuestionPermit.deleteMany'); }) },
     paymentNotice: { deleteMany: vi.fn(async () => { calls.push('paymentNotice.deleteMany'); }) },
+    announcementRead: { deleteMany: vi.fn(async () => { calls.push('announcementRead.deleteMany'); }) },
+    learnerNotification: { deleteMany: vi.fn(async () => { calls.push('learnerNotification.deleteMany'); }) },
     syncEventReceipt: { deleteMany: vi.fn(async () => { calls.push('syncEventReceipt.deleteMany'); }) },
     questionBookmark: { deleteMany: vi.fn(async () => { calls.push('questionBookmark.deleteMany'); }) },
     bookmarkSyncState: { deleteMany: vi.fn(async () => { calls.push('bookmarkSyncState.deleteMany'); }) },
@@ -90,6 +92,8 @@ describe('AccountDeletion', () => {
     expect(firebaseAuth.deleteAccount).toHaveBeenCalledWith('fresh-tok');
 
     // QuestionBookmark MUST be deleted before BookmarkSyncState due to trigger.
+    expect(calls.indexOf('announcementRead.deleteMany')).toBeGreaterThan(-1);
+    expect(calls.indexOf('learnerNotification.deleteMany')).toBeGreaterThan(-1);
     expect(calls.indexOf('questionBookmark.deleteMany')).toBeGreaterThan(-1);
     expect(calls.indexOf('questionBookmark.deleteMany')).toBeLessThan(calls.indexOf('bookmarkSyncState.deleteMany'));
 

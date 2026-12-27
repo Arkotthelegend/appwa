@@ -733,4 +733,22 @@
     <string name="app_update_download_browser">Download in browser</string>
     <string name="app_update_checksum_failed">The downloaded file failed verification. Please try again or download in your browser.</string>
     <string name="app_update_download_failed">Download failed. Check your connection or download in your browser.</string>
+    <string name="notifications">Notifications</string>
+    <string name="notifications_bell">Open notifications</string>
+    <string name="notifications_bell_unread">%1$d unread notifications</string>
+    <string name="notifications_tab_updates">Updates &amp; Account</string>
+    <string name="notifications_tab_reports">My reports</string>
+    <string name="notifications_updates_empty">No updates or notices yet.</string>
+    <string name="notifications_new_badge">New</string>
+    <string name="notifications_new_reply_badge">New reply</string>
+    <string name="notifications_kind_update">Update</string>
+    <string name="notifications_kind_announcement">Announcement</string>
+    <string name="notifications_kind_payment">Payment</string>
+    <string name="notifications_kind_support">Support</string>
+    <string name="notifications_permission_title">Turn on notifications?</string>
+    <string name="notifications_permission_body">Get notified right away when an admin replies to your question report or posts a new update.</string>
+    <string name="notifications_permission_enable">Enable</string>
+    <string name="notifications_view_requests">View requests</string>
+    <string name="notifications_channel_name">Updates &amp; replies</string>
+    <string name="notifications_app_update_badge">App update</string>
 </resources>

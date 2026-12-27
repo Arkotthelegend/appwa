@@ -83,6 +83,10 @@ class OfflineWork @Inject constructor(
             .setInputData(workDataOf(OWNER to owner)).setConstraints(connected)
             .setInitialDelay(12, TimeUnit.HOURS).addTag(accountTag(owner)).build()
         manager.enqueueUniquePeriodicWork("offline:periodic:$owner", ExistingPeriodicWorkPolicy.UPDATE, periodic)
+        val notificationPoll = PeriodicWorkRequestBuilder<NotificationPollWorker>(15, TimeUnit.MINUTES)
+            .setInputData(workDataOf(OWNER to owner)).setConstraints(connected)
+            .setInitialDelay(15, TimeUnit.MINUTES).addTag(accountTag(owner)).build()
+        manager.enqueueUniquePeriodicWork("notifications:poll:$owner", ExistingPeriodicWorkPolicy.KEEP, notificationPoll)
         enqueueSync(owner)
     }
 

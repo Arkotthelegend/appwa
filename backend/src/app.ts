@@ -51,6 +51,7 @@ import { GrammarNotesAdminController, GrammarNotesController } from './grammar-c
 import { NotesController } from './notes-controller';
 import { AppReleaseController } from './app-release-controller';
 import { AppTextController } from './app-text-controller';
+import { AnnouncementsAdminController, Notifications, NotificationsController } from './notifications';
 import { GrammarNotes } from './grammar-notes';
 import { LegalController } from './legal-controller';
 
@@ -59,10 +60,11 @@ import { LegalController } from './legal-controller';
     OfflineController, CompetitionController, CompetitionAdminController,
     DailyExamController, DailyExamAdminController, DailyExamSchedulerController,
     PaymentController, PaymentAdminController, ProductsController, EntitlementController, SupportController, SupportAdminController,
-    GrammarNotesController, GrammarNotesAdminController],
+    GrammarNotesController, GrammarNotesAdminController,
+    NotificationsController, AnnouncementsAdminController],
   providers: [
     { provide: ENV, useFactory: loadEnvironment },
-    Database, AccountDeletion, Questions, GitHubQuestionImports, GitHubQuestionSource, GrammarNotes, Practice, ProfilePhotoRateLimit, Explanations, Reports, Administration, Assets, FirebaseAuth, FirebaseIdTokens, Access, AuthGuard, PermissionGuard,
+    Database, AccountDeletion, Notifications, Questions, GitHubQuestionImports, GitHubQuestionSource, GrammarNotes, Practice, ProfilePhotoRateLimit, Explanations, Reports, Administration, Assets, FirebaseAuth, FirebaseIdTokens, Access, AuthGuard, PermissionGuard,
     Curriculum,
     LearningClock, LearningSessions, LearningProgress,
     OfflineRateLimit, OfflineCursors, OfflinePacks, OfflineSync,

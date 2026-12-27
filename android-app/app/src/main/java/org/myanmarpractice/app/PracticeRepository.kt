@@ -175,6 +175,10 @@ class PracticeRepository @Inject constructor(
         sessions.authorized { api.report(it, questionId, ReportInput(revisionId, reason.name, details)) }
 
     suspend fun reports(after: String?) = sessions.authorized { api.reports(it, after) }
+    suspend fun notificationSummary(owner: String) = sessions.authorized(owner) { api.notificationSummary(it) }
+    suspend fun notifications(owner: String) = sessions.authorized(owner) { api.notifications(it) }
+    suspend fun markNotificationsRead(owner: String, input: MarkNotificationsReadInput) =
+        sessions.authorized(owner) { api.markNotificationsRead(it, input) }
     suspend fun grammarNotes(owner: String) = sessions.authorized(owner) { api.grammarNotes(it) }
 
     suspend fun image(sessionId: String, itemId: String, assetId: String): Bitmap? =

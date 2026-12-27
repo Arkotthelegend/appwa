@@ -13,6 +13,21 @@ Superadmin-only routes (require `admin.manage` and `superadmin === true`):
 - `PUT /v1/admin/app-release` accepts `{ version, versionCode, versionName, minVersionCode, apkUrl, sha256, notesEn, notesMy }`, validates HTTPS URL (no credentials), 64-hex SHA-256, and `minVersionCode <= versionCode`, enforces optimistic `version` locking (`409` on conflict), and writes an `app_release.publish` audit event.
 - `DELETE /v1/admin/app-release` clears the published release, pauses update prompts, and writes an `app_release.clear` audit event.
 
+## Learner notifications & admin notices
+
+Authenticated learner endpoints (`Authorization: Bearer <Firebase ID token>`):
+- `GET /v1/me/notifications/summary` returns `{ unreadTotal, unreadUpdates, unreadReports, latestId, latestCategory, latestKind, latestTitleEn, latestTitleMy, latestBodyEn, latestBodyMy, latestCreatedAt }` combining unread personal notices and unread published broadcast announcements.
+- `GET /v1/me/notifications` returns `{ unreadTotal, unreadUpdates, unreadReports, unreadReportIds, updates }` where `updates` merges published `AppAnnouncement` entries (`source: "ANNOUNCEMENT"`) and personal `UPDATES` notifications (`source: "PERSONAL"`), newest first (max 50), and `unreadReportIds` lists report UUIDs with unread replies.
+- `POST /v1/me/notifications/read` accepts `{ category?: "UPDATES" | "REPORTS" | "ALL", id?: uuid, source?: "ANNOUNCEMENT" | "PERSONAL" }` and returns refreshed `{ unreadTotal, unreadUpdates, unreadReports }`.
+
+Resolving a question report automatically creates a `REPORTS` / `REPORT_REPLY` notification; payment review outcomes (`APPROVED`, `REJECTED`, `ON_HOLD`, `MORE_INFO_REQUIRED`) and support ticket replies automatically create `UPDATES` notifications.
+
+Admin notice routes (require `admin.manage`):
+- `GET /v1/admin/announcements` lists up to 100 announcements newest first.
+- `POST /v1/admin/announcements` creates an announcement (`{ kind: "UPDATE" | "ANNOUNCEMENT", titleEn, titleMy, bodyEn, bodyMy, published? }`) and records an `announcement.create` audit event.
+- `PATCH /v1/admin/announcements/:id` updates an announcement (partial fields supported) and records an `announcement.update` audit event.
+- `DELETE /v1/admin/announcements/:id` deletes an announcement and records an `announcement.delete` audit event.
+
 Authenticated `GET /v1/admin/notes` lists summaries. Append `/:id` for the working document. POST to the collection with optional id, working version (0 for new or untouched), status DRAFT, PUBLISHED or ARCHIVED, and note. A note contains title, group, items (q/a), noteBlocks (type/text) and pictures (caption/data URL). Groups use G10–G12 with poetry, prose, play or figures for Myanmar, phy/definitions or phy/formulas, chem/definitions, eco/definitions, en/dialogues or en/qa. Max request 5 MiB. The response includes the saved working document with processed images. Stale writes return 409. [Permissions](AUTHENTICATION.md#subject-notes) · [Limits](ADMIN_CMS.md#subject-notes)
 
 ## Android app text

@@ -41,6 +41,7 @@ enum class Screen {
     CompetitionRatings, CompetitionHistory, CompetitionResult,
     DailyExamDetails, DailyExamResult, DailyExamLeaderboard,
     GrammarTopics, GrammarDetail, MyanmarNotes, SubjectNotes,
+    Notifications,
 }
 
 enum class ReportReason(@get:StringRes val label: Int) {
@@ -64,6 +65,17 @@ data class LearningRun(
         if (to !in session.items.indices || (session.mode == Mode.PRACTICE && item.feedback == null)) this
         else copy(index = to, draft = emptySet(), typed = "")
 }
+
+data class NotificationsUi(
+    val tab: NotificationsTab = NotificationsTab.UPDATES,
+    val unreadTotal: Int = 0,
+    val unreadUpdates: Int = 0,
+    val unreadReports: Int = 0,
+    val updates: List<LearnerNotificationItem> = emptyList(),
+    val highlightedUpdateIds: Set<String> = emptySet(),
+    val highlightedReportIds: Set<String> = emptySet(),
+    val loading: Boolean = false,
+)
 
 data class PracticeState(
     val screen: Screen = Screen.Login,
@@ -120,6 +132,7 @@ data class PracticeState(
     val grammarCatalog: GrammarCatalog? = null,
     val grammarSyncing: Boolean = false,
     val appUpdate: AppUpdateUi = AppUpdateUi(),
+    val notifications: NotificationsUi = NotificationsUi(),
 ) {
     val questionKey: String?
         get() = if (screen == Screen.Question) run?.let { it.session.items.getOrNull(it.index)?.id } else null
@@ -154,6 +167,7 @@ class PracticeViewModel @Inject constructor(
     private var dashboardRequest: Job? = null
     private var dashboardCards: Job? = null
     private var accessRequest: Job? = null
+    private var notificationSummaryRequest: Job? = null
     private val pendingNoticeAcknowledgements = mutableSetOf<String>()
     private var profilePhotoRequest: Job? = null
     private var profilePhotoReading = false
@@ -1176,6 +1190,15 @@ class PracticeViewModel @Inject constructor(
         }
     }
 
+    fun openNotificationsFromSystemAlert(tab: NotificationsTab) {
+        viewModelScope.launch {
+            val ready = withTimeoutOrNull(15_000) {
+                state.first { !it.busy && it.account != null }
+            } ?: return@launch
+            if (ready.screen != Screen.Question) openNotifications(tab)
+        }
+    }
+
     fun openDailyExamDetails() = requireCurriculumThen {
         perform {
             mutable.update { it.copy(screen = Screen.DailyExamDetails, dailyExam = it.dailyExam.copy(confirmStartOpen = false, error = null)) }
@@ -1514,11 +1537,191 @@ class PracticeViewModel @Inject constructor(
         }
     }
 
-    fun reports(more: Boolean = false) = perform {
-        val after = if (more) mutable.value.nextReport ?: return@perform else null
-        mutable.update { it.copy(screen = Screen.Reports) }
-        val page = repository.reports(after)
-        mutable.update { it.copy(reports = if (more) it.reports + page.items else page.items, nextReport = page.next) }
+    fun reports(more: Boolean = false) {
+        if (!more) {
+            openNotifications(NotificationsTab.REPORTS)
+            return
+        }
+        perform {
+            val after = mutable.value.nextReport ?: return@perform
+            val page = repository.reports(after)
+            mutable.update { it.copy(reports = it.reports + page.items, nextReport = page.next) }
+        }
+    }
+
+    fun openNotifications(tab: NotificationsTab = NotificationsTab.UPDATES) = perform {
+        val owner = owner()
+        mutable.update {
+            it.copy(
+                screen = Screen.Notifications,
+                notifications = it.notifications.copy(tab = tab, loading = true),
+            )
+        }
+        try {
+            loadNotificationsData(owner, tab, markActiveTab = true)
+        } finally {
+            mutable.update { it.copy(notifications = it.notifications.copy(loading = false)) }
+        }
+    }
+
+    fun selectNotificationsTab(tab: NotificationsTab) {
+        val current = mutable.value
+        val owner = current.account?.id ?: return
+        val shouldMark = (tab == NotificationsTab.UPDATES && current.notifications.unreadUpdates > 0) ||
+            (tab == NotificationsTab.REPORTS && current.notifications.unreadReports > 0)
+        mutable.update { it.copy(notifications = it.notifications.copy(tab = tab)) }
+        if (shouldMark && offlineSettings.connected()) {
+            viewModelScope.launch { markNotificationsTabRead(owner, tab) }
+        }
+        if (tab == NotificationsTab.REPORTS && current.reports.isEmpty() && !current.busy && offlineSettings.connected()) {
+            refreshNotificationsScreen()
+        }
+    }
+
+    fun refreshNotificationsScreen() = perform {
+        val owner = owner()
+        val tab = mutable.value.notifications.tab
+        mutable.update { it.copy(notifications = it.notifications.copy(loading = true)) }
+        try {
+            loadNotificationsData(owner, tab, markActiveTab = true)
+        } finally {
+            mutable.update { it.copy(notifications = it.notifications.copy(loading = false)) }
+        }
+    }
+
+    fun openNotificationUpdateAction(item: LearnerNotificationItem) {
+        when (item.kind) {
+            "PAYMENT_REVIEW" -> accountAccess()
+            "SUPPORT_REPLY" -> support()
+        }
+    }
+
+    fun openAppUpdateFromNotifications() {
+        val current = mutable.value.appUpdate
+        if (current.available != null) {
+            mutable.update { it.copy(appUpdate = it.appUpdate.copy(dismissed = false)) }
+        } else {
+            checkAppUpdate(manual = true)
+        }
+    }
+
+    fun pollNotifications() {
+        val current = mutable.value
+        val owner = current.account?.id ?: return
+        if (current.screen == Screen.Question || !offlineSettings.connected()) return
+        refreshNotificationSummary(owner)
+    }
+
+    private suspend fun loadNotificationsData(owner: String, tab: NotificationsTab, markActiveTab: Boolean) {
+        if (!offlineSettings.connected()) {
+            mutable.update { it.copy(offline = true) }
+            return
+        }
+        coroutineScope {
+            val feedDeferred = async {
+                try {
+                    repository.notifications(owner)
+                } catch (error: HttpException) {
+                    if (error.code() != 404) throw error
+                    error.response()?.errorBody()?.close()
+                    null
+                }
+            }
+            val reportsDeferred = async { repository.reports(null) }
+            val feed = feedDeferred.await()
+            val reportPage = reportsDeferred.await()
+            val unreadUpdateIds = feed?.updates?.filter { !it.read }?.map { it.id }?.toSet().orEmpty()
+            val unreadReportIds = feed?.unreadReportIds?.toSet().orEmpty()
+            if (feed != null) {
+                val seenIds = mutableListOf<String>()
+                if (tab == NotificationsTab.UPDATES) seenIds.addAll(unreadUpdateIds)
+                if (tab == NotificationsTab.REPORTS) seenIds.addAll(unreadReportIds)
+                recordSeenNotificationIds(context, owner, seenIds)
+            }
+            mutable.update { state ->
+                if (state.account?.id != owner) return@update state
+                state.copy(
+                    offline = false,
+                    reports = reportPage.items,
+                    nextReport = reportPage.next,
+                    notifications = state.notifications.copy(
+                        unreadTotal = feed?.unreadTotal ?: state.notifications.unreadTotal,
+                        unreadUpdates = feed?.unreadUpdates ?: state.notifications.unreadUpdates,
+                        unreadReports = feed?.unreadReports ?: state.notifications.unreadReports,
+                        updates = feed?.updates ?: state.notifications.updates,
+                        highlightedUpdateIds = if (tab == NotificationsTab.UPDATES && unreadUpdateIds.isNotEmpty()) {
+                            unreadUpdateIds
+                        } else {
+                            state.notifications.highlightedUpdateIds
+                        },
+                        highlightedReportIds = if (tab == NotificationsTab.REPORTS && unreadReportIds.isNotEmpty()) {
+                            unreadReportIds
+                        } else {
+                            state.notifications.highlightedReportIds
+                        },
+                    ),
+                )
+            }
+            if (markActiveTab && feed != null) {
+                val hasUnread = (tab == NotificationsTab.UPDATES && feed.unreadUpdates > 0) ||
+                    (tab == NotificationsTab.REPORTS && feed.unreadReports > 0)
+                if (hasUnread) markNotificationsTabRead(owner, tab)
+            }
+        }
+    }
+
+    private suspend fun markNotificationsTabRead(owner: String, tab: NotificationsTab) {
+        try {
+            val result = repository.markNotificationsRead(owner, MarkNotificationsReadInput(category = tab.wire))
+            mutable.update { state ->
+                if (state.account?.id != owner) return@update state
+                state.copy(
+                    notifications = state.notifications.copy(
+                        unreadTotal = result.unreadTotal,
+                        unreadUpdates = result.unreadUpdates,
+                        unreadReports = result.unreadReports,
+                    ),
+                )
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Keep UI responsive; unread count will sync again on next refresh.
+        }
+    }
+
+    private fun refreshNotificationSummary(owner: String) {
+        if (notificationSummaryRequest?.isActive == true) return
+        notificationSummaryRequest = viewModelScope.launch {
+            try {
+                val summary = repository.notificationSummary(owner)
+                val latest = mutable.value
+                if (latest.account?.id != owner) return@launch
+                val viewingSameTab = latest.screen == Screen.Notifications &&
+                    latest.notifications.tab.wire == summary.latestCategory
+                if (!viewingSameTab) {
+                    maybePostSystemNotification(context, owner, summary)
+                } else {
+                    summary.latestId?.let { recordSeenNotificationIds(context, owner, listOf(it)) }
+                }
+                mutable.update { state ->
+                    if (state.account?.id != owner) return@update state
+                    state.copy(
+                        notifications = state.notifications.copy(
+                            unreadTotal = summary.unreadTotal,
+                            unreadUpdates = summary.unreadUpdates,
+                            unreadReports = summary.unreadReports,
+                        ),
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: HttpException) {
+                if (error.code() == 404) error.response()?.errorBody()?.close()
+            } catch (_: Exception) {
+                // Keep the previous unread count through transient outages.
+            }
+        }
     }
 
     suspend fun image(sessionId: String, itemId: String, assetId: String) =
@@ -1539,6 +1742,7 @@ class PracticeViewModel @Inject constructor(
     }
 
     private fun refreshAccess(owner: String) {
+        refreshNotificationSummary(owner)
         if (accessRequest?.isActive == true) return
         accessRequest = viewModelScope.launch {
             try {
@@ -2096,6 +2300,7 @@ class PracticeViewModel @Inject constructor(
         dashboardRequest?.cancel()
         dashboardCards?.cancel()
         accessRequest?.cancel()
+        notificationSummaryRequest?.cancel()
         pendingNoticeAcknowledgements.clear()
         profilePhotoRequest?.cancel()
         offlineAccessWatch?.cancel()

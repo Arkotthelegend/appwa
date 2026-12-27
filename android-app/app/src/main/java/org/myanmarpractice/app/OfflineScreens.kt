@@ -284,7 +284,7 @@ internal fun OfflineSetup(state: PracticeState, vm: PracticeViewModel) {
     StudyBanner(illustration = R.drawable.reed_3d_download) {
         Title(stringResource(R.string.practice_offline))
         val name = state.local.selectedPack?.topicName ?: state.setup.subject?.name
-        name?.let { Text(it, color = StudyBannerTint) }
+        name?.let { Text(it, color = studyBannerTint()) }
     }
     if (state.setup.available == null) {
         PracticeSteps(state, vm)

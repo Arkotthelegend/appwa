@@ -209,7 +209,7 @@ private fun CompetitionDetails(state: PracticeState, vm: PracticeViewModel) {
     }
     StudyBanner {
         Title(event.title)
-        Text(event.subject.name, color = StudyBannerTint)
+        Text(event.subject.name, color = studyBannerTint())
         CompetitionStatus(event.status)
     }
     CompetitionSchedule(event)
@@ -287,7 +287,7 @@ private fun Leaderboard(ui: CompetitionUi, vm: PracticeViewModel) {
     StudyBanner(primary = true, illustration = R.drawable.reed_3d_trophy) {
         Title(stringResource(R.string.leaderboard))
         if (board != null) {
-            Text(board.title, color = StudyBannerTint, style = MaterialTheme.typography.bodyMedium)
+            Text(board.title, color = studyBannerTint(), style = MaterialTheme.typography.bodyMedium)
             CompetitionStatus(board.status)
         }
     }

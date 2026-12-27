@@ -1499,6 +1499,78 @@
     "en": "Answer shown",
     "my": "အဖြေကို ပြထားသည်"
   },
+  "notifications": {
+    "en": "Notifications",
+    "my": "အသိပေးချက်များ"
+  },
+  "notifications_app_update_badge": {
+    "en": "App update",
+    "my": "အက်ပ်အပ်ဒိတ်"
+  },
+  "notifications_bell": {
+    "en": "Open notifications",
+    "my": "အသိပေးချက်များ ဖွင့်ရန်"
+  },
+  "notifications_bell_unread": {
+    "en": "%1$d unread notifications",
+    "my": "မဖတ်ရသေးသော အသိပေးချက် %1$d ခု"
+  },
+  "notifications_channel_name": {
+    "en": "Updates & replies",
+    "my": "အပ်ဒိတ်နှင့် အကြောင်းပြန်ချက်များ"
+  },
+  "notifications_kind_announcement": {
+    "en": "Announcement",
+    "my": "ကြေညာချက်"
+  },
+  "notifications_kind_payment": {
+    "en": "Payment",
+    "my": "ငွေပေးချေမှု"
+  },
+  "notifications_kind_support": {
+    "en": "Support",
+    "my": "အကူအညီ"
+  },
+  "notifications_kind_update": {
+    "en": "Update",
+    "my": "အပ်ဒိတ်"
+  },
+  "notifications_new_badge": {
+    "en": "New",
+    "my": "အသစ်"
+  },
+  "notifications_new_reply_badge": {
+    "en": "New reply",
+    "my": "အကြောင်းပြန်ချက်အသစ်"
+  },
+  "notifications_permission_body": {
+    "en": "Get notified right away when an admin replies to your question report or posts a new update.",
+    "my": "မေးခွန်းတိုင်ကြားချက် အကြောင်းပြန်ချက်နှင့် အပ်ဒိတ်အသစ်များ ရောက်လာပါက ချက်ချင်း သိရှိနိုင်ရန် ဖုန်းအသိပေးချက်ကို ဖွင့်ထားပါ။"
+  },
+  "notifications_permission_enable": {
+    "en": "Enable",
+    "my": "ဖွင့်ရန်"
+  },
+  "notifications_permission_title": {
+    "en": "Turn on notifications?",
+    "my": "အသိပေးချက်များ ဖွင့်ထားမလား။"
+  },
+  "notifications_tab_reports": {
+    "en": "My reports",
+    "my": "တိုင်ကြားချက်များ"
+  },
+  "notifications_tab_updates": {
+    "en": "Updates & Account",
+    "my": "အပ်ဒိတ်နှင့် အကောင့်"
+  },
+  "notifications_updates_empty": {
+    "en": "No updates or notices yet.",
+    "my": "အပ်ဒိတ် သို့မဟုတ် အသိပေးချက် မရှိသေးပါ။"
+  },
+  "notifications_view_requests": {
+    "en": "View requests",
+    "my": "တောင်းဆိုချက်များ ကြည့်ရန်"
+  },
   "offline_answers_saved": {
     "en": "Offline practice · Answers are saved on this phone",
     "my": "အော့ဖ်လိုင်း လေ့ကျင့်မှု · အဖြေတွေကို ဒီဖုန်းထဲမှာ သိမ်းထားပါတယ်"

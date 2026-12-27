@@ -44,6 +44,8 @@ export class AccountDeletion {
       await tx.dailyQuestionAllowance.deleteMany({ where: { userId } });
       await tx.offlineQuestionPermit.deleteMany({ where: { userId } });
       await tx.paymentNotice.deleteMany({ where: { userId } });
+      await tx.announcementRead.deleteMany({ where: { userId } });
+      await tx.learnerNotification.deleteMany({ where: { userId } });
       await tx.syncEventReceipt.deleteMany({ where: { userId } });
 
       // Order matters: QuestionBookmark_sync trigger writes to BookmarkSyncState on delete.

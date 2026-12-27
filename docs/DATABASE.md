@@ -50,6 +50,10 @@ Migration `20261129030000_membership_policy` adds `DailyQuestionAllowance`, keye
 
 The migration adds the `ON_HOLD` payment state and `PaymentNotice`. Hold and full-plan approval notices reference the corresponding immutable review event. The approval, entitlement grant and notice commit together. Existing grants, payment histories and portal submissions retain their existing scope and duration. [Migration](../backend/prisma/migrations/20261129030000_membership_policy/migration.sql)
 
+## Learner notifications and announcements
+
+Migration `20261227000000_learner_notifications` adds `AppAnnouncement` (broadcast EN/MY updates and announcements), `AnnouncementRead` (per-user read receipt composite key `userId, announcementId`, cascading on delete), and `LearnerNotification` (per-user `UPDATES`/`REPORTS` alerts generated automatically on question report resolutions, payment reviews, and support replies, cascading on delete). Account deletion explicitly removes `AnnouncementRead` and `LearnerNotification` rows. [Migration](../backend/prisma/migrations/20261227000000_learner_notifications/migration.sql)
+
 ## Profile photos
 
 `ProfilePhoto` holds one row per internal `AppUser.id`. A database constraint caps the full WebP `BYTEA` at 64 KiB, the foreign key cascades account deletion, and one upsert replaces the bytes atomically. Removing the photo deletes its live row. The additive migration requires no backfill. Existing accounts display the default icon until they upload. PostgreSQL backups include saved photos. [Profile photo migration](../backend/prisma/migrations/20261129000000_profile_photo/migration.sql)

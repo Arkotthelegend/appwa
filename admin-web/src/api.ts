@@ -281,6 +281,7 @@ export type ExplanationTask = {
 };
 export type ReportRow = {
   id: string; revisionId: string; reasonCode: string; reason: string; status: string; priority: string;
+  user?: PersonSummary | null;
   assigneeId: string | null; assignee?: PersonSummary | null; resolution: string | null; createdAt: string; version: number;
   revision: { questionId: string; number: number; prompt: string; topic: { name: string; subject: { id: string; name: string } } };
   events?: { id: string; actorId: string; actor?: PersonSummary | null; action: string; createdAt: string; detail: Record<string, unknown> }[];

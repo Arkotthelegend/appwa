@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,13 +37,28 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+internal val NotificationBadgeFill = Color(0xFFDC2626)
+internal val NotificationBadgeInk = Color.White
+
+private val CompactBadgeTextStyle = TextStyle(
+    fontSize = 10.sp,
+    lineHeight = 11.sp,
+    fontWeight = FontWeight.Bold,
+    fontFeatureSettings = "tnum",
+    platformStyle = PlatformTextStyle(includeFontPadding = false),
+)
 
 @Composable
 internal fun NotificationBellButton(
@@ -61,48 +77,53 @@ internal fun NotificationBellButton(
     IconButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.semantics { contentDescription = label },
+        modifier = Modifier.size(48.dp).semantics { contentDescription = label },
     ) {
-        val inset = if (dark) {
-            Modifier.size(36.dp)
-                .background(ReedDarkLayers.ControlWell, CircleShape)
-                .border(1.dp, ReedDarkLayers.controlEdge, CircleShape)
-        } else {
-            Modifier.size(36.dp)
-        }
-        Box(inset, contentAlignment = Alignment.Center) {
-            Icon(
-                painterResource(R.drawable.ic_notifications_bell),
-                contentDescription = null,
-                tint = colors.onSurface,
-                modifier = Modifier.size(21.dp),
-            )
+        Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+            val inset = if (dark) {
+                Modifier.size(36.dp)
+                    .background(ReedDarkLayers.ControlWell, CircleShape)
+                    .border(1.dp, ReedDarkLayers.controlEdge, CircleShape)
+            } else {
+                Modifier.size(36.dp)
+            }
+            Box(inset, contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(R.drawable.ic_notifications_bell),
+                    contentDescription = null,
+                    tint = colors.onSurface,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
             if (unreadCount > 0) {
                 val badgeText = if (unreadCount > 99) "99+" else unreadCount.toString()
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = 3.dp, y = (-2).dp)
-                        .widthIn(min = 18.dp)
-                        .background(colors.error, CircleShape)
-                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                        .offset(x = 1.dp, y = 1.dp)
+                        .height(17.dp)
+                        .widthIn(min = 17.dp)
+                        .background(NotificationBadgeFill, CircleShape)
+                        .border(1.5.dp, colors.background, CircleShape)
+                        .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         badgeText,
-                        color = colors.onError,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
+                        color = NotificationBadgeInk,
+                        style = CompactBadgeTextStyle,
                         maxLines = 1,
+                        softWrap = false,
                     )
                 }
             } else if (hasAppUpdate) {
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = (-2).dp, y = 2.dp)
-                        .size(9.dp)
-                        .background(colors.primary, CircleShape),
+                        .offset(x = (-1).dp, y = 3.dp)
+                        .size(10.dp)
+                        .background(colors.primary, CircleShape)
+                        .border(1.5.dp, colors.background, CircleShape),
                 )
             }
         }
@@ -191,16 +212,18 @@ private fun TabLabelWithBadge(text: String, count: Int) {
         if (count > 0) {
             Box(
                 Modifier
-                    .widthIn(min = 20.dp)
+                    .height(18.dp)
+                    .widthIn(min = 18.dp)
                     .background(colors.primaryContainer, CircleShape)
-                    .padding(horizontal = 6.dp, vertical = 1.dp),
+                    .padding(horizontal = 5.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     if (count > 99) "99+" else count.toString(),
                     color = colors.onPrimaryContainer,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = CompactBadgeTextStyle,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }

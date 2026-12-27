@@ -50,6 +50,7 @@ class ReedPaletteTest {
     @Test fun illustrationSurfacesAndExamTimerKeepTheirTextContrast() {
         assertContrast("pressed action", ReedPalette.OnPrimary, ReedPalette.PrimaryPressed, 4.5f)
         assertContrast("urgent exam timer", ReedPalette.Warning, ReedPalette.WarningContainer, 4.5f)
+        assertContrast("notification badge", NotificationBadgeInk, NotificationBadgeFill, 4.5f)
     }
 
     @Test fun studyBannerAdaptsToLightAndDarkThemesWithContrast() {

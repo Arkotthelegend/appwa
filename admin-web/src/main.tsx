@@ -30,6 +30,7 @@ import type { SearchChanges } from './adminLocation';
 import { Button } from './components/ui/button';
 import { githubImportLabels } from './githubImportLabels';
 import { AdminLoading } from './AdminLoading';
+import { AdminNotificationCenter } from './AdminNotifications';
 import { ThemeToggle } from './ThemeToggle';
 import { useWorkspaceResource } from './useWorkspaceResource';
 import type { SalesTotals } from './PaymentSales';
@@ -326,8 +327,10 @@ function Workspace({ email }: { email: string | null }) {
   const activePage = activeSection.value;
   const hasWorkspace = !loading && !!account?.permissions.includes('admin:read');
   const scope = hasWorkspace && account ? [account.id, ...account.permissions].join() : undefined;
-  const needsCatalog = ['catalog', 'questions', 'reports', 'support', 'competitions', 'payments'].includes(activePage);
-  const dashboardData = useWorkspaceResource<Dashboard>('/admin/dashboard', scope, hasWorkspace && activePage === 'dashboard', 30_000);
+  const needsCatalog =
+    ['catalog', 'questions', 'reports', 'competitions', 'payments'].includes(activePage) ||
+    (activePage === 'support' && search.get('view') === 'reports');
+  const dashboardData = useWorkspaceResource<Dashboard>('/admin/dashboard', scope, hasWorkspace, 30_000, 60_000);
   const canSeeSales = can('payment.read') && can('admin.manage');
   const salesData = useWorkspaceResource<SalesTotals>('/admin/payment-sales?summary=1', scope,
     hasWorkspace && activePage === 'dashboard' && canSeeSales, 30_000);
@@ -336,6 +339,15 @@ function Workspace({ email }: { email: string | null }) {
   const deskError = activePage === 'dashboard' ? dashboardData.error : needsCatalog ? catalogData.error : undefined;
   const visibleError = accountError || error || deskError;
   const dashboardPending = hasWorkspace && activePage === 'dashboard' && !dashboardData.data && !dashboardData.error;
+  const refreshDashboard = () => {
+    dashboardData.invalidate();
+    void dashboardData.load(true).catch(() => { /* Shown by desk error banner if on overview. */ });
+  };
+  const navBadges: Partial<Record<Section, number>> = dashboardData.data ? {
+    support: (dashboardData.data.openTickets ?? 0) + (dashboardData.data.openReports ?? 0),
+    payments: dashboardData.data.pendingPayments ?? 0,
+    questions: dashboardData.data.awaitingReview + (dashboardData.data.approved ?? 0),
+  } : {};
   const githubImportOpen = activePage === 'questions' && search.get('import') === 'github' && can('question.create');
   const questionCatalogOpen = (activePage === 'questions' && search.get('view') === 'catalog' && (can('catalog:write') || canReadQuestions)) || activePage === 'catalog';
   const record = hasWorkspace && activePage === 'questions' && !githubImportOpen && !questionCatalogOpen ? search.get('record') : null;
@@ -367,6 +379,19 @@ function Workspace({ email }: { email: string | null }) {
         <Brand />
         <div className="account">
           <LanguageToggle />
+          {hasWorkspace && (
+            <AdminNotificationCenter
+              dashboard={dashboardData.data}
+              loadedAt={dashboardData.loadedAt}
+              onRefresh={refreshDashboard}
+              onSupport={canSupport ? () => showPage('support', { status: 'OPEN' }) : undefined}
+              onReports={canReadReports ? () => showPage('support', { view: 'reports', status: 'OPEN' }) : undefined}
+              onPayments={can('payment.read') ? () => showPage('payments', { status: 'SUBMITTED' }) : undefined}
+              onReview={canReadQuestions ? () => showPage('questions', { status: 'IN_REVIEW' }) : undefined}
+              onPublish={canReadQuestions && can('question.publish') ? () => showPage('questions', { status: 'APPROVED' }) : undefined}
+              onDailyExamAutomation={can('competition.manage') ? () => showPage('competitions') : undefined}
+            />
+          )}
           <ThemeToggle />
           {email && (
             <div className="account-badge">
@@ -418,6 +443,7 @@ function Workspace({ email }: { email: string | null }) {
               {title && <p className="nav-section-title">{t(title)}</p>}
               {entries.map(({ value, label }) => {
                 const Icon = sectionIcons[value];
+                const badge = navBadges[value] ?? 0;
                 return <a key={value} href={value === 'dashboard' ? window.location.pathname : '?desk=' + value}
                   aria-current={activePage === value || (value === 'questions' && activePage === 'catalog') || (value === 'support' && activePage === 'reports') || (value === 'people' && activePage === 'audit') ? 'page' : undefined}
                   onClick={(event) => {
@@ -428,7 +454,8 @@ function Workspace({ email }: { email: string | null }) {
                     showPage(value);
                   }}>
                   <Icon className="nav-icon" aria-hidden="true" />
-                  <span>{label}</span>
+                  <span className="nav-label">{label}</span>
+                  {badge > 0 && <span className={`nav-badge ${value === 'support' || value === 'payments' ? 'is-urgent' : ''}`}>{badge > 99 ? '99+' : badge}</span>}
                 </a>;
               })}
             </div>;
@@ -486,11 +513,14 @@ function Workspace({ email }: { email: string | null }) {
               <AdminOverview
                 dashboard={dashboardData.data}
                 opening={opening}
+                lastLoadedAt={dashboardData.loadedAt}
+                onRefresh={refreshDashboard}
                 onQuestion={canReadQuestions ? (id) => void open(id) : undefined}
                 onReview={canReadQuestions ? () => showPage('questions', { status: 'IN_REVIEW' }) : undefined}
                 onPublish={canReadQuestions && can('question.publish') ? () => showPage('questions', { status: 'APPROVED' }) : undefined}
                 onExplanations={canOpenExplanations ? () => showPage('explanations', { mine: 'true' }) : undefined}
                 onReports={canReadReports ? () => showPage('support', { view: 'reports', mine: 'true', status: 'OPEN' }) : undefined}
+                onOpenReportsAll={canReadReports ? () => showPage('support', { view: 'reports', status: 'OPEN' }) : undefined}
                 onPayments={can('payment.read') ? () => showPage('payments', { status: 'SUBMITTED' }) : undefined}
                 sales={canSeeSales ? salesData.data : undefined}
                 salesFailed={canSeeSales && !!salesData.error}
@@ -652,6 +682,9 @@ function Workspace({ email }: { email: string | null }) {
                 canSupport={canSupport}
                 canReports={canReadReports}
                 forcedView={activePage === 'reports' ? 'reports' : undefined}
+                openTickets={dashboardData.data?.openTickets}
+                openReports={dashboardData.data?.openReports}
+                onQueueChange={refreshDashboard}
               />
             )}
           </Suspense>

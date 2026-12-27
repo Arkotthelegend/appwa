@@ -679,13 +679,15 @@ internal fun PracticeHeader(
                     }
                 }
             }
-            NotificationBellButton(
-                unreadCount = state.notifications.unreadTotal,
-                hasAppUpdate = state.appUpdate.available != null,
-                enabled = !busy,
-                onClick = openNotifications,
-            )
-            ThemeToggle(toggleTheme)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NotificationBellButton(
+                    unreadCount = state.notifications.unreadTotal,
+                    hasAppUpdate = state.appUpdate.available != null,
+                    enabled = !busy,
+                    onClick = openNotifications,
+                )
+                ThemeToggle(toggleTheme)
+            }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     } else {

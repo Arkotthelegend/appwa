@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronRight, Send } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ChevronLeft, ChevronRight, RefreshCw, Search, Send, X } from 'lucide-react';
 import { api, message, personLabel, query, type PersonSummary, type Subject } from './api';
 import { type QueueLocation } from './adminLocation';
 import { Button } from './components/ui/button';
@@ -27,23 +27,33 @@ type Ticket = TicketRow & {
 type StaffMember = { id: string; displayName: string | null; email: string | null };
 type Page = { items: TicketRow[]; next: number | null };
 
-function useTicketData<T>(path: string | undefined, revision: number) {
+function useTicketData<T>(path: string | undefined, revision: number, keepPrevious = false) {
   const key = path && path + '#' + revision;
-  const [result, setResult] = useState<{ key: string; data?: T; error?: string }>();
+  const [result, setResult] = useState<{ key: string; path: string; data?: T; error?: string }>();
   useEffect(() => {
     if (!key || !path) return;
     const controller = new AbortController();
-    setResult(undefined);
     void api<T>(path, { signal: controller.signal })
       .then((data) => {
-        if (!controller.signal.aborted) setResult({ key, data });
+        if (!controller.signal.aborted) setResult({ key, path, data });
       })
       .catch((failure) => {
-        if (!controller.signal.aborted) setResult({ key, error: message(failure) });
+        if (!controller.signal.aborted) {
+          setResult((prev) => ({
+            key,
+            path,
+            data: keepPrevious && prev?.path === path ? prev.data : undefined,
+            error: message(failure),
+          }));
+        }
       });
     return () => controller.abort();
-  }, [key, path]);
-  return key && result?.key === key ? result : undefined;
+  }, [key, path, keepPrevious]);
+
+  const exact = key && result?.key === key ? result : undefined;
+  if (exact) return { data: exact.data, error: exact.error, loading: false };
+  const stale = keepPrevious && path && result?.path === path ? result.data : undefined;
+  return { data: stale, error: undefined, loading: true };
 }
 
 type DeskProps = QueueLocation & {
@@ -54,6 +64,9 @@ type DeskProps = QueueLocation & {
   canSupport?: boolean;
   canReports?: boolean;
   forcedView?: 'reports';
+  openTickets?: number | null;
+  openReports?: number | null;
+  onQueueChange?: () => void;
 };
 
 export function SupportDesk(props: DeskProps) {
@@ -76,28 +89,31 @@ export function SupportDesk(props: DeskProps) {
     setVisited((current) => (current.has(view) ? current : new Set([...current, view])));
   }, [view]);
 
-  const tabs = [
-    ...(canSupport ? ([['inbox', labels.inbox]] as const) : []),
-    ...(canReports ? ([['reports', lang === 'en' ? 'Question reports' : 'မေးခွန်း တိုင်ကြားချက်များ']] as const) : []),
+  const tabs: { id: string; label: string; badge?: number | null }[] = [
+    ...(canSupport ? [{ id: 'inbox', label: labels.inbox, badge: props.openTickets }] : []),
+    ...(canReports
+      ? [{ id: 'reports', label: lang === 'en' ? 'Question reports' : 'မေးခွန်း တိုင်ကြားချက်များ', badge: props.openReports }]
+      : []),
     ...(canSupport
-      ? ([
-          ['knowledge', labels.title],
-          ['ai', labels.aiSettings],
-        ] as const)
+      ? [
+          { id: 'knowledge', label: labels.title },
+          { id: 'ai', label: labels.aiSettings },
+        ]
       : []),
   ];
 
   return (
     <section className="stack">
       <div className="desk-tabs" role="group" aria-label={labels.workspace}>
-        {tabs.map(([id, label]) => (
+        {tabs.map(({ id, label, badge }) => (
           <button
             type="button"
             key={id}
             aria-current={view === id ? 'page' : undefined}
             onClick={() => props.updateSearch({ view: id === defaultView ? undefined : id, record: undefined, offset: undefined })}
           >
-            {label}
+            <span>{label}</span>
+            {badge != null && badge > 0 && <span className="desk-tab-badge">{badge > 99 ? '99+' : badge}</span>}
           </button>
         ))}
       </div>
@@ -116,25 +132,58 @@ export function SupportDesk(props: DeskProps) {
           <TicketInbox {...props} />
         </div>
       )}
-      {canReports && view === 'reports' && props.can && props.catalog && props.onEditQuestion && (
-        <ReportInbox
-          search={props.search}
-          updateSearch={props.updateSearch}
-          can={props.can}
-          catalog={props.catalog}
-          userId={props.userId}
-          onEdit={props.onEditQuestion}
-        />
+      {canReports && (view === 'reports' || visited.has('reports')) && props.can && props.catalog && props.onEditQuestion && (
+        <div hidden={view !== 'reports'}>
+          <ReportInbox
+            search={props.search}
+            updateSearch={props.updateSearch}
+            can={props.can}
+            catalog={props.catalog}
+            userId={props.userId}
+            onEdit={props.onEditQuestion}
+            onQueueChange={props.onQueueChange}
+          />
+        </div>
       )}
     </section>
   );
 }
 
-function TicketInbox({ search, updateSearch, userId }: DeskProps) {
-  const { t, formatDate } = useI18n();
+const ticketReplyTemplates = {
+  en: [
+    'Thank you for reaching out. We have checked your account and updated your request.',
+    'Please update to the latest version of Reed and try again. Let us know if the issue continues.',
+    'We received your message and are reviewing this with our team. Thank you for your patience.',
+  ],
+  my: [
+    'ဆက်သွယ်ပေးတဲ့အတွက် ကျေးဇူးတင်ပါတယ်။ သင့်အကောင့်ကို စစ်ဆေးပြီး ဆောင်ရွက်ပေးထားပါတယ်။',
+    'Reed ဗားရှင်းအသစ်ကို အပ်ဒိတ်လုပ်ပြီး ပြန်စမ်းကြည့်ပါ။ ဆက်ဖြစ်နေရင် ထပ်မံအကြောင်းကြားပေးပါ။',
+    'သင့်တောင်းဆိုချက်ကို လက်ခံရရှိပြီး အဖွဲ့မှ စစ်ဆေးဆောင်ရွက်နေပါတယ်။ ခဏစောင့်ပေးတဲ့အတွက် ကျေးဇူးတင်ပါတယ်။',
+  ],
+} as const;
+
+function TicketInbox({ search, updateSearch, userId, onQueueChange }: DeskProps) {
+  const { t, lang, formatDate } = useI18n();
   const labels = useSupportLabels();
   const [revision, setRevision] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [term, setTerm] = useState('');
+  const [agents, setAgents] = useState<StaffMember[]>();
+  const [agentsError, setAgentsError] = useState('');
+
+  // Lift staff list fetch to inbox level so clicking tickets doesn't re-fetch it every time.
+  useEffect(() => {
+    const controller = new AbortController();
+    void api<StaffMember[]>('/admin/support/staff', { signal: controller.signal })
+      .then((value) => {
+        if (!controller.signal.aborted) setAgents(value);
+      })
+      .catch((failure) => {
+        if (!controller.signal.aborted) setAgentsError(message(failure));
+      });
+    return () => controller.abort();
+  }, []);
+
   const status = ticketStates.find((value) => value === search.get('status')) ?? '';
   const assignment = search.get('assignment');
   const filterAssignment = assignment === 'mine' || assignment === 'unassigned' ? assignment : '';
@@ -143,10 +192,11 @@ function TicketInbox({ search, updateSearch, userId }: DeskProps) {
   const detailPanel = useRef<HTMLElement>(null);
   const previousPick = useRef(picked);
   useEffect(() => {
-    if (picked) detailPanel.current?.focus();
-    else if (previousPick.current) document.getElementById('support-ticket-' + previousPick.current)?.focus();
+    if (picked && !previousPick.current) detailPanel.current?.focus();
+    else if (!picked && previousPick.current) document.getElementById('support-ticket-' + previousPick.current)?.focus();
     previousPick.current = picked;
   }, [picked]);
+
   const list = useTicketData<Page>(
     query('/admin/support/tickets', {
       status,
@@ -155,45 +205,108 @@ function TicketInbox({ search, updateSearch, userId }: DeskProps) {
       offset: String(offset),
     }),
     revision,
+    true,
   );
   const detail = useTicketData<Ticket>(picked ? '/admin/support/tickets/' + encodeURIComponent(picked) : undefined, revision);
-  const retry = () => setRevision((value) => value + 1);
-  const disabled = !list?.data || saving;
-  const items = list?.data?.items ?? [];
-  const changeFilter = (key: string, value: string) => updateSearch({ [key]: value, offset: undefined, record: undefined });
+
+  const retry = () => {
+    setRevision((value) => value + 1);
+    onQueueChange?.();
+  };
+  const disabled = saving;
+  const rawItems = list.data?.items ?? [];
+  const items = useMemo(() => {
+    const q = term.trim().toLowerCase();
+    if (!q) return rawItems;
+    return rawItems.filter((row) => {
+      const cat = (labels.categories[row.category] ?? row.category).toLowerCase();
+      return (
+        row.message.toLowerCase().includes(q) ||
+        row.id.toLowerCase().includes(q) ||
+        cat.includes(q) ||
+        (row.user?.displayName ?? '').toLowerCase().includes(q) ||
+        (row.user?.email ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [rawItems, term, labels.categories]);
+
+  const pickedIndex = picked ? items.findIndex((row) => row.id === picked) : -1;
+  const changeFilter = (key: string, value: string) => updateSearch({ [key]: value || undefined, offset: undefined, record: undefined });
 
   return (
     <section className="support-inbox register" aria-labelledby="ticket-inbox-heading">
-      <div className="support-inbox-toolbar">
-        <h2 id="ticket-inbox-heading">{labels.inbox}</h2>
-        <div className="support-filters">
-          <label>
-            {labels.ticketStatus}
-            <select value={status} disabled={saving} onChange={(event) => changeFilter('status', event.target.value)}>
-              <option value="">{labels.all}</option>
-              {ticketStates.map((value) => (
-                <option key={value} value={value}>
-                  {labels.states[value]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {labels.assignee}
-            <select value={filterAssignment} disabled={saving} onChange={(event) => changeFilter('assignment', event.target.value)}>
-              <option value="">{labels.allAssignments}</option>
-              <option value="mine">{labels.mine}</option>
-              <option value="unassigned">{labels.unassigned}</option>
-            </select>
+      <div className="support-inbox-toolbar queue-toolbar">
+        <div className="section-head">
+          <h2 id="ticket-inbox-heading">{labels.inbox}</h2>
+          <Button type="button" variant="outline" size="sm" disabled={saving || list.loading} onClick={retry}>
+            <RefreshCw size={14} className={list.loading ? 'animate-spin' : undefined} aria-hidden="true" />
+            <span>{lang === 'en' ? 'Refresh' : 'ပြန်စစ်'}</span>
+          </Button>
+        </div>
+
+        <div className="queue-controls">
+          <div className="queue-chips" role="group" aria-label={labels.ticketStatus}>
+            {(['OPEN', 'IN_PROGRESS', 'RESOLVED', ''] as const).map((value) => (
+              <button
+                key={value || 'all'}
+                type="button"
+                className="queue-chip"
+                aria-pressed={status === value}
+                disabled={saving}
+                onClick={() => changeFilter('status', value)}
+              >
+                {value ? labels.states[value] : labels.all}
+              </button>
+            ))}
+          </div>
+
+          <div className="queue-chips" role="group" aria-label={labels.assignee}>
+            {([
+              ['', labels.allAssignments],
+              ['unassigned', labels.unassigned],
+              ['mine', labels.mine],
+            ] as const).map(([value, text]) => (
+              <button
+                key={value || 'all-assign'}
+                type="button"
+                className="queue-chip"
+                aria-pressed={filterAssignment === value}
+                disabled={saving}
+                onClick={() => changeFilter('assignment', value)}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+
+          <label className="queue-search">
+            <Search size={15} aria-hidden="true" />
+            <input
+              type="search"
+              value={term}
+              onChange={(event) => setTerm(event.target.value)}
+              placeholder={lang === 'en' ? 'Filter loaded tickets…' : 'စာရင်းထဲမှ ရှာရန်…'}
+              aria-label={lang === 'en' ? 'Filter loaded tickets' : 'စာရင်းထဲမှ ရှာရန်'}
+            />
+            {term && (
+              <button type="button" className="queue-search-clear" onClick={() => setTerm('')} aria-label={lang === 'en' ? 'Clear search' : 'ရှင်းရန်'}>
+                <X size={14} aria-hidden="true" />
+              </button>
+            )}
           </label>
         </div>
       </div>
+
       <div className={picked ? 'support-inbox-grid has-ticket' : 'support-inbox-grid'}>
         <section className="support-queue" aria-label={labels.inbox}>
           <p className="support-queue-status muted" role="status">
-            {!list ? t('loading') : list.data ? labels.results + ' ' + items.length : null}
+            {list.loading && !list.data
+              ? t('loading')
+              : list.loading
+              ? (lang === 'en' ? 'Updating… ' : 'ပြန်စစ်နေပါသည်… ') + `${labels.results} ${items.length}`
+              : `${labels.results} ${items.length}${term.trim() ? ` / ${rawItems.length}` : ''}`}
           </p>
-          {list?.error && (
+          {list.error && (
             <div className="stack support-request-error">
               <p role="alert">{list.error}</p>
               <Button variant="outline" onClick={retry}>
@@ -201,8 +314,12 @@ function TicketInbox({ search, updateSearch, userId }: DeskProps) {
               </Button>
             </div>
           )}
-          {list?.data && !items.length && <p className="support-queue-status">{t('noTickets')}</p>}
-          <ul className="support-ticket-list" aria-busy={!list}>
+          {list.data && !items.length && (
+            <p className="support-queue-status muted">
+              {term.trim() ? (lang === 'en' ? 'No tickets match your filter.' : 'ရှာဖွေမှုနှင့် ကိုက်ညီသော တောင်းဆိုမှု မရှိပါ။') : t('noTickets')}
+            </p>
+          )}
+          <ul className="support-ticket-list" aria-busy={list.loading}>
             {items.map((row) => (
               <li key={row.id}>
                 <button
@@ -237,33 +354,63 @@ function TicketInbox({ search, updateSearch, userId }: DeskProps) {
               </li>
             ))}
           </ul>
-          {(offset > 0 || list?.data?.next != null) && (
+          {(offset > 0 || list.data?.next != null) && (
             <div className="support-pagination actions">
               <Button
                 variant="outline"
-                disabled={!offset || disabled}
+                disabled={!offset || disabled || list.loading}
                 onClick={() => updateSearch({ offset: String(Math.max(0, offset - 20)), record: undefined })}
               >
                 {labels.previous}
               </Button>
               <Button
                 variant="outline"
-                disabled={list?.data?.next == null || disabled}
-                onClick={() => updateSearch({ offset: String(list?.data?.next), record: undefined })}
+                disabled={list.data?.next == null || disabled || list.loading}
+                onClick={() => updateSearch({ offset: String(list.data?.next), record: undefined })}
               >
                 {labels.next}
               </Button>
             </div>
           )}
         </section>
+
         {picked && (
           <section className="support-detail stack" aria-label={labels.ticketDetails} ref={detailPanel} tabIndex={-1}>
-            <Button variant="ghost" size="sm" disabled={saving} className="self-start" onClick={() => updateSearch({ record: undefined })}>
-              <ArrowLeft size={16} aria-hidden="true" />
-              {labels.backToInbox}
-            </Button>
-            {!detail && <p role="status">{t('loading')}</p>}
-            {detail?.error && (
+            <div className="section-head">
+              <Button variant="ghost" size="sm" disabled={saving} onClick={() => updateSearch({ record: undefined })}>
+                <ArrowLeft size={16} aria-hidden="true" />
+                {labels.backToInbox}
+              </Button>
+              {items.length > 1 && pickedIndex >= 0 && (
+                <div className="actions">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={saving || pickedIndex <= 0}
+                    onClick={() => updateSearch({ record: items[pickedIndex - 1]?.id })}
+                    aria-label={labels.previous}
+                  >
+                    <ChevronLeft size={15} aria-hidden="true" />
+                  </Button>
+                  <span className="muted text-xs">
+                    {pickedIndex + 1} / {items.length}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={saving || pickedIndex >= items.length - 1}
+                    onClick={() => updateSearch({ record: items[pickedIndex + 1]?.id })}
+                    aria-label={labels.next}
+                  >
+                    <ChevronRight size={15} aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
+            </div>
+            {detail.loading && !detail.data && <p role="status">{t('loading')}</p>}
+            {detail.error && (
               <>
                 <p role="alert">{detail.error}</p>
                 <Button variant="outline" onClick={retry}>
@@ -271,7 +418,18 @@ function TicketInbox({ search, updateSearch, userId }: DeskProps) {
                 </Button>
               </>
             )}
-            {detail?.data && <TicketDetail key={picked} row={detail.data} userId={userId} disabled={saving} setSaving={setSaving} refresh={retry} />}
+            {detail.data && (
+              <TicketDetail
+                key={picked}
+                row={detail.data}
+                agents={agents}
+                agentsError={agentsError}
+                userId={userId}
+                disabled={saving}
+                setSaving={setSaving}
+                refresh={retry}
+              />
+            )}
           </section>
         )}
       </div>
@@ -286,12 +444,16 @@ function TicketStatus({ status }: { status: TicketState }) {
 
 function TicketDetail({
   row,
+  agents,
+  agentsError,
   userId,
   disabled,
   setSaving,
   refresh,
 }: {
   row: Ticket;
+  agents?: StaffMember[];
+  agentsError: string;
   userId: string;
   disabled: boolean;
   setSaving: (value: boolean) => void;
@@ -301,18 +463,6 @@ function TicketDetail({
   const { formatDate, t, lang, localize } = useI18n();
   const [reply, setReply] = useState<{ requestId: string; text: string }>();
   const [error, setError] = useState('');
-  const [agents, setAgents] = useState<StaffMember[]>();
-  useEffect(() => {
-    const controller = new AbortController();
-    void api<StaffMember[]>('/admin/support/staff', { signal: controller.signal })
-      .then((value) => {
-        if (!controller.signal.aborted) setAgents(value);
-      })
-      .catch((failure) => {
-        if (!controller.signal.aborted) setError(message(failure));
-      });
-    return () => controller.abort();
-  }, []);
 
   async function save(path: string, method: string, body: unknown) {
     if (disabled) return;
@@ -330,6 +480,7 @@ function TicketDetail({
   }
 
   const path = '/admin/support/tickets/' + encodeURIComponent(row.id);
+  const templates = ticketReplyTemplates[lang];
   return (
     <>
       <div className="support-detail-heading">
@@ -362,9 +513,9 @@ function TicketDetail({
           </div>
         )}
       </dl>
-      {error && (
+      {(error || agentsError) && (
         <p role="alert" className="banner">
-          {localize(error)}
+          {localize(error || agentsError)}
         </p>
       )}
       {!row.assignedToId && row.status !== 'RESOLVED' && (
@@ -407,6 +558,19 @@ function TicketDetail({
             if (reply.text.trim()) void save(path + '/reply', 'POST', { requestId: reply.requestId, response: reply.text.trim() });
           }}
         >
+          <div className="quick-reply-chips" role="group" aria-label={lang === 'en' ? 'Quick reply templates' : 'အမြန်ပြန်စာများ'}>
+            {templates.map((template, index) => (
+              <button
+                key={index}
+                type="button"
+                className="quick-reply-chip"
+                disabled={disabled}
+                onClick={() => setReply({ ...reply, text: template })}
+              >
+                {template.length > 44 ? template.slice(0, 44) + '…' : template}
+              </button>
+            ))}
+          </div>
           <label>
             {t('replyInputLabel')}
             <textarea
@@ -417,6 +581,11 @@ function TicketDetail({
               onChange={(event) => setReply({ ...reply, text: event.target.value })}
             />
           </label>
+          <p className="muted text-xs">
+            {lang === 'en'
+              ? 'Sending a reply automatically notifies the learner in Notifications → Updates & Account.'
+              : 'အကြောင်းပြန်ချက် ပို့လိုက်ပါက သင်ယူသူ၏ အသိပေးချက်များ → အပ်ဒိတ်နှင့် အကောင့် တက်ဘ်သို့ အလိုအလျောက် noti ပို့ပေးပါမည်။'}
+          </p>
           <div className="actions">
             <Button type="submit" disabled={disabled || !reply.text.trim()}>
               <Send size={16} aria-hidden="true" />

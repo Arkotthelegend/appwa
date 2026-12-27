@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, message } from './api';
 
-export function useWorkspaceResource<T>(path: string, scope: string | undefined, active: boolean, lifetime: number) {
-  const [result, setResult] = useState<{ scope: string; data?: T; error?: string }>();
+export function useWorkspaceResource<T>(
+  path: string,
+  scope: string | undefined,
+  active: boolean,
+  lifetime: number,
+  pollIntervalMs?: number,
+) {
+  const [result, setResult] = useState<{ scope: string; data?: T; error?: string; loadedAt?: number }>();
   const lastSuccess = useRef<{ scope: string; at: number }>(undefined);
   const pending = useRef<{ controller: AbortController; scope: string; promise: Promise<void> }>(undefined);
 
@@ -17,12 +23,18 @@ export function useWorkspaceResource<T>(path: string, scope: string | undefined,
     const promise = api<T>(path, { signal: controller.signal })
       .then(data => {
         if (controller.signal.aborted) return;
-        lastSuccess.current = { scope, at: Date.now() };
-        setResult({ scope, data });
+        const at = Date.now();
+        lastSuccess.current = { scope, at };
+        setResult({ scope, data, loadedAt: at });
       })
       .catch(error => {
         if (controller.signal.aborted) return;
-        setResult(previous => ({ scope, data: previous?.scope === scope ? previous.data : undefined, error: message(error) }));
+        setResult(previous => ({
+          scope,
+          data: previous?.scope === scope ? previous.data : undefined,
+          loadedAt: previous?.scope === scope ? previous.loadedAt : undefined,
+          error: message(error),
+        }));
         throw error;
       }).finally(() => {
         if (pending.current?.controller === controller) pending.current = undefined;
@@ -38,11 +50,23 @@ export function useWorkspaceResource<T>(path: string, scope: string | undefined,
 
   useEffect(() => {
     if (!active) return;
-    const refresh = () => void load().catch(() => { /* Stored by load for this desk. */ });
+    const refresh = () => {
+      if (document.visibilityState === 'visible') {
+        void load().catch(() => { /* Stored by load for this desk. */ });
+      }
+    };
     refresh();
     window.addEventListener('focus', refresh);
-    return () => window.removeEventListener('focus', refresh);
-  }, [active, load]);
+    document.addEventListener('visibilitychange', refresh);
+    const timer = pollIntervalMs && pollIntervalMs > 0
+      ? window.setInterval(refresh, pollIntervalMs)
+      : undefined;
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [active, load, pollIntervalMs]);
 
   function invalidate() {
     lastSuccess.current = undefined;
@@ -51,5 +75,5 @@ export function useWorkspaceResource<T>(path: string, scope: string | undefined,
   }
 
   const visible = result?.scope === scope ? result : undefined;
-  return { data: visible?.data, error: visible?.error, invalidate, load };
+  return { data: visible?.data, error: visible?.error, loadedAt: visible?.loadedAt, invalidate, load };
 }

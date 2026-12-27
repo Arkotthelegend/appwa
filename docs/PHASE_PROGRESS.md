@@ -1,5 +1,18 @@
 # Phase progress
 
+## Admin Dashboard & Support/Reports optimization + Android bell badge fix, December 27, 2026
+
+- **Android notification badge fix (`NotificationsScreen.kt`, `MainActivity.kt`, `ReedPaletteTest.kt`):** Added `CompactBadgeTextStyle` (`10.sp`, `lineHeight = 11.sp`, `includeFontPadding = false`, `tnum`) and fixed badge dimensions (`17.dp` pill on `NotificationBellButton`, `18.dp` pill on `TabLabelWithBadge`, `10.dp` gold dot with `1.5.dp` `colors.background` cutout border) plus high-contrast `NotificationBadgeFill` (`#DC2626`) / `NotificationBadgeInk` (`#FFFFFF`) tested in `ReedPaletteTest.kt`. Grouped `NotificationBellButton` and `ThemeToggle` together in `PracticeHeader`.
+- **Backend (`backend/src/reports.ts`):** Added additive `adminLink` (`user: { select: { displayName: true, email: true } }`) for `Reports.list` and `Reports.get` so admins see the reporter on each question report.
+- **Admin notifications & Overview (`useWorkspaceResource.ts`, `AdminNotifications.tsx`, `AdminOverview.tsx`, `main.tsx`, `styles.css`):** Added visibility-aware background polling (`60s`), a header bell popover with permission-scoped counts, arrival toast alerts, optional browser desktop notifications, sidebar count pills (`support`, `payments`, `questions`), clickable Overview KPI cards with manual refresh, and a clickable **Total open reports** row.
+- **Support & Reports desk (`SupportDesk.tsx`, `WorkflowPanels.tsx`, `api.ts`, `styles.css`):** Skipped catalog fetching on the Support inbox tab, kept both **Support inbox** and **Question reports** mounted after first visit, added tab count pills, lifted `/admin/support/staff` and `/admin/assignees?kind=report` queries out of detail panes, retained stale rows during refresh, added quick status/assignment/priority chips and client-side search, converted **Question reports** to a responsive split-pane layout with KaTeX `RichText` prompt rendering and copyable ID, added Previous/Next steppers, and added bilingual quick reply/resolution template chips with automatic learner-notification reminders.
+
+Verification (local Windows working tree, December 27, 2026):
+- **Backend:** `npm run lint` (`tsc --noEmit`) passed; `npx vitest run test/notifications.test.ts test/app-text.test.ts test/account-deletion.test.ts` passed (`3` suites, `14/14` tests).
+- **Admin CMS:** `npm run lint` (`tsc --noEmit`), `npm run build`, and `npm run build -- --mode firebase` passed (`index-BJ5HWt42.js`, `index-ClHwuwA4.css`, `AdminOverview-BX2MVVC8.js`, `SupportDesk-BWNEIg7o.js`, `WorkflowPanels-BRmjtQBR.js`).
+- **Android:** `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug` succeeded (`BUILD SUCCESSFUL in 50s`; `15` suites, `63` tests, `0` failures, `0` errors, `0` skipped, including the `notification badge` contrast check in `ReedPaletteTest`).
+- **Remaining:** Push/deploy backend + Admin (`hosting:admin` and optional Render Admin), and release `v1.0.3` APK when ready to ship the Android badge fix.
+
 ## Light-theme card fix & learner Notification Center, December 27, 2026
 
 Implemented both items from the December 27 client request:

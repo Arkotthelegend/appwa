@@ -14,6 +14,10 @@ const link = {
   } },
   assignee: { select: { displayName: true, email: true } },
 } satisfies Prisma.QuestionReportInclude;
+const adminLink = {
+  ...link,
+  user: { select: { displayName: true, email: true } },
+} satisfies Prisma.QuestionReportInclude;
 const learnerSelect = {
   id: true, revisionId: true, reasonCode: true, reason: true, status: true,
   resolution: true, createdAt: true, updatedAt: true, closedAt: true, ...link,
@@ -74,7 +78,7 @@ export class Reports {
         ...(subjectId || questionId ? { revision: { questionId, ...(subjectId ? { topic: { subjectId } } : {}) } } : {}),
       },
       ...(after ? { cursor: { id: after }, skip: 1 } : {}),
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 31, include: link,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 31, include: adminLink,
     });
     return this.page(rows);
   }
@@ -82,7 +86,7 @@ export class Reports {
   async get(reportId: string) {
     const report = await this.db.questionReport.findUnique({
       where: { id: reportId }, include: {
-        ...link,
+        ...adminLink,
         events: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], include: { actor: { select: { displayName: true, email: true } } } },
         duplicateOf: { select: { id: true, status: true } },
       },

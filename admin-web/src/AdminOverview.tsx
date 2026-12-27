@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarPlus, ChevronRight, Clock, CreditCard, FileText, LifeBuoy, ListTodo, Upload } from 'lucide-react';
+import { AlertTriangle, CalendarPlus, ChevronRight, Clock, CreditCard, FileText, LifeBuoy, ListTodo, RefreshCw, Upload, Users } from 'lucide-react';
 import type { Dashboard } from './api';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
@@ -7,11 +7,14 @@ import { SalesTotalsList, salesCopy, type SalesTotals } from './PaymentSales';
 export function AdminOverview({
   dashboard,
   opening,
+  lastLoadedAt,
+  onRefresh,
   onReview,
   onPublish,
   onQuestion,
   onExplanations,
   onReports,
+  onOpenReportsAll,
   onPayments,
   sales,
   salesFailed,
@@ -22,11 +25,14 @@ export function AdminOverview({
 }: {
   dashboard: Dashboard;
   opening: boolean;
+  lastLoadedAt?: number;
+  onRefresh?: () => void;
   onReview?: () => void;
   onPublish?: () => void;
   onQuestion?: (id: string) => void;
   onExplanations?: () => void;
   onReports?: () => void;
+  onOpenReportsAll?: () => void;
   onPayments?: () => void;
   sales?: SalesTotals;
   salesFailed: boolean;
@@ -67,13 +73,83 @@ export function AdminOverview({
   const summary = dashboard.accountActivity;
   const activityDate = summary && new Intl.DateTimeFormat(lang === 'my' ? 'my-MM' : 'en-US',
     { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(summary.day + 'T00:00:00Z'));
+  const updatedText = lastLoadedAt
+    ? new Intl.DateTimeFormat(lang === 'my' ? 'my-MM' : 'en-US', { timeStyle: 'short' }).format(new Date(lastLoadedAt))
+    : undefined;
+
+  const kpis = [
+    ...(dashboard.openTickets != null && onSupport ? [{
+      key: 'support',
+      label: lang === 'en' ? 'Open support tickets' : 'ဖွင့်ထားသော တောင်းဆိုမှု',
+      value: number.format(dashboard.openTickets),
+      tone: dashboard.openTickets > 0 ? 'warning' : 'neutral',
+      icon: LifeBuoy,
+      open: onSupport,
+    }] : []),
+    ...(dashboard.openReports != null && (onOpenReportsAll ?? onReports) ? [{
+      key: 'reports',
+      label: lang === 'en' ? 'Open question reports' : 'ဖွင့်ထားသော တိုင်ကြားချက်',
+      value: number.format(dashboard.openReports),
+      tone: dashboard.openReports > 0 ? 'danger' : 'neutral',
+      icon: AlertTriangle,
+      open: (onOpenReportsAll ?? onReports)!,
+    }] : []),
+    ...(dashboard.pendingPayments != null && onPayments ? [{
+      key: 'payments',
+      label: lang === 'en' ? 'Pending payments' : 'စစ်ဆေးရန် ငွေပေးချေမှု',
+      value: number.format(dashboard.pendingPayments),
+      tone: dashboard.pendingPayments > 0 ? 'warning' : 'neutral',
+      icon: CreditCard,
+      open: onPayments,
+    }] : []),
+    ...(summary ? [{
+      key: 'users',
+      label: lang === 'en' ? 'Active today / Accounts' : 'ယနေ့ အသုံးပြုသူ / စုစုပေါင်း',
+      value: `${number.format(summary.dailyOnlineUsers)} / ${number.format(summary.totalUsers)}`,
+      tone: 'info',
+      icon: Users,
+      open: onAccounts,
+    }] : []),
+  ];
 
   return (
     <div className="overview">
-      {onDailyExamAutomation && <div className="actions">
-        <Button onClick={onDailyExamAutomation}><CalendarPlus size={18} aria-hidden="true" />
-          {localize('နေ့စဉ် စာမေးပွဲ အလိုအလျောက် စနစ်')}</Button>
-      </div>}
+      <div className="overview-toolbar">
+        {onDailyExamAutomation ? (
+          <Button onClick={onDailyExamAutomation}><CalendarPlus size={18} aria-hidden="true" />
+            {localize('နေ့စဉ် စာမေးပွဲ အလိုအလျောက် စနစ်')}</Button>
+        ) : <span />}
+        <div className="actions">
+          {updatedText && <span className="muted text-xs">{lang === 'en' ? `Updated ${updatedText}` : `${updatedText} တွင် စစ်ထားသည်`}</span>}
+          {onRefresh && (
+            <Button variant="outline" size="sm" onClick={onRefresh} disabled={opening}>
+              <RefreshCw size={14} aria-hidden="true" />
+              <span>{lang === 'en' ? 'Refresh' : 'ပြန်စစ်ရန်'}</span>
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {kpis.length > 0 && (
+        <div className="overview-kpi-grid">
+          {kpis.map(({ key, label, value, tone, icon: Icon, open }) => (
+            <button
+              key={key}
+              type="button"
+              className={`overview-kpi-card is-${tone}`}
+              disabled={!open || opening}
+              onClick={open}
+            >
+              <span className="overview-kpi-icon" aria-hidden="true"><Icon size={18} /></span>
+              <span className="overview-kpi-meta">
+                <span className="overview-kpi-label">{label}</span>
+                <strong className="overview-kpi-value">{value}</strong>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {queues.length > 0 && (
         <section className="overview-panel overview-work" aria-labelledby="task-heading">
           <h2 id="task-heading"><ListTodo size={18} aria-hidden="true" />{t('myTasks')}</h2>
@@ -89,9 +165,21 @@ export function AdminOverview({
               </li>
             ))}
           </ul>
-          {dashboard.openReports !== null && <p className="open-reports">
-            <span className="muted">{t('totalOpenReports')}</span><strong>{number.format(dashboard.openReports)}</strong>
-          </p>}
+          {dashboard.openReports !== null && (
+            (onOpenReportsAll ?? onReports) ? (
+              <button type="button" className="open-reports open-reports-link" disabled={opening} onClick={onOpenReportsAll ?? onReports}>
+                <span className="muted">{t('totalOpenReports')}</span>
+                <span className="open-reports-right">
+                  <strong>{number.format(dashboard.openReports)}</strong>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </span>
+              </button>
+            ) : (
+              <p className="open-reports">
+                <span className="muted">{t('totalOpenReports')}</span><strong>{number.format(dashboard.openReports)}</strong>
+              </p>
+            )
+          )}
         </section>
       )}
 

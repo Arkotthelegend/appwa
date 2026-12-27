@@ -67,6 +67,7 @@ type DeskProps = QueueLocation & {
   openTickets?: number | null;
   openReports?: number | null;
   onQueueChange?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 export function SupportDesk(props: DeskProps) {
@@ -119,7 +120,7 @@ export function SupportDesk(props: DeskProps) {
       </div>
       {canSupport && (view === 'knowledge' || visited.has('knowledge')) && (
         <div hidden={view !== 'knowledge'}>
-          <SupportKnowledgeDesk />
+          <SupportKnowledgeDesk onDirtyChange={props.onDirtyChange} />
         </div>
       )}
       {canSupport && (view === 'ai' || visited.has('ai')) && (

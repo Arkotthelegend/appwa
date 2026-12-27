@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { AdminDialog, type AdminDialogState } from './AdminDialog';
 import {
   api,
   message,
@@ -14,6 +15,8 @@ import { useI18n } from './i18n';
 
 const base = '/admin/daily-exam';
 
+type DailyExamTab = 'schedule' | 'results' | 'logs';
+
 function addSecondsToTime(hhmm: string, seconds: number): string {
   const [h = 0, m = 0] = hhmm.split(':').map(Number);
   const totalSec = h * 3600 + m * 60 + seconds;
@@ -24,14 +27,22 @@ function addSecondsToTime(hhmm: string, seconds: number): string {
   return os === '00' ? `${oh}:${om}` : `${oh}:${om}:${os}`;
 }
 
-export function DailyExamAutomation({ onBack }: { onBack?: () => void }) {
-  const { lang, localize } = useI18n();
+export function DailyExamAutomation({
+  onBack,
+  onDirtyChange,
+}: {
+  onBack?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
+  const { lang } = useI18n();
+  const tr = (en: string, my: string) => (lang === 'en' ? en : my);
   const dateTime = new Intl.DateTimeFormat(lang === 'my' ? 'my-MM' : 'en-US', {
     timeZone: 'Asia/Yangon',
     dateStyle: 'medium',
     timeStyle: 'short',
   });
 
+  const [tab, setTab] = useState<DailyExamTab>('schedule');
   const [config, setConfig] = useState<DailyExamConfig>();
   const [enabled, setEnabled] = useState(true);
   const [startTime, setStartTime] = useState('18:00');
@@ -52,6 +63,30 @@ export function DailyExamAutomation({ onBack }: { onBack?: () => void }) {
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [dialog, setDialog] = useState<AdminDialogState | null>(null);
+
+  const dirty = Boolean(
+    config &&
+      (enabled !== config.enabled ||
+        startTime !== config.startTime ||
+        entryWindowMinutes !== Math.max(1, Math.round(config.entryWindowSeconds / 60)) ||
+        durationSeconds !== config.durationSeconds ||
+        questionCount !== config.questionCount ||
+        correctPoints !== config.correctPoints ||
+        incorrectPoints !== config.incorrectPoints ||
+        unansweredPoints !== config.unansweredPoints),
+  );
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      onDirtyChange?.(false);
+    };
+  }, [dirty, onDirtyChange]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -134,7 +169,7 @@ export function DailyExamAutomation({ onBack }: { onBack?: () => void }) {
       });
       setConfig(updated);
       setPreview(undefined);
-    }, localize('နေ့စဉ် စာမေးပွဲ ပြင်ဆင်ချက်များကို သိမ်းဆည်းပြီးပါပြီ။'));
+    }, tr('Daily exam settings saved.', 'နေ့စဉ် စာမေးပွဲ ပြင်ဆင်ချက်များကို သိမ်းဆည်းပြီးပါပြီ။'));
   }
 
   async function inspectResults(occ: DailyExamOccurrence) {
@@ -151,36 +186,68 @@ export function DailyExamAutomation({ onBack }: { onBack?: () => void }) {
   function retryOccurrence(occ: DailyExamOccurrence) {
     void runAction(async () => {
       await api(`${base}/occurrences/${occ.id}/retry`, { method: 'POST' });
-    }, localize('စာမေးပွဲ မေးခွန်းအစုကို ပြန်လည်ဖန်တီးပြီးပါပြီ။'));
+    }, tr('Rebuilt exam question set.', 'စာမေးပွဲ မေးခွန်းအစုကို ပြန်လည်ဖန်တီးပြီးပါပြီ။'));
   }
 
   function cancelOccurrence(occ: DailyExamOccurrence) {
-    const reason = window.prompt(localize('ပယ်ဖျက်ရသည့် အကြောင်းပြချက်ကို ရေးပါ'));
-    if (!reason?.trim()) return;
-    void runAction(async () => {
-      await api(`${base}/occurrences/${occ.id}/cancel`, {
-        method: 'POST',
-        body: { reason: reason.trim() },
-      });
-    }, localize('စာမေးပွဲကို ပယ်ဖျက်ပြီးပါပြီ။'));
+    setDialog({
+      title: tr('Cancel daily exam occurrence', 'နေ့စဉ် စာမေးပွဲ ပယ်ဖျက်ရန်'),
+      description: tr(
+        'Provide a reason for cancelling this scheduled exam.',
+        'ပယ်ဖျက်ရသည့် အကြောင်းပြချက်ကို ရေးပါ။',
+      ),
+      summary: `${occ.eventDate} · ${occ.schoolGrade.replace('G', 'Grade ')}`,
+      confirmLabel: tr('Cancel exam', 'ပယ်ဖျက်မည်'),
+      tone: 'destructive',
+      input: {
+        label: tr('Reason', 'အကြောင်းပြချက်'),
+        placeholder: tr('Enter reason…', 'အကြောင်းပြချက် ရေးပါ…'),
+        required: true,
+        maxLength: 500,
+      },
+      onConfirm: (reason) => {
+        void runAction(async () => {
+          await api(`${base}/occurrences/${occ.id}/cancel`, {
+            method: 'POST',
+            body: { reason },
+          });
+        }, tr('Exam occurrence cancelled.', 'စာမေးပွဲကို ပယ်ဖျက်ပြီးပါပြီ။'));
+      },
+    });
   }
 
   function invalidateEntry(entry: DailyExamEntry) {
-    const reason = window.prompt(localize('{name} ၏ ရလဒ်ကို ပယ်ဖျက်ရသည့် အကြောင်းပြချက်', { name: entry.displayName }));
-    if (!reason?.trim()) return;
-    void runAction(async () => {
-      await api(`${base}/entries/${entry.id}/invalidate`, {
-        method: 'POST',
-        body: { reason: reason.trim() },
-      });
-      if (selectedOccurrence) await inspectResults(selectedOccurrence);
-    }, localize('ရလဒ်ကို ပယ်ဖျက်ပြီးပါပြီ။'));
+    setDialog({
+      title: tr('Invalidate exam result', 'စာမေးပွဲ ရလဒ် ပယ်ဖျက်ရန်'),
+      description: tr(
+        'Provide a reason for invalidating this learner result.',
+        'ရလဒ် ပယ်ဖျက်ရသည့် အကြောင်းပြချက်ကို ရေးပါ။',
+      ),
+      summary: `${entry.displayName} · ${entry.subjectCombination}`,
+      confirmLabel: tr('Invalidate result', 'ရလဒ် ပယ်ဖျက်မည်'),
+      tone: 'destructive',
+      input: {
+        label: tr('Reason', 'အကြောင်းပြချက်'),
+        placeholder: tr('Enter reason…', 'အကြောင်းပြချက် ရေးပါ…'),
+        required: true,
+        maxLength: 500,
+      },
+      onConfirm: (reason) => {
+        void runAction(async () => {
+          await api(`${base}/entries/${entry.id}/invalidate`, {
+            method: 'POST',
+            body: { reason },
+          });
+          if (selectedOccurrence) await inspectResults(selectedOccurrence);
+        }, tr('Result invalidated.', 'ရလဒ်ကို ပယ်ဖျက်ပြီးပါပြီ။'));
+      },
+    });
   }
 
   function runSchedulerNow() {
     void runAction(async () => {
       await api(`${base}/run-now`, { method: 'POST' });
-    }, localize('အလိုအလျောက် စနစ်ကို လုပ်ဆောင်ပြီးပါပြီ။'));
+    }, tr('Automation check completed.', 'အလိုအလျောက် စနစ်ကို လုပ်ဆောင်ပြီးပါပြီ။'));
   }
 
   const entryCutoffPreview = addSecondsToTime(startTime, entryWindowMinutes * 60);
@@ -191,240 +258,284 @@ export function DailyExamAutomation({ onBack }: { onBack?: () => void }) {
   return (
     <section className="editor stack" aria-labelledby="daily-exam-automation-title">
       <div className="section-head">
-        <h2 id="daily-exam-automation-title">{localize('နေ့စဉ် စာမေးပွဲ အလိုအလျောက် စနစ်')}</h2>
+        <h2 id="daily-exam-automation-title">{tr('Daily Exam Automation', 'နေ့စဉ် စာမေးပွဲ အလိုအလျောက် စနစ်')}</h2>
         <div className="actions">
           {onBack && (
             <Button variant="outline" disabled={busy} onClick={onBack}>
-              {localize('ပြိုင်ပွဲစာရင်းသို့')}
+              {tr('Back to competitions', 'ပြိုင်ပွဲစာရင်းသို့')}
             </Button>
           )}
           <Button variant="outline" disabled={busy} onClick={runSchedulerNow}>
-            {localize('ယခု ချက်ချင်း စစ်ဆေးလုပ်ဆောင်ရန်')}
+            {tr('Run check now', 'ယခု ချက်ချင်း စစ်ဆေးလုပ်ဆောင်ရန်')}
           </Button>
         </div>
       </div>
 
-      {error && <p className="error" role="alert">{localize(error)}</p>}
-      {notice && <p className="notice" role="status">{localize(notice)}</p>}
+      <div className="desk-tabs" role="group" aria-label={tr('Daily exam sections', 'နေ့စဉ် စာမေးပွဲ ကဏ္ဍများ')}>
+        <button type="button" aria-current={tab === 'schedule' ? 'page' : undefined} onClick={() => setTab('schedule')}>
+          {tr('Schedule & Readiness', 'အချိန်ဇယားနှင့် အသင့်ဖြစ်မှု')}
+        </button>
+        <button type="button" aria-current={tab === 'results' ? 'page' : undefined} onClick={() => setTab('results')}>
+          {tr('Occurrences & Results', 'စာမေးပွဲမှတ်တမ်းနှင့် ရလဒ်များ')}
+          {occurrences.length > 0 && <span className="desk-tab-badge">{occurrences.length}</span>}
+        </button>
+        <button type="button" aria-current={tab === 'logs' ? 'page' : undefined} onClick={() => setTab('logs')}>
+          {tr('Automation Logs', 'စနစ် လုပ်ဆောင်မှုမှတ်တမ်း')}
+        </button>
+      </div>
 
-      <form className="stack" onSubmit={handleSave}>
-        <fieldset className="stack" disabled={busy || !config}>
+      {error && <p className="error" role="alert">{error}</p>}
+      {notice && <p className="notice" role="status">{notice}</p>}
+
+      {tab === 'schedule' && (
+        <>
+          <form className="stack" onSubmit={handleSave}>
+            <fieldset className="stack" disabled={busy || !config}>
+              <div className="inline-box stack">
+                <h3>{tr('Automation status', 'အလိုအလျောက် စနစ် အခြေအနေ')}</h3>
+                <label className="github-import-check">
+                  <input
+                    type="checkbox"
+                    checked={enabled}
+                    onChange={(e) => setEnabled(e.target.checked)}
+                  />
+                  <span>{enabled ? tr('Enabled', 'ဖွင့်ထားသည်') : tr('Disabled', 'ပိတ်ထားသည်')}</span>
+                </label>
+                {shownEffectiveDate && (
+                  <p className="text-xs muted">
+                    {tr('Effective date', 'သက်ရောက်မည့်ရက်')}: <strong>{shownEffectiveDate}</strong> · Asia/Yangon
+                  </p>
+                )}
+              </div>
+
+              <div className="field-grid">
+                <label>
+                  <span>{tr('Start time (Asia/Yangon)', 'စတင်ဖွင့်ချိန် (Asia/Yangon)')}</span>
+                  <input type="time" required value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+                </label>
+                <label>
+                  <span>{tr('Entry window (minutes)', 'ဝင်ခွင့်ကာလ (မိနစ်)')}</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={60}
+                    required
+                    value={entryWindowMinutes}
+                    onChange={(e) => setEntryWindowMinutes(Number(e.target.value))}
+                  />
+                </label>
+                <label>
+                  <span>{tr('Question count (6–50)', 'မေးခွန်း အရေအတွက် (၆–၅၀)')}</span>
+                  <input
+                    type="number"
+                    min={6}
+                    max={50}
+                    required
+                    value={questionCount}
+                    onChange={(e) => setQuestionCount(Number(e.target.value))}
+                  />
+                </label>
+                <label>
+                  <span>{tr('Duration (seconds)', 'ဖြေဆိုချိန် (စက္ကန့်)')}</span>
+                  <input
+                    type="number"
+                    min={60}
+                    max={3600}
+                    required
+                    value={durationSeconds}
+                    onChange={(e) => setDurationSeconds(Number(e.target.value))}
+                  />
+                </label>
+              </div>
+
+              <div className="field-grid">
+                <label>
+                  <span>{tr('Correct points', 'အဖြေမှန် အမှတ်')}</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    required
+                    value={correctPoints}
+                    onChange={(e) => setCorrectPoints(Number(e.target.value))}
+                  />
+                </label>
+                <label>
+                  <span>{tr('Incorrect points', 'အဖြေမှား အမှတ်')}</span>
+                  <input
+                    type="number"
+                    min={-10}
+                    max={0}
+                    required
+                    value={incorrectPoints}
+                    onChange={(e) => setIncorrectPoints(Number(e.target.value))}
+                  />
+                </label>
+                <label>
+                  <span>{tr('Unanswered points', 'မဖြေခဲ့သည့် မေးခွန်းအတွက် အမှတ်')}</span>
+                  <input
+                    type="number"
+                    min={-10}
+                    max={0}
+                    required
+                    value={unansweredPoints}
+                    onChange={(e) => setUnansweredPoints(Number(e.target.value))}
+                  />
+                </label>
+              </div>
+
+              <div className="inline-box text-xs space-y-1">
+                <p>
+                  <strong>{tr('Entry closes', 'ဝင်ခွင့်ပိတ်ချိန်')}:</strong> {entryCutoffPreview} ·{' '}
+                  <strong>{tr('Latest finish', 'နောက်ဆုံး ပြီးဆုံးချိန်')}:</strong> {latestCompletionPreview}
+                </p>
+                <p className="muted">
+                  {tr(
+                    'Question type: SINGLE_CHOICE · Open to Free and Premium learners · Once per day',
+                    'မေးခွန်းအမျိုးအစား: SINGLE_CHOICE · Free နှင့် Premium နှစ်မျိုးလုံး ပါဝင်နိုင်သည် · တစ်ရက် ၁ ကြိမ်',
+                  )}
+                </p>
+              </div>
+
+              <div className="actions">
+                <Button type="button" variant="outline" onClick={handlePreview}>
+                  {tr('Preview allocation', 'ကြိုတင်စစ်ဆေးရန်')}
+                </Button>
+                <Button type="submit">
+                  {tr('Save settings', 'ပြင်ဆင်ချက်များ သိမ်းဆည်းရန်')}
+                </Button>
+              </div>
+            </fieldset>
+          </form>
+
+          {shownAllocation && (
+            <div className="inline-box stack">
+              <h3>{tr('Question allocation by subject', 'ဘာသာရပ်အလိုက် မေးခွန်းခွဲဝေမှု')} ({shownEffectiveDate})</h3>
+              <div className="flex flex-wrap gap-2 text-xs">
+                {Object.entries(shownAllocation).map(([slot, count]) => (
+                  <span key={slot} className="px-2.5 py-1 rounded bg-slate-100 text-slate-800 font-medium">
+                    {slot === 'ELECTIVE' ? 'BIOLOGY / ECONOMICS' : slot}: {count}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {readiness && (
+            <div className="inline-box stack">
+              <h3>{tr('Question bank readiness by grade', 'အတန်းအလိုက် မေးခွန်းဘဏ် အသင့်ဖြစ်မှု')} ({readiness.eventDate})</h3>
+              <div className="grid gap-3">
+                {readiness.grades.map((grade) => (
+                  <div key={grade.schoolGrade} className="p-3 rounded-lg border border-slate-200 bg-card space-y-2">
+                    <div className="flex items-center justify-between">
+                      <strong>{grade.schoolGrade.replace('G', 'Grade ')}</strong>
+                      <span className={grade.ready ? 'text-emerald-700 text-xs font-semibold' : 'text-rose-700 text-xs font-semibold'}>
+                        {grade.ready ? tr('Ready', 'အသင့်ဖြစ်ပြီ') : tr('Missing questions', 'မေးခွန်း မပြည့်စုံသေးပါ')}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      {grade.subjects.map((sub) => (
+                        <span
+                          key={sub.curriculumSubject}
+                          className={`px-2 py-1 rounded ${sub.missing > 0 ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700'}`}
+                        >
+                          {sub.curriculumSubject}: {sub.available} / {sub.required}
+                        </span>
+                      ))}
+                    </div>
+                    {grade.warnings.length > 0 && (
+                      <p className="text-xs text-rose-600">{grade.warnings.join(' ')}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {tab === 'results' && (
+        <>
           <div className="inline-box stack">
-            <h3>{localize('အလိုအလျောက် စနစ် အခြေအနေ')}</h3>
-            <label className="github-import-check">
-              <input
-                type="checkbox"
-                checked={enabled}
-                onChange={(e) => setEnabled(e.target.checked)}
-              />
-              <span>{enabled ? localize('ဖွင့်ထားသည် (Enabled)') : localize('ပိတ်ထားသည် (Disabled)')}</span>
-            </label>
-            {shownEffectiveDate && (
-              <p className="text-xs muted">
-                {localize('သက်ရောက်မည့်ရက်')}: <strong>{shownEffectiveDate}</strong> · Timezone: Asia/Yangon
-              </p>
+            <h3>{tr('Daily exam occurrences', 'နေ့စဉ် စာမေးပွဲ မှတ်တမ်းများ')}</h3>
+            {occurrences.length === 0 ? (
+              <p className="muted text-xs">{tr('No daily exam records yet.', 'နေ့စဉ် စာမေးပွဲ မှတ်တမ်း မရှိသေးပါ။')}</p>
+            ) : (
+              <div className="space-y-2">
+                {occurrences.map((occ) => (
+                  <div key={occ.id} className="p-3 rounded-lg border border-slate-200 bg-card flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                      <strong>{occ.eventDate} · {occ.schoolGrade.replace('G', 'Grade ')}</strong>
+                      <span className="ml-2 px-2 py-0.5 rounded bg-slate-100">{occ.effectiveStatus}</span>
+                      <span className="ml-2 muted">{occ.questionCount} Q · {occ.durationSeconds}s · {occ.entryCount} entries</span>
+                      {occ.unavailableReason && <p className="text-rose-600 mt-1">{occ.unavailableReason}</p>}
+                      {occ.cancelReason && <p className="text-rose-600 mt-1">{occ.cancelReason}</p>}
+                    </div>
+                    <div className="actions">
+                      {(occ.status === 'UNAVAILABLE' || occ.status === 'PREPARING') && (
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => retryOccurrence(occ)}>
+                          {tr('Rebuild', 'ပြန်လည်ဖန်တီးရန်')}
+                        </Button>
+                      )}
+                      {!['COMPLETED', 'CANCELLED'].includes(occ.status) && (
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => cancelOccurrence(occ)}>
+                          {tr('Cancel', 'ပယ်ဖျက်ရန်')}
+                        </Button>
+                      )}
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void inspectResults(occ)}>
+                        {tr('View results', 'ရလဒ်များ ကြည့်ရန်')}
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
 
-          <div className="field-grid">
-            <label>
-              <span>{localize('စတင်ဖွင့်ချိန် (Asia/Yangon)')}</span>
-              <input type="time" required value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-            </label>
-            <label>
-              <span>{localize('ဝင်ခွင့်ကာလ (မိနစ်)')}</span>
-              <input
-                type="number"
-                min={1}
-                max={60}
-                required
-                value={entryWindowMinutes}
-                onChange={(e) => setEntryWindowMinutes(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              <span>{localize('မေးခွန်း အရေအတွက် (6–50)')}</span>
-              <input
-                type="number"
-                min={6}
-                max={50}
-                required
-                value={questionCount}
-                onChange={(e) => setQuestionCount(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              <span>{localize('ဖြေဆိုချိန် (စက္ကန့်)')}</span>
-              <input
-                type="number"
-                min={60}
-                max={3600}
-                required
-                value={durationSeconds}
-                onChange={(e) => setDurationSeconds(Number(e.target.value))}
-              />
-            </label>
-          </div>
-
-          <div className="field-grid">
-            <label>
-              <span>{localize('အဖြေမှန် အမှတ်')}</span>
-              <input
-                type="number"
-                min={1}
-                max={10}
-                required
-                value={correctPoints}
-                onChange={(e) => setCorrectPoints(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              <span>{localize('အဖြေမှား အမှတ်')}</span>
-              <input
-                type="number"
-                min={-10}
-                max={0}
-                required
-                value={incorrectPoints}
-                onChange={(e) => setIncorrectPoints(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              <span>{localize('မဖြေခဲ့သည့် မေးခွန်းအတွက် အမှတ်')}</span>
-              <input
-                type="number"
-                min={-10}
-                max={0}
-                required
-                value={unansweredPoints}
-                onChange={(e) => setUnansweredPoints(Number(e.target.value))}
-              />
-            </label>
-          </div>
-
-          <div className="inline-box text-xs space-y-1">
-            <p>
-              <strong>{localize('ဝင်ခွင့်ပိတ်ချိန်')}:</strong> {entryCutoffPreview} ·{' '}
-              <strong>{localize('နောက်ဆုံး ပြီးဆုံးချိန်')}:</strong> {latestCompletionPreview}
-            </p>
-            <p className="muted">
-              {localize('မေးခွန်းအမျိုးအစား')}: SINGLE_CHOICE · {localize('Free နှင့် Premium နှစ်မျိုးလုံး ပါဝင်နိုင်သည် · တစ်ရက် ၁ ကြိမ်')}
-            </p>
-          </div>
-
-          <div className="actions">
-            <Button type="button" variant="outline" onClick={handlePreview}>
-              {localize('ကြိုတင်စစ်ဆေးရန်')}
-            </Button>
-            <Button type="submit">
-              {localize('ပြင်ဆင်ချက်များ သိမ်းဆည်းရန်')}
-            </Button>
-          </div>
-        </fieldset>
-      </form>
-
-      {shownAllocation && (
-        <div className="inline-box stack">
-          <h3>{localize('ဘာသာရပ်အလိုက် မေးခွန်းခွဲဝေမှု')} ({shownEffectiveDate})</h3>
-          <div className="flex flex-wrap gap-2 text-xs">
-            {Object.entries(shownAllocation).map(([slot, count]) => (
-              <span key={slot} className="px-2.5 py-1 rounded bg-slate-100 text-slate-800 font-medium">
-                {slot === 'ELECTIVE' ? 'BIOLOGY / ECONOMICS' : slot}: {count}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {readiness && (
-        <div className="inline-box stack">
-          <h3>{localize('အတန်းအလိုက် မေးခွန်းဘဏ် အသင့်ဖြစ်မှု')} ({readiness.eventDate})</h3>
-          <div className="grid gap-3">
-            {readiness.grades.map((grade) => (
-              <div key={grade.schoolGrade} className="p-3 rounded-lg border border-slate-200 bg-card space-y-2">
-                <div className="flex items-center justify-between">
-                  <strong>{grade.schoolGrade.replace('G', 'Grade ')}</strong>
-                  <span className={grade.ready ? 'text-emerald-700 text-xs font-semibold' : 'text-rose-700 text-xs font-semibold'}>
-                    {grade.ready ? localize('အသင့်ဖြစ်ပြီ') : localize('မေးခွန်း မပြည့်စုံသေးပါ')}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {grade.subjects.map((sub) => (
-                    <span
-                      key={sub.curriculumSubject}
-                      className={`px-2 py-1 rounded ${sub.missing > 0 ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700'}`}
-                    >
-                      {sub.curriculumSubject}: {sub.available} / {sub.required}
-                    </span>
+          {selectedOccurrence && (
+            <div className="inline-box stack">
+              <h3>
+                {tr('Learner results', 'ပါဝင်သူ ရလဒ်များ')} — {selectedOccurrence.eventDate} ({selectedOccurrence.schoolGrade.replace('G', 'Grade ')})
+              </h3>
+              {entries.length === 0 ? (
+                <p className="muted text-xs">{tr('No results yet.', 'ရလဒ် မရှိသေးပါ။')}</p>
+              ) : (
+                <ul className="queue">
+                  {entries.map((entry) => (
+                    <li key={entry.id}>
+                      <div>
+                        <strong>{entry.displayName}</strong> · {entry.subjectCombination} · {entry.status} ·{' '}
+                        {entry.score !== null ? `${entry.score}/${selectedOccurrence.questionCount}` : '—'}
+                        {entry.durationMs !== null ? ` · ${(entry.durationMs / 1000).toFixed(1)}s` : ''}
+                        {entry.invalidatedReason && <span className="text-rose-600 ml-2">({entry.invalidatedReason})</span>}
+                      </div>
+                      {entry.status === 'VERIFIED' && (
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => invalidateEntry(entry)}>
+                          {tr('Invalidate', 'ရလဒ် ပယ်ဖျက်ရန်')}
+                        </Button>
+                      )}
+                    </li>
                   ))}
-                </div>
-                {grade.warnings.length > 0 && (
-                  <p className="text-xs text-rose-600">{grade.warnings.join(' ')}</p>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
+                </ul>
+              )}
+            </div>
+          )}
+        </>
       )}
 
-      <div className="inline-box stack">
-        <h3>{localize('နေ့စဉ် စာမေးပွဲ မှတ်တမ်းများ')}</h3>
-        {occurrences.length === 0 ? (
-          <p className="muted text-xs">{localize('နေ့စဉ် စာမေးပွဲ မှတ်တမ်း မရှိသေးပါ။')}</p>
-        ) : (
-          <div className="space-y-2">
-            {occurrences.map((occ) => (
-              <div key={occ.id} className="p-3 rounded-lg border border-slate-200 bg-card flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div>
-                  <strong>{occ.eventDate} · {occ.schoolGrade.replace('G', 'Grade ')}</strong>
-                  <span className="ml-2 px-2 py-0.5 rounded bg-slate-100">{occ.effectiveStatus}</span>
-                  <span className="ml-2 muted">{occ.questionCount} Q · {occ.durationSeconds}s · {occ.entryCount} entries</span>
-                  {occ.unavailableReason && <p className="text-rose-600 mt-1">{occ.unavailableReason}</p>}
-                  {occ.cancelReason && <p className="text-rose-600 mt-1">{occ.cancelReason}</p>}
-                </div>
-                <div className="actions">
-                  {(occ.status === 'UNAVAILABLE' || occ.status === 'PREPARING') && (
-                    <Button size="sm" variant="outline" disabled={busy} onClick={() => retryOccurrence(occ)}>
-                      {localize('ပြန်လည်ဖန်တီးရန်')}
-                    </Button>
-                  )}
-                  {!['COMPLETED', 'CANCELLED'].includes(occ.status) && (
-                    <Button size="sm" variant="outline" disabled={busy} onClick={() => cancelOccurrence(occ)}>
-                      {localize('ပယ်ဖျက်ရန်')}
-                    </Button>
-                  )}
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void inspectResults(occ)}>
-                    {localize('ရလဒ်များ ကြည့်ရန်')}
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {selectedOccurrence && (
+      {tab === 'logs' && (
         <div className="inline-box stack">
-          <h3>
-            {localize('ပါဝင်သူ ရလဒ်များ')} — {selectedOccurrence.eventDate} ({selectedOccurrence.schoolGrade.replace('G', 'Grade ')})
-          </h3>
-          {entries.length === 0 ? (
-            <p className="muted text-xs">{localize('ရလဒ် မရှိသေးပါ။')}</p>
+          <h3>{tr('Automation run logs', 'အလိုအလျောက် စနစ် လုပ်ဆောင်မှု မှတ်တမ်း')}</h3>
+          {runs.length === 0 ? (
+            <p className="muted text-xs">{tr('No automation logs yet.', 'မှတ်တမ်း မရှိသေးပါ။')}</p>
           ) : (
             <ul className="queue">
-              {entries.map((entry) => (
-                <li key={entry.id}>
+              {runs.slice(0, 10).map((run) => (
+                <li key={run.id}>
                   <div>
-                    <strong>{entry.displayName}</strong> · {entry.subjectCombination} · {entry.status} ·{' '}
-                    {entry.score !== null ? `${entry.score}/${selectedOccurrence.questionCount}` : '—'}
-                    {entry.durationMs !== null ? ` · ${(entry.durationMs / 1000).toFixed(1)}s` : ''}
-                    {entry.invalidatedReason && <span className="text-rose-600 ml-2">({entry.invalidatedReason})</span>}
+                    <strong>{run.trigger}</strong> · {run.status} · {run.eventDate} · {dateTime.format(new Date(run.startedAt))}
+                    {run.error && <p className="text-rose-600 text-xs">{run.error}</p>}
                   </div>
-                  {entry.status === 'VERIFIED' && (
-                    <Button size="sm" variant="outline" disabled={busy} onClick={() => invalidateEntry(entry)}>
-                      {localize('ရလဒ် ပယ်ဖျက်ရန်')}
-                    </Button>
-                  )}
                 </li>
               ))}
             </ul>
@@ -432,23 +543,7 @@ export function DailyExamAutomation({ onBack }: { onBack?: () => void }) {
         </div>
       )}
 
-      <div className="inline-box stack">
-        <h3>{localize('အလိုအလျောက် စနစ် လုပ်ဆောင်မှု မှတ်တမ်း')}</h3>
-        {runs.length === 0 ? (
-          <p className="muted text-xs">{localize('မှတ်တမ်း မရှိသေးပါ။')}</p>
-        ) : (
-          <ul className="queue">
-            {runs.slice(0, 10).map((run) => (
-              <li key={run.id}>
-                <div>
-                  <strong>{run.trigger}</strong> · {run.status} · {run.eventDate} · {dateTime.format(new Date(run.startedAt))}
-                  {run.error && <p className="text-rose-600 text-xs">{run.error}</p>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <AdminDialog state={dialog} onClose={() => setDialog(null)} />
     </section>
   );
 }

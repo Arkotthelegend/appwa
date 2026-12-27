@@ -88,10 +88,12 @@ export function CompetitionDesk({
   subjects,
   view = 'automation',
   onViewChange,
+  onDirtyChange,
 }: {
   subjects: Subject[];
   view?: 'automation' | 'events';
   onViewChange?: (view: 'automation' | 'events') => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { lang, localize } = useI18n();
   const isEvents = view === 'events';
@@ -346,7 +348,7 @@ export function CompetitionDesk({
       </div>
 
       {!isEvents ? (
-        <DailyExamAutomation />
+        <DailyExamAutomation onDirtyChange={onDirtyChange} />
       ) : (
         <section className="editor stack" aria-labelledby="competition-admin">
           <div className="section-head">

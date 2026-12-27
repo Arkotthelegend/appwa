@@ -199,15 +199,17 @@ export function PremiumPackages({ rows, subjects, onSave }: {
               type="number" min="1" max="100000000" required /></label>
             <label>{t.duration}<input name="days" value={draft.days} onChange={(e) => change('days', e.target.value)}
               type="number" min="1" max="3650" aria-describedby="package-duration-help" /><small id="package-duration-help">{t.expiryHint}</small></label>
-            <label>{t.scope}<select name="scope" value={draft.scope} onChange={(e) => {
-              setDraft({ ...draft, scope: e.target.value as Scope, scopeKey: '' });
-            }}><option value="ALL">{t.all}</option><option value="SUBJECT">{t.subject}</option><option value="PACK">{t.pack}</option></select></label>
-            {draft.scope === 'SUBJECT' && <label>{t.subject}<select name="scopeKey" value={draft.scopeKey}
-              onChange={(e) => change('scopeKey', e.target.value)} required>
-              <option value="">{t.pickSubject}</option>{subjects.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
-            </select></label>}
-            {draft.scope === 'PACK' && <label>{t.packCode}<input name="scopeKey" value={draft.scopeKey}
-              onChange={(e) => change('scopeKey', e.target.value.toUpperCase())} spellCheck={false} pattern="[A-Z0-9_]{2,48}" required /></label>}
+            {(editor.original?.scope && editor.original.scope !== 'ALL') && <>
+              <label>{t.scope}<select name="scope" value={draft.scope} onChange={(e) => {
+                setDraft({ ...draft, scope: e.target.value as Scope, scopeKey: '' });
+              }}><option value="ALL">{t.all}</option><option value="SUBJECT">{t.subject}</option><option value="PACK">{t.pack}</option></select></label>
+              {draft.scope === 'SUBJECT' && <label>{t.subject}<select name="scopeKey" value={draft.scopeKey}
+                onChange={(e) => change('scopeKey', e.target.value)} required>
+                <option value="">{t.pickSubject}</option>{subjects.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+              </select></label>}
+              {draft.scope === 'PACK' && <label>{t.packCode}<input name="scopeKey" value={draft.scopeKey}
+                onChange={(e) => change('scopeKey', e.target.value.toUpperCase())} spellCheck={false} pattern="[A-Z0-9_]{2,48}" required /></label>}
+            </>}
           </div>
           {draft.scope !== 'ALL' && <small>{t.webOnly}</small>}
           <label>{t.my}<textarea name="descriptionMm" rows={3} value={draft.descriptionMm}

@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarPlus, ChevronRight, Clock, CreditCard, FileText, LifeBuoy, ListTodo, RefreshCw, Upload, Users } from 'lucide-react';
+import { AlertTriangle, CalendarPlus, ChevronRight, Clock, CreditCard, LifeBuoy, ListTodo, RefreshCw, Upload, Users } from 'lucide-react';
 import type { Dashboard } from './api';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
@@ -12,7 +12,6 @@ export function AdminOverview({
   onReview,
   onPublish,
   onQuestion,
-  onExplanations,
   onReports,
   onOpenReportsAll,
   onPayments,
@@ -30,7 +29,6 @@ export function AdminOverview({
   onReview?: () => void;
   onPublish?: () => void;
   onQuestion?: (id: string) => void;
-  onExplanations?: () => void;
   onReports?: () => void;
   onOpenReportsAll?: () => void;
   onPayments?: () => void;
@@ -67,7 +65,6 @@ export function AdminOverview({
     }] : []),
     { key: 'review', label: t('metricReviewAction'), icon: Clock, count: dashboard.awaitingReview, open: onReview },
     ...(dashboard.approved ? [{ key: 'publish', label: t('readyToPublish'), icon: Upload, count: dashboard.approved, open: onPublish }] : []),
-    ...(dashboard.assigned.explanations > 0 ? [{ key: 'explain', label: t('taskExplanations'), icon: FileText, count: dashboard.assigned.explanations, open: onExplanations }] : []),
     { key: 'report', label: t('taskReports'), icon: AlertTriangle, count: dashboard.assigned.reports, open: onReports },
   ].filter(queue => queue.open);
   const summary = dashboard.accountActivity;

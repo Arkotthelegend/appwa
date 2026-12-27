@@ -4,7 +4,8 @@ import { expect, it, vi } from 'vitest';
 import type { Database } from '../src/database';
 import { OfflineCursors } from '../src/offline-cursors';
 import { Payments } from '../src/payments';
-import { recipient } from '../src/payment-contracts';
+import { Entitlements } from '../src/entitlements';
+import { entitlementQuery, recipient, recipientUpdate } from '../src/payment-contracts';
 
 it('keeps legacy options on KPay and binds Wave submissions to the signed Wave recipient', async () => {
   const owner = randomUUID();
@@ -39,4 +40,60 @@ it('keeps legacy options on KPay and binds Wave submissions to the signed Wave r
     expect(result.paymentMethod).toBe(accounts[index]!.provider);
     expect(create.mock.calls[index]![0].data.recipientId).toBe(accounts[index]!.id);
   }
+});
+
+it('supports toggling recipient status and deactivating sibling accounts for the same provider', async () => {
+  const actor = randomUUID();
+  const kpayA = { id: randomUUID(), provider: 'KPay', displayName: 'A', maskedIdentifier: '••••0001', isActive: false };
+  const requestId = randomUUID();
+  expect(recipientUpdate.safeParse({ isActive: true, requestId }).success).toBe(true);
+  expect(recipientUpdate.safeParse({ isActive: true, displayName: '', requestId }).success).toBe(false);
+
+  const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+  const update = vi.fn().mockImplementation(async ({ data }) => ({ ...kpayA, isActive: data.isActive }));
+  const auditCreate = vi.fn();
+  const db = {
+    serializable: (work: (tx: Database) => unknown) => work(db),
+    userRole: { findMany: async () => [{ roleCode: 'SUPER_ADMIN', role: { permissions: [{ permissionCode: 'product.manage' }] } }] },
+    paymentAuditLog: { findUnique: async () => null, create: auditCreate },
+    paymentRecipientAccount: {
+      findUnique: async ({ where }: { where: { id: string } }) => (where.id === kpayA.id ? kpayA : null),
+      findUniqueOrThrow: async () => ({ ...kpayA, isActive: true }),
+      update,
+      updateMany,
+    },
+  } as unknown as Database;
+
+  const service = new Payments(db, {} as never, { now: async () => new Date() } as never, {} as never, new OfflineCursors(db));
+  const updated = await service.updateRecipient(actor, kpayA.id, { isActive: true, requestId });
+  expect(updated.isActive).toBe(true);
+  expect(updateMany).toHaveBeenCalledWith({
+    where: { provider: 'KPay', id: { not: kpayA.id }, isActive: true },
+    data: { isActive: false, updatedBy: actor },
+  });
+  expect(auditCreate).toHaveBeenCalledTimes(1);
+});
+
+it('accepts name/email search q in entitlementQuery and Entitlements.list', async () => {
+  expect(entitlementQuery.parse({ q: 'aye@example.com' }).q).toBe('aye@example.com');
+  const findMany = vi.fn().mockResolvedValue([]);
+  const db = { userEntitlement: { findMany } } as unknown as Database;
+  const service = new Entitlements(db, { now: async () => new Date() } as never);
+
+  await service.list(undefined, 0, 'aye@example.com');
+  expect(findMany.mock.calls[0]![0].where).toEqual({
+    user: {
+      is: {
+        OR: [
+          { email: { contains: 'aye@example.com', mode: 'insensitive' } },
+          { displayName: { contains: 'aye@example.com', mode: 'insensitive' } },
+          { username: { contains: 'aye@example.com', mode: 'insensitive' } },
+        ],
+      },
+    },
+  });
+
+  const userId = randomUUID();
+  await service.list(userId, 0, 'ignored');
+  expect(findMany.mock.calls[1]![0].where).toEqual({ userId });
 });

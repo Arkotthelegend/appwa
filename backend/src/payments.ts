@@ -146,6 +146,33 @@ export class Payments {
     }, true);
   }
 
+  updateRecipient(actor: string, recipientId: string, data: z.infer<typeof input.recipientUpdate>) {
+    return this.db.serializable(async (tx) => {
+      requireCode(await codesFor(tx, actor), p.productManage);
+      const action = 'recipient.update';
+      const select = { id: true, provider: true, displayName: true, maskedIdentifier: true, isActive: true } as const;
+      const prior = await tx.paymentAuditLog.findUnique({
+        where: { actorId_action_entityId_requestId: { actorId: actor, action, entityId: recipientId, requestId: data.requestId } },
+      });
+      if (prior) return tx.paymentRecipientAccount.findUniqueOrThrow({ where: { id: recipientId }, select });
+      const existing = await tx.paymentRecipientAccount.findUnique({ where: { id: recipientId }, select });
+      if (!existing) throw new NotFoundException('Recipient not found');
+      const updated = await tx.paymentRecipientAccount.update({
+        where: { id: recipientId },
+        data: { isActive: data.isActive, ...(data.displayName ? { displayName: data.displayName } : {}), updatedBy: actor },
+        select,
+      });
+      if (data.isActive) {
+        await tx.paymentRecipientAccount.updateMany({
+          where: { provider: updated.provider, id: { not: updated.id }, isActive: true },
+          data: { isActive: false, updatedBy: actor },
+        });
+      }
+      await paymentAudit(tx, actor, action, updated.id, data.requestId, { isActive: updated.isActive, provider: updated.provider });
+      return updated;
+    }, true);
+  }
+
   start(userId: string, data: z.infer<typeof input.draft>) {
     return this.createSubmission(userId, data);
   }

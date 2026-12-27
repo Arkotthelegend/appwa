@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Copy, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { AdminDialog, type AdminDialogState } from './AdminDialog';
 import { api, message } from './api';
 import { useI18n } from './i18n';
 import { Button } from './components/ui/button';
@@ -67,6 +68,7 @@ export default function AppReleaseDesk({ onDirtyChange }: { onDirtyChange: (dirt
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [dialog, setDialog] = useState<AdminDialogState | null>(null);
 
   const initial = toForm(data?.release ?? null);
   const dirty = !!data && (Object.keys(emptyForm) as (keyof FormState)[]).some((k) => form[k] !== initial[k]);
@@ -159,23 +161,25 @@ export default function AppReleaseDesk({ onDirtyChange }: { onDirtyChange: (dirt
     });
   }
 
-  async function clearRelease() {
+  function clearRelease() {
     if (!data?.release || busy) return;
-    if (
-      !window.confirm(
-        t(
-          'Pause in-app updates and clear the published APK release?',
-          'အက်ပ်အတွင်း အပ်ဒိတ်များကို ရပ်ပြီး ထုတ်ပြန်ထားသော release ကို ဖယ်ရှားမည်လား။',
-        ),
-      )
-    ) {
-      return;
-    }
-    await run(async () => {
-      await api<{ cleared: boolean }>(endpoint, { method: 'DELETE' });
-      setData({ release: null, version: 0 });
-      setForm(emptyForm);
-      setNotice(t('Published release cleared.', 'ထုတ်ပြန်ထားသော release ကို ဖယ်ရှားပြီးပါပြီ။'));
+    setDialog({
+      title: t('Pause / clear release', 'Release ဖယ်ရှားရန်'),
+      description: t(
+        'Pause in-app updates and clear the published APK release?',
+        'အက်ပ်အတွင်း အပ်ဒိတ်များကို ရပ်ပြီး ထုတ်ပြန်ထားသော release ကို ဖယ်ရှားမည်လား။',
+      ),
+      summary: `Reed v${data.release.versionName} (code ${data.release.versionCode})`,
+      confirmLabel: t('Clear release', 'ဖယ်ရှားမည်'),
+      tone: 'destructive',
+      onConfirm: () => {
+        void run(async () => {
+          await api<{ cleared: boolean }>(endpoint, { method: 'DELETE' });
+          setData({ release: null, version: 0 });
+          setForm(emptyForm);
+          setNotice(t('Published release cleared.', 'ထုတ်ပြန်ထားသော release ကို ဖယ်ရှားပြီးပါပြီ။'));
+        });
+      },
     });
   }
 
@@ -353,13 +357,14 @@ export default function AppReleaseDesk({ onDirtyChange }: { onDirtyChange: (dirt
             <span>{t('Publish update', 'အပ်ဒိတ် ထုတ်ပြန်ရန်')}</span>
           </Button>
           {data.release && (
-            <Button type="button" variant="outline" disabled={busy} onClick={() => void clearRelease()}>
+            <Button type="button" variant="outline" disabled={busy} onClick={clearRelease}>
               <Trash2 className="w-4 h-4" />
               <span>{t('Pause / clear release', 'Release ဖယ်ရှားရန်')}</span>
             </Button>
           )}
         </div>
       </form>
+      <AdminDialog state={dialog} onClose={() => setDialog(null)} />
     </section>
   );
 }

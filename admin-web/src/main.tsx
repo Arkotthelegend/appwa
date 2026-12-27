@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Languages,
   Download,
+  Settings,
   Bell,
   HelpCircle,
   BookOpen,
@@ -47,8 +48,7 @@ const CompetitionDesk = lazy(() => import('./CompetitionDesk').then(({ Competiti
 const PaymentDesk = lazy(() => import('./PaymentDesk').then(({ PaymentDesk }) => ({ default: PaymentDesk })));
 const QuestionEditor = lazy(() => import('./QuestionEditor').then(({ QuestionEditor }) => ({ default: QuestionEditor })));
 const GitHubQuestionImport = lazy(() => import('./GitHubQuestionImport').then(({ GitHubQuestionImport }) => ({ default: GitHubQuestionImport })));
-const AppTextDesk = lazy(() => import('./AppTextDesk'));
-const AppReleaseDesk = lazy(() => import('./AppReleaseDesk'));
+const AppSettingsDesk = lazy(() => import('./AppSettingsDesk'));
 const AnnouncementsDesk = lazy(() => import('./AnnouncementsDesk'));
 const NotesDesk = lazy(() => import('./NotesDesk'));
 const GrammarDesk = lazy(() => import('./GrammarDesk').then(({ GrammarDesk }) => ({ default: GrammarDesk })));
@@ -143,7 +143,7 @@ function Login() {
   );
 }
 
-type Section = 'notes' | 'app-text' | 'app-release' | 'announcements' | 'dashboard' | 'questions' | 'grammar' | 'catalog' | 'explanations' | 'reports' | 'people' | 'audit' | 'competitions' | 'payments' | 'support';
+type Section = 'notes' | 'app-settings' | 'app-text' | 'app-release' | 'announcements' | 'dashboard' | 'questions' | 'grammar' | 'catalog' | 'explanations' | 'reports' | 'people' | 'audit' | 'competitions' | 'payments' | 'support';
 type Account = { id: string; permissions: string[]; superadmin?: boolean };
 
 const sectionIcons: Record<Section, typeof LayoutDashboard> = {
@@ -151,6 +151,7 @@ const sectionIcons: Record<Section, typeof LayoutDashboard> = {
   questions: HelpCircle,
   notes: NotebookPen,
   grammar: BookOpen,
+  'app-settings': Settings,
   'app-text': Languages,
   'app-release': Download,
   announcements: Bell,
@@ -167,8 +168,8 @@ const sectionIcons: Record<Section, typeof LayoutDashboard> = {
 const navigation: { title?: keyof Translations; sections: Section[] }[] = [
   { sections: ['dashboard'] },
   { title: 'navContent', sections: ['questions', 'notes', 'grammar'] },
-  { title: 'navOperations', sections: ['competitions', 'payments', 'support'] },
-  { title: 'navAdministration', sections: ['app-text', 'app-release', 'announcements', 'people'] },
+  { title: 'navOperations', sections: ['competitions', 'payments', 'support', 'announcements'] },
+  { title: 'navAdministration', sections: ['people', 'app-settings'] },
 ];
 
 function Workspace({ email }: { email: string | null }) {
@@ -296,13 +297,15 @@ function Workspace({ email }: { email: string | null }) {
   const canReadReports = can('report.read');
   const canSupport = can('support.manage');
   const canManageAdmin = can('admin.manage');
+  const canRelease = Boolean(account?.superadmin && canManageAdmin);
   const canReadAudit = can('audit.read');
   const overviewSection = { value: 'dashboard' as Section, label: t('navDashboard'), enabled: true };
   const sections: { value: Section; label: string; enabled: boolean }[] = [
     overviewSection,
     { value: 'questions', label: t('navQuestions'), enabled: canReadQuestions },
+    { value: 'app-settings', label: lang === 'en' ? 'App settings' : 'အက်ပ် ဆက်တင်များ', enabled: canManageAdmin },
     { value: 'app-text', label: lang === 'en' ? 'App text' : 'အက်ပ်စာသားများ', enabled: canManageAdmin },
-    { value: 'app-release', label: lang === 'en' ? 'App updates' : 'အက်ပ် အပ်ဒိတ်များ', enabled: Boolean(account?.superadmin && canManageAdmin) },
+    { value: 'app-release', label: lang === 'en' ? 'App updates' : 'အက်ပ် အပ်ဒိတ်များ', enabled: canRelease },
     { value: 'announcements', label: lang === 'en' ? 'Notices' : 'အသိပေးချက်များ', enabled: canManageAdmin },
     { value: 'notes', label: lang === 'en' ? 'Notes' : 'မှတ်စုများ', enabled: canReadQuestions },
     { value: 'grammar', label: t('navGrammar'), enabled: canReadQuestions },
@@ -445,7 +448,15 @@ function Workspace({ email }: { email: string | null }) {
                 const Icon = sectionIcons[value];
                 const badge = navBadges[value] ?? 0;
                 return <a key={value} href={value === 'dashboard' ? window.location.pathname : '?desk=' + value}
-                  aria-current={activePage === value || (value === 'questions' && activePage === 'catalog') || (value === 'support' && activePage === 'reports') || (value === 'people' && activePage === 'audit') ? 'page' : undefined}
+                  aria-current={
+                    activePage === value ||
+                    (value === 'questions' && activePage === 'catalog') ||
+                    (value === 'support' && activePage === 'reports') ||
+                    (value === 'people' && activePage === 'audit') ||
+                    (value === 'app-settings' && (activePage === 'app-release' || activePage === 'app-text'))
+                      ? 'page'
+                      : undefined
+                  }
                   onClick={(event) => {
                     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
                     event.preventDefault();
@@ -518,7 +529,6 @@ function Workspace({ email }: { email: string | null }) {
                 onQuestion={canReadQuestions ? (id) => void open(id) : undefined}
                 onReview={canReadQuestions ? () => showPage('questions', { status: 'IN_REVIEW' }) : undefined}
                 onPublish={canReadQuestions && can('question.publish') ? () => showPage('questions', { status: 'APPROVED' }) : undefined}
-                onExplanations={canOpenExplanations ? () => showPage('explanations', { mine: 'true' }) : undefined}
                 onReports={canReadReports ? () => showPage('support', { view: 'reports', mine: 'true', status: 'OPEN' }) : undefined}
                 onOpenReportsAll={canReadReports ? () => showPage('support', { view: 'reports', status: 'OPEN' }) : undefined}
                 onPayments={can('payment.read') ? () => showPage('payments', { status: 'SUBMITTED' }) : undefined}
@@ -595,11 +605,6 @@ function Workspace({ email }: { email: string | null }) {
                 selectedId={editor?.questionId}
                 revisionKey={revisionKey}
                 onNew={newQuestion}
-                githubImportLabel={githubImportLabels[lang].title}
-                onGitHubImport={() => {
-                  updateSearch({ import: 'github' });
-                  heading.current?.focus();
-                }}
                 onOpen={open}
                 onBatch={afterChange}
               />
@@ -627,11 +632,22 @@ function Workspace({ email }: { email: string | null }) {
               />}
             </div>}
             {activePage === 'explanations' && <ExplanationDesk {...queueLocation} can={can} userId={account.id} onEdit={open} />}
-            {activePage === 'app-text' && <AppTextDesk onDirtyChange={onDirtyChange} />}
-            {activePage === 'app-release' && <AppReleaseDesk onDirtyChange={onDirtyChange} />}
+            {(activePage === 'app-settings' || activePage === 'app-text' || activePage === 'app-release') && (
+              <AppSettingsDesk
+                canRelease={canRelease}
+                canAppText={canManageAdmin}
+                view={activePage === 'app-text' || search.get('view') === 'text' ? 'text' : 'release'}
+                onViewChange={(view) => {
+                  if (dirtyEditor.current && !window.confirm(t('unsavedWarning'))) return;
+                  dirtyEditor.current = false;
+                  showPage('app-settings', { view });
+                }}
+                onDirtyChange={onDirtyChange}
+              />
+            )}
             {activePage === 'announcements' && <AnnouncementsDesk onDirtyChange={onDirtyChange} />}
             {activePage === 'notes' && <NotesDesk {...queueLocation} canWrite={can('question.create') && can('question.publish')} onDirtyChange={onDirtyChange} />}
-            {activePage === 'grammar' && <GrammarDesk canWrite={can('question.create')} />}
+            {activePage === 'grammar' && <GrammarDesk canWrite={can('question.create')} onDirtyChange={onDirtyChange} />}
             {(activePage === 'people' || activePage === 'audit') && (
               <section className="stack">
                 {canManageAdmin && canReadAudit && (
@@ -670,6 +686,7 @@ function Workspace({ email }: { email: string | null }) {
             )}
             {activePage === 'competitions' && <CompetitionDesk subjects={catalog}
               view={search.get('view') === 'events' ? 'events' : 'automation'}
+              onDirtyChange={onDirtyChange}
               onViewChange={(view) => updateSearch({ view: view === 'events' ? 'events' : undefined, mode: undefined, maker: undefined })} />}
             {activePage === 'payments' && <PaymentDesk {...queueLocation} can={can} actor={account.id} subjects={catalog} />}
             {(activePage === 'support' || activePage === 'reports') && (
@@ -685,6 +702,7 @@ function Workspace({ email }: { email: string | null }) {
                 openTickets={dashboardData.data?.openTickets}
                 openReports={dashboardData.data?.openReports}
                 onQueueChange={refreshDashboard}
+                onDirtyChange={onDirtyChange}
               />
             )}
           </Suspense>

@@ -2,6 +2,7 @@ import { ConflictException, Inject, Injectable, NotFoundException } from '@nestj
 import { Prisma, type UserEntitlement } from '@prisma/client';
 import type { z } from 'zod';
 import { codesFor, requireCode } from './auth';
+import { id } from './contracts';
 import { Database } from './database';
 import { LearningClock } from './learning-clock';
 import type { entitlementChange, entitlementExtension } from './payment-contracts';
@@ -39,9 +40,23 @@ export class Entitlements {
     };
   }
 
-  async list(userId: string | undefined, offset: number) {
+  async list(userId: string | undefined, offset: number, q?: string) {
     const now = await this.clock.now(this.db);
-    const rows = await this.db.userEntitlement.findMany({ where: { userId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    const trimmed = q?.trim();
+    let where: Prisma.UserEntitlementWhereInput = {};
+    if (userId) {
+      where = { userId };
+    } else if (trimmed) {
+      const userFilter = [
+        { email: { contains: trimmed, mode: 'insensitive' as const } },
+        { displayName: { contains: trimmed, mode: 'insensitive' as const } },
+        { username: { contains: trimmed, mode: 'insensitive' as const } },
+      ];
+      where = id.safeParse(trimmed).success
+        ? { OR: [{ userId: trimmed }, { user: { is: { OR: userFilter } } }] }
+        : { user: { is: { OR: userFilter } } };
+    }
+    const rows = await this.db.userEntitlement.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: offset, take: 21, select: view });
     return { items: rows.slice(0, 20).map((row) => ({ ...row, status: state(row, now) })), next: rows.length > 20 ? offset + 20 : null };
   }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { AdminDialog, type AdminDialogState } from './AdminDialog';
 import { api, ApiError, message, paymentEvidence, personLabel, query, type PersonSummary, type Subject } from './api';
 import { PaymentSales, salesCopy } from './PaymentSales';
 import { Button } from './components/ui/button';
@@ -91,6 +92,7 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
   const [preview, setPreview] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [dialog, setDialog] = useState<AdminDialogState | null>(null);
   const keys = useRef(new Map<string, string>());
   const path = '/admin/payments/' + row.id;
   const labels = lang === 'en' ? englishStatuses : statuses;
@@ -102,6 +104,7 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
   const canAssign = can('payment.assign');
   const canClaim = open && !own && !row.assignedReviewerId && canAssign && can('payment.review');
   const reviewing = row.assignedReviewerId === actor && row.userId !== actor && (row.status === 'UNDER_REVIEW' || onHold);
+  const canAct = reviewing || canClaim;
   useEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
     if (!historyOpen || !can('payment.audit.read')) return;
@@ -112,34 +115,67 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
   }, [row, offset, historyOpen]); // Permissions are stable within the active workspace.
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  async function act(suffix: string, fields: Record<string, unknown>, method = 'POST') {
-    const key = suffix + JSON.stringify(fields);
-    const requestId = keys.current.get(key) ?? crypto.randomUUID();
-    keys.current.set(key, requestId);
+  async function act(suffix: string, fields: Record<string, unknown>, method = 'POST', autoClaim = false) {
     setBusy(true); setError('');
-    try { await api(path + '/' + suffix, { method, body: { ...fields, requestId } }); setAction(''); changed(); }
-    catch (failure) {
-      setError(failure instanceof ApiError && failure.code === 'DUPLICATE_RECEIPT' ?
-        'ဤငွေလွှဲကို အသုံးပြုထားပြီးဖြစ်သည်။ လက်ခံသူ၏ မူရင်းမှတ်တမ်းကို ပြန်စစ်ပါ။' : message(failure));
+    try {
+      if (autoClaim) {
+        const claimKey = 'assign:auto';
+        const claimRequestId = keys.current.get(claimKey) ?? crypto.randomUUID();
+        keys.current.set(claimKey, claimRequestId);
+        await api(path + '/assign', { method: 'PATCH', body: { requestId: claimRequestId } });
+      }
+      const key = suffix + JSON.stringify(fields);
+      const requestId = keys.current.get(key) ?? crypto.randomUUID();
+      keys.current.set(key, requestId);
+      await api(path + '/' + suffix, { method, body: { ...fields, requestId } });
+      setAction(''); changed();
+    } catch (failure) {
+      setError(
+        failure instanceof ApiError && failure.code === 'DUPLICATE_RECEIPT'
+          ? (lang === 'en'
+              ? 'This transfer reference has already been used. Recheck the official receiving history.'
+              : 'ဤငွေလွှဲကို အသုံးပြုထားပြီးဖြစ်သည်။ လက်ခံသူ၏ မူရင်းမှတ်တမ်းကို ပြန်စစ်ပါ။')
+          : message(failure),
+      );
     } finally { setBusy(false); }
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
+    const shouldClaim = !reviewing && canClaim;
     if (action === 'approve') {
       const reference = value(fields, 'reference');
       if (!reference && (isReference || !fields.has('noReference'))) {
-        setError(isReference ? paymentSourceCopy.my.required : 'ငွေလွှဲအမှတ်စဉ် သို့မဟုတ် ထပ်တူငွေလွှဲ ရှိမရှိ စစ်ဆေးချက် လိုအပ်သည်။'); return;
+        setError(
+          isReference
+            ? copy.required
+            : (lang === 'en'
+                ? 'Enter a transaction reference or confirm the duplicate-transfer check.'
+                : 'ငွေလွှဲအမှတ်စဉ် သို့မဟုတ် ထပ်တူငွေလွှဲ ရှိမရှိ စစ်ဆေးချက် လိုအပ်သည်။'),
+        );
+        return;
       }
-      if (!window.confirm(localize("ငွေလက်ခံရရှိကြောင်း အတည်ပြုပြီး အသုံးပြုခွင့် ပေးမည်လား။"))) return;
       const confirmed = fields.has('verifiedAll');
-      void act(action, {
-        verifiedAmountMmk: Number(fields.get('amount')), receivedAt: timestamp(value(fields, 'receivedAt')),
-        verifiedReference: reference || undefined, referenceUnavailableReviewed: !reference ? true : undefined,
+      const payload = {
+        verifiedAmountMmk: Number(fields.get('amount')),
+        receivedAt: timestamp(value(fields, 'receivedAt')),
+        verifiedReference: reference || undefined,
+        referenceUnavailableReviewed: !reference ? true : undefined,
         notes: value(fields, 'notes') || 'Verified against official receiving history',
         checklist: Object.fromEntries(checklistKeys.map((key) => [key, confirmed])),
+      };
+      setDialog({
+        title: lang === 'en' ? 'Confirm payment approval' : 'ငွေပေးချေမှု အတည်ပြုရန်',
+        description: lang === 'en'
+          ? 'Verify that you received this transfer in the official account history before granting Premium access.'
+          : 'ငွေလက်ခံရရှိကြောင်း အတည်ပြုပြီး အသုံးပြုခွင့် ပေးမည်လား။',
+        summary: `${row.productSnapshot.name} · ${mmk(payload.verifiedAmountMmk, lang)}${reference ? ' · ' + reference : ''}`,
+        confirmLabel: lang === 'en' ? 'Approve & grant access' : 'အတည်ပြုပြီး အသုံးပြုခွင့်ပေးမည်',
+        onConfirm: () => { void act(action, payload, 'POST', shouldClaim); },
       });
-    } else void act(action, { feedback: value(fields, 'feedback') || undefined, notes: value(fields, 'notes') || undefined });
+    } else {
+      void act(action, { feedback: value(fields, 'feedback') || undefined, notes: value(fields, 'notes') || undefined }, 'POST', shouldClaim);
+    }
   }
 
   return <section className="register stack payment-review">
@@ -159,10 +195,10 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
     </dl>
     {open && own && <p className="notice">{copy.own}</p>}
     {open && !own && row.assignedReviewerId && row.assignedReviewerId !== actor && <p className="notice">{copy.other}</p>}
-    {canClaim && <div><Button disabled={busy} onClick={() => void act('assign', {}, 'PATCH')}>{copy.claim}</Button></div>}
+    {canClaim && <div><Button variant="outline" disabled={busy} onClick={() => void act('assign', {}, 'PATCH')}>{copy.claim}</Button></div>}
     {open && !own && !row.assignedReviewerId && !canClaim && <p className="notice">{copy.noClaim}</p>}
     {row.notes && <p>{row.notes}</p>}{row.customerFeedback && <p className="notice">{row.customerFeedback}</p>}
-    {can('payment.review') && (row.assignedReviewerId === actor || can('admin.manage')) && <div className="actions">{row.evidence.map((item) =>
+    {row.evidence.length > 0 && can('payment.review') && (row.assignedReviewerId === actor || can('admin.manage')) && <div className="actions">{row.evidence.map((item) =>
       <Button key={item.id} variant="outline" disabled={busy} onClick={async () => {
         setBusy(true); setError('');
         try { setPreview(URL.createObjectURL(await paymentEvidence(row.id, item.id))); }
@@ -170,11 +206,11 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
         finally { setBusy(false); }
       }}>{localize("ဖန်သားပြင်ပုံ")}{' · '}{displayDate(item.createdAt)}</Button>)}</div>}
     {preview && <div><img className="payment-preview" src={preview} alt={localize("ငွေလွှဲ ဖန်သားပြင်ပုံ")} /><Button variant="ghost" onClick={() => setPreview('')}>{localize("ပုံပိတ်ရန်")}</Button></div>}
-    {reviewing && <div className="actions">{[['approve', copy.approveAction], ['request-info', copy.requestInfo], ['hold', copy.hold], ['reject', copy.reject]]
+    {canAct && <div className="actions">{[['approve', copy.approveAction], ['request-info', copy.requestInfo], ['hold', copy.hold], ['reject', copy.reject]]
       .filter(([key]) => Boolean(key && perm(key) && can(perm(key)!) && !(isReference && key === 'request-info') &&
         (key !== 'hold' || (isReference && !onHold)))).map(([key, label]) =>
         <Button key={key} variant={(action || 'approve') === key ? 'default' : 'outline'} disabled={busy} onClick={() => setAction(key!)}>{label}</Button>)}</div>}
-    {reviewing && action && <form className="inline-box stack" key={action} onSubmit={submit}>
+    {canAct && action && <form className="inline-box stack" key={action} onSubmit={submit}>
       {action === 'approve' ? <>
         <p className="notice">{isReference ? copy.verify : localize("တရားဝင် လက်ခံသူ အကောင့်၏ ငွေဝင်မှတ်တမ်းကို ဖွင့်ပြီး စစ်ဆေးပါ။ ဖန်သားပြင်ပုံ တစ်ခုတည်းဖြင့် အတည်မပြုပါနှင့်။")}</p>
         <label>{localize("အတည်ပြု ငွေပမာဏ")}<input type="number" name="amount" defaultValue={row.amountExpectedMmk} required min="1" max="100000000" /></label>
@@ -218,6 +254,7 @@ function Review({ row, can, actor, changed, close }: { row: Payment; can: (code:
       </article>)}
       <Paging offset={offset} next={history.next} set={setOffset} /></div>}
     </details>}
+    <AdminDialog state={dialog} onClose={() => setDialog(null)} />
   </section>;
 }
 
@@ -264,13 +301,13 @@ function PaymentQueue({ search, updateSearch }: QueueLocation) {
         <label>{copy.status}<select name="status" value={draftStatus} onChange={event => setDraftStatus(event.target.value)}><option value="">{copy.anyStatus}</option>
           {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         <label>{copy.search}<input name="q" placeholder={copy.searchHint} /></label>
-        <label>{copy.source}<select name="source"><option value="">{copy.all}</option>
-          <option value="ANDROID_REFERENCE">{copy.reference}</option><option value="SCREENSHOT">{copy.screenshot}</option>
-        </select></label>
       </div>
       <details className="question-more-filters">
         <summary>{copy.filters}</summary>
         <div className="payment-detail">
+        <label>{copy.source}<select name="source"><option value="">{copy.all}</option>
+          <option value="ANDROID_REFERENCE">{copy.reference}</option><option value="SCREENSHOT">{copy.screenshot}</option>
+        </select></label>
         <label>{localize("အစီအစဉ် UUID")}<input name="productId" value={draftProduct} onChange={event => setDraftProduct(event.target.value)} /></label><label>{localize("အသုံးပြုသူ UUID")}<input name="userId" /></label>
         <label>{localize("စစ်ဆေးသူ UUID")}<input name="reviewerId" /></label><label>{localize("ငွေလွှဲ အမှတ်စဉ်")}<input name="reference" /></label>
         <label>{localize("လွှဲထားသည့် ငွေပမာဏ")}<input type="number" min={1} name="amount" /></label>
@@ -352,7 +389,25 @@ function Products({ subjects }: { subjects: Subject[] }) {
         requestId: recipientRequest.current,
       } });
       recipientRequest.current = crypto.randomUUID();
-      setNotice('သိမ်းပြီးပါပြီ။'); setRevision((key) => key + 1);
+      setNotice(lang === 'en' ? 'Saved.' : 'သိမ်းပြီးပါပြီ။'); setRevision((key) => key + 1);
+    } catch (failure) { setError(message(failure)); }
+    finally { setBusy(false); }
+  }
+
+  async function toggleRecipient(row: Recipient) {
+    if (busy) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await api('/admin/payment-recipients/' + encodeURIComponent(row.id), {
+        method: 'PATCH',
+        body: { isActive: !row.isActive, requestId: crypto.randomUUID() },
+      });
+      setNotice(
+        !row.isActive
+          ? (lang === 'en' ? `Activated ${row.provider} recipient ${row.displayName}.` : `${row.provider} လက်ခံသူ ${row.displayName} ကို ဖွင့်လိုက်ပါပြီ။`)
+          : (lang === 'en' ? `Deactivated ${row.provider} recipient ${row.displayName}.` : `${row.provider} လက်ခံသူ ${row.displayName} ကို ပိတ်လိုက်ပါပြီ။`),
+      );
+      setRevision((key) => key + 1);
     } catch (failure) { setError(message(failure)); }
     finally { setBusy(false); }
   }
@@ -364,7 +419,21 @@ function Products({ subjects }: { subjects: Subject[] }) {
         .sort((left, right) => left.sku.localeCompare(right.sku)));
     }} />
     <section className="register stack"><h3>{lang === 'en' ? 'Payment recipients' : 'ငွေလက်ခံသူများ'}</h3>
-      {recipients.map((row) => <p key={row.id}>{row.provider} · {row.displayName} · {row.maskedIdentifier} · {row.isActive ? localize("ဖွင့်ထားသည်") : localize("ပိတ်ထားသည်")}</p>)}
+      {recipients.length > 0 && <ul className="recipient-list">{recipients.map((row) => <li className="recipient-row" key={row.id}>
+        <div className="recipient-row-meta">
+          <strong>{row.provider}</strong>
+          <span>{row.displayName}</span>
+          <code className="muted text-xs">{row.maskedIdentifier}</code>
+          <span className={`recipient-pill ${row.isActive ? 'is-active' : ''}`}>
+            {row.isActive ? localize("ဖွင့်ထားသည်") : localize("ပိတ်ထားသည်")}
+          </span>
+        </div>
+        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void toggleRecipient(row)}>
+          {row.isActive
+            ? (lang === 'en' ? 'Deactivate' : 'ပိတ်ရန်')
+            : (lang === 'en' ? 'Activate' : 'ဖွင့်ရန်')}
+        </Button>
+      </li>)}</ul>}
       <form onChange={() => { recipientRequest.current = crypto.randomUUID(); }} className="stack" onSubmit={(event) => void saveRecipient(event)}>
         <label>{lang === 'en' ? 'Payment method' : 'ငွေပေးချေနည်း'}<select name="provider"><option>KPay</option><option>Wave</option></select></label>
         <label>{localize("လက်ခံသူအမည်")}<input name="name" required maxLength={120} /></label>
@@ -377,23 +446,31 @@ function Products({ subjects }: { subjects: Subject[] }) {
 }
 
 function AccessDesk({ can, search, updateSearch }: { can: (code: string) => boolean; search: URLSearchParams; updateSearch: QueueLocation['updateSearch'] }) {
-  const { localize, formatDate: displayDate } = useI18n();
+  const { lang, localize, formatDate: displayDate } = useI18n();
   const [data, setData] = useState<Page<Grant>>();
   const [offset, setOffset] = useState(0);
   const urlUserId = search.get('userId') ?? '';
-  const [user, setUser] = useState(urlUserId);
-  const [draftUser, setDraftUser] = useState(urlUserId);
-  useEffect(() => { setUser(urlUserId); setDraftUser(urlUserId); }, [urlUserId]);
+  const urlQuery = search.get('q') ?? '';
+  const [term, setTerm] = useState(urlQuery);
+  const [draftTerm, setDraftTerm] = useState(urlUserId || urlQuery);
+  useEffect(() => {
+    setTerm(urlQuery);
+    setDraftTerm(urlUserId || urlQuery);
+  }, [urlUserId, urlQuery]);
   const [revision, setRevision] = useState(0);
   const [action, setAction] = useState<{ id: string; type: 'revoke' | 'extend'; requestId: string }>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    void api<Page<Grant>>(query('/admin/entitlements', { offset: String(offset), userId: user }), { signal: controller.signal })
+    void api<Page<Grant>>(query('/admin/entitlements', {
+      offset: String(offset),
+      userId: urlUserId || undefined,
+      q: !urlUserId && term ? term : undefined,
+    }), { signal: controller.signal })
       .then(setData).catch((failure: unknown) => { if (!controller.signal.aborted) setError(message(failure)); });
     return () => controller.abort();
-  }, [user, offset, revision]);
+  }, [urlUserId, term, offset, revision]);
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!action || busy) return;
@@ -409,12 +486,17 @@ function AccessDesk({ can, search, updateSearch }: { can: (code: string) => bool
   return <section className="register stack"><h3>{localize("Premium အသုံးပြုခွင့်များ")}</h3>
     <form className="actions" onSubmit={(event) => {
       event.preventDefault();
-      const next = draftUser.trim();
-      setOffset(0); setUser(next); updateSearch({ userId: next || undefined }); setRevision((key) => key + 1);
-    }}><label>{localize("အသုံးပြုသူ UUID")}<input name="user" value={draftUser} onChange={(event) => setDraftUser(event.target.value)} /></label>
+      const next = draftTerm.trim();
+      setOffset(0);
+      setTerm(next);
+      updateSearch({ userId: undefined, q: next || undefined });
+      setRevision((key) => key + 1);
+    }}><label>{lang === 'en' ? 'Learner name, email, or ID' : 'သင်ယူသူ အမည်၊ အီးမေးလ် သို့မဟုတ် ID'}
+      <input name="q" value={draftTerm} onChange={(event) => setDraftTerm(event.target.value)}
+        placeholder={lang === 'en' ? 'e.g. name or email@example.com' : 'ဥပမာ - အမည် သို့မဟုတ် အီးမေးလ်'} /></label>
       <Button type="submit">{localize("ရှာရန်")}</Button>
-      {user && <Button type="button" variant="outline" onClick={() => {
-        setDraftUser(''); setUser(''); setOffset(0); updateSearch({ userId: undefined });
+      {(urlUserId || term) && <Button type="button" variant="outline" onClick={() => {
+        setDraftTerm(''); setTerm(''); setOffset(0); updateSearch({ userId: undefined, q: undefined });
       }}>{localize("အားလုံးပြရန်")}</Button>}
     </form>
     {error && <p role="alert" className="error">{localize(error)}</p>}
@@ -438,35 +520,44 @@ function AccessDesk({ can, search, updateSearch }: { can: (code: string) => bool
 }
 
 function PaymentAuditDesk() {
-  const { localize, formatDate: displayDate } = useI18n();
+  const { lang, localize, formatDate: displayDate } = useI18n();
   const [offset, setOffset] = useState(0);
   const [revision, setRevision] = useState(0);
   const [page, setPage] = useState<Page<Audit>>();
   const [error, setError] = useState('');
   const [evidence, setEvidence] = useState('');
   const [busy, setBusy] = useState(false);
+  const [dialog, setDialog] = useState<AdminDialogState | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     void api<Page<Audit>>('/admin/payment-audit?offset=' + offset, { signal: controller.signal }).then(setPage)
       .catch((failure: unknown) => { if (!controller.signal.aborted) setError(message(failure)); });
     return () => controller.abort();
   }, [offset, revision]);
-  async function purge(event: FormEvent<HTMLFormElement>) {
+  function purge(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!window.confirm(evidence ? localize("ရွေးထားသော ဖန်သားပြင်ပုံကို ဖျက်မည်လား။") : localize("သိမ်းဆည်းကာလ ကုန်သော ပုံများကို ရှင်းမည်လား။"))) return;
-    setBusy(true); setError('');
-    try {
-      await api('/admin/payment-evidence/purge', { method: 'POST', body: { evidenceId: evidence.trim() || undefined, confirmed: true } });
-      setEvidence('');
-      setOffset(0);
-      setRevision((key) => key + 1);
-    } catch (failure) { setError(message(failure)); }
-    finally { setBusy(false); }
+    const targetId = evidence.trim() || undefined;
+    setDialog({
+      title: lang === 'en' ? 'Confirm legacy screenshot cleanup' : 'ဖန်သားပြင်ပုံဟောင်းများ ရှင်းလင်းရန်',
+      description: targetId
+        ? (lang === 'en' ? 'Delete the selected payment screenshot?' : 'ရွေးထားသော ဖန်သားပြင်ပုံကို ဖျက်မည်လား။')
+        : (lang === 'en' ? 'Purge expired payment screenshots?' : 'သိမ်းဆည်းကာလ ကုန်သော ပုံများကို ရှင်းမည်လား။'),
+      summary: targetId,
+      confirmLabel: lang === 'en' ? 'Delete screenshots' : 'ဖျက်မည်',
+      tone: 'destructive',
+      onConfirm: () => {
+        setBusy(true); setError('');
+        void api('/admin/payment-evidence/purge', { method: 'POST', body: { evidenceId: targetId, confirmed: true } })
+          .then(() => { setEvidence(''); setOffset(0); setRevision((key) => key + 1); })
+          .catch((failure) => setError(message(failure)))
+          .finally(() => setBusy(false));
+      },
+    });
   }
   return <section className="register stack">
     <h3>{localize("ငွေပေးချေမှု စီမံမှု မှတ်တမ်း")}</h3>
-    <details className="detail-disclosure"><summary>{localize("ဖန်သားပြင်ပုံ ရှင်းရန်")}</summary>
-    <form className="stack" onSubmit={(event) => void purge(event)}>
+    <details className="detail-disclosure"><summary>{lang === 'en' ? 'Legacy screenshot cleanup' : 'ဖန်သားပြင်ပုံဟောင်းများ ရှင်းရန်'}</summary>
+    <form className="stack" onSubmit={purge}>
       <label>{localize("သီးသန့် ဖျက်ရန် ဖန်သားပြင်ပုံ UUID (သိမ်းဆည်းကာလကုန်သော ပုံများအတွက် ချန်ထားပါ)")}{' '}<input value={evidence} onChange={(event) => setEvidence(event.target.value)} />
       </label>
       <Button variant="outline" type="submit" disabled={busy}>{localize("ဖန်သားပြင်ပုံ ရှင်းရန်")}</Button>
@@ -479,6 +570,7 @@ function PaymentAuditDesk() {
       {row.metadata != null && <details><summary>{localize("မှတ်တမ်းအသေးစိတ်")}</summary><pre className="payment-audit-meta">{JSON.stringify(row.metadata, null, 2)}</pre></details>}
     </article>)}
     <Paging offset={offset} next={page?.next} set={setOffset} />
+    <AdminDialog state={dialog} onClose={() => setDialog(null)} />
   </section>;
 }
 

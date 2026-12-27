@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, message, query } from './api';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
@@ -54,6 +54,7 @@ export function useSupportLabels() {
 }
 
 const categories = ['ACCOUNT', 'ACCESS', 'REVIEW', 'APP'] as const;
+const visibleFaqStatuses = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
 const transitions = {
   DRAFT: ['IN_REVIEW', 'ARCHIVED'], IN_REVIEW: ['DRAFT', 'APPROVED', 'ARCHIVED'],
   APPROVED: ['DRAFT', 'PUBLISHED', 'ARCHIVED'], PUBLISHED: ['ARCHIVED'], ARCHIVED: ['DRAFT'],
@@ -64,17 +65,31 @@ type Faq = Omit<Fields, 'keywords'> & { id: string; keywords: string[]; status: 
 type Page = { items: Faq[]; next: number | null };
 const blank: Fields = { category: 'APP', language: 'my', question: '', answer: '', keywords: '', priority: 0 };
 
-export function SupportKnowledgeDesk() {
+export function SupportKnowledgeDesk({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void } = {}) {
   const labels = useSupportLabels();
   const { t, formatDate, lang, localize } = useI18n();
   const [filter, setFilter] = useState({ term: '', status: '', language: '', offset: 0 });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState<Page>();
   const [revision, setRevision] = useState(0);
-  const [editor, setEditor] = useState<{ faq?: Faq; values: Fields }>();
+  const [editor, setEditor] = useState<{ faq?: Faq; values: Fields; initial: Fields }>();
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
+  const editorHeadingRef = useRef<HTMLHeadingElement>(null);
+  const dirty = Boolean(editor && JSON.stringify(editor.values) !== JSON.stringify(editor.initial));
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      onDirtyChange?.(false);
+    };
+  }, [dirty, onDirtyChange]);
+
   useEffect(() => {
     const controller = new AbortController();
     void api<Page>(query('/admin/support/faqs', {
@@ -88,9 +103,11 @@ export function SupportKnowledgeDesk() {
 
   function edit(faq: Faq) {
     const { category, language, question, answer, keywords, priority } = faq;
-    setEditor({ faq, values: { category, language, question, answer, keywords: keywords.join(', '), priority } });
+    const values = { category, language, question, answer, keywords: keywords.join(', '), priority };
+    setEditor({ faq, values, initial: values });
     setFeedback('');
     setError('');
+    requestAnimationFrame(() => editorHeadingRef.current?.focus());
   }
 
   async function save(status?: FaqStatus) {
@@ -133,7 +150,7 @@ export function SupportKnowledgeDesk() {
           <label><span>{labels.faqStatus}</span>
             <select value={filter.status} onChange={(event) => setFilter({ ...filter, status: event.target.value, offset: 0 })}>
               <option value="">{labels.all}</option>
-              {Object.keys(transitions).map((status) => <option key={status} value={status}>{labels.states[status as FaqStatus]}</option>)}
+              {visibleFaqStatuses.map((status) => <option key={status} value={status}>{labels.states[status]}</option>)}
             </select>
           </label>
           <label><span>{t('supportFaqLanguage')}</span>
@@ -145,28 +162,16 @@ export function SupportKnowledgeDesk() {
           </label>
           <Button type="submit">{lang === 'my' ? 'ရှာရန်' : 'Search'}</Button>
           <Button type="button" variant="outline" disabled={pending} onClick={() => {
-            setEditor({ values: { ...blank, language: lang } }); setFeedback(''); setError('');
+            const values = { ...blank, language: lang };
+            setEditor({ values, initial: values }); setFeedback(''); setError('');
+            requestAnimationFrame(() => editorHeadingRef.current?.focus());
           }}>{labels.newFaq}</Button>
         </form>
         {error && <p role="alert" className="banner">{localize(error)}</p>}
         {feedback && <p role="status">{feedback}</p>}
-        {page?.items.length === 0 && <p className="muted">{labels.empty}</p>}
-        <ul className="divide-y rounded-lg border border-slate-200">
-          {page?.items.map((faq) => <li key={faq.id} className="flex min-w-0 flex-wrap items-center gap-3 p-3">
-            <div className="grow min-w-0">
-              <strong className="break-words">{faq.question}</strong>
-              <div className="muted text-sm">{labels.states[faq.status]} · {faq.language === 'my' ? 'မြန်မာ' : 'English'} · {formatDate(faq.updatedAt)}</div>
-            </div>
-            <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => edit(faq)}>{labels.editor}</Button>
-          </li>)}
-        </ul>
-        <div className="actions">
-          {filter.offset > 0 && <Button size="sm" variant="outline" onClick={() => setFilter({ ...filter, offset: filter.offset - 20 })}>{t('prevPageBtn')}</Button>}
-          {page?.next != null && <Button size="sm" variant="outline" onClick={() => setFilter({ ...filter, offset: page.next! })}>{t('nextPageBtn')}</Button>}
-        </div>
         {editor && (
-          <form className="stack rounded-lg bg-slate-50 p-4" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-            <h3>{editor.faq ? labels.editor : labels.newFaq}</h3>
+          <form className="stack rounded-lg border border-slate-200 bg-slate-50 p-4" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+            <h3 ref={editorHeadingRef} tabIndex={-1}>{editor.faq ? labels.editor : labels.newFaq}</h3>
             <fieldset disabled={pending || !editable} className="stack">
               <div className="grid gap-3 sm:grid-cols-3">
                 <label>{t('supportFaqCategory')} <select value={editor.values.category} onChange={(event) => change('category', event.target.value)}>
@@ -216,6 +221,20 @@ export function SupportKnowledgeDesk() {
             </div>
           </form>
         )}
+        {page?.items.length === 0 && <p className="muted">{labels.empty}</p>}
+        <ul className="divide-y divide-line rounded-lg border border-slate-200">
+          {page?.items.map((faq) => <li key={faq.id} className="flex min-w-0 flex-wrap items-center gap-3 p-3">
+            <div className="grow min-w-0">
+              <strong className="break-words">{faq.question}</strong>
+              <div className="muted text-sm">{labels.states[faq.status]} · {faq.language === 'my' ? 'မြန်မာ' : 'English'} · {formatDate(faq.updatedAt)}</div>
+            </div>
+            <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => edit(faq)}>{labels.editor}</Button>
+          </li>)}
+        </ul>
+        <div className="actions">
+          {filter.offset > 0 && <Button size="sm" variant="outline" onClick={() => setFilter({ ...filter, offset: filter.offset - 20 })}>{t('prevPageBtn')}</Button>}
+          {page?.next != null && <Button size="sm" variant="outline" onClick={() => setFilter({ ...filter, offset: page.next! })}>{t('nextPageBtn')}</Button>}
+        </div>
       </div>
     </section>
   );
@@ -227,7 +246,7 @@ type Report = {
 };
 export function SupportAiDesk() {
   const labels = useSupportLabels();
-  const { formatDate, localize } = useI18n();
+  const { formatDate, lang, localize } = useI18n();
   const [report, setReport] = useState<Report>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -243,17 +262,23 @@ export function SupportAiDesk() {
       setPending(false);
     }
   }
+  useEffect(() => {
+    void refresh();
+  }, []);
   return (
     <section className="panel stack">
       <h2>{labels.ai}</h2>
       <div className="stack mt-4">
         <div className="actions">
-          <Button type="button" variant="outline" disabled={pending} onClick={() => void refresh()}>{labels.load}</Button>
+          <Button type="button" variant="outline" disabled={pending} onClick={() => void refresh()}>
+            {lang === 'en' ? 'Refresh' : 'ပြန်စစ်ရန်'}
+          </Button>
           {report && <Button type="button" disabled={pending} onClick={() => void refresh(!report.enabled)}>
             {report.enabled ? labels.on : labels.off}
           </Button>}
         </div>
         {error && <p role="alert" className="banner">{localize(error)}</p>}
+        {!report && pending && <p role="status" className="muted">{lang === 'en' ? 'Loading AI settings…' : 'AI ဆက်တင်များ ရယူနေသည်…'}</p>}
         {report && <>
           <p>{report.configured ? labels.configured : labels.unavailable} · {report.provider} · {report.model}</p>
           {report.cooldownUntil && Date.parse(report.cooldownUntil) > Date.now() && <p>{labels.cooldown} {formatDate(report.cooldownUntil)}</p>}

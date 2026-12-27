@@ -194,7 +194,11 @@ export function QuestionEditor({
       new Set(normalized).size !== normalized.length ||
       (form.type === 'MULTIPLE_CHOICE' ? correct < 2 : correct !== 1)
     ) {
-      setError('အဖြေရွေးချယ်စရာ တစ်ခုစီကို ဖြည့်ပါ။ အဖြေတွေ ထပ်မနေစေဘဲ သတ်မှတ်ထားတဲ့ အရေအတွက်အတိုင်း အဖြေမှန် ရွေးပါ။');
+      setError(
+        lang === 'en'
+          ? 'Fill in every choice with no duplicates and select the required number of correct answers.'
+          : 'အဖြေရွေးချယ်စရာ တစ်ခုစီကို ဖြည့်ပါ။ အဖြေတွေ ထပ်မနေစေဘဲ သတ်မှတ်ထားတဲ့ အရေအတွက်အတိုင်း အဖြေမှန် ရွေးပါ။',
+      );
       return;
     }
     const input = {
@@ -210,7 +214,11 @@ export function QuestionEditor({
       input.references.length > 10 ||
       input.references.some((reference) => !reference.startsWith('https://'))
     ) {
-      setError('အမှတ်အသား ၁၂ ခုအထိနှင့် HTTPS ကိုးကားချက် ၁၀ ခုအထိ ထည့်နိုင်သည်။');
+      setError(
+        lang === 'en'
+          ? 'You can add up to 12 tags and up to 10 HTTPS references.'
+          : 'အမှတ်အသား ၁၂ ခုအထိနှင့် HTTPS ကိုးကားချက် ၁၀ ခုအထိ ထည့်နိုင်သည်။',
+      );
       return;
     }
     await perform(async () => {
@@ -731,7 +739,7 @@ export function QuestionEditor({
               disabled={busy}
               onClick={() => transition('approve')}
               variant={canApprovePublish ? 'outline' : 'default'}
-              className={canApprovePublish ? 'gap-1.5' : 'gap-1.5 bg-emerald-600 hover:bg-emerald-700'}
+              className="gap-1.5"
             >
               <Check className="w-4 h-4" />
               <span>{t('approveBtn')}</span>
@@ -754,7 +762,7 @@ export function QuestionEditor({
               type="button"
               disabled={busy}
               onClick={() => transition('publish')}
-              className="gap-1.5 bg-blue-600 hover:bg-blue-700"
+              className="gap-1.5"
             >
               <Globe className="w-4 h-4" />
               <span>{t('publishBtn')}</span>

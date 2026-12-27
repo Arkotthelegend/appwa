@@ -27,11 +27,14 @@
   --color-slate-800: var(--reed-ink);
   --color-slate-900: var(--reed-ink);
   --color-rose-50: var(--reed-danger-fill);
+  --color-rose-100: var(--reed-danger-fill);
   --color-rose-200: var(--reed-danger-line);
+  --color-rose-300: var(--reed-danger-line);
   --color-rose-500: var(--reed-danger);
   --color-rose-600: var(--reed-danger);
   --color-rose-700: var(--reed-danger);
   --color-amber-50: var(--reed-warning-fill);
+  --color-amber-100: var(--reed-warning-fill);
   --color-amber-200: var(--reed-warning-line);
   --color-amber-300: var(--reed-warning-line);
   --color-amber-500: var(--reed-warning);
@@ -39,9 +42,11 @@
   --color-amber-800: var(--reed-warning);
   --color-amber-900: var(--reed-warning);
   --color-emerald-50: var(--reed-success-fill);
+  --color-emerald-100: var(--reed-success-fill);
   --color-emerald-200: var(--reed-success-line);
   --color-emerald-600: var(--reed-success);
   --color-emerald-700: var(--reed-success);
+  --color-emerald-800: var(--reed-success);
   --color-emerald-900: var(--reed-success);
 }
 
@@ -2783,6 +2788,146 @@ details.panel[open] { border-inline-start: 3px solid var(--reed-accent); }
   justify-content: flex-end;
   gap: 0.5rem;
   margin-top: 0.25rem;
+}
+
+/* Shared Admin Modal Dialog */
+.admin-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(11 14 17 / 0.58);
+}
+
+.admin-dialog {
+  display: grid;
+  gap: 0.85rem;
+  width: min(100%, 29rem);
+  padding: 1.25rem;
+  border-radius: 1rem;
+  border: 1px solid var(--reed-line);
+  background: var(--reed-surface);
+  color: var(--reed-ink);
+  box-shadow: 0 20px 48px rgb(0 0 0 / 0.28);
+}
+
+.admin-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.admin-dialog-head h3 {
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+.admin-dialog-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--reed-secondary);
+  line-height: 1.65;
+}
+
+.admin-dialog-summary {
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--reed-line);
+  background: var(--reed-subtle);
+  color: var(--reed-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.admin-dialog-field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--reed-secondary);
+}
+
+.admin-dialog-field textarea {
+  width: 100%;
+  min-height: 5rem;
+  resize: vertical;
+  border-radius: 0.65rem;
+  border: 1px solid var(--reed-line);
+  background: var(--reed-canvas);
+  color: var(--reed-ink);
+  padding: 0.55rem 0.7rem;
+}
+
+.admin-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+}
+
+/* Recipient list */
+.recipient-list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipient-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--reed-line);
+  background: var(--reed-subtle);
+}
+
+.recipient-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+}
+
+.recipient-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--reed-line);
+  background: var(--reed-surface);
+  color: var(--reed-muted);
+}
+
+.recipient-pill.is-active {
+  border-color: var(--reed-success-line);
+  background: var(--reed-success-fill);
+  color: var(--reed-success);
+}
+
+/* App Settings caution banner */
+.app-settings-caution {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--reed-warning-line);
+  background: var(--reed-warning-fill);
+  color: var(--reed-warning);
+  font-size: 0.86rem;
+  line-height: 1.55;
 }
 
 /* Responsive Breakpoints */

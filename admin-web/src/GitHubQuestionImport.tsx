@@ -259,16 +259,16 @@ export function GitHubQuestionImport({ catalog, canCatalog, superadmin, rankedOn
           </select></label>
           {!subject && <label>{l.subjectName}<input maxLength={120} value={subjectName ?? proposedSubject}
             onChange={(event) => { setSubjectName(event.target.value); clearResult(); }} /></label>}
-          {!subject && <label><span>School Grade</span><select value={newSchoolGrade}
+          {!subject && <label><span>{lang === 'en' ? 'School grade' : 'အတန်း'}</span><select value={newSchoolGrade}
             onChange={(event) => { setNewSchoolGrade(event.target.value as SchoolGrade | ''); clearResult(); }}>
-            <option value="">Optional</option>
+            <option value="">{lang === 'en' ? 'Optional' : 'ရွေးချယ်နိုင်'}</option>
             <option value="G10">Grade 10</option>
             <option value="G11">Grade 11</option>
             <option value="G12">Grade 12</option>
           </select></label>}
-          {!subject && <label><span>Curriculum Subject</span><select value={newCurriculumSubject}
+          {!subject && <label><span>{lang === 'en' ? 'Curriculum subject' : 'သင်ရိုး ဘာသာရပ်'}</span><select value={newCurriculumSubject}
             onChange={(event) => { setNewCurriculumSubject(event.target.value as CurriculumSubject | ''); clearResult(); }}>
-            <option value="">Optional</option>
+            <option value="">{lang === 'en' ? 'Optional' : 'ရွေးချယ်နိုင်'}</option>
             {(['MYANMAR', 'ENGLISH', 'MATHEMATICS', 'PHYSICS', 'CHEMISTRY', 'BIOLOGY', 'ECONOMICS'] as const).map((sub) =>
               <option key={sub} value={sub}>{sub}</option>)}
           </select></label>}

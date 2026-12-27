@@ -305,13 +305,21 @@ export class PaymentAdminController {
     return this.payments.saveRecipient(user.id, read(input.recipient, body));
   }
 
+  @Patch('payment-recipients/:id')
+  @Requires(p.productManage)
+  @BodyContract(input.recipientUpdate)
+  updateRecipient(@CurrentUser() user: Identity, @Param('id') recipientId: string, @Body() body: unknown) {
+    return this.payments.updateRecipient(user.id, read(id, recipientId), read(input.recipientUpdate, body));
+  }
+
   @Get('entitlements')
   @Requires(p.entitlementRead, p.manageAdmin)
   @Offset()
   @ApiQuery({ name: 'userId', type: String, required: false })
+  @ApiQuery({ name: 'q', type: String, required: false })
   grants(@Query() query: unknown) {
-    const { userId, offset } = read(input.entitlementQuery, query);
-    return this.entitlements.list(userId, offset);
+    const { userId, offset, q } = read(input.entitlementQuery, query);
+    return this.entitlements.list(userId, offset, q);
   }
 
   @Get('users/:id/entitlements')

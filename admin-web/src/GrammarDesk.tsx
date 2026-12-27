@@ -6,6 +6,8 @@ import {
   ArrowUp,
   BookOpen,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   EyeOff,
   Plus,
@@ -14,8 +16,10 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { AdminDialog, type AdminDialogState } from './AdminDialog';
 import { api, message, query } from './api';
 import { Button } from './components/ui/button';
+import { visiblePages } from './PaginationBar';
 import { useI18n } from './i18n';
 
 type GrammarGroup = 'STANDARD' | 'PAST_EXAM';
@@ -249,9 +253,18 @@ function parseBulkJson(raw: string): { items: BulkImportEntry[]; error?: string 
   }
 }
 
-export function GrammarDesk({ canWrite }: { canWrite: boolean }) {
+const SENTENCES_PAGE_SIZE = 20;
+
+export function GrammarDesk({
+  canWrite,
+  onDirtyChange,
+}: {
+  canWrite: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const { lang, formatDate } = useI18n();
   const labels = copy[lang];
+  const numberFmt = new Intl.NumberFormat(lang === 'my' ? 'my-MM' : 'en-US');
 
   const [topics, setTopics] = useState<GrammarTopicSummary[]>([]);
   const [loadingList, setLoadingList] = useState(true);
@@ -281,6 +294,7 @@ export function GrammarDesk({ canWrite }: { canWrite: boolean }) {
   const [newPrompt, setNewPrompt] = useState('');
   const [newAnswer, setNewAnswer] = useState('');
   const [sentenceFilter, setSentenceFilter] = useState('');
+  const [sentencePage, setSentencePage] = useState(0);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editItemPrompt, setEditItemPrompt] = useState('');
   const [editItemAnswer, setEditItemAnswer] = useState('');
@@ -292,6 +306,38 @@ export function GrammarDesk({ canWrite }: { canWrite: boolean }) {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
+  const [dialog, setDialog] = useState<AdminDialogState | null>(null);
+
+  const isDirty = useMemo(() => {
+    if (creating && (newTitle.trim() || newRule.trim())) return true;
+    if (editingItemId !== null) return true;
+    if (detail) {
+      const detailsChanged =
+        editTitle !== detail.title ||
+        editGroup !== detail.group ||
+        editRule !== (detail.rule ?? '') ||
+        editStatus !== detail.status ||
+        editSortOrder !== detail.sortOrder;
+      if (detailsChanged) return true;
+      if (JSON.stringify(blocks) !== JSON.stringify(detail.noteBlocks)) return true;
+    }
+    return false;
+  }, [creating, newTitle, newRule, editingItemId, detail, editTitle, editGroup, editRule, editStatus, editSortOrder, blocks]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    if (!isDirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      onDirtyChange?.(false);
+    };
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    setSentencePage(0);
+  }, [selectedId, sentenceFilter]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -423,23 +469,30 @@ export function GrammarDesk({ canWrite }: { canWrite: boolean }) {
     }
   }
 
-  async function handleDeleteTopic() {
+  function handleDeleteTopic() {
     if (!detail || busy) return;
-    if (!window.confirm(labels.confirmDeleteTopic)) return;
-    setBusy(true);
-    setError('');
-    setFeedback('');
-    try {
-      await api(`/admin/grammar-notes/topics/${detail.id}`, { method: 'DELETE' });
-      setSelectedId(null);
-      setDetail(null);
-      setFeedback(labels.deletedTopic);
-      refreshAll();
-    } catch (failure) {
-      setError(message(failure));
-    } finally {
-      setBusy(false);
-    }
+    const target = detail;
+    setDialog({
+      title: labels.deleteTopic,
+      description: labels.confirmDeleteTopic,
+      summary: target.title,
+      confirmLabel: labels.deleteBtn,
+      tone: 'destructive',
+      onConfirm: () => {
+        setBusy(true);
+        setError('');
+        setFeedback('');
+        void api(`/admin/grammar-notes/topics/${target.id}`, { method: 'DELETE' })
+          .then(() => {
+            setSelectedId(null);
+            setDetail(null);
+            setFeedback(labels.deletedTopic);
+            refreshAll();
+          })
+          .catch((failure) => setError(message(failure)))
+          .finally(() => setBusy(false));
+      },
+    });
   }
 
   async function handleSaveNotes() {
@@ -506,21 +559,29 @@ export function GrammarDesk({ canWrite }: { canWrite: boolean }) {
     }
   }
 
-  async function handleDeleteItem(itemId: string) {
+  function handleDeleteItem(itemId: string) {
     if (!detail || busy) return;
-    if (!window.confirm(labels.confirmDeleteItem)) return;
-    setBusy(true);
-    setError('');
-    setFeedback('');
-    try {
-      await api(`/admin/grammar-notes/topics/${detail.id}/items/${itemId}`, { method: 'DELETE' });
-      await refreshDetail(detail.id);
-      setFeedback(labels.deletedSentence);
-    } catch (failure) {
-      setError(message(failure));
-    } finally {
-      setBusy(false);
-    }
+    const targetTopicId = detail.id;
+    const targetItem = detail.items.find((item) => item.id === itemId);
+    setDialog({
+      title: labels.deleteBtn,
+      description: labels.confirmDeleteItem,
+      summary: targetItem?.prompt,
+      confirmLabel: labels.deleteBtn,
+      tone: 'destructive',
+      onConfirm: () => {
+        setBusy(true);
+        setError('');
+        setFeedback('');
+        void api(`/admin/grammar-notes/topics/${targetTopicId}/items/${itemId}`, { method: 'DELETE' })
+          .then(async () => {
+            await refreshDetail(targetTopicId);
+            setFeedback(labels.deletedSentence);
+          })
+          .catch((failure) => setError(message(failure)))
+          .finally(() => setBusy(false));
+      },
+    });
   }
 
   const parsedBulk = useMemo(() => parseBulkJson(bulkText), [bulkText]);
@@ -586,6 +647,12 @@ export function GrammarDesk({ canWrite }: { canWrite: boolean }) {
       (item) => item.prompt.toLowerCase().includes(needle) || item.answer.toLowerCase().includes(needle),
     );
   }, [detail, sentenceFilter]);
+  const totalSentencePages = Math.max(1, Math.ceil(filteredSentences.length / SENTENCES_PAGE_SIZE));
+  const currentSentencePage = Math.min(sentencePage, totalSentencePages - 1);
+  const pageSentences = filteredSentences.slice(
+    currentSentencePage * SENTENCES_PAGE_SIZE,
+    (currentSentencePage + 1) * SENTENCES_PAGE_SIZE,
+  );
 
   if (selectedId) {
     return (
@@ -927,7 +994,48 @@ export function GrammarDesk({ canWrite }: { canWrite: boolean }) {
                 <p className="text-sm text-slate-500">{labels.noSentences}</p>
               ) : (
                 <div className="stack">
-                  {filteredSentences.map((item, idx) => (
+                  {totalSentencePages > 1 && (
+                    <div className="notes-mini-pager" role="navigation" aria-label={lang === 'en' ? 'Sentence pages' : 'စာကြောင်း စာမျက်နှာများ'}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={currentSentencePage === 0}
+                        onClick={() => setSentencePage((p) => Math.max(0, p - 1))}
+                        aria-label={lang === 'en' ? 'Previous page' : 'ယခင်စာမျက်နှာ'}
+                      >
+                        <ChevronLeft size={15} aria-hidden="true" />
+                      </Button>
+                      <div className="notes-mini-pager-pages">
+                        {visiblePages(currentSentencePage + 1, totalSentencePages).map((entry, i) =>
+                          entry === 'ellipsis' ? (
+                            <span key={`ge-${i}`} className="notes-mini-ellipsis" aria-hidden="true">…</span>
+                          ) : (
+                            <button
+                              key={entry}
+                              type="button"
+                              className={`notes-mini-page-btn ${entry - 1 === currentSentencePage ? 'is-current' : ''}`}
+                              aria-current={entry - 1 === currentSentencePage ? 'page' : undefined}
+                              onClick={() => setSentencePage(entry - 1)}
+                            >
+                              {numberFmt.format(entry)}
+                            </button>
+                          ),
+                        )}
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={currentSentencePage >= totalSentencePages - 1}
+                        onClick={() => setSentencePage((p) => Math.min(totalSentencePages - 1, p + 1))}
+                        aria-label={lang === 'en' ? 'Next page' : 'နောက်စာမျက်နှာ'}
+                      >
+                        <ChevronRight size={15} aria-hidden="true" />
+                      </Button>
+                    </div>
+                  )}
+                  {pageSentences.map((item, idx) => (
                     <div key={item.id} className="p-3 rounded-xl border border-slate-200 stack">
                       {editingItemId === item.id ? (
                         <div className="stack">
@@ -956,7 +1064,7 @@ export function GrammarDesk({ canWrite }: { canWrite: boolean }) {
                       ) : (
                         <>
                           <div className="flex items-start justify-between gap-2">
-                            <span className="text-xs font-semibold text-slate-500">#{idx + 1}</span>
+                            <span className="text-xs font-semibold text-slate-500">#{currentSentencePage * SENTENCES_PAGE_SIZE + idx + 1}</span>
                             {canWrite && (
                               <div className="flex gap-1.5">
                                 <Button
@@ -991,11 +1099,39 @@ export function GrammarDesk({ canWrite }: { canWrite: boolean }) {
                       )}
                     </div>
                   ))}
+                  {totalSentencePages > 1 && (
+                    <div className="notes-mini-pager" role="navigation" aria-label={lang === 'en' ? 'Sentence pages' : 'စာကြောင်း စာမျက်နှာများ'}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={currentSentencePage === 0}
+                        onClick={() => setSentencePage((p) => Math.max(0, p - 1))}
+                        aria-label={lang === 'en' ? 'Previous page' : 'ယခင်စာမျက်နှာ'}
+                      >
+                        <ChevronLeft size={15} aria-hidden="true" />
+                      </Button>
+                      <span className="text-xs muted">
+                        {numberFmt.format(currentSentencePage + 1)} / {numberFmt.format(totalSentencePages)}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={currentSentencePage >= totalSentencePages - 1}
+                        onClick={() => setSentencePage((p) => Math.min(totalSentencePages - 1, p + 1))}
+                        aria-label={lang === 'en' ? 'Next page' : 'နောက်စာမျက်နှာ'}
+                      >
+                        <ChevronRight size={15} aria-hidden="true" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
             </section>
           </>
         ) : null}
+        <AdminDialog state={dialog} onClose={() => setDialog(null)} />
       </section>
     );
   }

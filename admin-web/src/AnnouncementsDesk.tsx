@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Bell, Eye, EyeOff, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { AdminDialog, type AdminDialogState } from './AdminDialog';
 import { api, message } from './api';
 import { useI18n } from './i18n';
 import { Button } from './components/ui/button';
@@ -57,6 +58,7 @@ export default function AnnouncementsDesk({ onDirtyChange }: { onDirtyChange: (d
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [dialog, setDialog] = useState<AdminDialogState | null>(null);
 
   const baseline = editing ? toForm(editing) : emptyForm;
   const dirty =
@@ -171,17 +173,24 @@ export default function AnnouncementsDesk({ onDirtyChange }: { onDirtyChange: (d
     });
   }
 
-  async function remove(item: AnnouncementRecord) {
-    const promptText = t(
-      `Delete "${item.titleEn}"? Learners will no longer see this notice.`,
-      `"${item.titleMy}" ကို ဖျက်မလား။ သင်ယူသူများ ဆက်လက်မမြင်ရတော့ပါ။`,
-    );
-    if (!window.confirm(promptText)) return;
-    await run(async () => {
-      await api(`${endpoint}/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
-      setItems((prev) => prev.filter((row) => row.id !== item.id));
-      if (editing?.id === item.id) resetForm();
-      setNotice(t('Notice deleted.', 'အသိပေးချက်ကို ဖျက်ပြီးပါပြီ။'));
+  function remove(item: AnnouncementRecord) {
+    setDialog({
+      title: t('Delete learner notice', 'အသိပေးချက် ဖျက်ရန်'),
+      description: t(
+        'Learners will no longer see this notice in the app.',
+        'သင်ယူသူများ ဤအသိပေးချက်ကို အက်ပ်တွင် ဆက်လက်မမြင်ရတော့ပါ။',
+      ),
+      summary: lang === 'en' ? item.titleEn : item.titleMy,
+      confirmLabel: t('Delete', 'ဖျက်ရန်'),
+      tone: 'destructive',
+      onConfirm: () => {
+        void run(async () => {
+          await api(`${endpoint}/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+          setItems((prev) => prev.filter((row) => row.id !== item.id));
+          if (editing?.id === item.id) resetForm();
+          setNotice(t('Notice deleted.', 'အသိပေးချက်ကို ဖျက်ပြီးပါပြီ။'));
+        });
+      },
     });
   }
 
@@ -401,6 +410,7 @@ export default function AnnouncementsDesk({ onDirtyChange }: { onDirtyChange: (d
           </div>
         )}
       </div>
+      <AdminDialog state={dialog} onClose={() => setDialog(null)} />
     </section>
   );
 }

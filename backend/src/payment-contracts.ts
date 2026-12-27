@@ -65,10 +65,15 @@ export const queue = pages.extend({
   reference: reference.optional(), amount: z.coerce.number().pipe(mmk).optional(), q: line(100).optional(),
   paymentFrom: timestamp.optional(), paymentTo: timestamp.optional(), submittedFrom: timestamp.optional(), submittedTo: timestamp.optional(),
 });
-export const entitlementQuery = pages.extend({ userId: id.optional() });
+export const entitlementQuery = pages.extend({ userId: id.optional(), q: line(100).optional() });
 export const recipient = z.strictObject({
   provider: z.enum(['KPay', 'Wave']).default('KPay'),
   displayName: line(120), transferIdentifier: z.string().regex(/^09\d{7,9}$/), isActive: z.boolean(), requestId: id,
+});
+export const recipientUpdate = z.strictObject({
+  isActive: z.boolean(),
+  displayName: line(120).optional(),
+  requestId: id,
 });
 export const classification = z.strictObject({ isPremium: z.boolean(), premiumPackCode: packCode.nullable() })
   .refine((value) => value.isPremium || !value.premiumPackCode, 'Pack membership requires premium classification');

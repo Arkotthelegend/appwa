@@ -52,6 +52,8 @@ describe('OpenAI-compatible support routing', () => {
   it('sends only a routing envelope and accepts a listed choice', async () => {
     const adapter = new OpenAiSupportAdapter(config, async (_url, options) => {
       const body = JSON.parse(String(options?.body));
+      expect(body.messages[0].content).toContain('Main tabs: Today, Study, Notes, Account.');
+      expect(body.messages[0].content).not.toContain('Daily, Study, Notes, Account');
       expect(JSON.parse(body.messages[1].content)).toEqual(input);
       expect(body.max_completion_tokens).toBe(64);
       expect(body.reasoning_effort).toBe('none');
@@ -102,6 +104,8 @@ describe('OpenAI-compatible support routing', () => {
     };
     const respond = (content: object) => new OpenAiSupportAdapter(config, async (_url, options) => {
       const body = JSON.parse(String(options?.body));
+      expect(body.messages[0].content).toContain('Main tabs: Today, Study, Notes, Account.');
+      expect(body.messages[0].content).not.toContain('Daily, Study, Notes, Account');
       expect(body.max_completion_tokens).toBe(220);
       expect(JSON.parse(body.messages[1].content)).toEqual(everyday);
       return Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });

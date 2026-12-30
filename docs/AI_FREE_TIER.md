@@ -38,3 +38,20 @@ Reed reserves each provider attempt atomically in PostgreSQL against rolling-min
 The adapter has a deadline and retries are off by default. If enabled, each retry consumes a reservation. HTTP 429 records a shared cooldown based on Retry-After or the configured fallback. Support staff see outcome counts and cooldown time. On the first successful reservation of a UTC day, Reed prunes events older than 30 days. An event contains internal quota attribution, estimated token cost, outcome code and timestamp.
 
 Use `AI_PROVIDER=mock` outside production for tests that consume no inference quota. The `openai-compatible` adapter accepts a different operator-configured HTTPS base URL and compatible model. Verify its free quota, JSON object mode and OpenAI-style chat completion support before switching. Android is independent of the provider. There is no automatic key rotation, paid fallback or billing upgrade. Authorized live smoke testing is an explicit operator step.
+
+## OpenAI configuration on Render
+
+When using an OpenAI API key instead of Groq, set `AI_PROVIDER=openai-compatible` (keeping `groq` rejects the OpenAI base URL) and `AI_API_KEY` as a Render secret only:
+
+~~~dotenv
+AI_PROVIDER=openai-compatible
+AI_BASE_URL=https://api.openai.com/v1
+AI_MODEL=gpt-4o-mini
+AI_ENABLED=true
+AI_FALLBACK_ENABLED=true
+AI_CONVERSATION_ENABLED=true
+AI_GLOBAL_MINUTE_TOKEN_BUDGET=20000
+AI_GLOBAL_DAILY_TOKEN_BUDGET=300000
+~~~
+
+Use a non-reasoning chat model that supports `temperature: 0`, `response_format: { type: "json_object" }`, and short `max_completion_tokens` caps (for example `gpt-4o-mini` or `gpt-4.1-mini`). Do not commit `AI_API_KEY` to git, Android `BuildConfig`, or frontend env files.

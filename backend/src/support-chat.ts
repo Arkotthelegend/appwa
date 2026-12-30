@@ -16,10 +16,10 @@ export const chatInput = z.strictObject({
 
 const copy = {
   en: {
-    greeting: 'Hi! What can I help you with in Reed? You can ask about installing or updating the app, practice, or your account.',
+    greeting: 'Hi! Welcome to Reed. I can help with quiz practice, free subject notes, competitions, Premium, app navigation, and your account. What would you like help with?',
     smallTalk: 'I’m here and ready to chat. How are you doing?',
     thanks: 'You’re welcome!',
-    reedOnly: 'I’m here to help you use Reed. You can ask me about practice, timed exams, offline downloads, or your account. What would you like help with?',
+    reedOnly: 'I’m here to help you use Reed. You can ask about quiz practice, free notes, competitions, Premium access, app navigation, or your account. What would you like help with?',
     escalate: 'I couldn’t match that to a Reed help answer. Tell me which screen you were using and what you were trying to do, or tap Request support below.',
     clarify: 'Which Reed feature do you mean? Tell me the screen or what you’re trying to do.',
     clarifyDownload: 'Are you trying to download the Reed app or a question pack for offline practice?',
@@ -31,17 +31,17 @@ const copy = {
     paymentQuestion: 'How does payment verification work?',
     review: 'Your latest payment review status is ',
     androidReview: 'Your latest Android payment review status is ',
-    premium: 'Premium access is active on your account. Open View Premium plan to check the remaining days.',
-    free: 'Your account currently has free access. Open Buy Premium on your profile if available.',
-    freePlay: 'Your account currently has free access. Open Account → Profile → Subscriptions to check your access status.',
+    premium: 'Premium access is active on your account. One Premium subscription covers Grades 10, 11, and 12 for the purchased duration. Open your Account area to check your membership details and remaining time.',
+    free: 'Your account currently has free access. You can still use the free subject notes and join the free in-app competitions. One Premium subscription covers Grades 10, 11, and 12 for its purchased duration. Check the Premium section in the app for current plans and prices.',
+    freePlay: 'Your account currently has free access. You can still use the free subject notes and join the free in-app competitions. One Premium subscription covers Grades 10, 11, and 12 for its purchased duration. Open Account to review your access and available Premium information.',
     premiumAi: 'Everyday AI is included with Premium. You can still use regular Reed chat.',
-    plans: 'Free learners can practise Chapter 1 of every subject in Grades 10, 11, and 12 with no daily question limit. Premium unlocks all chapters and includes Everyday AI when available. Regular Reed chat is available on both plans.',
+    plans: 'Reed provides free study notes for all subjects. In-app competitions for Grades 10, 11, and 12 are also free to join. A Premium subscription provides access across all three grades for the duration purchased. Check the Premium section in the app for the current prices, durations, and exact included practice features.',
   },
   my: {
-    greeting: 'မင်္ဂလာပါ။ Reed အက်ပ် ထည့်သွင်းနည်း၊ အပ်ဒိတ်လုပ်နည်း၊ လေ့ကျင့်မှုနဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။ ဘာကူညီပေးရမလဲ။',
+    greeting: 'မင်္ဂလာပါ။ Reed မှာ Quiz လေ့ကျင့်ခြင်း၊ ဘာသာရပ်အားလုံးအတွက် အခမဲ့ Notes၊ ပြိုင်ပွဲများ၊ Premium နဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။ ဘာကူညီပေးရမလဲ။',
     smallTalk: 'စကားပြောဖို့ အသင့်ပါပဲ။ သင်ရော နေကောင်းလား။',
     thanks: 'ရပါတယ်။',
-    reedOnly: 'Reed အသုံးပြုပုံကို ကူညီပေးနိုင်ပါတယ်။ လေ့ကျင့်မှု၊ အချိန်ကန့်သတ် စာမေးပွဲ၊ အော့ဖ်လိုင်း ဒေါင်းလုဒ် ဒါမှမဟုတ် သင့်အကောင့်အကြောင်း မေးနိုင်ပါတယ်။ ဘာကူညီပေးရမလဲ။',
+    reedOnly: 'Reed အသုံးပြုပုံကို ကူညီပေးနိုင်ပါတယ်။ Quiz လေ့ကျင့်ခြင်း၊ ဘာသာရပ်အားလုံးအတွက် အခမဲ့ Notes၊ ပြိုင်ပွဲများ၊ Premium အသုံးပြုခွင့်နဲ့ အကောင့်အကြောင်း မေးနိုင်ပါတယ်။ ဘာကူညီပေးရမလဲ။',
     escalate: 'ဒီမေးခွန်းအတွက် ကိုက်ညီတဲ့ အဖြေ မတွေ့သေးပါ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်ချင်တာလဲ ပြောပြပါ။ Reed အကူအညီအဖွဲ့ကို ဆက်သွယ်ချင်ရင် အောက်က «အကူအညီ တောင်းရန်» ကို နှိပ်ပါ။',
     clarify: 'Reed ရဲ့ ဘယ်လုပ်ဆောင်ချက်ကို ဆိုလိုတာလဲ။ ဘယ်မျက်နှာပြင်မှာ ဘာလုပ်ချင်တာလဲ ပြောပြပါ။',
     clarifyDownload: 'Reed အက်ပ်ကို ဒေါင်းလုဒ်လုပ်ချင်တာလား၊ အော့ဖ်လိုင်း လေ့ကျင့်ဖို့ မေးခွန်းအစု ဒေါင်းလုဒ်လုပ်ချင်တာလား။',
@@ -53,11 +53,11 @@ const copy = {
     paymentQuestion: 'ငွေပေးချေမှု ဘယ်လို စစ်ဆေးပါသလဲ။',
     review: 'သင့်ငွေပေးချေမှု နောက်ဆုံး စစ်ဆေးချက်မှာ ',
     androidReview: 'Android မှ တင်ထားတဲ့ သင့်ငွေပေးချေမှု နောက်ဆုံး စစ်ဆေးချက်မှာ ',
-    premium: 'သင့်အကောင့်မှာ Premium အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «Premium Plan ကြည့်ရန်» မှာ ကြည့်နိုင်ပါတယ်။',
-    free: 'သင့်အကောင့်မှာ လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါတယ်။ အသေးစိတ်ကို «Premium ဝယ်ရန်» မှာ ကြည့်နိုင်ပါတယ်။',
-    freePlay: 'သင့်အကောင့်မှာ လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါတယ်။ အကောင့် → ကိုယ်ရေးအချက်အလက် → စာရင်းသွင်းမှုများ မှာ အသုံးပြုခွင့်ကို စစ်ဆေးနိုင်ပါတယ်။',
+    premium: 'သင့်အကောင့်မှာ Premium အသုံးပြုခွင့် ရှိပါတယ်။ Premium တစ်ခုဝယ်ယူထားပါက ဝယ်ယူထားသည့် ကာလအတွင်း တန်း ၁၀၊ ၁၁၊ ၁၂ အားလုံးကို အသုံးပြုနိုင်ပါတယ်။ ကျန်ရှိသည့်ကာလကို Account အပိုင်းမှာ စစ်ဆေးနိုင်ပါတယ်။',
+    free: 'သင့်အကောင့်မှာ လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါတယ်။ ဘာသာရပ်အားလုံးရဲ့ Notes တွေကို အခမဲ့ ဖတ်ရှုနိုင်ပြီး အက်ပ်ထဲက ပြိုင်ပွဲတွေမှာလည်း အခမဲ့ ပါဝင်နိုင်ပါတယ်။ Premium တစ်ခုဝယ်ယူပါက ဝယ်ယူထားသည့်ကာလအတွင်း တန်း ၁၀၊ ၁၁၊ ၁၂ အားလုံးကို အသုံးပြုနိုင်ပါတယ်။ လက်ရှိဈေးနှုန်းနဲ့ ကာလတွေကို အက်ပ်ထဲက Premium အပိုင်းမှာ ကြည့်ပါ။',
+    freePlay: 'သင့်အကောင့်မှာ လက်ရှိ အခမဲ့ အသုံးပြုခွင့် ရှိပါတယ်။ ဘာသာရပ်အားလုံးရဲ့ Notes တွေကို အခမဲ့ ဖတ်ရှုနိုင်ပြီး အက်ပ်ထဲက ပြိုင်ပွဲတွေမှာလည်း အခမဲ့ ပါဝင်နိုင်ပါတယ်။ Premium တစ်ခုဝယ်ယူပါက ဝယ်ယူထားသည့်ကာလအတွင်း တန်း ၁၀၊ ၁၁၊ ၁၂ အားလုံးကို အသုံးပြုနိုင်ပါတယ်။ Account အပိုင်းမှာ အသုံးပြုခွင့်နဲ့ Premium အချက်အလက်တွေကို စစ်ဆေးပါ။',
     premiumAi: 'နေ့စဉ် AI ကို ပရီမီယံဖြင့် အသုံးပြုနိုင်ပါတယ်။ ပုံမှန် Reed စကားပြောစနစ်ကို အသုံးပြုနိုင်ပါတယ်။',
-    plans: 'အခမဲ့ အကောင့်ဖြင့် တန်း ၁၀၊ ၁၁ နှင့် ၁၂ ရှိ ဘာသာရပ်တိုင်း၏ အခန်း ၁ ကို နေ့စဉ် ကန့်သတ်ချက်မရှိ လေ့ကျင့်နိုင်ပါတယ်။ Premium ဖြင့် အခန်းအားလုံးကို ဖွင့်နိုင်ပြီး ရရှိနိုင်ချိန်တွင် နေ့စဉ် AI ကို သုံးနိုင်ပါတယ်။ ပုံမှန် Reed စကားပြောစနစ်ကို အကောင့်နှစ်မျိုးလုံး သုံးနိုင်ပါတယ်။',
+    plans: 'Reed မှာ ဘာသာရပ်အားလုံးရဲ့ Notes တွေကို အခမဲ့ ဖတ်ရှုနိုင်ပါတယ်။ တန်း ၁၀၊ ၁၁၊ ၁၂ အတွက် အက်ပ်ထဲက ပြိုင်ပွဲတွေမှာလည်း အခမဲ့ ပါဝင်နိုင်ပါတယ်။ Premium တစ်ခုဝယ်ယူပါက ဝယ်ယူထားသည့်ကာလအတွင်း တန်း ၁၀၊ ၁၁၊ ၁၂ အားလုံးကို အသုံးပြုနိုင်ပါတယ်။ လက်ရှိဈေးနှုန်း၊ ဝယ်ယူနိုင်သည့်ကာလနဲ့ ပါဝင်သည့် Quiz လုပ်ဆောင်ချက်တွေကို အက်ပ်ထဲက Premium အပိုင်းမှာ စစ်ဆေးပါ။',
   },
 } as const;
 
@@ -90,7 +90,7 @@ const accountAccess = /\b(?:my premium|my access|am i premium|my entitlement|acc
 const membershipPlans = /\b(?:free (?:plan|tier|limit)|premium (?:plan|tier)|question (?:limit|allowance)|questions? per day|daily question|everyday ai|daily ai assist|free vs premium|premium vs free)\b|အခမဲ့.*(?:ပရီမီယံ|မေးခွန်း)|နေ့စဉ်\s*ai|မေးခွန်း.*ကန့်သတ်/u;
 const comparison = /\b(?:compare|versus|difference between|vs)\b|ဘာကွာ|ကွာခြား/u;
 const referencesCatalog = /\b(?:there|in (?:it|that|this subject))\b|အဲဒီ|ဒီဘာသာရပ်/u;
-const explicitReed = /\b(?:reed|the app|account access|timed exam|ranked competition|offline (?:library|pack)|question pack|support (?:chat|ticket)|kbzpay|kpay|wave pay)\b|အက်ပ်|ပရီမီယံ|မေးခွန်းအစု/u;
+const explicitReed = /\b(?:reed|the app|account access|quiz(?:zes)?|timed exam|ranked competition|competition|tournament|offline (?:library|pack)|question pack|free notes|subject notes|premium|support (?:chat|ticket)|kbzpay|kpay|wave pay)\b|အက်ပ်|ပရီမီယံ|မှတ်စု|ပြိုင်ပွဲ|မေးခွန်းအစု/u;
 const smallTalk = /^(?:how are you(?: doing)?|how s it going|how is your day|နေကောင်းလား|နေကောင်းပါသလား)$/u;
 const thanks = /^(?:many thanks|thanks(?: a lot)?|thank you(?: so much)?|ကျေးဇူးတင်(?:ပါတယ်|ပါသည်)?|ကျေးဇူးပါ)$/u;
 const stillStuck = /^(?:still (?:stuck|broken|not working)|same (?:error|problem)|မရသေးဘူး|မရသေးပါဘူး)$/u;
@@ -187,6 +187,22 @@ export class SupportChat {
     if (thanks.test(normal)) return { answer: messages.thanks, source: 'GREETING' };
     const currentWorkflow = currentWorkflowGuide(normal);
     if (currentWorkflow) return { answer: answerGuide(currentWorkflow, normal), source: 'GUIDE' };
+    // Current Reed product facts that do not depend on changing account/event data.
+    if (/\b(?:are|is) (?:the )?notes? free|free (?:study )?notes?|notes? (?:are|is) free|do i pay for notes?\b|မှတ်စု.*အခမဲ့|notes?.*အခမဲ့/u.test(normal)) {
+      return { answer: language === 'my'
+        ? 'ဟုတ်ပါတယ်။ Reed မှာ ဘာသာရပ်အားလုံးရဲ့ Notes တွေကို အခမဲ့ ဖတ်ရှုနိုင်ပါတယ်။ Notes ဖတ်ဖို့ Premium ဝယ်စရာ မလိုပါဘူး။'
+        : 'Yes. Study notes for all subjects in Reed are free. You do not need Premium to read the notes.', source: 'GUIDE' };
+    }
+    if (/\b(?:are|is) (?:the )?(?:competitions?|tournaments?) free|free (?:competitions?|tournaments?)|join .*competition.*free|competition.*(?:free|cost)|ပြိုင်ပွဲ.*အခမဲ့|အခမဲ့.*ပြိုင်ပွဲ/u.test(normal)) {
+      return { answer: language === 'my'
+        ? 'Reed အက်ပ်ထဲက တန်း ၁၀၊ ၁၁၊ ၁၂ ပြိုင်ပွဲတွေမှာ အခမဲ့ ပါဝင်နိုင်ပါတယ်။ ဆုပါဝင်တဲ့ သီးခြားပြိုင်ပွဲတွေရှိပါက ရက်စွဲ၊ စည်းမျဉ်းနဲ့ ဆုအချက်အလက်ကို အက်ပ်ထဲက တရားဝင်ကြေညာချက်မှာ စစ်ဆေးပါ။'
+        : 'In-app competitions for Grades 10, 11, and 12 are free to join. Separate prize tournaments may also be organised; check the official in-app announcement for their dates, rules, eligibility, and prizes.', source: 'GUIDE' };
+    }
+    if (/\b(?:one|a) premium (?:subscription|plan).*all (?:three )?grades|premium.*grades? 10.*11.*12|all three grades.*premium|တန်း\s*၁၀.*၁၁.*၁၂.*(?:premium|ပရီမီယံ)|(?:premium|ပရီမီယံ).*တန်း\s*၁၀/u.test(normal)) {
+      return { answer: language === 'my'
+        ? 'Premium တစ်ခုဝယ်ယူပါက ဝယ်ယူထားသည့်ကာလအတွင်း တန်း ၁၀၊ ၁၁၊ ၁၂ အားလုံးကို အသုံးပြုနိုင်ပါတယ်။ လက်ရှိဈေးနှုန်းနဲ့ ဝယ်ယူနိုင်တဲ့ကာလတွေကို အက်ပ်ထဲက Premium အပိုင်းမှာ စစ်ဆေးပါ။'
+        : 'One Premium subscription gives access to Grades 10, 11, and 12 for the purchased duration. Check the Premium section in the app for current prices and available durations.', source: 'GUIDE' };
+    }
     if (asksToStartPayment(normal)) {
       return { answer: answerGuide('payment', normal), source: 'GUIDE', ...paymentNotice };
     }

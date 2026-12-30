@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { SupportChat } from '../src/support-chat';
 import { loadSupportAiConfig } from '../src/support-ai';
+import { isPlaySafeSupportText } from '../src/support-guides';
 import type { Database } from '../src/database';
 import type { SupportAi } from '../src/support-ai';
 import type { SupportKnowledge } from '../src/support-knowledge';
@@ -230,5 +231,29 @@ describe('default chat without provider access', () => {
     await send('mnemonic huh');
     published = false;
     expect((await send('yes'))?.source).toBe('CLARIFY');
+  });
+
+  it.each([
+    ['Are notes free?', 'en', /Study notes for all subjects in Reed are free/],
+    ['မှတ်စုတွေ အခမဲ့လား', 'my', /ဘာသာရပ်အားလုံးရဲ့ Notes တွေကို အခမဲ့/],
+    ['Are competitions free?', 'en', /In-app competitions for Grades 10, 11, and 12 are free to join/],
+    ['ပြိုင်ပွဲတွေ အခမဲ့လား', 'my', /တန်း ၁၀၊ ၁၁၊ ၁၂ ပြိုင်ပွဲတွေမှာ အခမဲ့/],
+    ['Does one Premium plan cover all three grades?', 'en', /One Premium subscription gives access to Grades 10, 11, and 12/],
+    ['Premium တစ်ခုဝယ်ရင် တန်း ၁၀၊ ၁၁၊ ၁၂ အားလုံးရလား', 'my', /တန်း ၁၀၊ ၁၁၊ ၁၂ အားလုံးကို အသုံးပြုနိုင်ပါတယ်/],
+    ['ပရီမီယံ တစ်ခုဝယ်ရင် တန်း ၁၀၊ ၁၁၊ ၁၂ အားလုံးရလား', 'my', /တန်း ၁၀၊ ၁၁၊ ၁၂ အားလုံးကို အသုံးပြုနိုင်ပါတယ်/],
+  ] as const)('answers product fact %s locally with Play-safe copy', async (message, language, answer) => {
+    const converse = vi.fn<SupportAi['converse']>();
+    const reply = await fixture(undefined, { converse })(message, language, true);
+    expect(reply).toMatchObject({ source: 'GUIDE', answer: expect.stringMatching(answer) });
+    expect(isPlaySafeSupportText(String(reply.answer))).toBe(true);
+    expect(converse).not.toHaveBeenCalled();
+  });
+
+  it('preserves timed exam and offline pack as explicit Reed terms during opt-in AI help', async () => {
+    const converse = vi.fn<SupportAi['converse']>().mockResolvedValue({});
+    const lookup = vi.fn(async () => [{ id: 'faq-1', question: 'Offline pack info', answer: 'Answer.', keywords: ['offline'] }]);
+    const send = fixture(lookup, { converse });
+    expect(await send('Is timed exam synced across phones?', 'en', true)).toMatchObject({ source: 'ESCALATE' });
+    expect(await send('Can I share an offline pack?', 'en', true)).toMatchObject({ source: 'ESCALATE' });
   });
 });

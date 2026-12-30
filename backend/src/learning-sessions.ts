@@ -68,7 +68,7 @@ export class LearningSessions {
       if (await tx.practiceSession.findFirst({ where: { userId, mode: 'EXAM', completedAt: null }, select: { id: true } })) {
         throw new ConflictException({ code: 'ACTIVE_EXAM', message: 'Resume your active exam' });
       }
-      const revisions = await chooseRevisions(tx, userId, input, input.questionCount, 'CATALOG', undefined, true, this.curriculum);
+      const revisions = await chooseRevisions(tx, userId, input, input.questionCount, 'CATALOG', undefined, true, this.curriculum, false);
       const durationSeconds = input.durationMinutes * 60;
       const createdAt = await this.clock.now(tx);
       await tx.practiceSession.create({ data: {

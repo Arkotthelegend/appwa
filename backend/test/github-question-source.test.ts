@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Environment } from '../src/config';
 import { discoverImport } from '../src/github-import-contracts';
-import { classifyItems, convertItems } from '../src/github-import-content';
+import { classifyItems, convertItems, FILL_BLANK_TAG, promptKey, wrongChoiceForBlank } from '../src/github-import-content';
 import { describeSource, GitHubQuestionSource } from '../src/github-question-source';
 
 const repository = 'https://github.com/client/source';
@@ -10,7 +10,8 @@ const commit = '1'.repeat(40);
 const tree = '2'.repeat(40);
 const path = 'quizzes/G11/G11_chem_Chapter_3_3.1_MCQ.json';
 const source = new GitHubQuestionSource({ GITHUB_IMPORT_TOKEN: 'server-fixture' } as Environment);
-const convert = (records: unknown[], kind: 'mcq' | 'true_false' = 'mcq') => convertItems(path, repository + '/blob/' + commit + '/' + path, kind, records);
+const convert = (records: unknown[], kind: 'mcq' | 'true_false' | 'fill_blank' = 'mcq') =>
+  convertItems(path, repository + '/blob/' + commit + '/' + path, kind, records);
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -27,6 +28,9 @@ describe('GitHub question source', () => {
     expect(describeSource('quizzes/chem_Chapter_3_definition.json')).toMatchObject({ kind: 'definition', inferredGrade: true, mapping: { grade: '12' } });
     expect(describeSource('quizzes/G10/G11_chem_Chapter_3_MCQ.json').mapping).toBeNull();
     expect(describeSource('quizzes/G10/G10_chme_Chapter_3_MCQ.json')).toMatchObject({ mapping: null, kind: 'mcq' });
+    expect(describeSource('quizzes/G10/G10_chme_Chapter_1_1.5_Blank.json')).toMatchObject({ mapping: null, kind: 'fill_blank' });
+    expect(describeSource('quizzes/G11/G11_eng_Unit_7_Initial.json')).toMatchObject({ mapping: null, kind: 'fill_blank' });
+    expect(describeSource('quizzes/en_unit10_initial_letter.json')).toMatchObject({ mapping: null, kind: 'fill_blank' });
     expect(describeSource('notes/grammar_active_passive_voice.json')).toMatchObject({ mapping: null, kind: 'notes' });
   });
 
@@ -100,5 +104,56 @@ describe('legacy item conversion', () => {
     expect(result.issues.map(({ number, category }) => [number, category])).toEqual([
       [2, 'alreadyPresent'], [3, 'conflict'], [4, 'conflict'],
     ]);
+  });
+
+  it('converts fill-in-the-blank and initial-letter items, separates keys from MCQs, and enforces MCQ-only ranked imports', () => {
+    const result = convert([
+      { type: 'blank', q: 'The value is \\(x\\).', c: ' \\(2x\\) ', e: 'Omit me' },
+      { type: 'blank', q: 'It is c_____ to check.', a: 'crucial', e: 'Initial letter' },
+      { type: 'blank', q: 'Dash answer ____.', c: '—' },
+      { type: 'blank', q: 'Missing answer ____.' },
+      { type: 'blank', q: 'Bad control \\u0007', c: 'ok\u0007' },
+      { type: 'mcq', q: 'Wrong record type', c: 'ok' },
+    ], 'fill_blank');
+
+    expect(result.candidates).toHaveLength(3);
+    expect(result.candidates[0]!.input).toMatchObject({
+      type: 'SINGLE_CHOICE',
+      tags: [FILL_BLANK_TAG],
+      prompt: 'The value is $x$.',
+      explanation: '',
+      options: [{ text: '$2x$', isCorrect: true }, { text: '—', isCorrect: false }],
+    });
+    expect(result.candidates[1]!.input).toMatchObject({
+      type: 'SINGLE_CHOICE',
+      tags: [FILL_BLANK_TAG],
+      options: [{ text: 'crucial', isCorrect: true }, { text: '—', isCorrect: false }],
+    });
+    expect(result.candidates[2]!.input.options).toEqual([
+      { text: '—', isCorrect: true },
+      { text: wrongChoiceForBlank('—'), isCorrect: false },
+    ]);
+    expect(result.issues.map(({ number, category }) => [number, category])).toEqual([
+      [4, 'invalid'], [5, 'invalid'], [6, 'invalid'],
+    ]);
+
+    const samePromptMcq = {
+      questionId: 'mcq-1',
+      prompt: 'It is c_____ to check.',
+      type: 'SINGLE_CHOICE' as const,
+      tags: [],
+      options: [{ text: 'crucial', isCorrect: true }, { text: 'other', isCorrect: false }],
+    };
+    expect(promptKey(samePromptMcq)).not.toBe(promptKey(result.candidates[1]!.input));
+    const classified = classifyItems([result.candidates[1]!], [samePromptMcq], []);
+    expect(classified.eligible).toHaveLength(1);
+    expect(classified.issues).toEqual([]);
+
+    const rankedTf = convertItems(path, repository + '/blob/' + commit + '/' + path, 'true_false', [{ q: 'T/F', c: true }], { rankedOnly: true });
+    const rankedBlank = convertItems(path, repository + '/blob/' + commit + '/' + path, 'fill_blank', [{ type: 'blank', q: 'B', c: 'ans' }], { rankedOnly: true });
+    expect(rankedTf.candidates).toHaveLength(0);
+    expect(rankedTf.issues).toMatchObject([{ category: 'deferred', reason: expect.stringContaining('MCQ') }]);
+    expect(rankedBlank.candidates).toHaveLength(0);
+    expect(rankedBlank.issues).toMatchObject([{ category: 'deferred', reason: expect.stringContaining('MCQ') }]);
   });
 });

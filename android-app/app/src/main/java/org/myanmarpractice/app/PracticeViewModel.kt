@@ -997,8 +997,15 @@ class PracticeViewModel @Inject constructor(
             return@perform
         }
         val grade = repository.answer(run.session.id, run.item.id, run.draft.toList(), text)
-        val item = run.item.copy(visited = true, selectedIds = run.draft.toList(), feedback = Feedback(
-            grade.isCorrect, grade.correctOptionIds ?: listOf(grade.correctOptionId), grade.explanation, grade.explanationImage,
+        val correctIds = grade.correctOptionIds ?: listOf(grade.correctOptionId)
+        val recordedSelection = if (run.item.revision.fillBlank) {
+            listOfNotNull(
+                if (grade.isCorrect) correctIds.firstOrNull()
+                else run.item.revision.options.firstOrNull { it.id !in correctIds }?.id
+            )
+        } else run.draft.toList()
+        val item = run.item.copy(visited = true, selectedIds = recordedSelection, feedback = Feedback(
+            grade.isCorrect, correctIds, grade.explanation, grade.explanationImage,
         ))
         val items = run.session.items.toMutableList().also { it[run.index] = item }
         mutable.update { it.copy(run = run.copy(session = run.session.copy(items = items))) }

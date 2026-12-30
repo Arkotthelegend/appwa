@@ -136,6 +136,7 @@ export async function retryRevisions(
 export async function chooseRevisions(
   tx: Prisma.TransactionClient, userId: string, filters: LearningFilters, count: number,
   pool: QuestionPool = 'CATALOG', questionId?: string, allowMultiple = true, curriculum?: Curriculum,
+  allowFillBlank = true,
 ) {
   let profile = null;
   if (curriculum) {
@@ -175,6 +176,7 @@ export async function chooseRevisions(
       ${filters.subsection ? Prisma.sql`AND ${'subsection:' + filters.subsection} = ANY(r.tags)` : Prisma.empty}
       ${questionId ? Prisma.sql`AND q.id = ${questionId}::uuid` : Prisma.empty}
       ${allowMultiple ? Prisma.empty : Prisma.sql`AND r.type <> 'MULTIPLE_CHOICE'`}
+      ${allowFillBlank ? Prisma.empty : Prisma.sql`AND NOT ('fill-blank' = ANY(r.tags))`}
     ORDER BY seen."lastSeen" ASC NULLS FIRST, random(), r.id
     LIMIT ${count}
   `;

@@ -3,11 +3,11 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type { CurriculumApplicability, CurriculumSubject, QuestionType, SchoolGrade } from '@prisma/client';
 import { applicabilityFor } from './curriculum';
-import { convertItem, promptKey } from './github-import-content';
+import { blankAnswerNormalize, convertItem, effectiveType, FILL_BLANK_TAG, promptKey } from './github-import-content';
 import { sourceLink } from './github-question-source';
 import type { QuestionInput } from './workflow-contracts';
 
-export const PINNED_SOURCE_COMMIT = '7f63e7cd51cbf7ff6e982938bee3b011ed55ccf6';
+export const PINNED_SOURCE_COMMIT = 'b3cd3ec8f28058107e3bee1461865698016a550b';
 export const PINNED_SOURCE_REPOSITORY = 'https://github.com/arkotthelegend/reference';
 
 export type BankGradeKey = 'G10' | 'G11' | 'G12' | 'G12_OLD';
@@ -66,7 +66,7 @@ export interface DuplicateRecord {
   gradeKey: BankGradeKey;
   subject: CurriculumSubject;
   topicName: string;
-  type: QuestionType;
+  type: QuestionType | 'FILL_BLANK';
   prompt: string;
   sourcePath: string;
   sourceItemNumber: number;
@@ -86,7 +86,7 @@ export interface ConflictGroup {
   gradeKey: BankGradeKey;
   subject: CurriculumSubject;
   topicName: string;
-  type: QuestionType;
+  type: QuestionType | 'FILL_BLANK';
   prompt: string;
   entries: ConflictEntry[];
 }
@@ -99,12 +99,13 @@ export interface InvalidRecord {
   sourceItemNumber: number;
   sourceUrl: string;
   rawType: string;
+  isFillBlank?: boolean;
   reason: string;
   promptPreview: string;
 }
 
 export interface UnsupportedRecordSummary {
-  format: 'fill_blank' | 'math_show' | 'en_qa';
+  format: 'math_show' | 'en_qa';
   gradeKey: BankGradeKey;
   subject: CurriculumSubject;
   topicName: string;
@@ -157,7 +158,14 @@ export interface MigrationManifest {
     mcqTfDuplicatesCollapsed: number;
     mcqTfConflictGroups: number;
     mcqTfConflictRows: number;
-    unsupportedFillBlankRows: number;
+    fillBlankSourceRows: number;
+    fillBlankValidRows: number;
+    fillBlankInvalidRows: number;
+    fillBlankEligibleUnique: number;
+    fillBlankDuplicatesCollapsed: number;
+    fillBlankConflictGroups: number;
+    fillBlankConflictRows: number;
+    totalEligibleUnique: number;
     unsupportedMathShowRows: number;
     unsupportedEnQaRows: number;
   };
@@ -173,7 +181,13 @@ export interface MigrationManifest {
       duplicatesCollapsed: number;
       conflictGroups: number;
       conflictRows: number;
-      fillBlank: number;
+      sourceFillBlank: number;
+      validFillBlank: number;
+      invalidFillBlank: number;
+      eligibleFillBlank: number;
+      fillBlankDuplicatesCollapsed: number;
+      fillBlankConflictGroups: number;
+      fillBlankConflictRows: number;
       mathShow: number;
       enQa: number;
     }
@@ -186,10 +200,13 @@ export interface MigrationManifest {
     eligibleUnique: number;
     eligibleMcq: number;
     eligibleTrueFalse: number;
+    eligibleFillBlank: number;
     duplicatesCollapsed: number;
+    fillBlankDuplicatesCollapsed: number;
     conflictRows: number;
+    fillBlankConflictRows: number;
     invalidRows: number;
-    fillBlank: number;
+    fillBlankInvalidRows: number;
     mathShow: number;
     enQa: number;
   }>;
@@ -203,9 +220,13 @@ export interface MigrationManifest {
     eligibleUnique: number;
     eligibleMcq: number;
     eligibleTrueFalse: number;
+    eligibleFillBlank: number;
     duplicatesCollapsed: number;
+    fillBlankDuplicatesCollapsed: number;
     conflictRows: number;
+    fillBlankConflictRows: number;
     invalidRows: number;
+    fillBlankInvalidRows: number;
   }>;
   excludedFiles: Array<{ path: string; reason: string; detail: string; itemCount: number }>;
   studyMaterialFiles: Array<{ path: string; grade: SchoolGrade; subject: CurriculumSubject; kind: string; itemCount: number }>;
@@ -499,13 +520,15 @@ export function classifySourceFile(
 }
 
 const canonical = (text: string) => text.normalize().replace(/\s+/gu, ' ').trim();
-const answerKeyFor = (input: QuestionInput) =>
-  JSON.stringify(
+const answerKeyFor = (input: QuestionInput) => {
+  const isBlank = effectiveType(input) === 'FILL_BLANK';
+  return JSON.stringify(
     input.options
       .filter(({ isCorrect }) => isCorrect)
-      .map(({ text }) => canonical(text))
+      .map(({ text }) => isBlank ? blankAnswerNormalize(text) : canonical(text))
       .sort(),
   );
+};
 
 function readGitCommit(sourceDir: string): string {
   try {
@@ -520,27 +543,18 @@ export function buildDryRunManifest(sourceDir: string): MigrationManifest {
   const grammar = loadGrammarTopicSets(sourceDir);
   const quizFiles = walkQuizFiles(join(sourceDir, 'quizzes'), sourceDir);
 
+  const emptyGradeStats = () => ({
+    sourceMcqTf: 0, validMcqTf: 0, invalidMcqTf: 0, eligibleUnique: 0, eligibleMcq: 0,
+    eligibleTrueFalse: 0, duplicatesCollapsed: 0, conflictGroups: 0, conflictRows: 0,
+    sourceFillBlank: 0, validFillBlank: 0, invalidFillBlank: 0, eligibleFillBlank: 0,
+    fillBlankDuplicatesCollapsed: 0, fillBlankConflictGroups: 0, fillBlankConflictRows: 0,
+    mathShow: 0, enQa: 0,
+  });
   const byGrade: MigrationManifest['byGrade'] = {
-    G10: {
-      sourceMcqTf: 0, validMcqTf: 0, invalidMcqTf: 0, eligibleUnique: 0, eligibleMcq: 0,
-      eligibleTrueFalse: 0, duplicatesCollapsed: 0, conflictGroups: 0, conflictRows: 0,
-      fillBlank: 0, mathShow: 0, enQa: 0,
-    },
-    G11: {
-      sourceMcqTf: 0, validMcqTf: 0, invalidMcqTf: 0, eligibleUnique: 0, eligibleMcq: 0,
-      eligibleTrueFalse: 0, duplicatesCollapsed: 0, conflictGroups: 0, conflictRows: 0,
-      fillBlank: 0, mathShow: 0, enQa: 0,
-    },
-    G12: {
-      sourceMcqTf: 0, validMcqTf: 0, invalidMcqTf: 0, eligibleUnique: 0, eligibleMcq: 0,
-      eligibleTrueFalse: 0, duplicatesCollapsed: 0, conflictGroups: 0, conflictRows: 0,
-      fillBlank: 0, mathShow: 0, enQa: 0,
-    },
-    G12_OLD: {
-      sourceMcqTf: 0, validMcqTf: 0, invalidMcqTf: 0, eligibleUnique: 0, eligibleMcq: 0,
-      eligibleTrueFalse: 0, duplicatesCollapsed: 0, conflictGroups: 0, conflictRows: 0,
-      fillBlank: 0, mathShow: 0, enQa: 0,
-    },
+    G10: emptyGradeStats(),
+    G11: emptyGradeStats(),
+    G12: emptyGradeStats(),
+    G12_OLD: emptyGradeStats(),
   };
 
   const excludedFiles: MigrationManifest['excludedFiles'] = [];
@@ -682,7 +696,6 @@ export function buildDryRunManifest(sourceDir: string): MigrationManifest {
       invalid: 0,
       unsupported: 0,
     };
-    let fillBlankCount = 0;
     let mathShowCount = 0;
     const scopeKey = `${cls.gradeKey}|${cls.subject}|${cls.topicName}`;
     if (!scopeStats.has(scopeKey)) {
@@ -715,10 +728,51 @@ export function buildDryRunManifest(sourceDir: string): MigrationManifest {
         continue;
       }
 
-      if (rawType === 'blank' || (obj && !('a' in obj) && rawType !== 'mcq' && rawType !== 'tf')) {
-        fillBlankCount++;
-        auditRow.unsupported++;
-        byGrade[cls.gradeKey].fillBlank++;
+      const isBlank = rawType === 'blank' || (obj !== null && !('a' in obj) && rawType !== 'mcq' && rawType !== 'tf');
+      if (isBlank) {
+        byGrade[cls.gradeKey].sourceFillBlank++;
+        const converted = convertItem(raw, 'fill_blank', url);
+        if ('error' in converted) {
+          byGrade[cls.gradeKey].invalidFillBlank++;
+          auditRow.invalid++;
+          invalidRecords.push({
+            gradeKey: cls.gradeKey,
+            subject: cls.subject,
+            topicName: cls.topicName,
+            sourcePath: relPath,
+            sourceItemNumber: itemNumber,
+            sourceUrl: url,
+            rawType: rawType || 'blank',
+            isFillBlank: true,
+            reason: converted.error,
+            promptPreview: typeof obj?.q === 'string' ? obj.q.slice(0, 120) : '',
+          });
+          continue;
+        }
+        byGrade[cls.gradeKey].validFillBlank++;
+        const pKey = `${scopeKey}|${promptKey(converted.input)}`;
+        const entry: CandidateEntry = {
+          relPath,
+          itemNumber,
+          sourceUrl: url,
+          classification: cls,
+          input: converted.input,
+          answerText: converted.input.options
+            .filter((o) => o.isCorrect)
+            .map((o) => blankAnswerNormalize(o.text))
+            .sort()
+            .join(' | '),
+        };
+        if (!promptGroups.has(pKey)) promptGroups.set(pKey, []);
+        promptGroups.get(pKey)!.push(entry);
+
+        if (cls.isWhole) {
+          sStat.wholeValid++;
+          sStat.wholePrompts.push(entry);
+        } else {
+          sStat.subValid++;
+          sStat.subPrompts.add(promptKey(converted.input));
+        }
         continue;
       }
 
@@ -786,17 +840,6 @@ export function buildDryRunManifest(sourceDir: string): MigrationManifest {
       }
     }
 
-    if (fillBlankCount > 0) {
-      unsupportedBreakdown.push({
-        format: 'fill_blank',
-        gradeKey: cls.gradeKey,
-        subject: cls.subject,
-        topicName: cls.topicName,
-        sourcePath: relPath,
-        count: fillBlankCount,
-        requiredSupport: 'New FILL_BLANK question type, text input UI, and normalized text grading (online & offline)',
-      });
-    }
     if (mathShowCount > 0) {
       unsupportedBreakdown.push({
         format: 'math_show',
@@ -827,9 +870,13 @@ export function buildDryRunManifest(sourceDir: string): MigrationManifest {
       eligibleUnique: number;
       eligibleMcq: number;
       eligibleTrueFalse: number;
+      eligibleFillBlank: number;
       duplicatesCollapsed: number;
+      fillBlankDuplicatesCollapsed: number;
       conflictRows: number;
+      fillBlankConflictRows: number;
       invalidRows: number;
+      fillBlankInvalidRows: number;
     }
   >();
 
@@ -846,9 +893,13 @@ export function buildDryRunManifest(sourceDir: string): MigrationManifest {
         eligibleUnique: 0,
         eligibleMcq: 0,
         eligibleTrueFalse: 0,
+        eligibleFillBlank: 0,
         duplicatesCollapsed: 0,
+        fillBlankDuplicatesCollapsed: 0,
         conflictRows: 0,
+        fillBlankConflictRows: 0,
         invalidRows: 0,
+        fillBlankInvalidRows: 0,
       });
     }
     return topicStats.get(key)!;
@@ -858,7 +909,8 @@ export function buildDryRunManifest(sourceDir: string): MigrationManifest {
     const key = `${inv.gradeKey}|${inv.subject}|${inv.topicName}`;
     const existing = topicStats.get(key);
     if (existing) {
-      existing.invalidRows++;
+      if (inv.isFillBlank) existing.fillBlankInvalidRows++;
+      else existing.invalidRows++;
     } else {
       const schoolGrade: SchoolGrade = inv.gradeKey === 'G12_OLD' ? 'G12' : inv.gradeKey;
       topicStats.set(key, {
@@ -871,9 +923,13 @@ export function buildDryRunManifest(sourceDir: string): MigrationManifest {
         eligibleUnique: 0,
         eligibleMcq: 0,
         eligibleTrueFalse: 0,
+        eligibleFillBlank: 0,
         duplicatesCollapsed: 0,
+        fillBlankDuplicatesCollapsed: 0,
         conflictRows: 0,
-        invalidRows: 1,
+        fillBlankConflictRows: 0,
+        invalidRows: inv.isFillBlank ? 0 : 1,
+        fillBlankInvalidRows: inv.isFillBlank ? 1 : 0,
       });
     }
   }
@@ -884,19 +940,27 @@ export function buildDryRunManifest(sourceDir: string): MigrationManifest {
     const primary = group[0]!;
     const cls = primary.classification;
     const tStat = ensureTopicStat(cls);
+    const entryType = effectiveType(primary.input);
+    const isBlank = entryType === 'FILL_BLANK';
     const distinctAnswers = new Set(group.map((g) => answerKeyFor(g.input)));
 
     if (distinctAnswers.size > 1) {
-      byGrade[cls.gradeKey].conflictGroups++;
-      byGrade[cls.gradeKey].conflictRows += group.length;
-      tStat.conflictRows += group.length;
+      if (isBlank) {
+        byGrade[cls.gradeKey].fillBlankConflictGroups++;
+        byGrade[cls.gradeKey].fillBlankConflictRows += group.length;
+        tStat.fillBlankConflictRows += group.length;
+      } else {
+        byGrade[cls.gradeKey].conflictGroups++;
+        byGrade[cls.gradeKey].conflictRows += group.length;
+        tStat.conflictRows += group.length;
+      }
       const scopeKey = `${cls.gradeKey}|${cls.subject}|${cls.topicName}`;
       conflictScopes.set(scopeKey, (conflictScopes.get(scopeKey) ?? 0) + 1);
       conflicts.push({
         gradeKey: cls.gradeKey,
         subject: cls.subject,
         topicName: cls.topicName,
-        type: primary.input.type,
+        type: entryType,
         prompt: primary.input.prompt,
         entries: group.map((g) => ({
           sourcePath: g.relPath,
@@ -914,7 +978,7 @@ export function buildDryRunManifest(sourceDir: string): MigrationManifest {
     }
 
     // Eligible primary
-    const tags: string[] = [];
+    const tags: string[] = [...primary.input.tags];
     if (cls.isOld) tags.push('past-question');
     if (cls.subsection && !cls.isWhole) {
       const subTag = `subsection:${cls.subsection}`;
@@ -944,20 +1008,30 @@ export function buildDryRunManifest(sourceDir: string): MigrationManifest {
       input: finalInput,
     });
 
-    byGrade[cls.gradeKey].eligibleUnique++;
-    if (finalInput.type === 'SINGLE_CHOICE') byGrade[cls.gradeKey].eligibleMcq++;
-    else byGrade[cls.gradeKey].eligibleTrueFalse++;
-    tStat.eligibleUnique++;
-    if (finalInput.type === 'SINGLE_CHOICE') tStat.eligibleMcq++;
-    else tStat.eligibleTrueFalse++;
+    if (isBlank) {
+      byGrade[cls.gradeKey].eligibleFillBlank++;
+      tStat.eligibleFillBlank++;
+    } else {
+      byGrade[cls.gradeKey].eligibleUnique++;
+      if (finalInput.type === 'SINGLE_CHOICE') byGrade[cls.gradeKey].eligibleMcq++;
+      else byGrade[cls.gradeKey].eligibleTrueFalse++;
+      tStat.eligibleUnique++;
+      if (finalInput.type === 'SINGLE_CHOICE') tStat.eligibleMcq++;
+      else tStat.eligibleTrueFalse++;
+    }
 
     const primaryFa = fileAuditMap.get(primary.relPath);
     if (primaryFa) primaryFa.eligible++;
 
     for (let i = 1; i < group.length; i++) {
       const dup = group[i]!;
-      byGrade[dup.classification.gradeKey].duplicatesCollapsed++;
-      tStat.duplicatesCollapsed++;
+      if (isBlank) {
+        byGrade[dup.classification.gradeKey].fillBlankDuplicatesCollapsed++;
+        tStat.fillBlankDuplicatesCollapsed++;
+      } else {
+        byGrade[dup.classification.gradeKey].duplicatesCollapsed++;
+        tStat.duplicatesCollapsed++;
+      }
       const dupFa = fileAuditMap.get(dup.relPath);
       if (dupFa) dupFa.duplicate++;
     }
@@ -1002,10 +1076,13 @@ export function buildDryRunManifest(sourceDir: string): MigrationManifest {
         eligibleUnique: 0,
         eligibleMcq: 0,
         eligibleTrueFalse: 0,
+        eligibleFillBlank: 0,
         duplicatesCollapsed: 0,
+        fillBlankDuplicatesCollapsed: 0,
         conflictRows: 0,
+        fillBlankConflictRows: 0,
         invalidRows: 0,
-        fillBlank: 0,
+        fillBlankInvalidRows: 0,
         mathShow: 0,
         enQa: 0,
       });
@@ -1016,18 +1093,23 @@ export function buildDryRunManifest(sourceDir: string): MigrationManifest {
     row.eligibleUnique += t.eligibleUnique;
     row.eligibleMcq += t.eligibleMcq;
     row.eligibleTrueFalse += t.eligibleTrueFalse;
+    row.eligibleFillBlank += t.eligibleFillBlank;
     row.duplicatesCollapsed += t.duplicatesCollapsed;
+    row.fillBlankDuplicatesCollapsed += t.fillBlankDuplicatesCollapsed;
     row.conflictRows += t.conflictRows;
+    row.fillBlankConflictRows += t.fillBlankConflictRows;
     row.invalidRows += t.invalidRows;
+    row.fillBlankInvalidRows += t.fillBlankInvalidRows;
   }
   for (const u of unsupportedBreakdown) {
     const row = byGradeSubjectMap.get(`${u.gradeKey}|${u.subject}`)!;
-    if (u.format === 'fill_blank') row.fillBlank += u.count;
-    else if (u.format === 'math_show') row.mathShow += u.count;
+    if (u.format === 'math_show') row.mathShow += u.count;
     else if (u.format === 'en_qa') row.enQa += u.count;
   }
 
   const gradeKeys: BankGradeKey[] = ['G10', 'G11', 'G12', 'G12_OLD'];
+  const mcqTfEligibleUnique = gradeKeys.reduce((s, k) => s + byGrade[k].eligibleUnique, 0);
+  const fillBlankEligibleUnique = gradeKeys.reduce((s, k) => s + byGrade[k].eligibleFillBlank, 0);
   const totals = {
     filesTotal: quizFiles.length,
     excludedFiles: excludedFiles.length,
@@ -1036,11 +1118,18 @@ export function buildDryRunManifest(sourceDir: string): MigrationManifest {
     mcqTfSourceRows: gradeKeys.reduce((s, k) => s + byGrade[k].sourceMcqTf, 0),
     mcqTfValidRows: gradeKeys.reduce((s, k) => s + byGrade[k].validMcqTf, 0),
     mcqTfInvalidRows: gradeKeys.reduce((s, k) => s + byGrade[k].invalidMcqTf, 0),
-    mcqTfEligibleUnique: gradeKeys.reduce((s, k) => s + byGrade[k].eligibleUnique, 0),
+    mcqTfEligibleUnique,
     mcqTfDuplicatesCollapsed: gradeKeys.reduce((s, k) => s + byGrade[k].duplicatesCollapsed, 0),
     mcqTfConflictGroups: gradeKeys.reduce((s, k) => s + byGrade[k].conflictGroups, 0),
     mcqTfConflictRows: gradeKeys.reduce((s, k) => s + byGrade[k].conflictRows, 0),
-    unsupportedFillBlankRows: gradeKeys.reduce((s, k) => s + byGrade[k].fillBlank, 0),
+    fillBlankSourceRows: gradeKeys.reduce((s, k) => s + byGrade[k].sourceFillBlank, 0),
+    fillBlankValidRows: gradeKeys.reduce((s, k) => s + byGrade[k].validFillBlank, 0),
+    fillBlankInvalidRows: gradeKeys.reduce((s, k) => s + byGrade[k].invalidFillBlank, 0),
+    fillBlankEligibleUnique,
+    fillBlankDuplicatesCollapsed: gradeKeys.reduce((s, k) => s + byGrade[k].fillBlankDuplicatesCollapsed, 0),
+    fillBlankConflictGroups: gradeKeys.reduce((s, k) => s + byGrade[k].fillBlankConflictGroups, 0),
+    fillBlankConflictRows: gradeKeys.reduce((s, k) => s + byGrade[k].fillBlankConflictRows, 0),
+    totalEligibleUnique: mcqTfEligibleUnique + fillBlankEligibleUnique,
     unsupportedMathShowRows: gradeKeys.reduce((s, k) => s + byGrade[k].mathShow, 0),
     unsupportedEnQaRows: gradeKeys.reduce((s, k) => s + byGrade[k].enQa, 0),
   };
@@ -1092,27 +1181,40 @@ export function renderManifestMarkdown(manifest: MigrationManifest): string {
     `| **Eligible unique questions** | **${t.mcqTfEligibleUnique.toLocaleString('en-US')}** |`,
     `| Exact duplicates collapsed | ${t.mcqTfDuplicatesCollapsed.toLocaleString('en-US')} |`,
     `| Conflicting answer rows quarantined (${t.mcqTfConflictGroups} groups) | ${t.mcqTfConflictRows.toLocaleString('en-US')} |`,
-    `| Reconciliation check (` + '`unique + dup + conflict + invalid`' + `) | ${(t.mcqTfEligibleUnique + t.mcqTfDuplicatesCollapsed + t.mcqTfConflictRows + t.mcqTfInvalidRows).toLocaleString('en-US')} |`,
+    '| Reconciliation check (`unique + dup + conflict + invalid`) | ' + `${(t.mcqTfEligibleUnique + t.mcqTfDuplicatesCollapsed + t.mcqTfConflictRows + t.mcqTfInvalidRows).toLocaleString('en-US')} |`,
+    '',
+    '## Reconciliation Summary (Fill-in-the-Blank)',
+    '',
+    '| Metric | Count |',
+    '| --- | ---: |',
+    `| Source Fill-in-the-Blank rows | ${t.fillBlankSourceRows.toLocaleString('en-US')} |`,
+    `| Passed Reed validator | ${t.fillBlankValidRows.toLocaleString('en-US')} |`,
+    `| Invalid rows (quarantined) | ${t.fillBlankInvalidRows.toLocaleString('en-US')} |`,
+    `| **Eligible unique Fill-Blank questions** | **${t.fillBlankEligibleUnique.toLocaleString('en-US')}** |`,
+    `| Exact duplicates collapsed | ${t.fillBlankDuplicatesCollapsed.toLocaleString('en-US')} |`,
+    `| Conflicting answer rows quarantined (${t.fillBlankConflictGroups} groups) | ${t.fillBlankConflictRows.toLocaleString('en-US')} |`,
+    '| Reconciliation check (`unique + dup + conflict + invalid`) | ' + `${(t.fillBlankEligibleUnique + t.fillBlankDuplicatesCollapsed + t.fillBlankConflictRows + t.fillBlankInvalidRows).toLocaleString('en-US')} |`,
+    `| **Total eligible unique questions (MCQ/TF + Fill-Blank)** | **${t.totalEligibleUnique.toLocaleString('en-US')}** |`,
     '',
     '## By Grade',
     '',
-    '| Grade | Source MCQ/TF | Valid | Invalid | Eligible Unique | MCQ | True/False | Duplicates | Conflict Rows (Groups) | Fill-Blank (Unsupported) | Math Show (Unsupported) | EN Q&A (Unsupported) |',
-    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+    '| Grade | Source MCQ/TF | Eligible MCQ/TF | MCQ | True/False | MCQ/TF Dups | MCQ/TF Conflicts (Groups) | Source Fill-Blank | Eligible Fill-Blank | Fill-Blank Dups | Fill-Blank Conflicts (Groups) | Fill-Blank Invalid | Math Show (Unsupported) | EN Q&A (Unsupported) |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
   ];
 
   for (const g of ['G10', 'G11', 'G12', 'G12_OLD'] as BankGradeKey[]) {
     const r = manifest.byGrade[g];
     lines.push(
-      `| ${g} | ${r.sourceMcqTf} | ${r.validMcqTf} | ${r.invalidMcqTf} | ${r.eligibleUnique} | ${r.eligibleMcq} | ${r.eligibleTrueFalse} | ${r.duplicatesCollapsed} | ${r.conflictRows} (${r.conflictGroups}) | ${r.fillBlank} | ${r.mathShow} | ${r.enQa} |`,
+      `| ${g} | ${r.sourceMcqTf} | ${r.eligibleUnique} | ${r.eligibleMcq} | ${r.eligibleTrueFalse} | ${r.duplicatesCollapsed} | ${r.conflictRows} (${r.conflictGroups}) | ${r.sourceFillBlank} | ${r.eligibleFillBlank} | ${r.fillBlankDuplicatesCollapsed} | ${r.fillBlankConflictRows} (${r.fillBlankConflictGroups}) | ${r.invalidFillBlank} | ${r.mathShow} | ${r.enQa} |`,
     );
   }
 
   lines.push('', '## By Grade & Subject (Eligible Unique + Unsupported Counts)', '');
-  lines.push('| Grade | Subject | Eligible Unique | MCQ | TF | Duplicates | Conflicts | Invalid | Fill-Blank | Math Show | EN Q&A |');
-  lines.push('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+  lines.push('| Grade | Subject | Eligible MCQ/TF | MCQ | TF | Eligible Fill-Blank | MCQ/TF Dups | Fill-Blank Dups | Conflicts | Invalid | Math Show | EN Q&A |');
+  lines.push('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
   for (const row of manifest.byGradeSubject) {
     lines.push(
-      `| ${row.gradeKey} | ${row.subjectName} | ${row.eligibleUnique} | ${row.eligibleMcq} | ${row.eligibleTrueFalse} | ${row.duplicatesCollapsed} | ${row.conflictRows} | ${row.invalidRows} | ${row.fillBlank} | ${row.mathShow} | ${row.enQa} |`,
+      `| ${row.gradeKey} | ${row.subjectName} | ${row.eligibleUnique} | ${row.eligibleMcq} | ${row.eligibleTrueFalse} | ${row.eligibleFillBlank} | ${row.duplicatesCollapsed} | ${row.fillBlankDuplicatesCollapsed} | ${row.conflictRows + row.fillBlankConflictRows} | ${row.invalidRows + row.fillBlankInvalidRows} | ${row.mathShow} | ${row.enQa} |`,
     );
   }
 
@@ -1147,8 +1249,7 @@ export function renderManifestMarkdown(manifest: MigrationManifest): string {
     lines.push(`| ${reason} | ${stats.files} | ${stats.items} |`);
   }
 
-  lines.push('', '## Unsupported Question Types (Deferred — Not Imported into MCQ/TF Bank)', '');
-  lines.push(`- **Fill-in-the-blank & English Initial-Letter (\`type: "blank"\`)**: **${t.unsupportedFillBlankRows.toLocaleString('en-US')}** rows. Needs new \`FILL_BLANK\` question type, free-text answer input UI in Android & Admin CMS, and normalized case/whitespace/punctuation grading online and offline.`);
+  lines.push('', '## Unsupported Question Types (Deferred — Not Imported)', '');
   lines.push(`- **Worked Math (\`type: "math_show"\`)**: **${t.unsupportedMathShowRows.toLocaleString('en-US')}** rows. Needs worked-solution reveal UI supporting HTML, inline SVG diagrams, and LaTeX math stored in \`c\` (preserving \`c\` while omitting \`e\`).`);
   lines.push(`- **English Q&A (\`quizzes/en_qa.json\`)**: **${t.unsupportedEnQaRows.toLocaleString('en-US')}** questions inside 16 units. Needs open-response / model-answer reveal UI.`);
   lines.push(`- **Study Material (Definitions, Formulas, Key Terms, Dialogues)**: **${t.studyMaterialFiles}** files / **${t.studyMaterialItems.toLocaleString('en-US')}** items.`);

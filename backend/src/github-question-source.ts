@@ -15,16 +15,17 @@ const treeResponse = z.object({
 const maxFileBytes = 512 * 1024;
 const subjects: Record<string, string> = { chem: 'Chemistry', phy: 'Physics', bio: 'Biology', math: 'Mathematics', eco: 'Economics' };
 const kinds: Record<string, SourceKind> = {
-  mcq: 'mcq', true_false: 'true_false', fill_blank: 'fill_blank', formula: 'formula', definition: 'definition',
+  mcq: 'mcq', true_false: 'true_false', fill_blank: 'fill_blank', blank: 'fill_blank',
+  initial: 'fill_blank', initial_letter: 'fill_blank', formula: 'formula', definition: 'definition',
 };
 const grammarNames = /^(grammar_|active_passive_voice\.|after_ving\.|as_and_like\.|as_as\.|as_if_as_though\.|as_soon_as_no_sooner\.|before_ving\.)/i;
 
 export function describeSource(path: string): { mapping: SourceMapping | null; kind: SourceKind; inferredGrade: boolean } {
   const name = path.split('/').at(-1)!;
   if (path.toLowerCase().startsWith('notes/')) return { mapping: null, kind: 'notes', inferredGrade: false };
-  const match = /^(?:g(10|11|12)_)?(chem|phy|bio|math|eco)_chapter_(\d+)(?:_(\d+(?:\.\d+)+))?_(mcq|true_false|fill_blank|formula|definition)\.json$/i.exec(name);
+  const match = /^(?:g(10|11|12)_)?(chem|phy|bio|math|eco)_chapter_(\d+)(?:_(\d+(?:\.\d+)+))?_(mcq|true_false|fill_blank|blank|formula|definition)\.json$/i.exec(name);
   const directoryGrade = /^quizzes\/g(10|11|12)\//i.exec(path)?.[1];
-  const suffix = /_(mcq|true_false|fill_blank|formula|definition)\.json$/i.exec(name)?.[1]?.toLowerCase();
+  const suffix = /_(mcq|true_false|fill_blank|blank|initial_letter|initial|formula|definition)\.json$/i.exec(name)?.[1]?.toLowerCase();
   const kind = suffix ? kinds[suffix]! : grammarNames.test(name) ? 'grammar' : 'other';
   if (!match || (directoryGrade && match[1] && directoryGrade !== match[1]) ||
       (match[4] && !match[4].startsWith(match[3]! + '.'))) {

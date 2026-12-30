@@ -168,7 +168,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
     expect(discovery.files.filter(({ path }: { path: string }) => paths('_3.1').includes(path))).toHaveLength(3);
     const first = (await preview(discovery.discoveryId).expect(201)).body;
     const second = (await preview(discovery.discoveryId).expect(201)).body;
-    expect(first.counts).toMatchObject({ source: 74, eligible: 55, deferred: 19, created: 0 });
+    expect(first.counts).toMatchObject({ source: 74, eligible: 74, deferred: 0, created: 0 });
     expect(first.files.map(({ count }: { count: number }) => count).sort((a: number, b: number) => a - b)).toEqual([19, 25, 30]);
     expect(first.destination.subject.name).toBe(subjectName);
     expect(first.destination.topic).toEqual({ id: null, name: 'Chapter 3.1' });
@@ -196,27 +196,27 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
     const both = await Promise.all([confirm(first.previewId, true), confirm(second.previewId, true)]);
     expect(both.map(({ status }) => status), JSON.stringify(both.map(({ body }) => body.message))).toEqual([201, 201]);
     expect(githubRequests()).toHaveLength(fetchCount);
-    expect(both.map(({ body }) => body.counts.created).sort((a, b) => a - b)).toEqual([0, 55]);
+    expect(both.map(({ body }) => body.counts.created).sort((a, b) => a - b)).toEqual([0, 74]);
     const original = both.find(({ body }) => !body.repeated)!.body;
     batchId = original.id;
     draftIds = original.questionIds;
     ({ subject: { id: subjectId }, topic: { id: topicId } } = original.destination);
-    expect(original).toMatchObject({ commit, counts: { source: 74, created: 55, alreadyPresent: 0, deferred: 19 } });
-    expect(new Set(draftIds).size).toBe(55);
-    expect(await db.question.count({ where: { topicId, headRevision: { status: 'DRAFT' }, publishedRevisionId: null } })).toBe(55);
+    expect(original).toMatchObject({ commit, counts: { source: 74, created: 74, alreadyPresent: 0, deferred: 0 } });
+    expect(new Set(draftIds).size).toBe(74);
+    expect(await db.question.count({ where: { topicId, headRevision: { status: 'DRAFT' }, publishedRevisionId: null } })).toBe(74);
     expect(await db.questionImport.count({ where: { topicId } })).toBe(1);
     expect((await confirm(first.previewId, true).expect(201)).body.counts.created).toBe(0);
     expect((await confirm(second.previewId, true).expect(201)).body.counts.created).toBe(0);
     const history = (await api.get(route).set(...headers('manager')).expect(200)).body;
     expect(history).toContainEqual(expect.objectContaining({ id: batchId, commit, counts: original.counts }));
     const { body: receipt } = await api.get(route + '/' + batchId).set(...headers('manager')).expect(200);
-    expect(receipt.createdItems).toHaveLength(55);
-    expect(receipt.issues.filter(({ category }: { category: string }) => category === 'deferred')).toHaveLength(19);
+    expect(receipt.createdItems).toHaveLength(74);
+    expect(receipt.issues.filter(({ category }: { category: string }) => category === 'deferred')).toHaveLength(0);
     await api.get(route + '/' + batchId).set(...headers('writer')).expect(404);
-    expect(await db.adminAuditLog.count({ where: { action: 'question.create', entityId: { in: draftIds } } })).toBe(55);
+    expect(await db.adminAuditLog.count({ where: { action: 'question.create', entityId: { in: draftIds } } })).toBe(74);
     head = commit;
     const again = (await preview(discovery.discoveryId, { destination: { subject: { id: subjectId }, topic: { id: topicId } } }).expect(201)).body;
-    expect(again.counts).toMatchObject({ eligible: 0, alreadyPresent: 55 });
+    expect(again.counts).toMatchObject({ eligible: 0, alreadyPresent: 74 });
     expect((await confirm(again.previewId, false).expect(201)).body.counts.created).toBe(0);
   }, 45_000);
 
@@ -235,6 +235,9 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
     ];
     expect(sample.every(Boolean)).toBe(true);
     expect(sample.every((draft) => draft.tags.includes('subsection:3.1'))).toBe(true);
+    const blankDrafts = drafts.filter((draft) => draft.tags.includes('fill-blank'));
+    expect(blankDrafts).toHaveLength(19);
+    expect(blankDrafts.every((draft) => draft.tags.includes('subsection:3.1'))).toBe(true);
     const all = drafts.map(({ questionId, version }) => ({ questionId, version }));
     const batch = '/v1/admin/questions/batch-submit';
     const oversized = Array.from({ length: 201 }, (_, idx) => ({
@@ -313,7 +316,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
     const chapter2 = { ...mapping, subsection: '3.2' };
     const whole = (await preview(discoveryId, { files: selection(paths('')), mapping: { ...mapping, subsection: null },
       destination: { ...mapped, topic: { name: 'Chapter 3' } } }).expect(201)).body;
-    expect(whole.counts.alreadyPresent).toBeGreaterThanOrEqual(55);
+    expect(whole.counts.alreadyPresent).toBeGreaterThanOrEqual(74);
     const failed = (await preview(discoveryId, { mapping: chapter2, destination: mapped,
       files: selection([...paths('_3.2'), malformedPath, unavailablePath]) }).expect(201)).body;
     expect(failed.previewId).toBeNull();
@@ -352,16 +355,16 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
       files: selection(nextChapter),
     };
     const chapter = (await preview(discoveryId, fields).expect(201)).body;
-    expect(chapter.counts).toMatchObject({ source: 81, eligible: 56, deferred: 25, invalid: 0 });
+    expect(chapter.counts).toMatchObject({ source: 81, eligible: 81, deferred: 0, invalid: 0 });
     const receipt = (await confirm(chapter.previewId, true).expect(201)).body;
-    expect(receipt.counts).toMatchObject({ source: 81, created: 56, deferred: 25 });
+    expect(receipt.counts).toMatchObject({ source: 81, created: 81, deferred: 0 });
     const questionId = receipt.createdItems[0].questionId;
     await api.patch('/v1/admin/questions/' + questionId).set(...headers('manager'))
       .send({ version: 1, prompt: 'Revised prompt for this existing question' }).expect(200);
     const afterEdit = (await preview(discoveryId, {
       ...fields, destination: { ...fields.destination, topic: { id: receipt.destination.topic.id } },
     }).expect(201)).body;
-    expect(afterEdit.counts).toMatchObject({ eligible: 0, alreadyPresent: 56 });
+    expect(afterEdit.counts).toMatchObject({ eligible: 0, alreadyPresent: 81 });
     const knownIssue = (await preview(discoveryId, {
       mapping: { grade: '12', subject: 'Biology', chapter: '2', subsection: '2.4' },
       destination: { subject: { name: subjectName + ' Biology' }, topic: { name: 'Chapter 2.4' } },
@@ -414,11 +417,11 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
     expect(learnerDiscovery.status).toBe(403);
     const rankedPreview = (await preview(discoveryId, rankedFields).expect(201)).body;
     expect(rankedPreview.rankedOnly).toBe(true);
-    expect(rankedPreview.counts.eligible).toBe(55);
+    expect(rankedPreview.counts).toMatchObject({ eligible: 25, deferred: 49 });
     const receipt = (await confirm(rankedPreview.previewId, true).expect(201)).body;
     expect(receipt.rankedOnly).toBe(true);
-    expect(receipt.counts.created).toBe(55);
+    expect(receipt.counts.created).toBe(25);
     const createdIds = receipt.createdItems.map(({ questionId }: { questionId: string }) => questionId);
-    expect(await db.question.count({ where: { id: { in: createdIds }, rankedOnly: true } })).toBe(55);
+    expect(await db.question.count({ where: { id: { in: createdIds }, rankedOnly: true } })).toBe(25);
   }, 30_000);
 });

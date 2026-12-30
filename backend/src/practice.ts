@@ -5,6 +5,7 @@ import { Database } from './database';
 import type { CollectionStart, LearningStart } from './contracts';
 import { bankScope, type PracticeBank, chooseRevisions, publicPublication, retryRevisions, type QuestionPool } from './learning-catalog';
 import { readableRevision } from './entitlements';
+import { blankAnswerNormalize, FILL_BLANK_TAG } from './github-import-content';
 
 export const itemView = {
   id: true, position: true,
@@ -23,8 +24,7 @@ export const sessionView = {
 // Reuse option IDs for sync, retries and history. A miss maps to a non-key option;
 // the practice UI only displays the answer key, never a substitute for the typed text.
 export function blankChoice(options: { id: string; text: string; isCorrect: boolean }[], input: string) {
-  const normalize = (s: string) => s.normalize().trim().toLowerCase().replace(/\s+/gu, ' ').replace(/[.!?]+$/u, '').trim();
-  const match = options.find(o => o.isCorrect && normalize(o.text) === normalize(input));
+  const match = options.find(o => o.isCorrect && blankAnswerNormalize(o.text) === blankAnswerNormalize(input));
   const selected = match ?? options.find(o => !o.isCorrect);
   if (!selected) throw new BadRequestException('Invalid answer key');
   return selected.id;
@@ -94,6 +94,7 @@ export class Practice {
       const revisions = await tx.questionRevision.findMany({
         where: {
           ...publicPublication, topic: { subjectId }, AND: await readableRevision(tx, userId),
+          NOT: { tags: { has: FILL_BLANK_TAG } },
           ...(allowMultiple ? {} : { type: { not: 'MULTIPLE_CHOICE' } }),
         },
         orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],

@@ -2,8 +2,9 @@ import type { QuestionType } from '@prisma/client';
 import type { SourceKind } from './github-import-contracts';
 import { questionInput, trueFalse, type QuestionInput } from './workflow-contracts';
 
+export const FILL_BLANK_TAG = 'fill-blank';
 const previewTopic = '00000000-0000-4000-8000-000000000000';
-const deferredKinds = new Set<SourceKind>(['fill_blank', 'grammar', 'formula', 'definition', 'notes', 'other']);
+const deferredKinds = new Set<SourceKind>(['grammar', 'formula', 'definition', 'notes', 'other']);
 export type Position = { path: string; number: number };
 export type ImportIssue = Position & {
   category: 'invalid' | 'deferred' | 'missingExplanation' | 'alreadyPresent' | 'conflict';
@@ -13,18 +14,34 @@ export type ImportIssue = Position & {
 export type Candidate = Position & { input: QuestionInput };
 export type SourceFileReport = { path: string; url: string; kind: SourceKind; blobSha: string; count: number | null; error?: string };
 type Choice = { text: string; isCorrect: boolean };
-type MatchContent = { prompt: string; type: QuestionType; options: Choice[] };
+type MatchContent = { prompt: string; type: QuestionType; tags?: string[]; options: Choice[] };
 export type ExistingQuestion = MatchContent & { questionId: string };
 export type Counts = {
   source: number; eligible: number; created: number; alreadyPresent: number; invalid: number;
   conflict: number; deferred: number; missingExplanation: number; fileErrors: number;
 };
 
-export function convertItems(path: string, url: string, kind: SourceKind, items: unknown[]) {
+export function blankAnswerNormalize(text: string): string {
+  return text.normalize().trim().toLowerCase().replace(/\s+/gu, ' ').replace(/[.!?]+$/u, '').trim();
+}
+
+export function wrongChoiceForBlank(answer: string): string {
+  return answer.trim().toLowerCase() === '—' ? 'Incorrect answer' : '—';
+}
+
+export function effectiveType({ type, tags }: { type: QuestionType; tags?: string[] }): QuestionType | 'FILL_BLANK' {
+  return type === 'SINGLE_CHOICE' && tags?.includes(FILL_BLANK_TAG) ? 'FILL_BLANK' : type;
+}
+
+export function convertItems(path: string, url: string, kind: SourceKind, items: unknown[], options?: { rankedOnly?: boolean }) {
   const candidates: Candidate[] = [];
   const issues: ImportIssue[] = [];
   for (const [index, record] of items.entries()) {
     const position = { path, number: index + 1 };
+    if (options?.rankedOnly && kind !== 'mcq') {
+      issues.push({ ...position, category: 'deferred', reason: 'Competitions only accept multiple-choice (MCQ) questions' });
+      continue;
+    }
     if (deferredKinds.has(kind)) {
       issues.push({ ...position, category: 'deferred', reason: 'This source format is deferred for a future import' });
       continue;
@@ -46,11 +63,13 @@ export function normalizeMathDelimiters(text: string): string {
 export function convertItem(record: unknown, kind: SourceKind, url?: string): { input: QuestionInput } | { error: string } {
   if (!record || typeof record !== 'object' || Array.isArray(record)) return { error: 'Expected a question record' };
   const { q, a, c, type } = record as Record<string, unknown>;
-  if (type !== undefined && type !== (kind === 'mcq' ? 'mcq' : 'tf')) {
+  const expectedType = kind === 'mcq' ? 'mcq' : kind === 'fill_blank' ? 'blank' : 'tf';
+  if (type !== undefined && type !== expectedType) {
     return { error: 'The record type does not match the selected file type' };
   }
   const prompt = typeof q === 'string' ? normalizeMathDelimiters(q) : q;
   let options: { text: unknown; isCorrect: boolean }[];
+  let tags: string[] = [];
   if (kind === 'mcq') {
     if (!Array.isArray(a)) return { error: 'Expected an array of answer choices in a' };
     if (typeof c !== 'number' || !Number.isInteger(c) || c < 0 || c >= a.length) {
@@ -60,6 +79,21 @@ export function convertItem(record: unknown, kind: SourceKind, url?: string): { 
       text: typeof text === 'string' ? normalizeMathDelimiters(text) : text,
       isCorrect: index === c,
     }));
+  } else if (kind === 'fill_blank') {
+    const rawAnswer = typeof c === 'string' && c.trim().length > 0
+      ? c
+      : c === undefined && typeof a === 'string' && a.trim().length > 0
+        ? a
+        : null;
+    if (rawAnswer === null) {
+      return { error: 'Expected a non-empty answer string in c or a' };
+    }
+    const answer = normalizeMathDelimiters(rawAnswer);
+    options = [
+      { text: answer, isCorrect: true },
+      { text: wrongChoiceForBlank(answer), isCorrect: false },
+    ];
+    tags = [FILL_BLANK_TAG];
   } else {
     if (![true, false, 'true', 'false'].includes(c as boolean | string)) {
       return { error: 'Expected true or false in c, as a boolean or lower-case string' };
@@ -68,8 +102,8 @@ export function convertItem(record: unknown, kind: SourceKind, url?: string): { 
     options = trueFalse.map((text, index) => ({ text, isCorrect: (index === 0) === correct }));
   }
   const result = questionInput.safeParse({
-    topicId: previewTopic, type: kind === 'mcq' ? 'SINGLE_CHOICE' : 'TRUE_FALSE',
-    prompt, explanation: '',
+    topicId: previewTopic, type: kind === 'true_false' ? 'TRUE_FALSE' : 'SINGLE_CHOICE',
+    prompt, explanation: '', tags,
     options, references: url ? [url] : [], changeSummary: url ? 'Imported from GitHub' : 'Imported from JSON',
   });
   if (result.success) return { input: result.data };
@@ -77,9 +111,14 @@ export function convertItem(record: unknown, kind: SourceKind, url?: string): { 
 }
 
 const canonical = (text: string) => text.normalize().replace(/\s+/gu, ' ').trim();
-export const promptKey = ({ type, prompt }: MatchContent) => JSON.stringify([type, canonical(prompt)]);
-const answerKey = ({ options }: MatchContent) => JSON.stringify(options.filter(({ isCorrect }) => isCorrect)
-  .map(({ text }) => canonical(text)).sort());
+export const promptKey = ({ type, tags, prompt }: Pick<MatchContent, 'type' | 'tags' | 'prompt'>) =>
+  JSON.stringify([effectiveType({ type, tags }), canonical(prompt)]);
+const answerKey = (item: MatchContent) => JSON.stringify(
+  item.options
+    .filter(({ isCorrect }) => isCorrect)
+    .map(({ text }) => effectiveType(item) === 'FILL_BLANK' ? blankAnswerNormalize(text) : canonical(text))
+    .sort(),
+);
 
 export function classifyItems(candidates: Candidate[], existing: ExistingQuestion[], initialIssues: ImportIssue[]) {
   const byPrompt = new Map<string, Candidate[]>();

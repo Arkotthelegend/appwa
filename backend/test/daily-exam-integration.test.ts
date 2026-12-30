@@ -99,7 +99,16 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('autonomous daily exam with Po
         const mcSub = await api().post(`/v1/admin/questions/${mc.body.questionId}/submit-review`).set(...auth(author)).send({ version: mc.body.version ?? 1 }).expect(201);
         await api().post(`/v1/admin/questions/${mc.body.questionId}/approve-publish`).set(...auth(reviewer)).send({ version: mcSub.body.version }).expect(201);
 
-        // 3) Protected ranked-only SINGLE_CHOICE (must remain reserved for Special Competitions and excluded from Daily Exam)
+        // 3) Fill-in-the-blank public question (must be excluded from Daily Exam)
+        const blank = await api().post('/v1/admin/questions').set(...auth(author)).send({
+          topicId: topic.id, type: 'SINGLE_CHOICE', tags: ['fill-blank'],
+          prompt: `${grade} Fill Blank ${randomUUID()}`, explanation: '',
+          options: [{ text: 'answer', isCorrect: true }, { text: '—', isCorrect: false }],
+        }).expect(201);
+        const blankSub = await api().post(`/v1/admin/questions/${blank.body.questionId}/submit-review`).set(...auth(author)).send({ version: blank.body.version ?? 1 }).expect(201);
+        await api().post(`/v1/admin/questions/${blank.body.questionId}/approve-publish`).set(...auth(reviewer)).send({ version: blankSub.body.version }).expect(201);
+
+        // 4) Protected ranked-only SINGLE_CHOICE (must remain reserved for Special Competitions and excluded from Daily Exam)
         const ranked = await api().post('/v1/admin/questions/ranked').set(...auth(author)).send({
           topicId: topic.id, prompt: `${grade} Protected Ranked ${randomUUID()}`, explanation: 'Exp',
           options: [{ text: 'Opt 1', isCorrect: true }, { text: 'Opt 2', isCorrect: false }],

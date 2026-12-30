@@ -1,5 +1,34 @@
 # Phase progress
 
+## Fill-in-the-blank import and MCQ-only competitions, December 31, 2026
+
+- **Scope (local working tree):** Enabled importing typed fill-in-the-blank and English initial-letter questions (`type: "blank"`) from `Arkotthelegend/reference` (`b3cd3ec8f28058107e3bee1461865698016a550b`) into Reed's practice bank using the existing `SINGLE_CHOICE` + `fill-blank` tag format, while enforcing MCQ-only Competitions (Daily Exam and Special Competitions) and keeping Timed Exams and legacy starts free of `fill-blank` items.
+- **GitHub importer & CMS (`github-import-content.ts`, `github-question-source.ts`, `github-question-imports.ts`, `admin-web/src/GitHubQuestionImport.tsx`):**
+  - Removed `fill_blank` from `deferredKinds`; added `blankAnswerNormalize`, `wrongChoiceForBlank`, and `effectiveType` helpers; converted `c` (or string `a` when `c` is omitted for initial-letter prompts) with math delimiter normalization and `explanation: ""`.
+  - Recognized `_blank.json`, `_initial.json`, and `_initial_letter.json` as `fill_blank`.
+  - Keyed `promptKey` and `answerKey` by `effectiveType` (`FILL_BLANK` vs `SINGLE_CHOICE`) to prevent ~408 prompt collisions with existing MCQs, and preserved `'fill-blank'` when appending `subsection:...` tags.
+  - Restricted ranked/competition imports to `mcq` only (deferring `true_false` and `fill_blank` in the API and hiding them in the competition import view).
+- **Competition, exam, and practice safeguards (`daily-exam-generator.ts`, `competition-admin.ts`, `learning-catalog.ts`, `learning-sessions.ts`, `practice.ts`):**
+  - Added `AND NOT ('fill-blank' = ANY(r.tags))` to Daily Exam eligibility and counts queries.
+  - Restricted Special Competition candidates and checks (`competition-admin.ts`) to `type: 'SINGLE_CHOICE'` without `fill-blank`.
+  - Excluded `fill-blank` from Timed Exams (`startExam` → `chooseRevisions(..., allowFillBlank = false)`) and legacy unconfigured `Practice.start(...)`.
+  - Reused `blankAnswerNormalize` in `blankChoice` for a single normalization implementation.
+- **Bulk migration (`question-bank-migration.ts`, `prisma/migrate-question-bank.ts`):**
+  - Updated `PINNED_SOURCE_COMMIT` to `b3cd3ec8f28058107e3bee1461865698016a550b` and moved fill-in-the-blank from unsupported to reconciled eligible counts.
+  - Added additive `--only-fill-blank` flag (blocked with `--reset`), keyed `existingByKey` by `effectiveType`, and locked apply verification to `30,039` MCQ/TF + `14,553` Fill-Blank.
+- **Dry-run reconciliation (`b3cd3ec8f28058107e3bee1461865698016a550b`):**
+  - MCQ + True/False: `48,010` source = `30,039` eligible unique + `17,864` duplicates + `38` conflict rows (`14` groups) + `69` invalid.
+  - Fill-in-the-Blank: `24,252` source = **`14,553`** eligible unique (`G10: 4,042`, `G11: 4,570`, `G12: 4,615`, `G12_OLD: 1,326`) + `9,529` duplicates + `31` conflict rows (`13` groups) + `139` invalid (`132` missing answer in G11 Eco Ch2/4, `5` control chars, `2` malformed `type`).
+  - Total eligible unique: `44,592` (`0` non-empty explanations, `0` unnormalized `\(` delimiters).
+- **Android fix (`PracticeViewModel.kt`):** Recorded mapped option ID in `selectedIds` after online fill-in-the-blank grading so the **End practice** answered count matches offline behavior.
+- **Local verification (December 31, 2026):**
+  - `backend`: `npm run lint`, `npm run build`, and `npm test` passed (`22` passed, `7` skipped DB suites; `268` passed, `104` skipped, `0` failed), including `github-question-source.test.ts` (`7/7`), `question-bank-migration.test.ts` (`8/8`), and `chapter-practice.test.ts` (`3/3` unit).
+  - `admin-web`: `npm run build` (`tsc --noEmit && vite build`) exited `0`.
+  - `android-app`: `:app:testDebugUnitTest --no-daemon` passed (`BUILD SUCCESSFUL in 56s`).
+  - `migrate-question-bank.ts --dry-run`: exited `0` with exact reconciliation and `pinnedCommitMatches: true`.
+  - Docker Desktop was not running locally, so `RUN_DB_TESTS=1` PostgreSQL integration suites (`chapter-practice.test.ts`, `github-question-import.test.ts`, `daily-exam-integration.test.ts`) were skipped.
+- **Remaining:** Run `--only-fill-blank --apply --publish` against hosted Supabase (`quiz` schema) after a verified backup, deploy updated API and Admin Web builds, run `RUN_DB_TESTS=1` integration suites when PostgreSQL/Docker is available, and verify Fill in the Blank + MCQ-only Daily Exam on Android.
+
 ## Specialist admin roles rollout, December 30, 2026
 
 - **Google sign-in & admin-only gate (`7d36c88`, deployed to `https://reed-774b9.web.app`):**

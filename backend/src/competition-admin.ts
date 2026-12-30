@@ -13,6 +13,7 @@ import { permissions as p } from './permissions';
 const entity = 'competition';
 const approved = (subjectId: string): Prisma.QuestionRevisionWhereInput => ({
   status: 'PUBLISHED', approvedAt: { not: null }, reviewerId: { not: null },
+  type: 'SINGLE_CHOICE', NOT: { tags: { has: 'fill-blank' } },
   topic: { subjectId }, question: { rankedOnly: true },
 });
 

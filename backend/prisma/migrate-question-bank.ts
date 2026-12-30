@@ -16,6 +16,7 @@ import {
   type MigrationManifest,
 } from '../src/question-bank-migration';
 import { applicabilityFor } from '../src/curriculum';
+import { blankAnswerNormalize, effectiveType, FILL_BLANK_TAG } from '../src/github-import-content';
 
 const DEFAULT_SOURCE_DIR = 'C:\\Users\\stephen\\Documents\\ChatGPT\\New project\\reference';
 
@@ -28,6 +29,7 @@ type CliArgs = {
   confirmReset: boolean;
   apply: boolean;
   publish: boolean;
+  onlyFillBlank: boolean;
   actorId?: string;
 };
 
@@ -40,6 +42,7 @@ function parseArgs(argv: string[]): CliArgs {
     confirmReset: false,
     apply: false,
     publish: false,
+    onlyFillBlank: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i]!;
@@ -52,11 +55,15 @@ function parseArgs(argv: string[]): CliArgs {
     else if (token === '--confirm-reset') args.confirmReset = true;
     else if (token === '--apply') args.apply = true;
     else if (token === '--publish') args.publish = true;
+    else if (token === '--only-fill-blank') args.onlyFillBlank = true;
     else throw new Error(`Unknown or incomplete flag: ${token}`);
   }
   if (!args.reset && !args.apply) args.dryRun = true;
   if (args.dryRun && (args.reset || args.apply || args.publish || args.confirmReset)) {
     throw new Error('Dry runs cannot be combined with reset, apply or publish flags');
+  }
+  if (args.onlyFillBlank && args.reset) {
+    throw new Error('--only-fill-blank cannot be combined with --reset');
   }
   if (args.reset && !args.confirmReset) {
     throw new Error('Refusing reset without both --reset and --confirm-reset');
@@ -253,6 +260,7 @@ async function applyReplacement(
   manifest: MigrationManifest,
   publish: boolean,
   actorId?: string,
+  onlyFillBlank = false,
 ) {
   // Resolve actorId if provided or look up an existing Super Admin/Admin (optional)
   let resolvedActorId = actorId ?? null;
@@ -291,10 +299,14 @@ async function applyReplacement(
     }
   }
 
+  const selectedQuestions = onlyFillBlank
+    ? manifest.eligibleQuestions.filter((q) => q.input.tags.includes(FILL_BLANK_TAG))
+    : manifest.eligibleQuestions;
+
   // 2. Ensure all topics exist for eligible questions
   const topicIds = new Map<string, string>();
   const uniqueTopics = new Map<string, { schoolGrade: EligibleQuestion['schoolGrade']; curriculumSubject: EligibleQuestion['curriculumSubject']; topicName: string; chapterNumber: number | null }>();
-  for (const q of manifest.eligibleQuestions) {
+  for (const q of selectedQuestions) {
     const key = `${q.schoolGrade}|${q.curriculumSubject}|${q.topicName}`;
     if (!uniqueTopics.has(key)) {
       uniqueTopics.set(key, {
@@ -326,6 +338,7 @@ async function applyReplacement(
     select: {
       topicId: true,
       type: true,
+      tags: true,
       prompt: true,
       options: { where: { isCorrect: true }, select: { text: true } },
     },
@@ -333,8 +346,10 @@ async function applyReplacement(
 
   const existingByKey = new Map<string, string>();
   for (const rev of existingRows) {
-    const pKey = JSON.stringify([rev.topicId, rev.type, canonical(rev.prompt)]);
-    const aKey = JSON.stringify(rev.options.map((o) => canonical(o.text)).sort());
+    const revType = effectiveType({ type: rev.type, tags: rev.tags });
+    const norm = revType === 'FILL_BLANK' ? blankAnswerNormalize : canonical;
+    const pKey = JSON.stringify([rev.topicId, revType, canonical(rev.prompt)]);
+    const aKey = JSON.stringify(rev.options.map((o) => norm(o.text)).sort());
     existingByKey.set(pKey, aKey);
   }
 
@@ -349,13 +364,15 @@ async function applyReplacement(
   let alreadyPresent = 0;
   let dbConflict = 0;
 
-  for (const eq of manifest.eligibleQuestions) {
+  for (const eq of selectedQuestions) {
     const topicId = topicIds.get(`${eq.schoolGrade}|${eq.curriculumSubject}|${eq.topicName}`)!;
-    const pKey = JSON.stringify([topicId, eq.input.type, canonical(eq.input.prompt)]);
+    const eqType = effectiveType(eq.input);
+    const norm = eqType === 'FILL_BLANK' ? blankAnswerNormalize : canonical;
+    const pKey = JSON.stringify([topicId, eqType, canonical(eq.input.prompt)]);
     const aKey = JSON.stringify(
       eq.input.options
         .filter((o) => o.isCorrect)
-        .map((o) => canonical(o.text))
+        .map((o) => norm(o.text))
         .sort(),
     );
     const existingAnswer = existingByKey.get(pKey);
@@ -377,11 +394,11 @@ async function applyReplacement(
   // 4. Batch insert in chunks of 250 questions per transaction
   const BATCH_SIZE = 250;
   const now = new Date();
-  const createdByGrade: Record<BankGradeKey, { total: number; mcq: number; tf: number }> = {
-    G10: { total: 0, mcq: 0, tf: 0 },
-    G11: { total: 0, mcq: 0, tf: 0 },
-    G12: { total: 0, mcq: 0, tf: 0 },
-    G12_OLD: { total: 0, mcq: 0, tf: 0 },
+  const createdByGrade: Record<BankGradeKey, { total: number; mcq: number; tf: number; fillBlank: number }> = {
+    G10: { total: 0, mcq: 0, tf: 0, fillBlank: 0 },
+    G11: { total: 0, mcq: 0, tf: 0, fillBlank: 0 },
+    G12: { total: 0, mcq: 0, tf: 0, fillBlank: 0 },
+    G12_OLD: { total: 0, mcq: 0, tf: 0, fillBlank: 0 },
   };
 
   for (let offset = 0; offset < pending.length; offset += BATCH_SIZE) {
@@ -457,7 +474,9 @@ async function applyReplacement(
 
     for (const b of batch) {
       createdByGrade[b.gradeKey].total++;
-      if (b.question.input.type === 'SINGLE_CHOICE') createdByGrade[b.gradeKey].mcq++;
+      const t = effectiveType(b.question.input);
+      if (t === 'FILL_BLANK') createdByGrade[b.gradeKey].fillBlank++;
+      else if (t === 'SINGLE_CHOICE') createdByGrade[b.gradeKey].mcq++;
       else createdByGrade[b.gradeKey].tf++;
     }
   }
@@ -466,12 +485,15 @@ async function applyReplacement(
     await db.adminAuditLog.create({
       data: {
         actorId: resolvedActorId,
-        action: publish ? 'question.import.replace_publish' : 'question.import.replace_draft',
+        action: onlyFillBlank
+          ? (publish ? 'question.import.add_fill_blank_publish' : 'question.import.add_fill_blank_draft')
+          : (publish ? 'question.import.replace_publish' : 'question.import.replace_draft'),
         entity: 'question-bank',
         entityId: manifest.sourceCommit,
         data: {
           sourceRepository: manifest.sourceRepository,
           sourceCommit: manifest.sourceCommit,
+          onlyFillBlank,
           created: pending.length,
           alreadyPresent,
           dbConflict,
@@ -500,8 +522,13 @@ async function main() {
     }
   }
   const manifest = buildDryRunManifest(args.sourceDir);
-  if (!args.dryRun && (!manifest.pinnedCommitMatches || manifest.totals.mcqTfEligibleUnique !== 30_039)) {
-    throw new Error('Apply requires the verified 30,039-question manifest');
+  if (
+    !args.dryRun &&
+    (!manifest.pinnedCommitMatches ||
+      manifest.totals.mcqTfEligibleUnique !== 30_039 ||
+      manifest.totals.fillBlankEligibleUnique !== 14_553)
+  ) {
+    throw new Error('Apply requires the verified 30,039 MCQ/TF + 14,553 Fill-Blank manifest');
   }
 
   if (args.manifestPath) {
@@ -539,7 +566,7 @@ async function main() {
       summary.resetResult = await performScopedReset(db);
     }
     if (args.apply) {
-      summary.applyResult = await applyReplacement(db, manifest, args.publish, args.actorId);
+      summary.applyResult = await applyReplacement(db, manifest, args.publish, args.actorId, args.onlyFillBlank);
       summary.dbAfter = await collectDbSnapshot(db);
     }
     console.log(JSON.stringify(summary, null, 2));

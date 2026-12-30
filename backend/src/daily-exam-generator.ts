@@ -93,6 +93,7 @@ export class DailyExamGenerator {
         AND r."approvedAt" IS NOT NULL
         AND r."reviewerId" IS NOT NULL
         AND r.type = 'SINGLE_CHOICE'
+        AND NOT ('fill-blank' = ANY(r.tags))
         AND s."schoolGrade" = ${schoolGrade}::"SchoolGrade"
         AND s."curriculumSubject" IS NOT NULL
     `;
@@ -129,6 +130,7 @@ export class DailyExamGenerator {
         AND r."approvedAt" IS NOT NULL
         AND r."reviewerId" IS NOT NULL
         AND r.type = 'SINGLE_CHOICE'
+        AND NOT ('fill-blank' = ANY(r.tags))
         AND s."schoolGrade" IS NOT NULL
         AND s."curriculumSubject" IS NOT NULL
       GROUP BY s."schoolGrade", s."curriculumSubject"

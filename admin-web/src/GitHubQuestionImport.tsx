@@ -106,7 +106,7 @@ export function GitHubQuestionImport({ catalog, canCatalog, superadmin, canDirec
   const chapterOptions = subjectOptions.filter((option) => option.chapter === mapping.chapter);
   const sections = unique(chapterOptions.flatMap(({ subsection }) => subsection ? [subsection] : []));
   const whole = chapterOptions.some(({ subsection }) => subsection === null);
-  const visibleFiles = competition ? sourceFiles.filter(({ kind }) => ['mcq', 'true_false', 'other'].includes(kind)) : sourceFiles;
+  const visibleFiles = competition ? sourceFiles.filter(({ kind }) => ['mcq', 'other'].includes(kind)) : sourceFiles;
   const available = visibleFiles.filter((file) => !manual && sourceMatch(file, mapping));
   const extra = visibleFiles.filter((file) => !file.mapping ||
     (manual && file.inferredGrade && file.mapping.subject === mapping.subject && file.mapping.chapter === mapping.chapter &&

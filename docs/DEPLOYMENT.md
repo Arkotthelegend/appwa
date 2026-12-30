@@ -136,6 +136,24 @@ This data cutover targets Supabase project `gfdyftldrsvsqchrucnx` and the `quiz`
 4. Reconcile 30,039 publications, 21 subjects, 242 topics, and 81,404 choices. Expect `created: 0`, `alreadyPresent: 30039`, and `dbConflict: 0` on the second run and 21 `already_mapped` with zero unmapped or conflicting slots. The reset commits before the batched import. If the reset succeeded and an import batch failed, resume with `--apply --publish` during the maintenance window. For rollback, use the verified backup and the prior API and Admin builds. [Recovery](BACKUP_RECOVERY.md#migration-failure)
 5. Deploy the reviewed API commit, verify `/health/ready`, and then deploy the matching Render Admin and Firebase `hosting:admin` builds. Verify explanation-free submit and publish with designated staff. On the designated Android build, verify G10, G11, and G12 BIO/ECO filtering, Free Chapter 1 and Premium access to later chapters and Past Questions, MCQ and `မှန်`/`မှား` scoring with blank explanation text, Myanmar Unicode, and the readability of formula text. Record actual Android and Admin formula rendering, the database counts, backup checksum, API commit, Admin build, and Android APK build in the phase record. [Phase progress](PHASE_PROGRESS.md)
 
+### Additive fill-in-the-blank import (without reset)
+
+To add typed fill-in-the-blank and English initial-letter questions to the live `quiz` bank without resetting existing MCQ/true-false questions, accounts, sessions, or history:
+
+1. Use a clean local copy of `Arkotthelegend/reference` at `b3cd3ec8f28058107e3bee1461865698016a550b` and set `DATABASE_URL` with `schema=quiz` for the intended Supabase target.
+2. Run a read-only dry-run and inspect first:
+   ```sh
+   npm run db:migrate-question-bank -- --source /path/to/reference --dry-run --inspect-db
+   ```
+   Confirm `mcqTfEligibleUnique: 30039`, `fillBlankEligibleUnique: 14553` (`G10: 4042`, `G11: 4570`, `G12: 4615`, `G12_OLD: 1326`), `fillBlankInvalidRows: 139`, `fillBlankDuplicatesCollapsed: 9529`, and `fillBlankConflictRows: 31` (`13` groups).
+3. Take a verified `pg_dump` backup of the `quiz` schema, then run the additive idempotent import (cannot be combined with `--reset`):
+   ```sh
+   npm run db:migrate-question-bank -- --source /path/to/reference --only-fill-blank --apply --publish
+   npm run db:migrate-question-bank -- --source /path/to/reference --only-fill-blank --apply --publish
+   ```
+   Expect `created: 14553`, `alreadyPresent: 0`, `dbConflict: 0` on the first run and `created: 0`, `alreadyPresent: 14553`, `dbConflict: 0` on the second run, with existing MCQ/true-false questions untouched.
+4. Deploy the updated API (enforcing MCQ-only Daily Exams and Special Competitions, and excluding `fill-blank` from Timed Exams and legacy starts) and matching Admin Web build. On Android, open a chapter with blank questions and verify **Fill in the Blank** (**ကွက်လပ်ဖြည့်**) typed grading online and offline, plus confirm Daily Exams remain MCQ-only.
+
 ## Customer support rollout
 
 Apply `20261119010000_support_ai_token_budget` and `20261120000000_support_myanmar_ui_copy` before restarting the updated API. Verify both readiness and the migrated FAQ labels with a designated learner and staff account. Everyday AI chat is off by default and requires `AI_CONVERSATION_ENABLED=true` alongside the existing AI switches and learner opt-in. Exercise the flow with the mock provider before enabling a live provider. [Support checks](CUSTOMER_SUPPORT_AI.md#manual-android-check) · [AI configuration](AI_FREE_TIER.md)

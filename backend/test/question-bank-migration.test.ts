@@ -15,6 +15,7 @@ describe('question-bank migration CLI', () => {
     ['--dry-run --inspect-db --apply --publish', 'Dry runs cannot be combined'],
     ['--dry-run --inspect-db --reset --confirm-reset --apply --publish', 'Dry runs cannot be combined'],
     ['--reset --confirm-reset', 'Reset requires --apply and --publish'],
+    ['--only-fill-blank --reset --confirm-reset --apply --publish', '--only-fill-blank cannot be combined with --reset'],
   ])('rejects unsafe flags before reading the source or connecting (%s)', (flags, message) => {
     const run = spawnSync(process.execPath, [
       '--import', 'tsx', 'prisma/migrate-question-bank.ts', '--source', 'missing-checkout', ...flags.split(' '),
@@ -105,7 +106,14 @@ describe('question-bank migration classifier', () => {
       mcqTfDuplicatesCollapsed: 17864,
       mcqTfConflictGroups: 14,
       mcqTfConflictRows: 38,
-      unsupportedFillBlankRows: 24259,
+      fillBlankSourceRows: 24252,
+      fillBlankValidRows: 24113,
+      fillBlankInvalidRows: 139,
+      fillBlankEligibleUnique: 14553,
+      fillBlankDuplicatesCollapsed: 9529,
+      fillBlankConflictGroups: 13,
+      fillBlankConflictRows: 31,
+      totalEligibleUnique: 44592,
       unsupportedMathShowRows: 6570,
       unsupportedEnQaRows: 154,
     });
@@ -115,7 +123,15 @@ describe('question-bank migration classifier', () => {
         manifest.totals.mcqTfConflictRows +
         manifest.totals.mcqTfInvalidRows,
     ).toBe(manifest.totals.mcqTfSourceRows);
+    expect(
+      manifest.totals.fillBlankEligibleUnique +
+        manifest.totals.fillBlankDuplicatesCollapsed +
+        manifest.totals.fillBlankConflictRows +
+        manifest.totals.fillBlankInvalidRows,
+    ).toBe(manifest.totals.fillBlankSourceRows);
+    expect(manifest.eligibleQuestions.filter((q) => q.input.tags.includes('fill-blank'))).toHaveLength(14553);
     expect(manifest.eligibleQuestions.every((q) => q.input.explanation === '')).toBe(true);
     expect(manifest.eligibleQuestions.every((q) => !/\\\(/.test(q.input.prompt))).toBe(true);
+    expect(manifest.eligibleQuestions.every((q) => q.input.options.every((o) => !/\\\(/.test(o.text)))).toBe(true);
   }, 30_000);
 });

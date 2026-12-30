@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { PrismaClient, type QuestionType } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 import { blankChoice } from '../src/practice';
+import { blankAnswerNormalize } from '../src/github-import-content';
 import { countQuery, startInput, subjectPatchInput } from '../src/contracts';
 import { available, chooseRevisions, practiceOptions, topics } from '../src/learning-catalog';
 
@@ -37,6 +38,7 @@ describe('chapter practice', () => {
     const options = [{ id: 'yes', text: 'Blue sky', isCorrect: true }, { id: 'no', text: 'Green', isCorrect: false }];
     expect(blankChoice(options, '  BLUE  sky! ')).toBe('yes');
     expect(blankChoice(options, 'sky')).toBe('no');
+    expect(blankAnswerNormalize('  BLUE  sky! ')).toBe(blankAnswerNormalize('blue sky'));
     expect(subjectPatchInput.parse({ sortOrder: 0 })).toEqual({ sortOrder: 0 });
     expect(subjectPatchInput.safeParse({ sortOrder: -1 }).success).toBe(false);
   });

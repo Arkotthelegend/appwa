@@ -43,7 +43,7 @@ const json = (data: object) => JSON.parse(JSON.stringify(data)) as Prisma.InputJ
 const sourceLabel = (value: string) => value.normalize().replace(/\s+/gu, ' ').trim().toLowerCase();
 const positionKey = ({ path, number }: Position) => JSON.stringify([path, number]);
 const comparableRevision = {
-  topicId: true, prompt: true, type: true, options: { where: { isCorrect: true }, select: { text: true, isCorrect: true } },
+  topicId: true, prompt: true, type: true, tags: true, options: { where: { isCorrect: true }, select: { text: true, isCorrect: true } },
 } satisfies Prisma.QuestionRevisionSelect;
 
 @Injectable()
@@ -98,10 +98,12 @@ export class GitHubQuestionImports {
     const candidates: Candidate[] = [];
     const sourceIssues: ImportIssue[] = [];
     for (const { file, items } of downloads) {
-      const converted = convertItems(file.path, file.url, file.kind, items);
+      const converted = convertItems(file.path, file.url, file.kind, items, { rankedOnly: input.rankedOnly });
       const tag = mapping.subsection && 'subsection:' + mapping.subsection.trim();
       for (const candidate of converted.candidates) {
-        if (tag && tag.length <= 45) candidate.input.tags = [tag];
+        if (tag && tag.length <= 45 && !candidate.input.tags.includes(tag)) {
+          candidate.input.tags = [...candidate.input.tags, tag];
+        }
         candidates.push(candidate);
       }
       sourceIssues.push(...converted.issues);

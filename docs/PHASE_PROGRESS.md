@@ -27,7 +27,11 @@
   - `android-app`: `:app:testDebugUnitTest --no-daemon` passed (`BUILD SUCCESSFUL in 56s`).
   - `migrate-question-bank.ts --dry-run`: exited `0` with exact reconciliation and `pinnedCommitMatches: true`.
   - Docker Desktop was not running locally, so `RUN_DB_TESTS=1` PostgreSQL integration suites (`chapter-practice.test.ts`, `github-question-import.test.ts`, `daily-exam-integration.test.ts`) were skipped.
-- **Remaining:** Run `--only-fill-blank --apply --publish` against hosted Supabase (`quiz` schema) after a verified backup, deploy updated API and Admin Web builds, run `RUN_DB_TESTS=1` integration suites when PostgreSQL/Docker is available, and verify Fill in the Blank + MCQ-only Daily Exam on Android.
+- **Deployment (December 31, 2026, commit `19cf8225c98a51118d66b36729e469955edafaf5`):**
+  - Pushed `19cf822` to `origin/main` (22 tracked files; untracked scratch file excluded).
+  - Built (`npm --prefix admin-web run build -- --mode firebase`), verified (`node scripts/verify-hosting.mjs admin`), and deployed Firebase `hosting:admin` to `reed-774b9` (`112` files, `41` new uploaded; `index-CpCEb4iX.js`, `GitHubQuestionImport-BiU_2NX7.js`, `index-uZI4e7Oo.css`).
+  - Live HTTPS probes: `GET https://reed-774b9.web.app/` → `200` (references `index-CpCEb4iX.js`), `GET /assets/GitHubQuestionImport-BiU_2NX7.js` → `200` (MCQ-only competition filter confirmed), `GET https://reed-v0z7.onrender.com/health/ready` → `200 {"status":"ok"}`, unsigned `GET /v1/admin/question-imports/github` → `401`, CORS `OPTIONS /v1/admin/question-imports/github` (`Origin: https://reed-774b9.web.app`) → `204` (`ACAO: https://reed-774b9.web.app`).
+- **Remaining:** Confirm the Render API (`reed-v0z7.onrender.com`) finished deploying `19cf822` (trigger manually in Render Dashboard if auto-deploy is paused; `render.yaml` declares `autoDeployTrigger: 'off'`), optionally redeploy the Render Admin mirror (`reed-admin.onrender.com`), run `--only-fill-blank --apply --publish` against hosted Supabase (`gfdyftldrsvsqchrucnx`, `quiz` schema) after a verified backup, run `RUN_DB_TESTS=1` integration suites when PostgreSQL/Docker is available, and verify Fill in the Blank + MCQ-only Daily Exam on Android.
 
 ## Specialist admin roles rollout, December 30, 2026
 

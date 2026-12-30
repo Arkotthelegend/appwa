@@ -7,7 +7,7 @@ import { SUPPORT_AI_ENV, SupportAi, type RoutingInput, type SupportAiConfig } fr
 import { asksAboutQuestionCatalog, supportCatalogOverview } from './support-catalog';
 import { clarifyFragment, localStudyAnswer } from './support-local';
 import { asksAboutAndroidPayment, asksForPaymentStatus, asksToStartPayment, currentWorkflowGuide, detailedGuide, guideAnswer, isFollowUp, isPaymentRelatedGuideTopic, isPlaySafeSupportText, matchingGuides, myanmarWorkflowGuide, priorGuide, supportGuides, timingQuestion, workflowGuide, type SupportDistribution, type SupportEntry } from './support-guides';
-import { faqEvidence, faqLanguage, normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, SupportKnowledge, supportFacets, supportFaqQuery, supportIntents, type FaqLanguage } from './support-knowledge';
+import { faqEvidence, faqLanguage, hasSensitiveSupportText, normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, SupportKnowledge, supportFacets, supportFaqQuery, supportIntents, type FaqLanguage } from './support-knowledge';
 
 export const chatInput = z.strictObject({
   conversationId: id, requestId: id, message: z.string().trim().min(1).max(1000),
@@ -83,7 +83,7 @@ function unsupported(text: string) {
 }
 
 export type SupportAccountReader = (userId: string, source?: 'ANDROID_REFERENCE') => Promise<{ access: { access: string }; reviews: { status: string }[] }>;
-type Reply = { answer: string; source: 'FAQ' | 'AI' | 'GUIDE' | 'ACCOUNT' | 'CATALOG' | 'GREETING' | 'CLARIFY' | 'ESCALATE'; notice?: string };
+type Reply = { answer: string; source: 'FAQ' | 'AI' | 'CONVERSATION' | 'GUIDE' | 'ACCOUNT' | 'CATALOG' | 'GREETING' | 'CLARIFY' | 'ESCALATE'; notice?: string };
 type PriorTurn = { question: string; source: string; answer: string | null; notice: string | null };
 const transcript = { id: true, requestId: true, question: true, answer: true, source: true, notice: true, createdAt: true } as const;
 const accountAccess = /\b(?:my premium|my access|am i premium|my entitlement|account status)\b|(?:ငါ့|ကျွန်ုပ်၏|ကိုယ့်).*အသုံးပြုခွင့်/u;
@@ -91,6 +91,11 @@ const membershipPlans = /\b(?:free (?:plan|tier|limit)|premium (?:plan|tier)|que
 const comparison = /\b(?:compare|versus|difference between|vs)\b|ဘာကွာ|ကွာခြား/u;
 const referencesCatalog = /\b(?:there|in (?:it|that|this subject))\b|အဲဒီ|ဒီဘာသာရပ်/u;
 const explicitReed = /\b(?:reed|the app|account access|quiz(?:zes)?|timed exam|ranked competition|competition|tournament|offline (?:library|pack)|question pack|free notes|subject notes|premium|support (?:chat|ticket)|kbzpay|kpay|wave pay)\b|အက်ပ်|ပရီမီယံ|မှတ်စု|ပြိုင်ပွဲ|မေးခွန်းအစု/u;
+const reedAppTopic = /\b(?:reed|the app|grade\s*1[012]|biology|economics|bio|eco|math(?:ematics)?|physics|chemistry|myanmar|english|grammar|notes?|chapters?|quiz(?:zes)?|practice|exams?|competitions?|tournaments?|elo|leaderboards?|ranks?|streaks?|progress|history|bookmarks?|offline|downloads?|packs?|sync|notifications?|reports?|profiles?|photos?|avatars?|themes?|dark mode|light mode|sounds?|languages?|updates?|apk|accounts?|sign in|login|sign out|logout|delete|privacy|premium|subscriptions?|tickets?|support|telegram|katex|fill in the blank|old questions?|past papers?)\b|အက်ပ်|တန်း|ဘာသာတွဲ|ရူပဗေဒ|ဓာတုဗေဒ|ဘောဂဗေဒ|သင်္ချာ|မြန်မာစာ|အင်္ဂလိပ်စာ|မှတ်စု|ခက်ဆစ်|အလင်္ကာ|သဒ္ဒါ|ဖော်မြူလာ|အခန်း|မေးခွန်း|လေ့ကျင့်|စာမေးပွဲ|ပြိုင်ပွဲ|အဆင့်|မှတ်တမ်း|အော့ဖ်လိုင်း|ဒေါင်းလုဒ်|ချိန်ကိုက်|အသိပေးချက်|တင်ပြ|ကိုယ်ရေးပုံ|အမှောင်|အလင်း|အသံ|ဘာသာစကား|အပ်ဒိတ်|အကောင့်|ပရီမီယံ|အကူအညီ/u;
+
+function asksAboutReedApp(normal: string) {
+  return reedAppTopic.test(normal);
+}
 const smallTalk = /^(?:how are you(?: doing)?|how s it going|how is your day|နေကောင်းလား|နေကောင်းပါသလား)$/u;
 const thanks = /^(?:many thanks|thanks(?: a lot)?|thank you(?: so much)?|ကျေးဇူးတင်(?:ပါတယ်|ပါသည်)?|ကျေးဇူးပါ)$/u;
 const stillStuck = /^(?:still (?:stuck|broken|not working)|same (?:error|problem)|မရသေးဘူး|မရသေးပါဘူး)$/u;
@@ -120,7 +125,7 @@ export class SupportChat {
     if (input.message.length > this.env.SUPPORT_CHAT_MAX_INPUT) throw new BadRequestException('Support message is too long');
     const safe = safeSupportQuestion(input.message);
     const normalized = normalizeSupport(input.message);
-    const everyday = input.everydayChat === true && this.env.AI_CONVERSATION_ENABLED && safeSupportCopy(input.message);
+    const everyday = input.everydayChat === true && this.env.AI_CONVERSATION_ENABLED && safe;
     const needsContext = safe && !input.faqId && (isFollowUp(normalized) || stillStuck.test(normalized) ||
       firstChoice.test(normalized) || secondChoice.test(normalized) || confirmsTopic.test(normalized) ||
       (referencesCatalog.test(normalized) && asksAboutQuestionCatalog(normalized)));
@@ -298,27 +303,66 @@ export class SupportChat {
     }
     const detail = detailedGuide(normal);
     if (detail) return { answer: answerGuide(detail, normal), source: 'GUIDE' };
-    const topics = supportIntents(normal);
     const focus = inferenceFocus(normal);
-    const allowPair = focus === 'comparison' && matchingGuides(normal).length >= 2 && topics.length >= 2;
+    const allowPair = focus === 'comparison' && matchingGuides(normal).length >= 2 && supportIntents(normal).length >= 2;
     if (guide && !allowPair && (!everyday || guide === myanmarWorkflow)) {
       return { answer: answerGuide(guide, normal), source: 'GUIDE' };
     }
     const search = supportFaqQuery(normal);
-    const matches = (await this.knowledge.lookup(search, language)).filter(row => playSafe(row.answer));
-    const direct = allowPair ? undefined : reliableFaq(normal, matches) ?? (search !== normal ? reliableFaq(search, matches) : undefined);
+    const directMatches = (await this.knowledge.lookup(search, language)).filter(row => playSafe(row.answer));
+    const direct = allowPair ? undefined : reliableFaq(normal, directMatches) ?? (search !== normal ? reliableFaq(search, directMatches) : undefined);
     if (direct) return { answer: direct.answer, source: 'FAQ' };
+    const matches = directMatches.length >= 2 || typeof this.knowledge.lookupCandidates !== 'function'
+      ? directMatches
+      : (await this.knowledge.lookupCandidates(search, language)).filter(row => playSafe(row.answer));
+    const matchedGuideIds = matchingGuides(normal);
+    const topics = supportIntents(normal);
+    const canExplain = () => reedOnly || topics.length > 0 || matchedGuideIds.length > 0 || asksAboutReedApp(normal);
+    const tryExplain = async (): Promise<Reply | undefined> => {
+      if (typeof this.ai.explain !== 'function' || !canExplain()) return undefined;
+      const guideSnippets = matchedGuideIds
+        .map((id) => ({ title: supportGuides[id].title[language], content: answerGuide(id, normal) }))
+        .slice(0, 2);
+      const faqSnippets = matches
+        .slice(0, Math.max(0, 3 - guideSnippets.length))
+        .map((row) => ({ title: row.question, content: row.answer }));
+      const snippets = [...guideSnippets, ...faqSnippets]
+        .slice(0, 3)
+        .map(({ title, content }) => ({ title: title.slice(0, 120), content: content.slice(0, 360) }));
+      const priorRows = recent.length ? recent : await this.recentSafeTurns(input.conversationId);
+      const safeRecent = priorRows
+        .filter((item) => item.answer && item.source !== 'ESCALATE' && item.source !== 'PENDING' && !hasSensitiveSupportText(item.question) && !hasSensitiveSupportText(item.answer))
+        .slice(0, 2)
+        .reverse()
+        .map((item) => ({ question: item.question.slice(0, 200), answer: item.answer!.slice(0, 200) }));
+      const explained = await this.ai.explain(userId, {
+        language, message,
+        ...(safeRecent.length ? { recent: safeRecent } : {}),
+        ...(snippets.length ? { snippets } : {}),
+      });
+      if (explained.answer) return { answer: explained.answer, source: 'CONVERSATION' };
+      return explained.notice ? { answer: messages.escalate, source: 'ESCALATE', notice: explained.notice } : undefined;
+    };
     if (everyday && guide && !allowPair && (reedOnly || normal.split(' ').length <= 3)) {
       return { answer: answerGuide(guide, normal), source: 'GUIDE' };
     }
     if (everyday) {
-      const faqChoices = matches.slice(0, guide ? 4 : 5).map((row) => ({
+      const candidateGuideIds = [...(guide ? [guide] : []), ...matchedGuideIds]
+        .filter((id, index, list) => list.indexOf(id) === index)
+        .filter((id) => playSafe(answerGuide(id, normal)));
+      const faqChoices = matches.slice(0, candidateGuideIds.length ? Math.max(0, 5 - candidateGuideIds.length) : 5).map((row) => ({
         title: row.question, answer: async () => (await this.knowledge.selected(row.id, language))?.answer,
       }));
-      const choices = [...faqChoices, ...(guide ? [{
-        title: supportGuides[guide].title[language], answer: async () => answerGuide(guide, normal),
-      }] : [])];
-      if (!choices.length) return { answer: clarifyFragment(normal, language) ?? messages.reedOnly, source: 'CLARIFY' };
+      const guideChoices = candidateGuideIds.slice(0, Math.max(0, 5 - faqChoices.length)).map((id) => ({
+        title: supportGuides[id].title[language], answer: async () => answerGuide(id, normal),
+      }));
+      const choices = [...faqChoices, ...guideChoices];
+      if (!choices.length) {
+        const synthesized = await tryExplain();
+        if (synthesized?.source === 'CONVERSATION') return synthesized;
+        return { answer: clarifyFragment(normal, language) ?? messages.reedOnly, source: 'CLARIFY',
+          ...(synthesized?.notice ? { notice: synthesized.notice } : {}) };
+      }
       const selected = await this.ai.converse(userId, {
         language, message, allowPair,
         choices: choices.map(({ title }) => Array.from(title).slice(0, 90).join('')),
@@ -327,6 +371,12 @@ export class SupportChat {
         const indices = selected.also === undefined ? [selected.index] : [selected.index, selected.also];
         const answers = await Promise.all(indices.map((index) => choices[index]?.answer()));
         if (answers.every(Boolean)) return { answer: answers.join('\n\n'), source: 'AI' };
+      }
+      if (!selected.notice) {
+        const synthesized = await tryExplain();
+        if (synthesized?.source === 'CONVERSATION') return synthesized;
+        if (synthesized?.notice) return { answer: reedOnly ? messages.escalate : messages.reedOnly,
+          source: reedOnly ? 'ESCALATE' : 'CLARIFY', notice: synthesized.notice };
       }
       return { answer: reedOnly ? messages.escalate : messages.reedOnly,
         source: reedOnly ? 'ESCALATE' : 'CLARIFY', notice: selected.notice };
@@ -339,9 +389,8 @@ export class SupportChat {
       if (question) return { answer: question, source: 'CLARIFY' };
       return { answer: messages.escalate, source: 'ESCALATE' };
     };
-    if (!topics.length) return unmatched();
     const facets = supportFacets(normal);
-    const candidates = matches.map((row) => {
+    const candidates = topics.length ? matches.map((row) => {
       const localText = normalizeSupport(row.question + ' ' + row.keywords.join(' '));
       const localFacets = supportFacets(localText);
       return {
@@ -350,27 +399,44 @@ export class SupportChat {
         ...faqEvidence(normal, row),
       };
     }).filter((candidate) => candidate.topics.length > 0)
-      .sort((a, b) => b.facetMatches - a.facetMatches || b.score - a.score || b.specificity - a.specificity).slice(0, 5);
-    if (!candidates.length) return unmatched();
-    const selected = await this.ai.route(userId, { language, topics: topics.slice(0, 5), facets, focus, allowPair,
-      choices: candidates.map(({ topics, facets, score, specificity }, index) => ({
-        index, topics: topics.slice(0, 4), facets, keywordScore: score, phraseLength: specificity,
-      })) });
-    if (selected.index !== undefined) {
-      const first = candidates[selected.index];
-      const second = selected.also === undefined ? undefined : candidates[selected.also];
-      if (first && selected.also === undefined) {
-        const faq = await this.knowledge.selected(first.row.id, language);
-        if (faq) return { answer: faq.answer, source: 'AI' };
+      .sort((a, b) => b.facetMatches - a.facetMatches || b.score - a.score || b.specificity - a.specificity).slice(0, 5) : [];
+    let routingNotice: string | undefined;
+    if (topics.length && candidates.length) {
+      const selected = await this.ai.route(userId, { language, topics: topics.slice(0, 5), facets, focus, allowPair,
+        choices: candidates.map(({ topics, facets, score, specificity }, index) => ({
+          index, topics: topics.slice(0, 4), facets, keywordScore: score, phraseLength: specificity,
+        })) });
+      if (selected.index !== undefined) {
+        const first = candidates[selected.index];
+        const second = selected.also === undefined ? undefined : candidates[selected.also];
+        if (first && selected.also === undefined) {
+          const faq = await this.knowledge.selected(first.row.id, language);
+          if (faq) return { answer: faq.answer, source: 'AI' };
+        }
+        if (first && second && allowPair && first.topics.some((topic) => !second.topics.includes(topic)) &&
+            second.topics.some((topic) => !first.topics.includes(topic))) {
+          const [firstFaq, secondFaq] = await Promise.all([first, second].map(({ row }) => this.knowledge.selected(row.id, language)));
+          if (firstFaq && secondFaq) return { answer: firstFaq.answer + '\n\n' + secondFaq.answer, source: 'AI' };
+        }
       }
-      if (first && second && allowPair && first.topics.some((topic) => !second.topics.includes(topic)) &&
-          second.topics.some((topic) => !first.topics.includes(topic))) {
-        const [firstFaq, secondFaq] = await Promise.all([first, second].map(({ row }) => this.knowledge.selected(row.id, language)));
-        if (firstFaq && secondFaq) return { answer: firstFaq.answer + '\n\n' + secondFaq.answer, source: 'AI' };
-      }
+      routingNotice = selected.notice;
+    }
+    if (!routingNotice) {
+      const synthesized = await tryExplain();
+      if (synthesized?.source === 'CONVERSATION') return synthesized;
+      if (synthesized?.notice) routingNotice = synthesized.notice;
     }
     const fallback = unmatched();
-    return { ...fallback, notice: selected.notice };
+    return { ...fallback, notice: routingNotice };
+  }
+
+  private async recentSafeTurns(conversationId: string): Promise<PriorTurn[]> {
+    if (typeof this.db.supportMessage?.findMany !== 'function') return [];
+    const rows = await this.db.supportMessage.findMany({
+      where: { conversationId }, select: { question: true, source: true, answer: true, notice: true },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 3,
+    });
+    return rows.filter((item) => item.source !== 'PENDING');
   }
 
   async list(userId: string, offset: number) {

@@ -20,7 +20,8 @@ AI_MAX_OUTPUT_TOKENS=64
 AI_CONVERSATION_OUTPUT_TOKENS=220
 AI_GLOBAL_MINUTE_TOKEN_BUDGET=7000
 AI_GLOBAL_DAILY_TOKEN_BUDGET=170000
-AI_TIMEOUT_MS=3500
+AI_SYNTHESIS_OUTPUT_TOKENS=320
+AI_TIMEOUT_MS=6500
 AI_MAX_RETRIES=0
 AI_RETRY_DELAY_MS=250
 AI_RATE_LIMIT_COOLDOWN_SECONDS=900
@@ -54,4 +55,4 @@ AI_GLOBAL_MINUTE_TOKEN_BUDGET=20000
 AI_GLOBAL_DAILY_TOKEN_BUDGET=300000
 ~~~
 
-Use a non-reasoning chat model that supports `temperature: 0`, `response_format: { type: "json_object" }`, and short `max_completion_tokens` caps (for example `gpt-4o-mini` or `gpt-4.1-mini`). Do not commit `AI_API_KEY` to git, Android `BuildConfig`, or frontend env files.
+Use a non-reasoning chat model that supports `temperature: 0`, `response_format: { type: "json_object" }`, and short `max_completion_tokens` caps (for example `gpt-4o-mini` or `gpt-4.1-mini`). Grounded app-knowledge synthesis (`CONVERSATION`) uses `AI_SYNTHESIS_OUTPUT_TOKENS` (default `320`, range `120–600`) and `AI_TIMEOUT_MS` (default `6500`, max `15000`) to avoid premature timeouts on Burmese Unicode replies. Do not commit `AI_API_KEY` to git, Android `BuildConfig`, or frontend env files.

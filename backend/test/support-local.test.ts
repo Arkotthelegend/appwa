@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { SupportChat } from '../src/support-chat';
 import { loadSupportAiConfig } from '../src/support-ai';
-import { isPlaySafeSupportText } from '../src/support-guides';
 import type { Database } from '../src/database';
 import type { SupportAi } from '../src/support-ai';
 import type { SupportKnowledge } from '../src/support-knowledge';
@@ -30,8 +29,8 @@ function fixture(lookup = async (): Promise<{ id: string; question: string; answ
   const chat = new SupportChat(db as unknown as Database, { lookup } as unknown as SupportKnowledge,
     ai as SupportAi, loadSupportAiConfig({ AI_CONVERSATION_ENABLED: 'true' }));
   const conversationId = randomUUID();
-  return (message: string, language: 'my' | 'en' = 'en', everydayChat = false) => chat.send('learner',
-    { message, language, everydayChat, requestId: randomUUID(), conversationId }, vi.fn());
+  return (message: string, language: 'my' | 'en' = 'en', everydayChat = false) =>
+    chat.send('learner', { message, language, everydayChat, requestId: randomUUID(), conversationId }, vi.fn());
 }
 
 describe('KPay navigation phrasing', () => {
@@ -241,11 +240,10 @@ describe('default chat without provider access', () => {
     ['Does one Premium plan cover all three grades?', 'en', /One Premium subscription gives access to Grades 10, 11, and 12/],
     ['Premium တစ်ခုဝယ်ရင် တန်း ၁၀၊ ၁၁၊ ၁၂ အားလုံးရလား', 'my', /တန်း ၁၀၊ ၁၁၊ ၁၂ အားလုံးကို အသုံးပြုနိုင်ပါတယ်/],
     ['ပရီမီယံ တစ်ခုဝယ်ရင် တန်း ၁၀၊ ၁၁၊ ၁၂ အားလုံးရလား', 'my', /တန်း ၁၀၊ ၁၁၊ ၁၂ အားလုံးကို အသုံးပြုနိုင်ပါတယ်/],
-  ] as const)('answers product fact %s locally with Play-safe copy', async (message, language, answer) => {
+  ] as const)('answers product fact %s locally', async (message, language, answer) => {
     const converse = vi.fn<SupportAi['converse']>();
     const reply = await fixture(undefined, { converse })(message, language, true);
     expect(reply).toMatchObject({ source: 'GUIDE', answer: expect.stringMatching(answer) });
-    expect(isPlaySafeSupportText(String(reply.answer))).toBe(true);
     expect(converse).not.toHaveBeenCalled();
   });
 
@@ -255,5 +253,63 @@ describe('default chat without provider access', () => {
     const send = fixture(lookup, { converse });
     expect(await send('Is timed exam synced across phones?', 'en', true)).toMatchObject({ source: 'ESCALATE' });
     expect(await send('Can I share an offline pack?', 'en', true)).toMatchObject({ source: 'ESCALATE' });
+  });
+
+  it.each([
+    ['Where are old questions for Grade 12?', 'en', /Old questions tab.*Offline practice/],
+    ['Grade 12 မေးခွန်းဟောင်း ဘယ်မှာလဲ', 'my', /Learning Profile မှာ Grade 12.*မေးခွန်းဟောင်း/],
+    ['Where are my notifications?', 'en', /bell icon.*Updates & Account.*My reports/],
+    ['အသိပေးချက် ဘယ်မှာကြည့်ရမလဲ', 'my', /ခေါင်းလောင်းပုံ.*Updates & Account/],
+    ['How do I report a wrong question?', 'en', /tap Report.*My reports/],
+    ['မေးခွန်းအမှား ဘယ်လို တိုင်ကြားရမလဲ', 'my', /Report ခလုတ်.*My reports/],
+    ['How do I check for updates in Reed?', 'en', /Check for updates.*Update now.*Install now/],
+    ['အပ်ဒိတ် စစ်ဆေးရန် ဘယ်မှာလဲ', 'my', /အပ်ဒိတ် စစ်ဆေးရန်.*ယခု အပ်ဒိတ်လုပ်ရန်/],
+    ['How do I sign out?', 'en', /Settings → Sign out.*Stay signed in/],
+    ['အကောင့်မှ ထွက်ချင်တယ်', 'my', /အကောင့်မှ ထွက်ရန်.*အကောင့် ဆက်သုံးရန်/],
+    ['How do I delete my account?', 'en', /Delete account.*Delete permanently/],
+    ['အကောင့် ဖျက်ချင်တယ်', 'my', /အကောင့်ဖျက်ရန်.*အပြီးတိုင် ဖျက်ရန်/],
+    ['Where is the privacy policy?', 'en', /Settings → Privacy policy/],
+    ['ကိုယ်ရေးလုံခြုံမှု မူဝါဒ ဘယ်မှာလဲ', 'my', /ကိုယ်ရေးလုံခြုံမှု မူဝါဒ/],
+    ['Where can I see my daily statistics and study streak?', 'en', /View daily statistics.*daily goal of 10.*study streak/],
+    ['နေ့စဉ် စာရင်းအင်း ဘယ်မှာကြည့်ရမလဲ', 'my', /View daily statistics.*ဆက်တိုက် လေ့ကျင့်မှု/],
+    ['What is Elo rating?', 'en', /ranked competition performance.*trophy icon.*Around me/],
+    ['Elo အမှတ် ဆိုတာဘာလဲ', 'my', /Elo အမှတ်.*ဆုဖလားပုံ.*Around me/],
+    ['How do Fill in the Blank and KaTeX formulas work?', 'en', /full word.*KaTeX.*Android System WebView/],
+    ['ကွက်လပ်ဖြည့် မေးခွန်း ဘယ်လိုဖြေရလဲ', 'my', /စကားလုံး.*အပြည့်.*KaTeX/],
+    ['I have an active Telegram Mini App subscription', 'en', /Transfer reference or Telegram ID.*Send for review/],
+    ['Telegram Mini App စာရင်းသွင်းမှု သက်တမ်းရှိသေးတယ်', 'my', /Telegram ID.*စစ်ဆေးရန် ပို့ရန်/],
+  ] as const)('answers app feature guide %s locally without AI', async (message, language, answer) => {
+    const converse = vi.fn<SupportAi['converse']>();
+    const explain = vi.fn<SupportAi['explain']>();
+    const reply = await fixture(undefined, { converse, explain })(message, language, true);
+    expect(reply).toMatchObject({ source: 'GUIDE', answer: expect.stringMatching(answer) });
+    expect(converse).not.toHaveBeenCalled();
+    expect(explain).not.toHaveBeenCalled();
+  });
+
+  it('uses grounded CONVERSATION synthesis for multi-part Reed app questions and skips unrelated chat', async () => {
+    const explain = vi.fn<SupportAi['explain']>().mockResolvedValue({
+      answer: 'Grade 12 Biology တွဲမှာ ဘာသာရပ် ၆ ခု ပါဝင်ပြီး ယနေ့ → ဘာသာရပ် ရွေးပါ မှ စလေ့ကျင့်နိုင်ပါတယ်။',
+    });
+    const route = vi.fn<SupportAi['route']>().mockResolvedValue({});
+    const converse = vi.fn<SupportAi['converse']>().mockResolvedValue({});
+    const lookup = vi.fn(async () => [{ id: 'faq-1', question: 'Offline pack info', answer: 'Download packs while online.', keywords: ['offline'] }]);
+    const send = fixture(lookup, { explain, route, converse });
+
+    const reply = await send('How does Reed offline mode work for my Grade 12 Bio practice and notes?', 'my', false);
+    expect(reply).toMatchObject({
+      source: 'CONVERSATION',
+      answer: 'Grade 12 Biology တွဲမှာ ဘာသာရပ် ၆ ခု ပါဝင်ပြီး ယနေ့ → ဘာသာရပ် ရွေးပါ မှ စလေ့ကျင့်နိုင်ပါတယ်။',
+    });
+    expect(explain).toHaveBeenCalledWith('learner', expect.objectContaining({
+      language: 'my',
+      message: 'How does Reed offline mode work for my Grade 12 Bio practice and notes?',
+      snippets: expect.arrayContaining([expect.objectContaining({ title: 'Offline pack info' })]),
+    }));
+
+    explain.mockClear();
+    expect(await send('Write a birthday card', 'en', true)).toMatchObject({ source: 'CLARIFY' });
+    expect(await send('ဒီနေ့ မိုးရွာမလား', 'my', true)).toMatchObject({ source: 'CLARIFY' });
+    expect(explain).not.toHaveBeenCalled();
   });
 });

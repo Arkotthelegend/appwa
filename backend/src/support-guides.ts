@@ -358,6 +358,116 @@ export const supportGuides = {
     },
     related: ['about', 'offline'],
   },
+  oldQuestions: {
+    screen: 'Old questions → Subject → Chapter → Quiz type',
+    title: { en: 'Grade 12 Old questions', my: 'Grade 12 မေးခွန်းဟောင်းများ' },
+    feature: /\b(?:old questions?|past (?:exam )?(?:questions?|papers?))\b|မေးခွန်းဟောင်း|စာမေးပွဲဟောင်း/u,
+    answer: {
+      en: 'Select Grade 12 in Account → Profile → Learning Profile to show the Old questions tab. Choose a subject, chapter or unit, and quiz type to practise published past papers. Chapters without published past questions are skipped automatically. For downloaded past papers, open Old questions → Offline practice.',
+      my: 'မေးခွန်းဟောင်း တဘ် ပေါ်ရန် အကောင့် → ကိုယ်ရေးအချက်အလက် → Learning Profile မှာ Grade 12 ကို ရွေးပါ။ ဘာသာရပ်၊ အခန်း သို့မဟုတ် ယူနစ်နဲ့ မေးခွန်းအမျိုးအစားကို ရွေးပြီး ထုတ်ဝေထားတဲ့ မေးခွန်းဟောင်းတွေကို လေ့ကျင့်နိုင်ပါတယ်။ ထုတ်ဝေထားတဲ့ မေးခွန်းဟောင်း မရှိတဲ့ အခန်းတွေကို အလိုအလျောက် ကျော်ပြပါတယ်။ ဒေါင်းလုဒ်လုပ်ထားတဲ့ မေးခွန်းဟောင်းတွေအတွက် မေးခွန်းဟောင်း → အော့ဖ်လိုင်း လေ့ကျင့်ရန် ကို ဖွင့်ပါ။',
+    },
+    related: ['practice', 'learningProfile', 'offline'],
+  },
+  notifications: {
+    screen: 'Header bell → Notifications',
+    title: { en: 'Notifications', my: 'အသိပေးချက်များ' },
+    feature: /\b(?:notifications?|bell icon|unread badge|updates (?:and|&) account)\b|အသိပေးချက်|ခေါင်းလောင်းပုံ/u,
+    answer: {
+      en: 'Tap the bell icon beside the theme toggle at the top of the main tabs to open Notifications. Use Updates & Account for app updates, admin notices, payment reviews, and support replies. Use My reports to check replies to your submitted question reports.',
+      my: 'ပင်မတဘ်များ ထိပ်က အမှောင်/အလင်းမုဒ် ခလုတ်ဘေးရှိ ခေါင်းလောင်းပုံကို နှိပ်ပြီး အသိပေးချက်များ ကို ဖွင့်ပါ။ Updates & Account မှာ အက်ပ်အပ်ဒိတ်၊ အက်ဒမင် အသိပေးချက်၊ ငွေပေးချေမှု စစ်ဆေးချက်နဲ့ အကူအညီ ပြန်စာတွေကို ကြည့်နိုင်ပြီး My reports မှာ တင်ပြထားတဲ့ မေးခွန်းအမှား ပြန်စာတွေကို ကြည့်နိုင်ပါတယ်။',
+    },
+    related: ['questionReport', 'support', 'inAppUpdate'],
+  },
+  questionReport: {
+    screen: 'Practice question → Report / Notifications → My reports',
+    title: { en: 'Report a question and My reports', my: 'မေးခွန်းအမှား တိုင်ကြားခြင်းနှင့် ကျွန်ုပ်၏ တင်ပြချက်များ' },
+    feature: /\b(?:report (?:a |an |this )?(?:wrong |bad )?questions?|question reports?|my reports)\b|မေးခွန်း(?:အမှား)?.{0,14}(?:တိုင်ကြား|တင်ပြ)|ကျွန်ုပ်၏\s*တင်ပြချက်/u,
+    answer: {
+      en: 'If you find a mistake in a question, tap Report on that practice question screen. To read staff replies later, tap the bell icon and open Notifications → My reports, or go to Account → Support → My reports.',
+      my: 'မေးခွန်းမှာ အမှားတွေ့ရင် လေ့ကျင့်နေတဲ့ မေးခွန်းမျက်နှာပြင်ပေါ်က Report ခလုတ်ကို နှိပ်ပြီး တင်ပြနိုင်ပါတယ်။ အက်ဒမင်ရဲ့ အကြောင်းပြန်ချက်တွေကို ခေါင်းလောင်းပုံ → Notifications → My reports သို့မဟုတ် အကောင့် → အကူအညီရယူရန် → My reports မှာ ပြန်ကြည့်နိုင်ပါတယ်။',
+    },
+    related: ['notifications', 'support'],
+  },
+  inAppUpdate: {
+    screen: 'Account → Settings → Check for updates',
+    title: { en: 'Check for app updates', my: 'အက်ပ် အပ်ဒိတ် စစ်ဆေးရန်' },
+    feature: /\b(?:check for updates|in app updates?|update now|install now)\b|အပ်ဒိတ်\s*စစ်ဆေး|ယခု\s*အပ်ဒိတ်လုပ်ရန်/u,
+    answer: {
+      en: 'Open Account → Settings → Check for updates while online. Reed also checks automatically when launched. If an update is available, tap Update now to download and verify the APK, allow Install unknown apps if prompted, then tap Install now. Download in browser is available as a fallback. Updating keeps your account and offline packs.',
+      my: 'အင်တာနက်ချိတ်ပြီး အကောင့် → ဆက်တင်များ → အပ်ဒိတ် စစ်ဆေးရန် ကို ဖွင့်ပါ။ အက်ပ်ဖွင့်ချိန်မှာလည်း အလိုအလျောက် စစ်ဆေးပေးပါတယ်။ ဗားရှင်းအသစ်ရှိရင် ယခု အပ်ဒိတ်လုပ်ရန် ကို နှိပ်ပြီး ဒေါင်းလုဒ်ဆွဲကာ လိုအပ်ရင် Install unknown apps ခွင့်ပြုပြီး ယခု ထည့်သွင်းရန် ကို နှိပ်ပါ။ Download in browser ကိုလည်း သုံးနိုင်ပါတယ်။ အပ်ဒိတ်လုပ်ရင် အကောင့်နဲ့ အော့ဖ်လိုင်း မေးခွန်းအစုတွေ မပျောက်ပါ။',
+    },
+    related: ['notifications', 'offline'],
+  },
+  signOut: {
+    screen: 'Account → Settings → Sign out',
+    title: { en: 'Sign out of Reed', my: 'အကောင့်မှ ထွက်ရန်' },
+    feature: /\b(?:sign out|log ?out)\b|အကောင့်(?:မှ|\s*ကနေ)?\s*ထွက်/u,
+    answer: {
+      en: 'Open Account → Settings → Sign out and confirm to leave your account. Tap Stay signed in to cancel and return to Account. Use your original sign-in method when you sign back in.',
+      my: 'အကောင့်မှ ထွက်ရန် အကောင့် → ဆက်တင်များ → အကောင့်မှ ထွက်ရန် ကို နှိပ်ပြီး အတည်ပြုပါ။ ဆက်သုံးချင်ရင် အကောင့် ဆက်သုံးရန် ကို နှိပ်ပါ။ ပြန်ဝင်တဲ့အခါ မူလ အကောင့်ဝင်နည်းကိုပဲ သုံးပါ။',
+    },
+    related: ['signin', 'deleteAccount'],
+  },
+  deleteAccount: {
+    screen: 'Account → Settings → Delete account',
+    title: { en: 'Delete your Reed account', my: 'Reed အကောင့် ဖျက်ရန်' },
+    feature: /\b(?:delete (?:my |your |the )?(?:reed )?account|remove (?:my |your )?account|delete permanently)\b|အကောင့်\s*ဖျက်|အပြီးတိုင်\s*ဖျက်ရန်/u,
+    answer: {
+      en: 'While online, open Account → Settings → Delete account, check the confirmation box, and tap Delete permanently. This deletes your sign-in account, profile photo, bookmarks, support history, learning profile, non-ranked practice history, and local offline data. If asked for a recent sign-in, sign out, sign back in, and retry. Staff accounts cannot be self-deleted here.',
+      my: 'အင်တာနက်ချိတ်ပြီး အကောင့် → ဆက်တင်များ → အကောင့်ဖျက်ရန် ကို ဖွင့်ပါ။ အတည်ပြုချက် အကွက်ကို ခြစ်ပြီး အပြီးတိုင် ဖျက်ရန် ကို နှိပ်ပါ။ အကောင့်၊ ကိုယ်ရေးပုံ၊ မှတ်သားချက်၊ အကူအညီ မှတ်တမ်း၊ Learning Profile၊ ပုံမှန်လေ့ကျင့်မှု မှတ်တမ်းနဲ့ ဖုန်းထဲက အော့ဖ်လိုင်း ဒေတာတွေ ဖျက်သွားပါမယ်။ အကောင့်ပြန်ဝင်ခိုင်းရင် အကောင့်မှ ထွက်ပြီး ပြန်ဝင်ကာ ထပ်စမ်းပါ။',
+    },
+    related: ['signOut', 'privacyPolicy'],
+  },
+  privacyPolicy: {
+    screen: 'Account → Settings → Privacy policy',
+    title: { en: 'Privacy policy', my: 'ကိုယ်ရေးလုံခြုံမှု မူဝါဒ' },
+    feature: /\bprivacy policy\b|ကိုယ်ရေးလုံခြုံမှု\s*မူဝါဒ/u,
+    answer: {
+      en: 'Open Account → Settings → Privacy policy, or tap the Privacy policy link on the sign-in screen, to read Reed’s English and Myanmar privacy policy in your browser.',
+      my: 'Reed ရဲ့ အင်္ဂလိပ်နဲ့ မြန်မာ ကိုယ်ရေးလုံခြုံမှု မူဝါဒကို ဖတ်ရန် အကောင့် → ဆက်တင်များ → ကိုယ်ရေးလုံခြုံမှု မူဝါဒ သို့မဟုတ် အကောင့်ဝင် မျက်နှာပြင်က ကိုယ်ရေးလုံခြုံမှု မူဝါဒ လင့်ခ်ကို နှိပ်ပါ။',
+    },
+    related: ['deleteAccount', 'support'],
+  },
+  dailyStats: {
+    screen: 'Today → Today’s practice → View daily statistics',
+    title: { en: 'Daily statistics and study streak', my: 'နေ့စဉ် စာရင်းအင်းနှင့် ဆက်တိုက် လေ့ကျင့်မှု' },
+    feature: /\b(?:daily statistics|view daily statistics|study streak|daily (?:practice )?goal)\b|နေ့စဉ်\s*စာရင်းအင်း|ဆက်တိုက်\s*လေ့ကျင့်မှု/u,
+    answer: {
+      en: 'On Today, tap Today’s practice or View daily statistics to see synced answers toward your daily goal of 10, correct and incorrect counts, accuracy, and study streak for the Myanmar day. Totals include timed exams.',
+      my: 'ယနေ့မှာ ယနေ့ လေ့ကျင့်မှု သို့မဟုတ် View daily statistics ကို နှိပ်ပြီး မြန်မာရက်စွဲအလိုက် နေ့စဉ် ရည်မှန်းချက် ၁၀ ပုဒ်အပေါ် ဖြေဆိုပြီး အရေအတွက်၊ အမှန်/အမှား အရေအတွက်၊ အဖြေမှန်နှုန်းနဲ့ ဆက်တိုက် လေ့ကျင့်မှု ရက်တွေကို ကြည့်နိုင်ပါတယ်။ အချိန်ကန့်သတ် စာမေးပွဲတွေလည်း ပါဝင်ပါတယ်။',
+    },
+    related: ['progress', 'practiceHistory'],
+  },
+  eloRating: {
+    screen: 'Today header / Study → Ranked competitions → Rankings',
+    title: { en: 'Elo rating and leagues', my: 'Elo အမှတ်နှင့် အဆင့်သတ်မှတ်ချက်' },
+    feature: /\b(?:what is elo|elo ratings?|how does elo work|ranked leagues?|around me|trophy (?:icon|beside))\b|elo\s*(?:အမှတ်|ဆိုတာ|ဘာလဲ)/u,
+    answer: {
+      en: 'Elo rating tracks your ranked competition performance and appears beside your name with the trophy icon when available. Open Study → Ranked competitions → Rankings to view league progress, achievements, and competition history. On Leaderboard, use Top ranks and Around me for Top 10, 50, 100, and nearby ranks.',
+      my: 'Elo အမှတ်က အဆင့်သတ်မှတ် ပြိုင်ပွဲတွေရဲ့ စွမ်းဆောင်ရည်ကို တိုင်းတာပေးပြီး ရရှိထားရင် အပေါ်ဘက် နာမည်ဘေးက ဆုဖလားပုံမှာ ပြပါတယ်။ လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများ → အဆင့်များမှာ လိဂ်တိုးတက်မှု၊ ဆုတံဆိပ်နဲ့ ပြိုင်ပွဲမှတ်တမ်းကို ကြည့်နိုင်ပါတယ်။ အဆင့်စာရင်းမှာ Top 10၊ 50၊ 100 နဲ့ Around me အနီးအနား အဆင့်တွေကို ကြည့်နိုင်ပါတယ်။',
+    },
+    related: ['leaderboard', 'ranked'],
+  },
+  formulasAndBlanks: {
+    screen: 'Practice / Exams / Notes',
+    title: { en: 'Formulas and Fill in the Blank', my: 'ဖော်မြူလာများနှင့် ကွက်လပ်ဖြည့် မေးခွန်းများ' },
+    feature: /\b(?:fill in the blank|typed blanks?|katex|formulas? not (?:showing|rendering)|android system webview)\b|ကွက်လပ်\s*ဖြည့်/u,
+    answer: {
+      en: 'For Fill in the Blank questions, type the full word or phrase including any initial letter shown in the prompt. Mathematics, Physics, and Chemistry formulas render offline using bundled KaTeX. If formulas appear as source text, update or enable Android System WebView on your phone.',
+      my: 'ကွက်လပ်ဖြည့် မေးခွန်းတွေမှာ မေးခွန်းထဲ ပေးထားတဲ့ အစစာလုံး အပါအဝင် စကားလုံး သို့မဟုတ် စာသားအပြည့်ကို ရိုက်ထည့်ပါ။ သင်္ချာ၊ ရူပဗေဒနဲ့ ဓာတုဗေဒ ဖော်မြူလာတွေကို အင်တာနက်မလိုဘဲ KaTeX နဲ့ ပြသပေးပါတယ်။ ဖော်မြူလာတွေ ကုဒ်စာသားလို ပေါ်နေရင် ဖုန်းထဲက Android System WebView ကို ဖွင့်ပါ သို့မဟုတ် အပ်ဒိတ်လုပ်ပါ။',
+    },
+    related: ['practice', 'subjectNotes'],
+  },
+  telegramMigration: {
+    screen: 'Account → Profile → Buy Premium → Payments',
+    title: { en: 'Telegram Mini App subscription', my: 'Telegram Mini App စာရင်းသွင်းမှု' },
+    feature: /\btelegram (?:mini app|id|subscriptions?|premium)\b|telegram.{0,24}(?:ပရီမီယံ|စာရင်းသွင်း|သက်တမ်း)/u,
+    answer: {
+      en: 'If your Reed Telegram Mini App subscription is still active, open Account → Profile → Buy Premium → Payments, select a package, enter your numeric Telegram ID in Transfer reference or Telegram ID, and tap Send for review. Staff will check your subscription; no new payment is needed.',
+      my: 'Reed Telegram Mini App မှာ စာရင်းသွင်းမှု သက်တမ်းရှိသေးရင် အကောင့် → ကိုယ်ရေးအချက်အလက် → Premium ဝယ်ရန် → ငွေပေးချေမှု ကို ဖွင့်ပြီး အစီအစဉ်တစ်ခု ရွေးပါ။ ငွေလွှဲအမှတ် သို့မဟုတ် Telegram ID နေရာမှာ ဂဏန်းနဲ့ Telegram ID ကို ထည့်ပြီး စစ်ဆေးရန် ပို့ရန် ကို နှိပ်ပါ။ အဖွဲ့က စစ်ဆေးပေးမှာဖြစ်ပြီး ငွေထပ်ပေးစရာ မလိုပါ။',
+    },
+    related: ['payment', 'access'],
+  },
 } satisfies Record<string, Guide>;
 
 export type GuideId = keyof typeof supportGuides;
@@ -452,11 +562,12 @@ export function matchingGuides(text: string): GuideId[] {
 }
 
 export function detailedGuide(text: string) {
-  return (['updates', 'myanmarNotes', 'subjectNotes', 'grammarNotes', 'difficulty', 'chapters', 'missed', 'syncReview', 'resultReview', 'appLanguage', 'sounds', 'profilePhoto', 'theme', 'loading', 'dailyLeaderboard', 'dailyExam', 'learningProfile'] as const)
+  return (['updates', 'myanmarNotes', 'subjectNotes', 'grammarNotes', 'oldQuestions', 'notifications', 'questionReport', 'inAppUpdate', 'signOut', 'deleteAccount', 'privacyPolicy', 'dailyStats', 'eloRating', 'formulasAndBlanks', 'telegramMigration', 'difficulty', 'chapters', 'missed', 'syncReview', 'resultReview', 'appLanguage', 'sounds', 'profilePhoto', 'theme', 'loading', 'dailyLeaderboard', 'dailyExam', 'learningProfile'] as const)
     .find((id) => supportGuides[id].feature.test(text));
 }
 
 export function currentWorkflowGuide(text: string) {
+  if (supportGuides.telegramMigration.feature.test(text)) return 'telegramMigration';
   if (/\b(?:choose|set|switch|change|select) (?:my |your |a )?grade\b|အတန်း.{0,14}(?:ရွေး|ပြောင်း|သတ်မှတ်)/u.test(text)) return 'learningProfile';
   if (/\b(?:choose|pick|select) (?:my |a |another )?subject\b(?! combination)|ဘာသာရပ်\s*ရွေး/u.test(text)) return 'practice';
   return (['adminBatch', 'adminImport', 'adminDashboard', 'practiceHistory'] as const)

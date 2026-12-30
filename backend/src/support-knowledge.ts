@@ -1,5 +1,5 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { SupportFaq } from '@prisma/client';
+import { Prisma, type SupportFaq } from '@prisma/client';
 import { z } from 'zod';
 import { audit } from './audit';
 import { codesFor, requireCode } from './auth';
@@ -28,6 +28,10 @@ export function normalizeSupport(value: string) {
     .replace(/\bpremuim\b/g, 'premium')
     .replace(/\b(k|kbz) pay\b/g, '$1pay')
     .replace(/\b(?:leadrboard|leader board)\b/g, 'leaderboard')
+    .replace(/\b(?:grammer)\b/g, 'grammar')
+    .replace(/\b(?:compettion|competiton)\b/g, 'competition')
+    .replace(/\b(?:notificaton|notificatons)\b/g, 'notification')
+    .replace(/\b(?:subcription|subcriptions)\b/g, 'subscription')
     .replace(/အော့\s*ဖ်\s*လိုင်း/gu, 'အော့ဖ်လိုင်း')
     .replace(/ဒေါင်း\s*လု(?:ဒ်|ပ်)|ဒေါင်း\s*လုပ်/gu, 'ဒေါင်းလုဒ်');
 }
@@ -94,16 +98,17 @@ const sort = [{ priority: 'desc' }, { updatedAt: 'desc' }, { id: 'asc' }] as con
 
 export const intentWords = {
   signin: ['sign in', 'login', 'log in', 'register', 'account', 'password', 'အကောင့်', 'စကားဝှက်'],
-  practice: ['practice', 'quiz', 'subject', 'topic', 'chapter', 'လေ့ကျင့်', 'ဘာသာရပ်', 'ခေါင်းစဉ်'],
-  exams: ['exam', 'timed', 'timer', 'deadline', 'စာမေးပွဲ', 'အချိန်ကန့်သတ်'],
+  practice: ['practice', 'quiz', 'subject', 'topic', 'chapter', 'old questions', 'past papers', 'fill in the blank', 'grade', 'combination', 'biology', 'economics', 'လေ့ကျင့်', 'ဘာသာရပ်', 'ခေါင်းစဉ်', 'မေးခွန်းဟောင်း', 'ကွက်လပ်ဖြည့်', 'အခန်း', 'အတန်း', 'ဘာသာတွဲ'],
+  exams: ['exam', 'timed', 'timer', 'deadline', 'daily exam', 'စာမေးပွဲ', 'အချိန်ကန့်သတ်', 'နေ့စဉ် စာမေးပွဲ'],
+  notes: ['notes', 'grammar', 'vocabulary', 'figures of speech', 'formula', 'formulas', 'dialogue', 'dialogues', 'မှတ်စု', 'ခက်ဆစ်', 'အလင်္ကာ', 'သဒ္ဒါ', 'ဖော်မြူလာ'],
   downloads: ['offline', 'download', 'question pack', 'storage', 'အော့ဖ်လိုင်း', 'ဒေါင်းလုဒ်', 'မေးခွန်းအစု', 'နေရာလွတ်'],
   apk: ['apk', 'install', 'app version', 'app update', 'အက်ပ်တင်', 'အပ်ဒိတ်', 'ဗားရှင်း'],
   sync: ['sync', 'synchronization', 'progress', 'ချိန်ကိုက်', 'တိုးတက်မှု'],
   ranks: ['elo', 'leaderboard', 'rank', 'ranked', 'competition', 'အဆင့်ဇယား', 'ပြိုင်ပွဲ'],
   access: ['premium', 'access', 'entitlement', 'expiry', 'ပရီမီယံ', 'သက်တမ်း'],
   review: ['review status', 'payment review', 'payment status', 'receipt status', 'payment', 'kpay', 'kbzpay', 'စစ်ဆေးမှု', 'ငွေပေးချေမှု', 'ငွေလွှဲ'],
-  progress: ['history', 'bookmark', 'bookmarks', 'progress', 'wrong answers', 'streak', 'မှတ်တမ်း', 'မှတ်သား', 'အဖြေမှား'],
-  settings: ['language', 'theme', 'font', 'dark mode', 'settings', 'ဘာသာစကား', 'စာလုံး', 'အမှောင်'],
+  progress: ['history', 'bookmark', 'bookmarks', 'progress', 'wrong answers', 'streak', 'daily statistics', 'မှတ်တမ်း', 'မှတ်သား', 'အဖြေမှား', 'ဆက်တိုက်'],
+  settings: ['language', 'theme', 'font', 'dark mode', 'settings', 'sound', 'sounds', 'notification', 'notifications', 'profile photo', 'sign out', 'logout', 'delete account', 'privacy policy', 'ဘာသာစကား', 'စာလုံး', 'အမှောင်', 'အသံ', 'အသိပေးချက်', 'ကိုယ်ရေးပုံ', 'အကောင့်ဖျက်'],
   support: ['support', 'ticket', 'chat', 'report', 'feedback', 'အကူအညီ', 'စကားပြော', 'တိုင်ကြား'],
   technical: ['slow', 'loading', 'connection', 'timeout', 'error', 'crash', 'လိုင်းမရ', 'ချိတ်ဆက်မှု', 'ဖွင့်မရ'],
 } as const;
@@ -266,6 +271,28 @@ export class SupportKnowledge {
       OFFSET ${offset} LIMIT ${limit}
     `;
     return rows.filter(isPublic);
+  }
+
+  async lookupCandidates(text: string, language: FaqLanguage, limit = 5): Promise<Match[]> {
+    const primary = await this.lookup(text, language, 0, limit);
+    if (primary.length >= 2) return primary;
+    const tokens = [...new Set(normalizeSupport(text).split(' ').filter((token) => token.length >= 3))].slice(0, 8);
+    if (tokens.length < 2) return primary;
+    const remaining = limit - primary.length;
+    if (remaining <= 0) return primary;
+    const excludeIds = primary.map((item) => item.id);
+    const matchCount = tokens.map((token) => Prisma.sql`(CASE WHEN strpos(lower(f."question"), ${token}) > 0 OR exists(SELECT 1 FROM unnest(f."keywords") AS kw(word) WHERE strpos(lower(kw.word), ${token}) > 0) THEN 1 ELSE 0 END)`);
+    const sumExpr = matchCount.reduce((acc, part) => Prisma.sql`${acc} + ${part}`);
+    const extra = await this.db.$queryRaw<Match[]>`
+      SELECT f."id", f."category", f."language", f."question", f."answer", f."keywords"
+      FROM "SupportFaq" f
+      WHERE f."status" = 'PUBLISHED' AND f."language" = ${language}
+        ${excludeIds.length ? Prisma.sql`AND f."id" NOT IN (${Prisma.join(excludeIds)})` : Prisma.empty}
+        AND (${sumExpr}) > 0
+      ORDER BY (${sumExpr}) DESC, f."priority" DESC, f."id"
+      LIMIT ${remaining}
+    `;
+    return [...primary, ...extra.filter(isPublic)];
   }
 
   async adminList(query: z.infer<typeof faqAdminQuery>) {

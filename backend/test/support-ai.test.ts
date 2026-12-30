@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadSupportAiConfig, MockSupportAi, OpenAiSupportAdapter, type ConversationInput, type RoutingInput } from '../src/support-ai';
+import { loadSupportAiConfig, MockSupportAi, OpenAiSupportAdapter, type AppSynthesisInput, type ConversationInput, type RoutingInput } from '../src/support-ai';
 import { detailedGuide, workflowGuide } from '../src/support-guides';
 import { normalizeSupport, reliableFaq, safeSupportCopy, safeSupportQuestion, supportIntents } from '../src/support-knowledge';
 
@@ -117,5 +117,30 @@ describe('OpenAI-compatible support routing', () => {
     await expect(respond({ choice: 1 }).converse(everyday)).resolves.toEqual({ outcome: 'BAD_RESPONSE' });
     await expect(respond({ choice: null }).converse(everyday)).resolves.toEqual({ outcome: 'NO_MATCH' });
     await expect(respond({ choice: 0 }).converse(everyday)).resolves.toEqual({ outcome: 'OK', index: 0 });
+  });
+
+  it('synthesizes grounded Reed app answers including payments while blocking URLs and private numbers', async () => {
+    const synthesis: AppSynthesisInput = {
+      language: 'my',
+      message: 'Premium ဝယ်ဖို့ KPay နဲ့ ဘယ်လိုလွှဲရမလဲ',
+      snippets: [{ title: 'Payment review', content: 'Open Account → Profile → Buy Premium.' }],
+    };
+    const respond = (content: object) => new OpenAiSupportAdapter(config, async (_url, options) => {
+      const body = JSON.parse(String(options?.body));
+      expect(body.max_completion_tokens).toBe(320);
+      expect(body.messages[0].content).toContain('Account → Profile → Buy Premium');
+      expect(body.messages[0].content).not.toContain('Play build: NEVER mention KPay');
+      expect(JSON.parse(body.messages[1].content)).toEqual(synthesis);
+      return Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
+    });
+
+    await expect(respond({ relevant: true, answer: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → Premium ဝယ်ရန် မှာ KPay သို့မဟုတ် Wave နဲ့ ငွေလွှဲရန် ရွေးပြီး ငွေလွှဲအမှတ်ကို စစ်ဆေးရန် ပို့ပါ။' }).explain(synthesis))
+      .resolves.toEqual({ outcome: 'OK', answer: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → Premium ဝယ်ရန် မှာ KPay သို့မဟုတ် Wave နဲ့ ငွေလွှဲရန် ရွေးပြီး ငွေလွှဲအမှတ်ကို စစ်ဆေးရန် ပို့ပါ။' });
+    await expect(respond({ relevant: false, answer: null }).explain(synthesis))
+      .resolves.toEqual({ outcome: 'NO_MATCH' });
+    await expect(respond({ relevant: true, answer: 'Open https://example.org for details.' }).explain(synthesis))
+      .resolves.toEqual({ outcome: 'BAD_RESPONSE' });
+    await expect(respond({ relevant: true, answer: 'Call 09123456789 for help.' }).explain(synthesis))
+      .resolves.toEqual({ outcome: 'BAD_RESPONSE' });
   });
 });

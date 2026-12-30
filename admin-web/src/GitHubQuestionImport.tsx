@@ -44,9 +44,9 @@ function downloadReport(report: Details) {
   setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
-export function GitHubQuestionImport({ catalog, canCatalog, superadmin, rankedOnly = false, competition, onBack, onChange, onDrafts, onQuestion }: {
+export function GitHubQuestionImport({ catalog, canCatalog, superadmin, canDirectPublish = false, rankedOnly = false, competition, onBack, onChange, onDrafts, onQuestion }: {
   catalog: Subject[]; canCatalog: boolean; rankedOnly?: boolean; onBack: () => void; onChange: () => void;
-  superadmin: boolean;
+  superadmin: boolean; canDirectPublish?: boolean;
   onDrafts: (topic: string) => void; onQuestion: (id: string) => void;
   competition?: { subjectId: string; topicId: string; onImported: (subjectId: string, topicId: string) => void };
 }) {
@@ -330,7 +330,7 @@ export function GitHubQuestionImport({ catalog, canCatalog, superadmin, rankedOn
         {receipt.createdItems.map(({ path, number, questionId }) => <li key={questionId}><button type="button" className="link-button"
           onClick={() => onQuestion(questionId)}>{path} #{number}</button></li>)}
       </ul></details>}
-      <p>{superadmin ? l.superadminSubmitting : l.submitting}</p>
+      <p>{superadmin || canDirectPublish ? l.superadminSubmitting : l.submitting}</p>
       {receipt.destination.topic.id && <div><Button variant="outline" onClick={() => onDrafts(receipt.destination.topic.id!)}>{l.drafts}</Button></div>}
     </section>}
     {(history.length > 0 || historyError) && <section className="stack" aria-labelledby="github-import-history">

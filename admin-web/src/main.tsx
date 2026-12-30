@@ -293,6 +293,10 @@ function Workspace({ email }: { email: string | null }) {
   }
 
   const canReadQuestions = can('question.read');
+  const canReadNotes = can('note.read');
+  const canManageNotes = can('note.manage');
+  const canPublishQuestions = can('question.publish') || can('question.publish_own');
+  const canDirectPublish = Boolean(account?.superadmin || can('question.self_approve') || can('question.publish_own'));
   const canOpenExplanations = ['question.explanation.edit', 'question.explanation.assign', 'question.review'].some(can);
   const canReadReports = can('report.read');
   const canSupport = can('support.manage');
@@ -307,8 +311,8 @@ function Workspace({ email }: { email: string | null }) {
     { value: 'app-text', label: lang === 'en' ? 'App text' : 'အက်ပ်စာသားများ', enabled: canManageAdmin },
     { value: 'app-release', label: lang === 'en' ? 'App updates' : 'အက်ပ် အပ်ဒိတ်များ', enabled: canRelease },
     { value: 'announcements', label: lang === 'en' ? 'Notices' : 'အသိပေးချက်များ', enabled: canManageAdmin },
-    { value: 'notes', label: lang === 'en' ? 'Notes' : 'မှတ်စုများ', enabled: canReadQuestions },
-    { value: 'grammar', label: t('navGrammar'), enabled: canReadQuestions },
+    { value: 'notes', label: lang === 'en' ? 'Notes' : 'မှတ်စုများ', enabled: canReadNotes },
+    { value: 'grammar', label: t('navGrammar'), enabled: canReadNotes },
     { value: 'catalog', label: t('navCatalog'), enabled: can('catalog:write') || canReadQuestions },
     { value: 'explanations', label: t('navExplanations'), enabled: canOpenExplanations },
     { value: 'reports', label: t('navReports'), enabled: canReadReports },
@@ -316,7 +320,11 @@ function Workspace({ email }: { email: string | null }) {
     { value: 'payments', label: t('navPayments'), enabled: ['payment.read', 'product.manage'].some(can) },
     {
       value: 'support',
-      label: canSupport && canReadReports ? (lang === 'en' ? 'Support & Reports' : 'အကူအညီနှင့် တိုင်ကြားချက်များ') : t('navSupport'),
+      label: canSupport && canReadReports
+        ? (lang === 'en' ? 'Support & Reports' : 'အကူအညီနှင့် တိုင်ကြားချက်များ')
+        : canSupport
+          ? t('navSupport')
+          : t('navReports'),
       enabled: canSupport || canReadReports,
     },
     {
@@ -332,7 +340,7 @@ function Workspace({ email }: { email: string | null }) {
   const scope = hasWorkspace && account ? [account.id, ...account.permissions].join() : undefined;
   const needsCatalog =
     ['catalog', 'questions', 'reports', 'competitions', 'payments'].includes(activePage) ||
-    (activePage === 'support' && search.get('view') === 'reports');
+    (activePage === 'support' && (search.get('view') === 'reports' || !canSupport));
   const dashboardData = useWorkspaceResource<Dashboard>('/admin/dashboard', scope, hasWorkspace, 30_000, 60_000);
   const canSeeSales = can('payment.read') && can('admin.manage');
   const salesData = useWorkspaceResource<SalesTotals>('/admin/payment-sales?summary=1', scope,
@@ -349,7 +357,7 @@ function Workspace({ email }: { email: string | null }) {
   const navBadges: Partial<Record<Section, number>> = dashboardData.data ? {
     support: (dashboardData.data.openTickets ?? 0) + (dashboardData.data.openReports ?? 0),
     payments: dashboardData.data.pendingPayments ?? 0,
-    questions: dashboardData.data.awaitingReview + (dashboardData.data.approved ?? 0),
+    ...(canReadQuestions ? { questions: dashboardData.data.awaitingReview + (dashboardData.data.approved ?? 0) } : {}),
   } : {};
   const githubImportOpen = activePage === 'questions' && search.get('import') === 'github' && can('question.create');
   const questionCatalogOpen = (activePage === 'questions' && search.get('view') === 'catalog' && (can('catalog:write') || canReadQuestions)) || activePage === 'catalog';
@@ -391,7 +399,7 @@ function Workspace({ email }: { email: string | null }) {
               onReports={canReadReports ? () => showPage('support', { view: 'reports', status: 'OPEN' }) : undefined}
               onPayments={can('payment.read') ? () => showPage('payments', { status: 'SUBMITTED' }) : undefined}
               onReview={canReadQuestions ? () => showPage('questions', { status: 'IN_REVIEW' }) : undefined}
-              onPublish={canReadQuestions && can('question.publish') ? () => showPage('questions', { status: 'APPROVED' }) : undefined}
+              onPublish={canReadQuestions && canPublishQuestions ? () => showPage('questions', { status: 'APPROVED' }) : undefined}
               onDailyExamAutomation={can('competition.manage') ? () => showPage('competitions') : undefined}
             />
           )}
@@ -528,7 +536,9 @@ function Workspace({ email }: { email: string | null }) {
                 onRefresh={refreshDashboard}
                 onQuestion={canReadQuestions ? (id) => void open(id) : undefined}
                 onReview={canReadQuestions ? () => showPage('questions', { status: 'IN_REVIEW' }) : undefined}
-                onPublish={canReadQuestions && can('question.publish') ? () => showPage('questions', { status: 'APPROVED' }) : undefined}
+                onPublish={canReadQuestions && canPublishQuestions ? () => showPage('questions', { status: 'APPROVED' }) : undefined}
+                onNotes={canReadNotes ? () => showPage('notes') : undefined}
+                onGrammar={canReadNotes ? () => showPage('grammar') : undefined}
                 onReports={canReadReports ? () => showPage('support', { view: 'reports', mine: 'true', status: 'OPEN' }) : undefined}
                 onOpenReportsAll={canReadReports ? () => showPage('support', { view: 'reports', status: 'OPEN' }) : undefined}
                 onPayments={can('payment.read') ? () => showPage('payments', { status: 'SUBMITTED' }) : undefined}
@@ -582,6 +592,7 @@ function Workspace({ email }: { email: string | null }) {
               catalog={catalog}
               canCatalog={can('catalog:write')}
               superadmin={account.superadmin === true}
+              canDirectPublish={canDirectPublish}
               rankedOnly={search.get('ranked') === 'true' && can('competition.manage')}
               onBack={() => {
                 updateSearch({ import: undefined, ranked: undefined });
@@ -646,8 +657,8 @@ function Workspace({ email }: { email: string | null }) {
               />
             )}
             {activePage === 'announcements' && <AnnouncementsDesk onDirtyChange={onDirtyChange} />}
-            {activePage === 'notes' && <NotesDesk {...queueLocation} canWrite={can('question.create') && can('question.publish')} onDirtyChange={onDirtyChange} />}
-            {activePage === 'grammar' && <GrammarDesk canWrite={can('question.create')} onDirtyChange={onDirtyChange} />}
+            {activePage === 'notes' && <NotesDesk {...queueLocation} canWrite={canManageNotes} onDirtyChange={onDirtyChange} />}
+            {activePage === 'grammar' && <GrammarDesk canWrite={canManageNotes} onDirtyChange={onDirtyChange} />}
             {(activePage === 'people' || activePage === 'audit') && (
               <section className="stack">
                 {canManageAdmin && canReadAudit && (

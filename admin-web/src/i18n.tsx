@@ -91,6 +91,9 @@ export interface Translations {
   manageAccountRole: string;
   confirmAccountRole: string;
   superadminRole: string;
+  questionEditorRole: string;
+  questionAuthorRole: string;
+  notesAdminRole: string;
   adminRole: string;
   learnerRole: string;
   newRole: string;
@@ -343,6 +346,9 @@ const translations: Record<Language, Translations> = {
     manageAccountRole: 'အကောင့်တာဝန် စီမံရန်',
     confirmAccountRole: 'ဤအကောင့်ကို {role} အဖြစ် သတ်မှတ်မလား။',
     superadminRole: 'အထက်အဆင့် စီမံသူ',
+    questionEditorRole: 'မေးခွန်းပြုပြင်သူ',
+    questionAuthorRole: 'မေးခွန်းထည့်သူ',
+    notesAdminRole: 'မှတ်စုစီမံသူ',
     adminRole: 'စီမံသူ',
     learnerRole: 'လေ့လာသူ',
     newRole: 'တာဝန်အသစ်',
@@ -596,6 +602,9 @@ const translations: Record<Language, Translations> = {
     manageAccountRole: 'Manage role',
     confirmAccountRole: 'Set this account’s role to {role}?',
     superadminRole: 'Superadmin',
+    questionEditorRole: 'Question Editor',
+    questionAuthorRole: 'Question Author',
+    notesAdminRole: 'Notes Admin',
     adminRole: 'Admin',
     learnerRole: 'Learner',
     newRole: 'New role',

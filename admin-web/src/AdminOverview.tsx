@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarPlus, ChevronRight, Clock, CreditCard, LifeBuoy, ListTodo, RefreshCw, Upload, Users } from 'lucide-react';
+import { AlertTriangle, BookOpen, CalendarPlus, ChevronRight, Clock, CreditCard, LifeBuoy, ListTodo, NotebookPen, RefreshCw, Upload, Users } from 'lucide-react';
 import type { Dashboard } from './api';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
@@ -12,6 +12,8 @@ export function AdminOverview({
   onReview,
   onPublish,
   onQuestion,
+  onNotes,
+  onGrammar,
   onReports,
   onOpenReportsAll,
   onPayments,
@@ -29,6 +31,8 @@ export function AdminOverview({
   onReview?: () => void;
   onPublish?: () => void;
   onQuestion?: (id: string) => void;
+  onNotes?: () => void;
+  onGrammar?: () => void;
   onReports?: () => void;
   onOpenReportsAll?: () => void;
   onPayments?: () => void;
@@ -181,6 +185,31 @@ export function AdminOverview({
       )}
 
       <div className="overview-columns">
+        {!onQuestion && (onNotes || onGrammar) && (
+          <section className="overview-panel" aria-labelledby="notes-workspace-heading">
+            <h2 id="notes-workspace-heading">{lang === 'en' ? 'Notes workspace' : 'မှတ်စု စီမံခန်း'}</h2>
+            <ul className="task-list">
+              {onNotes && (
+                <li>
+                  <button type="button" className="task-row" disabled={opening} onClick={onNotes}>
+                    <NotebookPen size={18} aria-hidden="true" />
+                    <span>{lang === 'en' ? 'Subject notes' : 'ဘာသာရပ် မှတ်စုများ'}</span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              )}
+              {onGrammar && (
+                <li>
+                  <button type="button" className="task-row" disabled={opening} onClick={onGrammar}>
+                    <BookOpen size={18} aria-hidden="true" />
+                    <span>{lang === 'en' ? 'Grammar notes' : 'သဒ္ဒါ မှတ်စုများ'}</span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              )}
+            </ul>
+          </section>
+        )}
         {onQuestion && <section className="overview-panel" aria-labelledby="recent-heading">
           <h2 id="recent-heading">{t('recentQuestions')}</h2>
           {dashboard.recent.length === 0 ? (

@@ -28,7 +28,7 @@ Admin notice routes (require `admin.manage`):
 - `PATCH /v1/admin/announcements/:id` updates an announcement (partial fields supported) and records an `announcement.update` audit event.
 - `DELETE /v1/admin/announcements/:id` deletes an announcement and records an `announcement.delete` audit event.
 
-Authenticated `GET /v1/admin/notes` lists summaries. Append `/:id` for the working document. POST to the collection with optional id, working version (0 for new or untouched), status DRAFT, PUBLISHED or ARCHIVED, and note. A note contains title, group, items (q/a), noteBlocks (type/text) and pictures (caption/data URL). Groups use G10–G12 with poetry, prose, play or figures for Myanmar, phy/definitions or phy/formulas, chem/definitions, eco/definitions, en/dialogues or en/qa. Max request 5 MiB. The response includes the saved working document with processed images. Stale writes return 409. [Permissions](AUTHENTICATION.md#subject-notes) · [Limits](ADMIN_CMS.md#subject-notes)
+Authenticated `GET /v1/admin/notes` and `GET /v1/admin/notes/:id` require `note.read`, and `POST /v1/admin/notes` requires `note.read` and `note.manage` (**Notes Admin** and **Superadmin**). `GET /v1/admin/notes` lists summaries. Append `/:id` for the working document. POST to the collection with optional id, working version (0 for new or untouched), status DRAFT, PUBLISHED or ARCHIVED, and note. A note contains title, group, items (q/a), noteBlocks (type/text) and pictures (caption/data URL). Groups use G10–G12 with poetry, prose, play or figures for Myanmar, phy/definitions or phy/formulas, chem/definitions, eco/definitions, en/dialogues or en/qa. Max request 5 MiB. The response includes the saved working document with processed images. Stale writes return 409. [Permissions](AUTHENTICATION.md#subject-notes) · [Limits](ADMIN_CMS.md#subject-notes)
 
 ## Android app text
 
@@ -139,18 +139,18 @@ Support endpoints (`/v1/support/context`, `/v1/support/faqs`, and `/v1/support/c
 | `PATCH /v1/admin/questions/:questionId` | Save changed draft fields with its current `version` |
 | `POST /v1/admin/questions/:questionId/transitions` | Apply legacy `{ action, version }` or open a new draft with `revise` |
 | `POST /v1/admin/questions/:questionId/submit-review` | Submit a current draft |
-| `POST /v1/admin/questions/:questionId/approve` | Approve a submitted revision. Only a Superadmin may approve a revision they authored, edited, or explained. |
-| `POST /v1/admin/questions/:questionId/approve-publish` | Approve and publish a submitted revision atomically with `{ version, note? }` (`ADMIN` for peer revisions, `SUPER_ADMIN` for any revision) |
-| `POST /v1/admin/questions/:questionId/request-changes` | Return a submitted revision with a required note |
-| `POST /v1/admin/questions/:questionId/publish` | Publish an approved revision |
-| `POST /v1/admin/questions/:questionId/archive` | Remove the publication from new practice |
+| `POST /v1/admin/questions/:questionId/approve` | Approve a submitted revision (`question.review`, or `question.publish_own` for the author's own public question). Self-approval is allowed for `SUPER_ADMIN`, `QUESTION_EDITOR` (`question.self_approve`), and `QUESTION_AUTHOR` (`question.publish_own` on own questions). |
+| `POST /v1/admin/questions/:questionId/approve-publish` | Approve and publish a submitted revision atomically with `{ version, note? }` (`SUPER_ADMIN` / `QUESTION_EDITOR` for any eligible revision, `QUESTION_AUTHOR` for own public questions) |
+| `POST /v1/admin/questions/:questionId/request-changes` | Return a submitted revision with a required note (`question.review`) |
+| `POST /v1/admin/questions/:questionId/publish` | Publish an approved revision (`question.publish`, or `question.publish_own` for own public questions) |
+| `POST /v1/admin/questions/:questionId/archive` | Remove the publication from new practice (`question.archive`) |
 | `GET /v1/admin/questions/:questionId/revisions` | List revision snapshots and review metadata |
 | `GET /v1/admin/questions/:questionId/revisions/:revisionId` | Exact revision with review decisions |
 | `POST /v1/admin/questions/duplicate-check` | Find up to ten other questions with the same normalized stem |
 | `POST /v1/admin/questions/batch-submit` | Submit up to 200 versioned drafts atomically |
-| `POST /v1/admin/questions/batch-approve` | Approve up to 200 submitted revisions atomically with `question.review` |
-| `POST /v1/admin/questions/batch-approve-publish` | Approve and publish up to 200 submitted revisions atomically (`ADMIN` for peer revisions, `SUPER_ADMIN` for any revision) |
-| `POST /v1/admin/questions/batch-publish` | Publish up to 200 approved revisions atomically with `question.publish` |
+| `POST /v1/admin/questions/batch-approve` | Approve up to 200 submitted revisions atomically (`question.review`, or `question.publish_own` for own public questions) |
+| `POST /v1/admin/questions/batch-approve-publish` | Approve and publish up to 200 submitted revisions atomically (`SUPER_ADMIN` / `QUESTION_EDITOR` for any eligible revision, `QUESTION_AUTHOR` for own public questions) |
+| `POST /v1/admin/questions/batch-publish` | Publish up to 200 approved revisions atomically (`question.publish`, or `question.publish_own` for own public questions) |
 | `GET/POST /v1/admin/explanation-assignments` | List assigned work or assign the current draft. GET with `mine=true` lists only the caller's active assignments. |
 | `PATCH /v1/admin/explanation-assignments/:id` | Save, submit or cancel an assignment with its version |
 | `GET /v1/admin/reports` | Filter and page the report inbox. Use `mine=true` for the caller's assignments and `status=OPEN` for open reports. |
@@ -158,7 +158,7 @@ Support endpoints (`/v1/support/context`, `/v1/support/faqs`, and `/v1/support/c
 | `POST /v1/admin/reports/:id/resolve` | Close an open report with a resolution |
 | `GET /v1/admin/users?admins=true&q=<name-email-or-uuid>&page=1&pageSize=20` | Admin and Superadmin directory with optional case-insensitive name/email or exact UUID search, `lastActiveDay`/`schoolGrade`/`subjectCombination` metadata, staff filter, numbered pagination (`page`, `pageSize`, `total`, `totalPages`), and legacy `after=<UUID>` cursor support |
 | `GET /v1/admin/roles` | List roles and their permissions |
-| `POST /v1/admin/users/:id/roles` | Assign ADMIN or SUPER_ADMIN to another registered user. Only a Superadmin can change Superadmin access |
+| `POST /v1/admin/users/:id/roles` | Assign `SUPER_ADMIN`, `QUESTION_EDITOR`, `QUESTION_AUTHOR`, or `NOTES_ADMIN` to another registered user (Superadmin only) |
 | `DELETE /v1/admin/users/:id/roles/:roleId` | Revoke a role by its code |
 | `GET /v1/admin/assignees?kind=explanation\|report` | Find eligible assignees with display names and emails |
 | `GET /v1/admin/audit-logs?entity=<name>&q=<query>&page=1&pageSize=20` | Read append-only administrative audit events with optional `entity` filter, `q` text search (`action`, `entity`, `entityId`, actor name/email, or exact `actorId` UUID), actor profile details, batched `targetUser` resolution on `user` entries, numbered pagination (`page`, `pageSize`, `total`, `totalPages`), and legacy `after=<UUID>` cursor support |
@@ -262,7 +262,7 @@ HTTP 409 with `PACK_CHANGED` requests a new manifest. HTTP 409 with `SYNC_CURSOR
 
 `GET /v1/grammar-notes` requires Firebase authentication and returns published topics, rules, `noteBlocks` and `exerciseCount` for all learners. Only active ALL grants receive `items` with prompts and answers. Others receive an empty array.
 
-Admin routes under `/v1/admin/grammar-notes` require `question.read` for reads (`GET /topics`, `GET /topics/:id`) and `question.create` for writes (`POST /topics`, `PATCH /topics/:id`, `DELETE /topics/:id`, `POST /topics/:id/items`, `POST /topics/:id/items/bulk`, `PATCH /topics/:id/items/:itemId`, `DELETE /topics/:id/items/:itemId`).
+Admin routes under `/v1/admin/grammar-notes` require `note.read` for reads (`GET /topics`, `GET /topics/:id`) and `note.manage` for writes (`POST /topics`, `PATCH /topics/:id`, `DELETE /topics/:id`, `POST /topics/:id/items`, `POST /topics/:id/items/bulk`, `PATCH /topics/:id/items/:itemId`, `DELETE /topics/:id/items/:itemId`).
 
 ## Example requests
 

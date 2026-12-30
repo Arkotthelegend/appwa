@@ -31,21 +31,21 @@ export class GrammarNotesAdminController {
   constructor(@Inject(GrammarNotes) private readonly grammar: GrammarNotes) {}
 
   @Get('topics')
-  @Requires(p.questionRead)
+  @Requires(p.noteRead)
   @ApiOperation({ summary: 'List grammar topics for Admin CMS' })
   listTopics(@Query() query: unknown) {
     return this.grammar.adminListTopics(read(grammarContracts.grammarAdminListQuery, query));
   }
 
   @Get('topics/:id')
-  @Requires(p.questionRead)
+  @Requires(p.noteRead)
   @ApiOperation({ summary: 'Get grammar topic details, note blocks, and sentences' })
   getTopic(@Param('id') topicId: string) {
     return this.grammar.adminGetTopic(read(id, topicId));
   }
 
   @Post('topics')
-  @Requires(p.create)
+  @Requires(p.noteManage)
   @BodyContract(grammarContracts.createGrammarTopicInput)
   @ApiOperation({ summary: 'Create a new grammar topic' })
   createTopic(@CurrentUser() user: Identity, @Body() body: unknown) {
@@ -53,7 +53,7 @@ export class GrammarNotesAdminController {
   }
 
   @Patch('topics/:id')
-  @Requires(p.create)
+  @Requires(p.noteManage)
   @BodyContract(grammarContracts.updateGrammarTopicInput)
   @ApiOperation({ summary: 'Update a grammar topic or its note blocks' })
   updateTopic(@CurrentUser() user: Identity, @Param('id') topicId: string, @Body() body: unknown) {
@@ -61,14 +61,14 @@ export class GrammarNotesAdminController {
   }
 
   @Delete('topics/:id')
-  @Requires(p.create)
+  @Requires(p.noteManage)
   @ApiOperation({ summary: 'Delete a grammar topic and its sentences' })
   deleteTopic(@CurrentUser() user: Identity, @Param('id') topicId: string) {
     return this.grammar.deleteTopic(user.id, read(id, topicId));
   }
 
   @Post('topics/:id/items')
-  @Requires(p.create)
+  @Requires(p.noteManage)
   @BodyContract(grammarContracts.createGrammarItemInput)
   @ApiOperation({ summary: 'Add a self-check grammar sentence to a topic' })
   addItem(@CurrentUser() user: Identity, @Param('id') topicId: string, @Body() body: unknown) {
@@ -76,7 +76,7 @@ export class GrammarNotesAdminController {
   }
 
   @Post('topics/:id/items/bulk')
-  @Requires(p.create)
+  @Requires(p.noteManage)
   @BodyContract(grammarContracts.bulkImportGrammarItemsInput)
   @ApiOperation({ summary: 'Bulk import grammar sentences from JSON' })
   bulkImport(@CurrentUser() user: Identity, @Param('id') topicId: string, @Body() body: unknown) {
@@ -84,7 +84,7 @@ export class GrammarNotesAdminController {
   }
 
   @Patch('topics/:id/items/:itemId')
-  @Requires(p.create)
+  @Requires(p.noteManage)
   @BodyContract(grammarContracts.updateGrammarItemInput)
   @ApiOperation({ summary: 'Update a self-check grammar sentence' })
   updateItem(
@@ -102,7 +102,7 @@ export class GrammarNotesAdminController {
   }
 
   @Delete('topics/:id/items/:itemId')
-  @Requires(p.create)
+  @Requires(p.noteManage)
   @ApiOperation({ summary: 'Delete a self-check grammar sentence' })
   deleteItem(@CurrentUser() user: Identity, @Param('id') topicId: string, @Param('itemId') itemId: string) {
     return this.grammar.deleteItem(user.id, read(id, topicId), read(id, itemId));

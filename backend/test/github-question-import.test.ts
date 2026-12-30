@@ -146,7 +146,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
     } else {
       await db.userRole.create({ data: { userId: root, roleCode: 'SUPER_ADMIN' } });
     }
-    for (const [role, code] of [['manager', 'ADMIN'], ['writer', 'ADMIN'], ['reviewer', 'ADMIN']] as const) {
+    for (const [role, code] of [['manager', 'SUPER_ADMIN'], ['writer', 'QUESTION_AUTHOR'], ['reviewer', 'QUESTION_EDITOR']] as const) {
       const id = (await api.get('/v1/me').set(...headers(role)).expect(200)).body.id;
       if (empty) await api.post('/v1/admin/users/' + id + '/roles').set(...headers('root')).send({ roleCode: code }).expect(201);
       else await db.userRole.create({ data: { userId: id, roleCode: code } });
@@ -162,7 +162,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
   it('previews the real source shape, authorizes catalog creation, rolls back a partial attempt and imports once across concurrent previews', async () => {
     await api.post(route + '/discover').send({ repository }).expect(401);
     await discover('learner').expect(403);
-    await discover('reviewer').expect(201);
+    await discover('reviewer').expect(403);
     const discovery = (await discover().expect(201)).body;
     expect(discovery.commit).toBe(commit);
     expect(discovery.files.filter(({ path }: { path: string }) => paths('_3.1').includes(path))).toHaveLength(3);
@@ -245,7 +245,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('GitHub import with PostgreSQL
     await api.post(batch).set(...manager).send({ items: all }).expect(201, { submitted: all.length });
     for (const [index, item] of sample.entries()) {
       const base = '/v1/admin/questions/' + item.questionId;
-      if (index === 0) await api.post(base + '/approve').set(...manager).send({ version: item.version + 1 }).expect(403);
+      if (index === 0) await api.post(base + '/approve').set(...headers('writer')).send({ version: item.version + 1 }).expect(403);
       const approved = (await api.post(base + '/approve').set(...reviewer).send({ version: item.version + 1 }).expect(201)).body;
       await api.post(base + '/publish').set(...reviewer).send({ version: approved.version }).expect(201);
     }

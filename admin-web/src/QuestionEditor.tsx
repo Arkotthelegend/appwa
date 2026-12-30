@@ -114,17 +114,25 @@ export function QuestionEditor({
   }, [dirty]);
 
   const ownerCanEdit = can('question.edit_any') || (revision?.question.creatorId === userId && can('question.edit_own'));
+  const isOwnQuestion = !revision || revision.question.creatorId === userId;
   const draft = revision && ['DRAFT', 'CHANGES_REQUESTED'].includes(revision.status);
   const hasAssignment = Boolean(revision?.question.assignments?.length);
   const editable = revision ? Boolean(draft && ownerCanEdit && !hasAssignment) : can('question.create');
-  const canApprove =
+  const canSelfApprove = Boolean(
+    superadmin || can('question.self_approve') || (isOwnQuestion && can('question.publish_own')),
+  );
+  const canReviewThis = can('question.review') || (isOwnQuestion && can('question.publish_own'));
+  const canApprove = Boolean(
     revision &&
-    can('question.review') &&
-    (superadmin || ![revision.authorId, revision.editorId, revision.explanationAuthorId].includes(userId));
-  const canApprovePublish = Boolean(canApprove && can('question.publish'));
+    canReviewThis &&
+    (canSelfApprove || ![revision.authorId, revision.editorId, revision.explanationAuthorId].includes(userId)),
+  );
+  const canPublish = Boolean(can('question.publish') || (isOwnQuestion && can('question.publish_own')));
+  const canApprovePublish = Boolean(canApprove && canPublish);
   const path = revision ? '/admin/questions/' + revision.questionId : '/admin/questions';
   const canSaveAndSubmit = editable && (revision ? dirty : can('question.edit_any') || can('question.edit_own'));
-  const canDirectPublish = Boolean(superadmin && canSaveAndSubmit && can('question.review') && can('question.publish'));
+  const canPublishDraftDirectly = Boolean(canSelfApprove && canReviewThis && canPublish);
+  const canDirectPublish = Boolean(canSaveAndSubmit && canPublishDraftDirectly);
   const reviewMode = revision?.status === 'IN_REVIEW' || revision?.status === 'APPROVED';
   const Details = reviewMode ? 'details' : 'div';
   const returnedNote = revision?.status === 'CHANGES_REQUESTED'
@@ -688,7 +696,7 @@ export function QuestionEditor({
             <>
               <Button
                 type="button"
-                variant={superadmin && can('question.review') && can('question.publish') ? 'outline' : 'default'}
+                variant={canPublishDraftDirectly ? 'outline' : 'default'}
                 disabled={busy}
                 onClick={() => transition('submit-review')}
                 className="gap-1.5"
@@ -696,7 +704,7 @@ export function QuestionEditor({
                 <Send className="w-3.5 h-3.5" />
                 <span>{t('submitReviewBtn')}</span>
               </Button>
-              {superadmin && can('question.review') && can('question.publish') && (
+              {canPublishDraftDirectly && (
                 <Button
                   type="button"
                   disabled={busy}
@@ -757,7 +765,7 @@ export function QuestionEditor({
             <p className="muted text-xs">{t('otherReviewerMustApprove')}</p>
           )}
 
-          {revision?.status === 'APPROVED' && can('question.publish') && (
+          {revision?.status === 'APPROVED' && canPublish && (
             <Button
               type="button"
               disabled={busy}

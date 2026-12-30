@@ -50,7 +50,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     await app.init();
     db = app.get(Database);
     await db.appUser.createMany({ data: Object.values(actors).map((id) => ({ id, firebaseUid: id, firebaseProjectId: project })) });
-    await db.userRole.create({ data: { userId: actors.staff, roleCode: 'ADMIN' } });
+    await db.userRole.create({ data: { userId: actors.staff, roleCode: 'SUPER_ADMIN' } });
   });
 
   afterAll(async () => {

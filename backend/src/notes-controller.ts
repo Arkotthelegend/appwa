@@ -91,7 +91,7 @@ export class NotesController {
   @Get('admin/notes')
   @ApiBearerAuth()
   @UseGuards(AuthGuard, PermissionGuard)
-  @Requires(p.questionRead)
+  @Requires(p.noteRead)
   async list() {
     const rows = new Map((await this.db.studyNote.findMany({ select: summary, orderBy: { createdAt: 'asc' } }))
       .map(row => [row.id, row]));
@@ -106,7 +106,7 @@ export class NotesController {
   @Get('admin/notes/:id')
   @ApiBearerAuth()
   @UseGuards(AuthGuard, PermissionGuard)
-  @Requires(p.questionRead)
+  @Requires(p.noteRead)
   async detail(@Param('id') id: string) {
     const row = await this.db.studyNote.findUnique({ where: { id }, select: { ...summary, working: true } });
     if (row) return row;
@@ -120,7 +120,7 @@ export class NotesController {
   @Post('admin/notes')
   @ApiBearerAuth()
   @UseGuards(AuthGuard, PermissionGuard)
-  @Requires(p.questionRead, p.create, p.publish)
+  @Requires(p.noteRead, p.noteManage)
   @BodyContract(change)
   async save(@CurrentUser() actor: Identity, @Body() body: unknown) {
     const input = read(change, body);

@@ -59,7 +59,7 @@ describe('AccountDeletion', () => {
 
   it('blocks staff accounts before calling Firebase or touching DB', async () => {
     const { db } = makeMockDb();
-    db.appUser.findUnique.mockResolvedValueOnce({ deletedAt: null, roles: [{ roleCode: 'ADMIN' }] });
+    db.appUser.findUnique.mockResolvedValueOnce({ deletedAt: null, roles: [{ roleCode: 'QUESTION_EDITOR' }] });
     const firebaseAuth = { deleteAccount: vi.fn(), signInWithPassword: vi.fn() };
     const service = new AccountDeletion(db as never, firebaseAuth as never, env);
 

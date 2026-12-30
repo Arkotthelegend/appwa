@@ -183,7 +183,8 @@ export function QuestionRegister({
   const action = filters.status === 'IN_REVIEW' ? 'approve' : filters.status === 'APPROVED' ? 'publish' : 'submit';
   const batch = batchActions[action];
   const BatchIcon = batch.icon;
-  const canApprovePublish = action === 'approve' && can('question.review') && can('question.publish');
+  const canApprovePublish =
+    action === 'approve' && ((can('question.review') && can('question.publish')) || can('question.publish_own'));
   const number = new Intl.NumberFormat(lang === 'my' ? 'my-MM' : 'en-US');
   const eligibleIds = new Set(list.items.filter((item) => action === 'submit'
     ? item.status === 'DRAFT' && !item.submissionBlocker &&

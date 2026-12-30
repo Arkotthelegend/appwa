@@ -114,12 +114,12 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     await db.appUser.createMany({ data: Object.entries(ids).map(([actor, id]) => ({ id, firebaseUid: prefix + actor, firebaseProjectId: project })) });
     await db.userRole.createMany({ data: [
       { userId: ids.root, roleCode: 'SUPER_ADMIN' }, { userId: ids.reviewer, roleCode: 'SUPER_ADMIN' },
-      { userId: ids.second, roleCode: 'SUPER_ADMIN' }, { userId: ids.support, roleCode: 'ADMIN' },
+      { userId: ids.second, roleCode: 'SUPER_ADMIN' }, { userId: ids.support, roleCode: 'QUESTION_EDITOR' },
       { userId: ids.referenceReviewer, roleCode: 'SUPER_ADMIN' },
       { userId: ids.membershipReviewer, roleCode: 'SUPER_ADMIN' },
       { userId: ids.productManager, roleCode: 'SUPER_ADMIN' },
       { userId: ids.planReviewer, roleCode: 'SUPER_ADMIN' },
-      { userId: ids.content, roleCode: 'ADMIN' },
+      { userId: ids.content, roleCode: 'QUESTION_EDITOR' },
     ] });
     const topic = await db.topic.create({ data: { name: 'Chapter 1', chapterNumber: 1, subject: { create: { name: 'ငွေပေးချေမှု ' + prefix } } } });
     subject = topic.subjectId;
@@ -423,8 +423,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('manual payments with PostgreS
     const submitted = await api().post('/v1/support/tickets').set(...auth('learner')).send(input).expect(201);
     expect((await api().post('/v1/support/tickets').set(...auth('learner')).send(input).expect(201)).body.id).toBe(submitted.body.id);
     const ticketPath = '/v1/admin/support/tickets/' + submitted.body.id;
-    const ordinaryInbox = await api().get('/v1/admin/support/tickets').set(...auth('support')).expect(200);
-    expect(ordinaryInbox.body.items).not.toContainEqual(expect.objectContaining({ id: submitted.body.id }));
+    await api().get('/v1/admin/support/tickets').set(...auth('support')).expect(403);
     await api().get(ticketPath).set(...auth('support')).expect(403);
     await api().patch(ticketPath).set(...auth('support')).send({ version: 1, status: 'IN_PROGRESS', assignedToId: ids.support }).expect(403);
     const tickets = await api().get('/v1/admin/support/tickets').set(...auth('root')).expect(200);

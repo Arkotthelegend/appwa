@@ -3162,10 +3162,23 @@ details.panel[open] { border-inline-start: 3px solid var(--reed-accent); }
   color: var(--reed-accent);
 }
 
-.account-avatar.is-admin {
+.account-avatar.is-admin,
+.account-avatar.is-question-editor {
   background: var(--reed-info-fill);
   border-color: var(--reed-info-line);
   color: var(--reed-info);
+}
+
+.account-avatar.is-question-author {
+  background: var(--reed-success-fill);
+  border-color: var(--reed-success-line);
+  color: var(--reed-success);
+}
+
+.account-avatar.is-notes-admin {
+  background: var(--reed-warning-fill);
+  border-color: var(--reed-warning-line);
+  color: var(--reed-warning);
 }
 
 .account-main {
@@ -3296,10 +3309,23 @@ details.panel[open] { border-inline-start: 3px solid var(--reed-accent); }
   color: var(--reed-accent);
 }
 
-.role-badge.is-admin {
+.role-badge.is-admin,
+.role-badge.is-question-editor {
   background: var(--reed-info-fill);
   border-color: var(--reed-info-line);
   color: var(--reed-info);
+}
+
+.role-badge.is-question-author {
+  background: var(--reed-success-fill);
+  border-color: var(--reed-success-line);
+  color: var(--reed-success);
+}
+
+.role-badge.is-notes-admin {
+  background: var(--reed-warning-fill);
+  border-color: var(--reed-warning-line);
+  color: var(--reed-warning);
 }
 
 .account-role-drawer {

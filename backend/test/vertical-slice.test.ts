@@ -70,12 +70,12 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       await db.appUser.update({ where: { id: accounts.upgrade }, data: { firebaseUid: 'upgrade', firebaseProjectId: project } });
     }
     await db.userRole.createMany({ data: [
-      { userId: accounts.editor, roleCode: 'ADMIN' },
-      { userId: accounts.reviewer, roleCode: 'ADMIN' },
+      { userId: accounts.editor, roleCode: 'QUESTION_AUTHOR' },
+      { userId: accounts.reviewer, roleCode: 'SUPER_ADMIN' },
       { userId: accounts.root, roleCode: 'SUPER_ADMIN' },
-      { userId: accounts.manager, roleCode: 'ADMIN' },
-      { userId: accounts.writer, roleCode: 'ADMIN' },
-      { userId: accounts.explainer, roleCode: 'ADMIN' },
+      { userId: accounts.manager, roleCode: 'SUPER_ADMIN' },
+      { userId: accounts.writer, roleCode: 'SUPER_ADMIN' },
+      { userId: accounts.explainer, roleCode: 'QUESTION_EDITOR' },
     ] });
   }, 30_000);
 
@@ -159,7 +159,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       const { body: admins } = await api.get(directory + '?admins=true').set(...authHeaders('manager')).expect(200)
         .expect('Cache-Control', 'no-store');
       expect(admins.items.filter(({ id }: { id: string }) => id === accounts.manager)).toEqual([
-        expect.objectContaining({ ...profile, roles: [{ roleCode: 'ADMIN' }] }),
+        expect.objectContaining({ ...profile, roles: [{ roleCode: 'SUPER_ADMIN' }] }),
       ]);
       expect(admins.items.every((item: { roles: unknown[] }) => item.roles.length > 0)).toBe(true);
       let after: string | undefined;
@@ -243,7 +243,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     const saved = (await api.put(questionUrl).set(...editor).send({ ...input, version: created.version }).expect(200)).body;
     await api.put(questionUrl).set(...editor).send({ ...input, version: created.version }).expect(409);
     const reviewed = (await api.post(transition).set(...editor).send({ version: saved.version, action: 'submit' }).expect(201)).body;
-    await api.post(questionUrl + '/approve').set(...editor).send({ version: reviewed.version }).expect(403);
+    await api.post(questionUrl + '/approve').set(...learner).send({ version: reviewed.version }).expect(403);
     await api.post('/v1/practice/sessions').set(...learner).send(startInput).expect(404);
     await api.post(transition).set(...admin).send({ version: reviewed.version, action: 'publish' }).expect(409);
     const approved = (await api.post(questionUrl + '/approve').set(...admin).send({ version: reviewed.version }).expect(201)).body;
@@ -314,15 +314,14 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
       return body.items as { questionId: string; version: number; reviewAction: string | null }[];
     }
     const pending = await list('IN_REVIEW');
-    expect(pending.find(({ questionId }) => questionId === ownDraft.questionId)?.reviewAction).toBeNull();
-    const items = pending.filter(({ reviewAction }) => reviewAction === 'approve')
+    expect(pending.find(({ questionId }) => questionId === ownDraft.questionId)?.reviewAction).toBe('approve');
+    const items = pending.filter(({ questionId }) => questionId !== ownDraft.questionId)
       .map(({ questionId, version }) => ({ questionId, version }));
     expect(items).toHaveLength(2);
-    await api.post(approve).set(...editor).send({ items }).expect(403);
+    await api.post(approve).set(...editor).send({ items: [{ questionId: ownDraft.questionId, version: ownDraft.version + 1 }] }).expect(403);
     await api.post(publish).set(...authHeaders('learner')).send({ items }).expect(403);
     await api.post(approve).set(...reviewer).send({ items: [items[0], items[0]] }).expect(400);
     await api.post(publish).set(...reviewer).send({ items }).expect(409);
-    await api.post(approve).set(...reviewer).send({ items: pending.map(({ questionId, version }) => ({ questionId, version })) }).expect(403);
     expect(await list('IN_REVIEW')).toEqual(pending);
 
     await api.post(approve).set(...reviewer).send({ items }).expect(201, { approved: 2 });
@@ -371,11 +370,15 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     }
 
     const own = await submitted(root, 'Superadmin ranked question ' + randomUUID());
-    const regular = await submitted(editor, 'Admin ranked question ' + randomUUID());
-    await api.post(regular.path + '/approve').set(...editor).send({ version: regular.version }).expect(403);
-    await api.post(regular.path + '/approve-publish').set(...editor).send({ version: regular.version }).expect(403);
+    const regular = await submitted(editor, 'Author public question ' + randomUUID(), false);
+    await api.post(own.path + '/approve').set(...editor).send({ version: own.version }).expect(404);
+    await api.post(own.path + '/approve-publish').set(...editor).send({ version: own.version }).expect(404);
     await api.post(questions + '/batch-approve-publish').set(...editor)
-      .send({ items: [{ questionId: regular.questionId, version: regular.version }] }).expect(403);
+      .send({ items: [{ questionId: own.questionId, version: own.version }] }).expect(404);
+    await api.get(questions).set(...editor).query({ status: 'IN_REVIEW', topicId: topic.id }).expect(200)
+      .expect(({ body }) => expect(body.items).toEqual(expect.arrayContaining([
+        expect.objectContaining({ questionId: regular.questionId, reviewAction: 'approve' }),
+      ])));
     await api.get(questions).set(...root).query({ status: 'IN_REVIEW', topicId: topic.id }).expect(200)
       .expect(({ body }) => expect(body.items).toEqual(expect.arrayContaining([
         expect.objectContaining({ questionId: own.questionId, reviewAction: 'approve' }),
@@ -408,25 +411,43 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     await api.post(batch).set(...root).send({ items: [regularItem] }).expect(201, { published: 1 });
   }, 30_000);
 
-  it('assigns one role and guards changes to Superadmin access', async () => {
+  it('assigns one specialist role and guards changes to Superadmin access', async () => {
     const api = request(app!.getHttpServer());
     const root = authHeaders('root');
-    const manager = authHeaders('manager');
+    const editorRole = authHeaders('explainer');
     const target = '/v1/admin/users/' + accounts.stranger + '/roles';
-    await api.post(target).set(...manager).send({ roleCode: 'SUPER_ADMIN' }).expect(403);
-    await api.post('/v1/admin/users/' + accounts.root + '/roles').set(...root).send({ roleCode: 'ADMIN' }).expect(403);
-    await api.post(target).set(...manager).send({ roleCode: 'ADMIN' }).expect(201);
+    await api.post(target).set(...editorRole).send({ roleCode: 'QUESTION_AUTHOR' }).expect(403);
+    await api.post('/v1/admin/users/' + accounts.root + '/roles').set(...root).send({ roleCode: 'QUESTION_EDITOR' }).expect(403);
     const learner = authHeaders('stranger');
-    await api.get('/v1/admin/explanation-assignments').set(...learner).expect(200);
+
+    await api.post(target).set(...root).send({ roleCode: 'QUESTION_AUTHOR' }).expect(201)
+      .expect({ userId: accounts.stranger, roles: [{ roleCode: 'QUESTION_AUTHOR' }] });
+    await api.get('/v1/admin/questions').set(...learner).expect(200);
+    await api.get('/v1/admin/notes').set(...learner).expect(403);
+    await api.get('/v1/admin/reports').set(...learner).expect(403);
     await api.get('/v1/admin/payments').set(...learner).expect(403);
+
+    await api.post(target).set(...root).send({ roleCode: 'QUESTION_EDITOR' }).expect(201)
+      .expect({ userId: accounts.stranger, roles: [{ roleCode: 'QUESTION_EDITOR' }] });
+    await api.get('/v1/admin/reports').set(...learner).expect(200);
+    await api.get('/v1/admin/explanation-assignments').set(...learner).expect(200);
+    await api.get('/v1/admin/notes').set(...learner).expect(403);
+    await api.get('/v1/admin/payments').set(...learner).expect(403);
+
+    await api.post(target).set(...root).send({ roleCode: 'NOTES_ADMIN' }).expect(201)
+      .expect({ userId: accounts.stranger, roles: [{ roleCode: 'NOTES_ADMIN' }] });
+    await api.get('/v1/admin/notes').set(...learner).expect(200);
+    await api.get('/v1/admin/grammar-notes/topics').set(...learner).expect(200);
+    await api.get('/v1/admin/questions').set(...learner).expect(403);
+    await api.get('/v1/admin/reports').set(...learner).expect(403);
+    await api.get('/v1/admin/payments').set(...learner).expect(403);
+
     await api.post(target).set(...root).send({ roleCode: 'SUPER_ADMIN' }).expect(201)
       .expect({ userId: accounts.stranger, roles: [{ roleCode: 'SUPER_ADMIN' }] });
     await api.get('/v1/admin/payments').set(...learner).expect(200);
-    await api.post(target).set(...manager).send({ roleCode: 'ADMIN' }).expect(403);
-    await api.delete(target + '/SUPER_ADMIN').set(...manager).expect(403);
-    await api.post(target).set(...root).send({ roleCode: 'ADMIN' }).expect(201);
-    await api.get('/v1/admin/payments').set(...learner).expect(403);
-    await api.delete(target + '/ADMIN').set(...manager).expect(200);
+    await api.delete(target + '/SUPER_ADMIN').set(...editorRole).expect(403);
+    await api.delete(target + '/SUPER_ADMIN').set(...root).expect(200);
+    await api.get('/v1/admin/notes').set(...learner).expect(403);
     await api.get('/v1/admin/explanation-assignments').set(...learner).expect(403);
     const history = (await api.get('/v1/admin/audit-logs').set(...root).expect(200)).body.items;
     expect(history.map((entry: { action: string }) => entry.action)).toEqual(expect.arrayContaining(['admin.role.grant', 'admin.role.revoke']));

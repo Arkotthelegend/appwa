@@ -1,5 +1,13 @@
 # Deployment
 
+## Specialist admin roles
+
+Before deploying the four-role RBAC update (`SUPER_ADMIN`, `QUESTION_EDITOR`, `QUESTION_AUTHOR`, `NOTES_ADMIN`), back up the database and verify at least one active `SUPER_ADMIN` can sign in. Apply migration `20261230000000_specialist_admin_roles` in the same maintenance window as the matching API and Admin CMS releases:
+
+- Adds `note.read`, `note.manage`, `question.self_approve`, and `question.publish_own`.
+- Creates `QUESTION_EDITOR`, `QUESTION_AUTHOR`, and `NOTES_ADMIN`, migrates any existing non-`SUPER_ADMIN` staff assignments (including legacy `ADMIN`) to `QUESTION_EDITOR`, removes the legacy `ADMIN` role, and refreshes `"RolePermission"` rows for all four roles.
+- Afterwards, use **Accounts** as a Superadmin to reassign staff accounts to **Question Author**, **Notes Admin**, or **Superadmin** as needed. Operator CLI grants now use `npm run db:grant-admin -- <UUID> [QUESTION_EDITOR|QUESTION_AUTHOR|NOTES_ADMIN]`.
+
 ## Subject notes
 
 Apply migration `20261223000000_study_notes` before deploying the API and Admin. Verify the 198 initial topics at **Content → Notes**, then distribute one compatible Android update. Older versions keep their packaged notes. Publish subsequent edits from the CMS without rebuilding the APK. To remove a publication, archive it and allow devices to sync. Rolling back the server alone leaves downloaded notes on devices.

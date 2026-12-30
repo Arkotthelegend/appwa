@@ -408,14 +408,29 @@ function AccountRow({
     : null;
 
   const path = '/admin/users/' + user.id + '/roles';
-  const canEdit = !self && (superadmin || assigned !== 'SUPER_ADMIN');
-  const grantable = superadmin ? ['ADMIN', 'SUPER_ADMIN'] : ['ADMIN'];
-  const roleName = (code: string) => code === 'SUPER_ADMIN' ? t('superadminRole') : t('adminRole');
+  const canEdit = !self && superadmin;
+  const grantable = superadmin ? ['QUESTION_EDITOR', 'QUESTION_AUTHOR', 'NOTES_ADMIN', 'SUPER_ADMIN'] : [];
+  const roleName = (code: string) =>
+    code === 'SUPER_ADMIN'
+      ? t('superadminRole')
+      : code === 'QUESTION_EDITOR'
+        ? t('questionEditorRole')
+        : code === 'QUESTION_AUTHOR'
+          ? t('questionAuthorRole')
+          : code === 'NOTES_ADMIN'
+            ? t('notesAdminRole')
+            : t('adminRole');
   const avatarClass = assigned === 'SUPER_ADMIN'
     ? 'is-superadmin'
-    : assigned === 'ADMIN'
-      ? 'is-admin'
-      : 'is-learner';
+    : assigned === 'QUESTION_EDITOR'
+      ? 'is-question-editor'
+      : assigned === 'QUESTION_AUTHOR'
+        ? 'is-question-author'
+        : assigned === 'NOTES_ADMIN'
+          ? 'is-notes-admin'
+          : assigned
+            ? 'is-admin'
+            : 'is-learner';
 
   async function change(grant: boolean, code: string) {
     setBusy(true);

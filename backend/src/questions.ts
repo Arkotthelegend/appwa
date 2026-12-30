@@ -5,7 +5,7 @@ import { codesFor, requireCode, staffAccessFor } from './auth';
 import { read } from './contracts';
 import { Database } from './database';
 import { ALL_CURRICULUM_SUBJECTS, allowedApplicabilities, SCHOOL_GRADES } from './curriculum';
-import { permissions as p, rankedBankAccess } from './permissions';
+import { canApproveQuestion, canPublishQuestion, canSelfApprove, permissions as p, rankedBankAccess } from './permissions';
 import type { z } from 'zod';
 import type { classification as classificationInput } from './payment-contracts';
 import { readableSql } from './entitlements';
@@ -168,9 +168,11 @@ export class Questions {
       const { authorId, editorId, explanationAuthorId, approvedAt, reviewerId, ...fields } = headRevision;
       const submissionBlocker = fields.status === 'DRAFT' ? (assignments.length ? 'assigned' : null) : null;
       const currentAssignment = !assignments.length || assignments[0]?.workingRevisionId === fields.id;
-      const reviewAction = currentAssignment && fields.status === 'IN_REVIEW' && codes.includes(p.review) &&
-        (superadmin || independentReviewer({ authorId, editorId, explanationAuthorId }, actorId)) ? 'approve'
-        : currentAssignment && fields.status === 'APPROVED' && codes.includes(p.publish) && approvedAt && reviewerId ? 'publish'
+      const reviewAction = currentAssignment && fields.status === 'IN_REVIEW' &&
+        canApproveQuestion(codes, creatorId, actorId) &&
+        (canSelfApprove(codes, superadmin) || independentReviewer({ authorId, editorId, explanationAuthorId }, actorId)) ? 'approve'
+        : currentAssignment && fields.status === 'APPROVED' &&
+          canPublishQuestion(codes, creatorId, actorId) && approvedAt && reviewerId ? 'publish'
           : null;
       return [{ ...fields, questionId: id, topicId, creatorId, submissionBlocker, reviewAction }];
     });
@@ -296,12 +298,17 @@ export class Questions {
       const staff = await staffAccessFor(tx, actorId);
       const { permissions: codes, superadmin } = staff;
       if (action === 'approve-publish') {
-        requireCode(codes, p.review);
-        requireCode(codes, p.publish);
+        if (!((codes.includes(p.review) && codes.includes(p.publish)) || codes.includes(p.publishOwn))) {
+          throw new ForbiddenException('Permission required');
+        }
       } else if (action === 'approve') {
-        requireCode(codes, p.review);
+        if (!codes.includes(p.review) && !codes.includes(p.publishOwn)) {
+          throw new ForbiddenException('Permission required');
+        }
       } else if (action === 'publish') {
-        requireCode(codes, p.publish);
+        if (!codes.includes(p.publish) && !codes.includes(p.publishOwn)) {
+          throw new ForbiddenException('Permission required');
+        }
       }
 
       const sorted = [...items].sort((a, b) => a.questionId.localeCompare(b.questionId));
@@ -351,12 +358,22 @@ export class Questions {
           if (assignment) throw new ConflictException('This draft is assigned to an explanation writer');
           if (latest.status !== expectedStatus) throw new ConflictException('This action is unavailable for the current revision');
         } else {
+          if (action === 'approve' && !canApproveQuestion(codes, question.creatorId, actorId)) {
+            throw new ForbiddenException('Permission required');
+          }
+          if (action === 'publish' && !canPublishQuestion(codes, question.creatorId, actorId)) {
+            throw new ForbiddenException('Permission required');
+          }
+          if (action === 'approve-publish' && (!canApproveQuestion(codes, question.creatorId, actorId) ||
+            !canPublishQuestion(codes, question.creatorId, actorId))) {
+            throw new ForbiddenException('Permission required');
+          }
           if (latest.status !== expectedStatus) throw new ConflictException('This action is unavailable for the current revision');
           if (assignment && assignment.workingRevisionId !== latest.id) throw new ConflictException('The assignment is stale');
         }
 
         const selfApproval = (action === 'approve' || action === 'approve-publish') && !independentReviewer(latest, actorId);
-        if (selfApproval && !superadmin) {
+        if (selfApproval && !canSelfApprove(codes, superadmin)) {
           throw new ForbiddenException('A different reviewer must approve this revision');
         }
         if (action === 'publish' && (!latest.approvedAt || !latest.reviewerId)) {
@@ -523,8 +540,10 @@ export class Questions {
     note?: string, assignmentId?: string): Promise<Revision> {
     const staff = await staffAccessFor(tx, actorId);
     if (action !== 'approve-publish') return this.applyTransition(tx, latest, action, actorId, staff, note, assignmentId);
-    requireCode(staff.permissions, p.review);
-    requireCode(staff.permissions, p.publish);
+    if (!canApproveQuestion(staff.permissions, latest.question.creatorId, actorId) ||
+        !canPublishQuestion(staff.permissions, latest.question.creatorId, actorId)) {
+      throw new ForbiddenException('Permission required');
+    }
     const approved = await this.applyTransition(tx, latest, 'approve', actorId, staff, note);
     return this.applyTransition(tx, approved, 'publish', actorId, staff);
   }
@@ -545,8 +564,12 @@ export class Questions {
     } else if (action === 'submit' || action === 'revise') {
       this.checkEditor(codes, latest, actorId);
       if (assignment) throw new ConflictException('This draft is assigned to an explanation writer');
+    } else if (action === 'approve') {
+      if (!canApproveQuestion(codes, latest.question.creatorId, actorId)) throw new ForbiddenException('Permission required');
+    } else if (action === 'publish') {
+      if (!canPublishQuestion(codes, latest.question.creatorId, actorId)) throw new ForbiddenException('Permission required');
     } else {
-      requireCode(codes, action === 'publish' ? p.publish : action === 'archive' ? p.archive : p.review);
+      requireCode(codes, action === 'archive' ? p.archive : p.review);
     }
 
     if (action === 'revise') {
@@ -567,7 +590,7 @@ export class Questions {
     const expected = { submit: 'DRAFT', return: 'IN_REVIEW', approve: 'IN_REVIEW', publish: 'APPROVED' } as const;
     if (latest.status !== expected[action]) throw new ConflictException('This action is unavailable for the current revision');
     const selfApproval = action === 'approve' && !independentReviewer(latest, actorId);
-    if (selfApproval && !superadmin) {
+    if (selfApproval && !canSelfApprove(codes, superadmin)) {
       throw new ForbiddenException('A different reviewer must approve this revision');
     }
     if (assignment && assignment.workingRevisionId !== latest.id) throw new ConflictException('The assignment is stale');

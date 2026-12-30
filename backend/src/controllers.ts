@@ -128,13 +128,15 @@ export class AdminController {
     const codes = user.permissions ?? await this.access.codes(user.id);
     const canRead = codes.includes(p.questionRead);
     const showRanked = rankedBankAccess(codes);
-    const canPublish = codes.includes(p.publish);
+    const canReviewAll = codes.includes(p.review);
+    const canPublishAll = codes.includes(p.publish);
+    const canPublishOwn = codes.includes(p.publishOwn);
     const canReadPayments = codes.includes(p.paymentRead);
     const bank = showRanked ? {} : { rankedOnly: false };
     const day = yangonDay(new Date());
 
     const [[content], [ops], recent] = await Promise.all([
-      this.db.$queryRaw<{
+      canRead ? this.db.$queryRaw<{
         subjects: number; questions: number; published: number; drafts: number; awaitingReview: number; approved: number;
       }[]>`
         SELECT
@@ -142,11 +144,17 @@ export class AdminController {
           count(*)::int AS questions,
           count(*) FILTER (WHERE q."publishedRevisionId" IS NOT NULL)::int AS published,
           count(*) FILTER (WHERE r.status IN ('DRAFT', 'CHANGES_REQUESTED'))::int AS drafts,
-          count(*) FILTER (WHERE (${showRanked} OR NOT q."rankedOnly") AND r.status = 'IN_REVIEW')::int AS "awaitingReview",
-          count(*) FILTER (WHERE ${canPublish} AND (${showRanked} OR NOT q."rankedOnly") AND r.status = 'APPROVED')::int AS approved
+          count(*) FILTER (WHERE (
+            (${canReviewAll} AND (${showRanked} OR NOT q."rankedOnly"))
+            OR (${canPublishOwn} AND NOT q."rankedOnly" AND q."creatorId" = ${user.id}::uuid)
+          ) AND r.status = 'IN_REVIEW')::int AS "awaitingReview",
+          count(*) FILTER (WHERE (
+            (${canPublishAll} AND (${showRanked} OR NOT q."rankedOnly"))
+            OR (${canPublishOwn} AND NOT q."rankedOnly" AND q."creatorId" = ${user.id}::uuid)
+          ) AND r.status = 'APPROVED')::int AS approved
         FROM "Question" q
         LEFT JOIN "QuestionRevision" r ON r.id = q."headRevisionId"
-      `,
+      ` : Promise.resolve([undefined]),
       this.db.$queryRaw<{
         totalUsers: number; totalAdmins: number; dailyOnlineUsers: number;
         openReports: number; assignedReports: number; assignedExplanations: number;
@@ -169,12 +177,12 @@ export class AdminController {
       }) : Promise.resolve([]),
     ]);
 
-    const subjects = content?.subjects ?? 0;
-    const questions = content?.questions ?? 0;
-    const published = content?.published ?? 0;
-    const drafts = content?.drafts ?? 0;
-    const awaitingReview = content?.awaitingReview ?? 0;
-    const approved = canPublish ? (content?.approved ?? 0) : 0;
+    const subjects = canRead ? (content?.subjects ?? 0) : 0;
+    const questions = canRead ? (content?.questions ?? 0) : 0;
+    const published = canRead ? (content?.published ?? 0) : 0;
+    const drafts = canRead ? (content?.drafts ?? 0) : 0;
+    const awaitingReview = canRead ? (content?.awaitingReview ?? 0) : 0;
+    const approved = canRead && (canPublishAll || canPublishOwn) ? (content?.approved ?? 0) : 0;
     const openReports = codes.includes(p.readReport) ? (ops?.openReports ?? 0) : null;
     const assignedExplanations = codes.includes(p.explanation) ? (ops?.assignedExplanations ?? 0) : 0;
     const assignedReports = codes.includes(p.readReport) ? (ops?.assignedReports ?? 0) : 0;
@@ -291,21 +299,21 @@ export class AdminController {
   }
 
   @Post('questions/batch-approve')
-  @Requires(p.review)
+  @RequiresAny(p.review, p.publishOwn)
   @BodyContract(batchInput)
   async batchApprove(@CurrentUser() user: Identity, @Body() body: unknown) {
     return { approved: await this.questions.batchTransition(read(batchInput, body).items, 'approve', user.id) };
   }
 
   @Post('questions/batch-approve-publish')
-  @Requires(p.review, p.publish)
+  @RequiresAny(p.publish, p.publishOwn)
   @BodyContract(batchInput)
   async batchApprovePublish(@CurrentUser() user: Identity, @Body() body: unknown) {
     return { published: await this.questions.batchTransition(read(batchInput, body).items, 'approve-publish', user.id) };
   }
 
   @Post('questions/batch-publish')
-  @Requires(p.publish)
+  @RequiresAny(p.publish, p.publishOwn)
   @BodyContract(batchInput)
   async batchPublish(@CurrentUser() user: Identity, @Body() body: unknown) {
     return { published: await this.questions.batchTransition(read(batchInput, body).items, 'publish', user.id) };
@@ -364,14 +372,14 @@ export class AdminController {
   }
 
   @Post('questions/:questionId/approve')
-  @Requires(p.review)
+  @RequiresAny(p.review, p.publishOwn)
   @BodyContract(decisionInput)
   approve(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
     return this.decision(user.id, questionId, 'approve', read(decisionInput, body));
   }
 
   @Post('questions/:questionId/approve-publish')
-  @Requires(p.review, p.publish)
+  @RequiresAny(p.publish, p.publishOwn)
   @BodyContract(decisionInput)
   approvePublish(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
     return this.decision(user.id, questionId, 'approve-publish', read(decisionInput, body));
@@ -385,7 +393,7 @@ export class AdminController {
   }
 
   @Post('questions/:questionId/publish')
-  @Requires(p.publish)
+  @RequiresAny(p.publish, p.publishOwn)
   @BodyContract(decisionInput)
   publish(@CurrentUser() user: Identity, @Param('questionId') questionId: string, @Body() body: unknown) {
     return this.decision(user.id, questionId, 'publish', read(decisionInput, body));

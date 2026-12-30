@@ -2,6 +2,11 @@
 
 ## Specialist admin roles rollout, December 30, 2026
 
+- **Google sign-in & admin-only gate (`7d36c88`, deployed to `https://reed-774b9.web.app`):**
+  - Added **Continue with Google** (`GoogleAuthProvider`, `prompt: 'select_account'`, `browserPopupRedirectResolver`, `authDomain` defaulting to `<projectId>.firebaseapp.com`) to `admin-web` with bilingual error messages (`auth/popup-blocked`, `auth/unauthorized-domain`, general failures; silent cancel on popup close).
+  - Moved initial `GET /me` verification into `SessionGate` before mounting `<Workspace>` so accounts without `admin:read` are immediately signed out back to the login screen with a bilingual admin-only notice (applies to both Email/Password and Google sign-in, plus mid-session focus revocation checks; transient errors show **Retry** / **Sign out** without signing out valid admins).
+  - Deployed Firebase `hosting:admin` (`112` files, `index-C1OnYPN2.js`, `index-uZI4e7Oo.css`). Live probes: `GET https://reed-774b9.web.app/` → `200` (contains `index-C1OnYPN2.js`), `GET /assets/index-C1OnYPN2.js` → `200` (contains `Continue with Google`, `select_account`, `Only accounts with an assigned admin role`, `firebaseapp.com`).
+  - Pending manual check: confirm `reed-774b9.web.app` and `reed-admin.onrender.com` are listed in Firebase Console → Authentication → Settings → Authorized domains (agent browser paused at Google sign-in).
 - **Scope (`835db45`):** Replaced the legacy two-role (`SUPER_ADMIN`, `ADMIN`) model with four single-role specialist assignments: `SUPER_ADMIN` (full access, 35 permissions), `QUESTION_EDITOR` (မေးခွန်းပြုပြင်သူ — fix/repair/self-publish/archive public & ranked questions + triage Question reports, 13 permissions), `QUESTION_AUTHOR` (မေးခွန်းထည့်သူ — create & self-publish own public questions only, 5 permissions), and `NOTES_ADMIN` (မှတ်စုစီမံသူ — Subject notes & Grammar notes only, 3 permissions). Added `question.self_approve`, `question.publish_own`, `note.read`, and `note.manage`.
 - **Supabase migration (`20261230000000_specialist_admin_roles`, `quiz` schema on `gfdyftldrsvsqchrucnx`):**
   - Pre-check confirmed `2` `SUPER_ADMIN` accounts and migration absent.

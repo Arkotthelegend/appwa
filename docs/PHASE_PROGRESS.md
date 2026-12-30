@@ -1,5 +1,17 @@
 # Phase progress
 
+## Specialist admin roles rollout, December 30, 2026
+
+- **Scope (`835db45`):** Replaced the legacy two-role (`SUPER_ADMIN`, `ADMIN`) model with four single-role specialist assignments: `SUPER_ADMIN` (full access, 35 permissions), `QUESTION_EDITOR` (မေးခွန်းပြုပြင်သူ — fix/repair/self-publish/archive public & ranked questions + triage Question reports, 13 permissions), `QUESTION_AUTHOR` (မေးခွန်းထည့်သူ — create & self-publish own public questions only, 5 permissions), and `NOTES_ADMIN` (မှတ်စုစီမံသူ — Subject notes & Grammar notes only, 3 permissions). Added `question.self_approve`, `question.publish_own`, `note.read`, and `note.manage`.
+- **Supabase migration (`20261230000000_specialist_admin_roles`, `quiz` schema on `gfdyftldrsvsqchrucnx`):**
+  - Pre-check confirmed `2` `SUPER_ADMIN` accounts and migration absent.
+  - Applied migration cleanly (checksum `1fc5056e58e3e307887ccac666deb96e63ab8812a50dfae21d6fd0b133ba6fb8`, `finished_at: 2026-12-30 13:05:10.944276+00`).
+  - Post-check: `AdminRole` = `NOTES_ADMIN`, `QUESTION_AUTHOR`, `QUESTION_EDITOR`, `SUPER_ADMIN`; `RolePermission` = `NOTES_ADMIN: 3`, `QUESTION_AUTHOR: 5`, `QUESTION_EDITOR: 13`, `SUPER_ADMIN: 35`; `UserRole` = `SUPER_ADMIN: 2` (0 legacy `ADMIN`).
+- **Render API (`dep-dcqg3e0u01pc73e9ni5g`):** Auto-deployed commit `835db45828d46033632782ce71c9233cb7185376` (`Live`, `Dec 30, 2026 13:06:00 UTC`). Probes: `GET /health/ready` → `200 {"status":"ok"}`, `GET /v1/admin/notes` → `401`, `GET /v1/admin/grammar-notes/topics` → `401`, CORS `OPTIONS /v1/admin/notes` (`Origin: https://reed-774b9.web.app`) → `204` (`ACAO: https://reed-774b9.web.app`).
+- **Firebase Admin (`https://reed-774b9.web.app`):** Deployed `112` files (`index-KdfxhGvr.js`, `AccountsAuditDesk-CzbJEwL9.js`, `AdminOverview-CHZI2Zlk.js`, `QuestionEditor-5jYZkFtv.js`, `QuestionRegister-Be6DzhVS.js`, `GitHubQuestionImport-Dq39gVob.js`). Probes: `GET /` → `200` (contains `index-KdfxhGvr.js`), `GET /assets/AccountsAuditDesk-CzbJEwL9.js` → `200` (contains `QUESTION_EDITOR`, `QUESTION_AUTHOR`, `NOTES_ADMIN`).
+- **Local verification:** `backend` `npm run lint`, `npm run build`, and `admin-web` `npm run build` exited 0; `backend` `npx vitest run` passed `233` tests (including all `7` new tests in `test/admin-roles.test.ts`; `104` DB integration tests skipped without `RUN_DB_TESTS=1`; `1` unrelated pre-existing `test/question-bank-migration.test.ts` pinned-clone SHA mismatch `b3cd3ec8...` vs `7f63e7cd...`).
+- **Remaining:** Optional manual redeploy of the Render Admin mirror (`reed-admin.onrender.com`) and signed-in UI verification when assigning new specialist accounts in **Accounts**.
+
 ## Free-tier Daily Exam tuning, 9:00 PM leaderboard & security hardening, December 27, 2026
 
 - **Zero-mid-exam-write Daily Exam batch submit (`contracts.ts`, `learning-controller.ts`, `learning-sessions.ts`, `daily-exam-controller.ts`, `daily-exam-scheduler.ts`, `ExamWrites.kt`, `PracticeViewModel.kt`):**

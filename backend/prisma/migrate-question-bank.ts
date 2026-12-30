@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient, type QuestionType } from '@prisma/client';
 import {
   ALL_GRADES,
   ALL_SUBJECTS,
@@ -329,27 +329,37 @@ async function applyReplacement(
     topicIds.set(key, row.id);
   }
 
-  // 3. Load existing questions per topic to guarantee idempotency across re-runs
-  const existingRows = await db.questionRevision.findMany({
-    where: {
-      question: { rankedOnly: false },
-      status: { not: 'ARCHIVED' },
-    },
-    select: {
-      topicId: true,
-      type: true,
-      tags: true,
-      prompt: true,
-      options: { where: { isCorrect: true }, select: { text: true } },
-    },
-  });
+  // 3. Load existing questions per topic in a single SQL query (avoids Prisma's 32,767 IN-clause bind limit)
+  const existingRows = await db.$queryRaw<
+    Array<{
+      topicId: string;
+      type: QuestionType;
+      tags: string[];
+      prompt: string;
+      correctTexts: string[];
+    }>
+  >`
+    SELECT
+      r."topicId",
+      r.type,
+      r.tags,
+      r.prompt,
+      coalesce(array_agg(o.text ORDER BY o.position) FILTER (WHERE o."isCorrect"), ARRAY[]::text[]) AS "correctTexts"
+    FROM "QuestionRevision" r
+    JOIN "Question" q ON q.id = r."questionId"
+    LEFT JOIN "QuestionOption" o ON o."revisionId" = r.id AND o."isCorrect" = true
+    WHERE q."rankedOnly" = false
+      AND r.status <> 'ARCHIVED'
+      ${onlyFillBlank ? Prisma.sql`AND 'fill-blank' = ANY(r.tags)` : Prisma.empty}
+    GROUP BY r.id, r."topicId", r.type, r.tags, r.prompt
+  `;
 
   const existingByKey = new Map<string, string>();
   for (const rev of existingRows) {
     const revType = effectiveType({ type: rev.type, tags: rev.tags });
     const norm = revType === 'FILL_BLANK' ? blankAnswerNormalize : canonical;
     const pKey = JSON.stringify([rev.topicId, revType, canonical(rev.prompt)]);
-    const aKey = JSON.stringify(rev.options.map((o) => norm(o.text)).sort());
+    const aKey = JSON.stringify(rev.correctTexts.map((text) => norm(text)).sort());
     existingByKey.set(pKey, aKey);
   }
 

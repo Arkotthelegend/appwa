@@ -580,6 +580,11 @@ export class PracticeController {
     return imageResponse(await this.assets.practiceRead(user.id, read(id, sessionId), read(id, itemId), read(id, assetId)));
   }
 
+  @Get('practice/revisions/:revisionId/assets/:assetId')
+  async revisionAsset(@CurrentUser() user: Identity, @Param('revisionId') revisionId: string, @Param('assetId') assetId: string) {
+    return imageResponse(await this.assets.revisionRead(user.id, read(id, revisionId), read(id, assetId)));
+  }
+
   @Get('practice/sessions/:sessionId')
   result(@CurrentUser() user: Identity, @Param('sessionId') sessionId: string) {
     return this.practice.result(user.id, read(id, sessionId));

@@ -69,6 +69,7 @@ data class Subject(
     val chapterNumber: Int? = null,
     val locked: Boolean = false,
     val practiceOptions: List<PracticeOption>? = null,
+    val contentVersion: String? = null,
 )
 data class Choice(val id: String, val text: String)
 data class Question(
@@ -88,6 +89,42 @@ data class PracticeInput(val subjectId: String, val requestId: String, val quest
     val retrySessionId: String? = null,
     val bank: String? = null, val quizType: String? = null, val subsection: String? = null)
 data class AnswerInput(val optionIds: List<String>?, val text: String? = null)
+data class PoolQuestion(
+    val revisionId: String,
+    val questionId: String,
+    val prompt: String,
+    val type: String,
+    val fillBlank: Boolean = false,
+    val explanation: String,
+    val image: Diagram? = null,
+    val explanationImage: Diagram? = null,
+    val options: List<OfflineOption>,
+    val bookmarked: Boolean = false,
+)
+data class PracticePoolResponse(
+    val unchanged: Boolean = false,
+    val version: String,
+    val topicVersion: String,
+    val subject: Subject,
+    val topic: Subject,
+    val count: Int,
+    val totalCount: Int = count,
+    val items: List<PoolQuestion> = emptyList(),
+)
+data class PracticeCommitItem(
+    val itemId: String,
+    val revisionId: String,
+    val optionIds: List<String>? = null,
+    val text: String? = null,
+    val answeredAt: String? = null,
+)
+data class PracticeCommitRequest(
+    val sessionId: String,
+    val subjectId: String,
+    val startedAt: String,
+    val completedAt: String? = null,
+    val items: List<PracticeCommitItem>,
+)
 data class ReportInput(val revisionId: String, val reason: String, val details: String?)
 data class ReportedRevision(val questionId: String, val prompt: String, val number: Int)
 data class LearnerReport(
@@ -273,6 +310,31 @@ interface PracticeApi {
     suspend fun count(@Header("Authorization") bearer: String, @Query("subjectId") subjectId: String,
         @Query("topicIds") topics: String?, @Query("bank") bank: String? = null,
         @Query("quizType") quizType: String? = null, @Query("subsection") subsection: String? = null): Availability
+
+    @GET("v1/practice/pool")
+    suspend fun practicePool(
+        @Header("Authorization") bearer: String,
+        @Query("subjectId") subjectId: String,
+        @Query("topicId") topicId: String,
+        @Query("bank") bank: String? = null,
+        @Query("quizType") quizType: String? = null,
+        @Query("subsection") subsection: String? = null,
+        @Query("knownVersion") knownVersion: String? = null,
+    ): PracticePoolResponse
+
+    @POST("v1/practice/sessions/commit")
+    suspend fun commitPractice(
+        @Header("Authorization") bearer: String,
+        @Body input: PracticeCommitRequest,
+    ): LearningSession
+
+    @Streaming
+    @GET("v1/practice/revisions/{revisionId}/assets/{assetId}")
+    suspend fun revisionImage(
+        @Header("Authorization") bearer: String,
+        @Path("revisionId") revisionId: String,
+        @Path("assetId") assetId: String,
+    ): ResponseBody
 
     @POST("v1/practice/sessions")
     suspend fun start(@Header("Authorization") bearer: String, @Body input: PracticeInput): PracticeSession

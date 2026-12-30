@@ -65,6 +65,35 @@ export const countQuery = z.strictObject({
   topicIds: z.string().transform((value) => value.split(',')).pipe(uniqueList(id, 50)).optional(),
   difficulties: z.string().transform((value) => value.split(',')).pipe(uniqueList(difficulty, 3)).optional(),
 });
+export const practicePoolQuery = z.strictObject({
+  ...practiceFilters,
+  subjectId: id,
+  topicId: id,
+  knownVersion: z.string().trim().min(1).max(64).optional(),
+});
+export const practiceCommitItem = z.strictObject({
+  itemId: id,
+  revisionId: id,
+  optionIds: uniqueList(id, 8).optional(),
+  text: z.string().trim().min(1).max(400).optional(),
+  answeredAt: z.iso.datetime({ offset: true }).optional(),
+}).refine(
+  ({ optionIds, text }) => !(optionIds !== undefined && text !== undefined),
+  'Provide either optionIds or text, not both',
+);
+export const practiceCommitInput = z.strictObject({
+  sessionId: id,
+  subjectId: id,
+  startedAt: z.iso.datetime({ offset: true }),
+  completedAt: z.iso.datetime({ offset: true }).optional(),
+  items: z.array(practiceCommitItem).min(1).max(50),
+}).refine(
+  ({ items }) => new Set(items.map((item) => item.itemId)).size === items.length,
+  'Duplicate practice item',
+).refine(
+  ({ items }) => new Set(items.map((item) => item.revisionId)).size === items.length,
+  'Duplicate practice revision',
+);
 export const examAnswerInput = z.strictObject({ optionIds: uniqueList(id, 8).optional(), marked: z.boolean().optional() });
 const submittedAnswerList = z.array(z.strictObject({ itemId: id, optionIds: uniqueList(id, 8) })).max(200)
   .refine(rows => new Set(rows.map(row => row.itemId)).size === rows.length, 'Duplicate exam item');
@@ -78,6 +107,8 @@ export const activeQuery = z.strictObject({ mode: z.enum(['PRACTICE', 'EXAM']) }
 export type LearningFilters = z.infer<typeof countQuery>;
 export type LearningStart = z.infer<typeof startInput>;
 export type CollectionStart = z.infer<typeof collectionInput>;
+export type PracticePoolQuery = z.infer<typeof practicePoolQuery>;
+export type PracticeCommitInput = z.infer<typeof practiceCommitInput>;
 export const practiceSubjectQuery = z.strictObject({ bank, multiple: z.enum(['true', 'false']).optional() });
 
 export function read<T>(schema: z.ZodType<T>, input: unknown): T {

@@ -102,18 +102,21 @@ class RemoveOfflineDifficulty : AutoMigrationSpec
 @Database(
     entities = [CachedQuestion::class, OutboxEntry::class, OfflinePack::class, OfflinePackQuestion::class, OfflineTransfer::class,
         OfflinePackAsset::class, OfflineSession::class, OfflineSessionItem::class, OfflineBookmark::class,
-        OfflineSyncState::class, OfflineQuestionAllowance::class],
-    version = 6, exportSchema = true, autoMigrations = [
+        OfflineSyncState::class, OfflineQuestionAllowance::class,
+        CachedPracticeScope::class, CachedPracticeQuestion::class, PendingPracticeCommit::class],
+    version = 7, exportSchema = true, autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4, spec = RemoveOfflineDifficulty::class),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7),
     ],
 )
 abstract class LocalDatabase : RoomDatabase() {
     abstract fun cache(): CacheDao
     abstract fun outbox(): OutboxDao
     abstract fun offline(): OfflineDao
+    abstract fun practicePool(): PracticePoolDao
 }
 
 @HiltWorker
@@ -123,8 +126,11 @@ class CachePruneWorker @AssistedInject constructor(
     private val database: LocalDatabase,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): WorkResult {
+        val now = System.currentTimeMillis()
         val week = 7 * 24 * 60 * 60 * 1000L
-        database.cache().prune(System.currentTimeMillis() - week)
+        val month = 30L * 24 * 60 * 60 * 1000L
+        database.cache().prune(now - week)
+        database.practicePool().pruneUnusedScopes(now - month)
         return WorkResult.success()
     }
 }

@@ -1,11 +1,11 @@
 import { BadRequestException, ConflictException, ForbiddenException, GoneException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { LearningMode, Prisma } from '@prisma/client';
 import type { z } from 'zod';
-import type { examInput, examSubmitInput } from './contracts';
+import type { examInput, examSubmitInput, PracticeCommitInput } from './contracts';
 import { Curriculum } from './curriculum';
 import { Database } from './database';
 import { catalogLabel, chooseRevisions, retryRevisions } from './learning-catalog';
-import { gradeChoices, itemView, updateProgress } from './practice';
+import { blankChoice, gradeChoices, itemView, updateProgress } from './practice';
 import { scoringRules } from './competition-rules';
 import { DAILY_EXAM_SUBMIT_GRACE_MS } from './daily-exam-rules';
 import { readableRevision } from './entitlements';
@@ -113,6 +113,99 @@ export class LearningSessions {
       }
       return this.view(tx, session, now);
     });
+  }
+
+  commitPractice(userId: string, input: PracticeCommitInput) {
+    return this.db.serializable(async (tx) => {
+      const existing = await tx.practiceSession.findUnique({
+        where: { id: input.sessionId },
+        select: { id: true, userId: true, subjectId: true, mode: true, completedAt: true },
+      });
+      if (existing) {
+        if (existing.userId !== userId || existing.subjectId !== input.subjectId || existing.mode !== 'PRACTICE' || !existing.completedAt) {
+          throw new ConflictException('Start a new practice request');
+        }
+        return this.view(tx, await this.owned(tx, userId, input.sessionId, 'PRACTICE'), await this.clock.now(tx));
+      }
+      await this.curriculum.assertSubjectEligible(tx, userId, input.subjectId);
+      const now = await this.clock.now(tx);
+      const revisionIds = input.items.map((item) => item.revisionId);
+      const itemIds = input.items.map((item) => item.itemId);
+      const revisions = await tx.questionRevision.findMany({
+        where: {
+          id: { in: revisionIds }, publishedAt: { not: null },
+          status: { in: ['PUBLISHED', 'ARCHIVED'] },
+          topic: { subjectId: input.subjectId }, question: { rankedOnly: false },
+        },
+        select: {
+          id: true, questionId: true, type: true, tags: true,
+          options: { orderBy: { position: 'asc' }, select: { id: true, text: true, isCorrect: true } },
+        },
+      });
+      if (revisions.length !== input.items.length) throw new NotFoundException('Practice question not found');
+      if (new Set(revisions.map((r) => r.questionId)).size !== revisions.length) {
+        throw new BadRequestException('Duplicate question in practice session');
+      }
+      const readableCount = await tx.questionRevision.count({
+        where: { id: { in: revisionIds }, AND: await readableRevision(tx, userId) },
+      });
+      if (readableCount !== revisionIds.length) {
+        throw new ForbiddenException({ code: 'PREMIUM_LOCKED', message: 'This question requires active account access' });
+      }
+      if (await tx.practiceItem.count({ where: { id: { in: itemIds } } }) > 0) {
+        throw new ConflictException('Start a new practice request');
+      }
+      const revisionById = new Map(revisions.map((r) => [r.id, r]));
+      const startedMs = Math.min(now.getTime(), Math.max(0, Date.parse(input.startedAt)));
+      const startedAt = new Date(startedMs);
+      const grades: Prisma.AnswerCreateManyInput[] = [];
+      const selections: Prisma.AnswerSelectionCreateManyInput[] = [];
+      let maxAnsweredMs = startedMs;
+      let correctCount = 0;
+
+      for (const item of input.items) {
+        if (item.optionIds === undefined && item.text === undefined) continue;
+        const rev = revisionById.get(item.revisionId)!;
+        let optionIds: string[];
+        if (item.text !== undefined) {
+          if (rev.type !== 'SINGLE_CHOICE' || !rev.tags.includes('fill-blank')) {
+            throw new BadRequestException('Select an option for this question');
+          }
+          optionIds = [blankChoice(rev.options, item.text)];
+        } else {
+          if (!item.optionIds!.length) throw new BadRequestException('Choose an option');
+          optionIds = item.optionIds!;
+        }
+        const isCorrect = gradeChoices(rev.options, optionIds, rev.type === 'MULTIPLE_CHOICE');
+        const answeredMs = item.answeredAt
+          ? Math.min(now.getTime(), Math.max(startedMs, Date.parse(item.answeredAt)))
+          : now.getTime();
+        if (answeredMs > maxAnsweredMs) maxAnsweredMs = answeredMs;
+        const answeredAt = new Date(answeredMs);
+        if (isCorrect) correctCount++;
+        grades.push({ itemId: item.itemId, revisionId: item.revisionId, optionId: optionIds[0]!, isCorrect, answeredAt });
+        selections.push(...optionIds.map((optionId) => ({ itemId: item.itemId, revisionId: item.revisionId, optionId })));
+      }
+
+      const completedMs = input.completedAt
+        ? Math.min(now.getTime(), Math.max(maxAnsweredMs, Date.parse(input.completedAt)))
+        : now.getTime();
+      const completedAt = new Date(completedMs);
+
+      await tx.practiceSession.create({
+        data: {
+          id: input.sessionId, userId, subjectId: input.subjectId,
+          mode: 'PRACTICE', source: 'ONLINE', createdAt: startedAt, completedAt,
+          items: { create: input.items.map((item, position) => ({ id: item.itemId, revisionId: item.revisionId, position })) },
+        },
+      });
+      if (grades.length > 0) {
+        await tx.answer.createMany({ data: grades });
+        await tx.answerSelection.createMany({ data: selections });
+        await updateProgress(tx, userId, input.subjectId, grades.length, correctCount);
+      }
+      return this.view(tx, await this.owned(tx, userId, input.sessionId, 'PRACTICE'), now);
+    }, true);
   }
 
   async saveExamAnswer(userId: string, id: string, itemId: string, input: ExamAnswer) {

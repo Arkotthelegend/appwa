@@ -98,6 +98,22 @@ export class Assets {
     return this.asset({ id: assetId });
   }
 
+  async revisionRead(actorId: string, revisionId: string, assetId: string) {
+    const rev = await this.db.questionRevision.findFirst({
+      where: {
+        id: revisionId, publishedAt: { not: null },
+        status: { in: ['PUBLISHED', 'ARCHIVED'] },
+        question: { rankedOnly: false },
+        AND: [await readableRevision(this.db, actorId)],
+        OR: [{ imageId: assetId }, { explanationImageId: assetId }],
+      },
+      select: { topic: { select: { subjectId: true } } },
+    });
+    if (!rev) throw new NotFoundException('Image not found');
+    await this.curriculum.assertSubjectEligible(this.db, actorId, rev.topic.subjectId);
+    return this.asset({ id: assetId });
+  }
+
   private requireUpload(codes: string[]) {
     if (![p.create, p.editAny, p.editOwn, p.explanation].some((code) => codes.includes(code))) {
       throw new ForbiddenException('Image upload permission required');

@@ -19,6 +19,7 @@ class PracticeRepository @Inject constructor(
     private val api: PracticeApi,
     private val sessions: SessionStore,
     private val database: LocalDatabase,
+    private val poolStore: PracticePoolStore,
 ) {
     private val packageImages = LruCache<String, Bitmap>(8)
     suspend fun signIn(email: String, password: String) = sessions.login(email, password)
@@ -103,6 +104,11 @@ class PracticeRepository @Inject constructor(
         } catch (_: SQLException) {
             // The scheduled cleanup still expires this account's cache.
         }
+        try {
+            poolStore.clearOwner(ownerId)
+        } catch (_: SQLException) {
+            // The scheduled cleanup still expires this account's cache.
+        }
     }
 
     suspend fun deleteAccount(ownerId: String) {
@@ -180,6 +186,36 @@ class PracticeRepository @Inject constructor(
     suspend fun markNotificationsRead(owner: String, input: MarkNotificationsReadInput) =
         sessions.authorized(owner) { api.markNotificationsRead(it, input) }
     suspend fun grammarNotes(owner: String) = sessions.authorized(owner) { api.grammarNotes(it) }
+
+    suspend fun practicePool(
+        ownerId: String,
+        subjectId: String,
+        topicId: String,
+        bank: String? = null,
+        quizType: String? = null,
+        subsection: String? = null,
+        knownVersion: String? = null,
+    ) = sessions.authorized(ownerId) {
+        api.practicePool(it, subjectId, topicId, bank, quizType, subsection, knownVersion)
+    }
+
+    suspend fun commitPractice(ownerId: String, request: PracticeCommitRequest) = retryTransient {
+        sessions.authorized(ownerId) { api.commitPractice(it, request) }
+    }
+
+    suspend fun revisionImage(ownerId: String, revisionId: String, assetId: String): Bitmap? =
+        withContext(Dispatchers.IO) {
+            poolStore.readCachedAsset(ownerId, assetId)?.let { return@withContext it }
+            sessions.authorized(ownerId) { api.revisionImage(it, revisionId, assetId) }.use { body ->
+                if (body.contentType()?.toString() != "image/webp") return@use null
+                val length = body.contentLength()
+                if (length > MAX_PRACTICE_ASSET_BYTES.toLong() || length == 0L) return@use null
+                val bytes = body.bytes()
+                if (bytes.size !in 1..MAX_PRACTICE_ASSET_BYTES) return@use null
+                poolStore.writeCachedAsset(ownerId, assetId, bytes)
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            }
+        }
 
     suspend fun image(sessionId: String, itemId: String, assetId: String): Bitmap? =
         withContext(Dispatchers.IO) {

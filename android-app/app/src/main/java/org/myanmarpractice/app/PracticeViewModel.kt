@@ -151,6 +151,7 @@ class PracticeViewModel @Inject constructor(
     private val competitions: CompetitionRepository,
     private val telemetry: ReedTelemetry,
     private val appUpdater: AppUpdateDownloader,
+    private val practicePool: PracticePoolStore,
 ) : ViewModel() {
     private val mutable = MutableStateFlow(PracticeState())
     private val practiceCueEvents = MutableSharedFlow<PracticeCue>(extraBufferCapacity = 1)
@@ -174,6 +175,8 @@ class PracticeViewModel @Inject constructor(
     private var offlineAccessWatch: Job? = null
     private var updateCheckJob: Job? = null
     private var updateDownloadJob: Job? = null
+    private var localPoolRun: ActiveLocalPractice? = null
+    private var pendingCommitFlush: Job? = null
     private val dailyExamDrafts = DailyExamDraftStore.fromContext(context)
     private val examWrites = ExamWrites(viewModelScope, save = { id, answer ->
         val session = repository.saveExam(id, answer.itemId, ExamAnswerInput(optionIds = answer.optionIds))
@@ -383,10 +386,14 @@ class PracticeViewModel @Inject constructor(
     private suspend fun useAccount(account: Account) {
         mutable.update { it.copy(account = account, screen = Screen.Home, offline = !offlineSettings.connected()) }
         val finalized = offlinePractice.closeAbandoned(account.id)
+        practicePool.closeAbandonedToPending(account.id)
         observeOffline(account.id)
         offlineWork.enable(account.id)
         if (finalized) offlineWork.enqueueSync(account.id)
-        if (offlineSettings.connected()) refreshAccess(account.id)
+        if (offlineSettings.connected()) {
+            refreshAccess(account.id)
+            flushPendingPracticeCommits(account.id)
+        }
     }
 
     private fun observeOffline(owner: String) {
@@ -399,6 +406,7 @@ class PracticeViewModel @Inject constructor(
                 else {
                     refreshAccess(owner)
                     offlineWork.enqueueSync(owner)
+                    flushPendingPracticeCommits(owner)
                     val state = mutable.value
                     if (state.screen == Screen.Home && state.offline) refreshDashboard()
                     if (state.screen == Screen.SupportChat && state.offline) mutable.update { it.copy(offline = false) }
@@ -492,6 +500,7 @@ class PracticeViewModel @Inject constructor(
         profilePhotoRequest?.cancel()
         offlineWork.cancelAccount(accountId)
         runCatching { downloads.clearAccount(accountId) }
+        runCatching { practicePool.clearOwner(accountId) }
         repository.signOut(accountId)
         clearGoogleCredentialState(context)
         FormulaViewPool.clear()
@@ -567,7 +576,33 @@ class PracticeViewModel @Inject constructor(
     fun leaveSession() = perform {
         val state = mutable.value
         val run = state.run
-        if (run != null && run.session.mode == Mode.PRACTICE && run.session.result == null) {
+        val activePool = localPoolRun?.takeIf { it.sessionId == run?.session?.id }
+        if (activePool != null && run != null && run.session.result == null) {
+            val ownerId = owner()
+            val answered = run.session.items.any { it.feedback != null }
+            practicePool.clearActiveDraft()
+            localPoolRun = null
+            if (answered) {
+                val nowIso = java.time.Instant.ofEpochMilli(System.currentTimeMillis().coerceAtLeast(activePool.startedAtMs)).toString()
+                val request = activePool.toCommitRequest(nowIso)
+                practicePool.queuePendingCommit(ownerId, request)
+                try {
+                    repository.commitPractice(ownerId, request)
+                    practicePool.deletePendingCommit(ownerId, request.sessionId)
+                    telemetry.event(ReedTelemetry.Event.PRACTICE_COMPLETED)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (expired: SignInRequired) {
+                    throw expired
+                } catch (error: Exception) {
+                    val code = (error as? HttpException)?.code()
+                    if (code in setOf(400, 403, 404, 409)) {
+                        practicePool.deletePendingCommit(ownerId, request.sessionId)
+                    }
+                    // Otherwise keep queued in PendingPracticeCommit for retry on reconnect/foreground.
+                }
+            }
+        } else if (run != null && run.session.mode == Mode.PRACTICE && run.session.result == null) {
             val answered = run.session.items.any { it.feedback != null }
             if (state.offlineRun) {
                 val accountId = owner()
@@ -865,7 +900,13 @@ class PracticeViewModel @Inject constructor(
         val offline = mutable.value.screen == Screen.OfflineSetup
         mutable.update { it.copy(screen = if (offline) Screen.OfflineSetup else Screen.Setup,
             setup = it.setup.copy(subsection = section, available = null)) }
-        if (offline) refreshOfflineCount() else checkAvailability()
+        if (offline) {
+            refreshOfflineCount()
+        } else {
+            val setup = mutable.value.setup
+            if (setup.mode == Mode.PRACTICE && setup.topicIds.size == 1) preparePracticePool()
+            else checkAvailability()
+        }
     }
 
     fun previousPracticeStep() {
@@ -899,10 +940,72 @@ class PracticeViewModel @Inject constructor(
         mutable.update { it.copy(setup = it.setup.copy(available = availability.count)) }
     }
 
+    private suspend fun preparePracticePool() {
+        val state = mutable.value
+        val setup = state.setup
+        val subject = setup.subject ?: return checkAvailability()
+        val topicId = setup.topicIds.singleOrNull() ?: return checkAvailability()
+        val topic = state.topics.firstOrNull { it.id == topicId }
+        if (topic?.locked == true) {
+            mutable.update { it.copy(setup = it.setup.copy(available = 0)) }
+            return
+        }
+        val ownerId = owner()
+        val scopeKey = practiceScopeKey(subject.id, topicId, setup.bank, setup.quizType, setup.subsection)
+        val cached = practicePool.scope(ownerId, scopeKey)
+        val hasMatchingVersion = topic != null &&
+            !topic.contentVersion.isNullOrBlank() &&
+            cached != null &&
+            cached.questionCount > 0 &&
+            cached.topicVersion == topic.contentVersion
+        if (hasMatchingVersion) {
+            mutable.update { it.copy(setup = it.setup.copy(available = cached.questionCount)) }
+            return
+        }
+        try {
+            val response = repository.practicePool(
+                ownerId = ownerId,
+                subjectId = subject.id,
+                topicId = topicId,
+                bank = setup.bank,
+                quizType = setup.quizType,
+                subsection = setup.subsection,
+                knownVersion = cached?.version,
+            )
+            if (response.unchanged && cached != null) {
+                practicePool.touchScope(ownerId, scopeKey, response.topicVersion)
+            } else {
+                practicePool.savePool(ownerId, scopeKey, setup, response)
+            }
+            mutable.update { it.copy(setup = it.setup.copy(available = response.count)) }
+        } catch (error: HttpException) {
+            if (error.code() != 404) throw error
+            error.response()?.errorBody()?.close()
+            checkAvailability()
+        }
+    }
+
     fun start() = perform {
-        val setup = mutable.value.setup
+        val state = mutable.value
+        val setup = state.setup
         val subject = requireNotNull(setup.subject)
         val count = setup.sessionCount.takeIf { it > 0 } ?: return@perform
+        if (setup.mode == Mode.PRACTICE && setup.topicIds.size == 1) {
+            val topicId = setup.topicIds.single()
+            val topic = state.topics.firstOrNull { it.id == topicId }
+            val accessBlocked = topic?.chapterNumber != null && topic.chapterNumber != 1 && state.access?.access == "FREE"
+            if (topic != null && !topic.locked && !accessBlocked) {
+                val local = practicePool.buildLocalSession(owner(), setup, topic)
+                if (local != null) {
+                    val (session, active) = local
+                    localPoolRun = active
+                    display(session)
+                    practiceCueEvents.tryEmit(PracticeCue.Start)
+                    telemetry.event(ReedTelemetry.Event.PRACTICE_STARTED)
+                    return@perform
+                }
+            }
+        }
         val input = LearningInput(subject.id, "", count, setup.topicIds.toList(),
             setup.minutes.takeIf { setup.mode == Mode.EXAM }, bank = setup.bank,
             quizType = setup.quizType, subsection = setup.subsection)
@@ -924,6 +1027,15 @@ class PracticeViewModel @Inject constructor(
         if (current.screen != Screen.Results || session.retryQuestionCount <= 0) return@perform
         if (current.offlineRun) localWrite { offlinePractice.retryMissed(it, session.id) }
         else {
+            val localRetry = practicePool.buildRetrySession(owner(), session)
+            if (localRetry != null) {
+                val (retrySession, active) = localRetry
+                localPoolRun = active
+                display(retrySession)
+                practiceCueEvents.tryEmit(PracticeCue.Start)
+                telemetry.event(ReedTelemetry.Event.PRACTICE_STARTED)
+                return@perform
+            }
             val subjectId = session.subject?.id ?: return@perform
             startSession(LearningInput(subjectId, "", session.retryQuestionCount, emptyList(),
                 retrySessionId = session.id), Screen.Results)
@@ -995,6 +1107,32 @@ class PracticeViewModel @Inject constructor(
             localWrite { offlinePractice.answer(it, run.session.id, run.item.id, text) }
             mutable.value.run?.item?.feedback?.isCorrect?.let(::announcePracticeGrade)
             return@perform
+        }
+        val activePool = localPoolRun?.takeIf { it.sessionId == run.session.id }
+        if (activePool != null) {
+            val ownerId = owner()
+            val poolItem = practicePool.questionByRevision(ownerId, run.item.revision.id)
+            if (poolItem != null) {
+                val localGrade = poolItem.grade(run.draft.toList(), text)
+                val answeredAtIso = java.time.Instant.ofEpochMilli(System.currentTimeMillis().coerceAtLeast(activePool.startedAtMs)).toString()
+                val updatedActive = activePool.recordAnswer(run.item.id, localGrade, answeredAtIso)
+                localPoolRun = updatedActive
+                practicePool.saveActiveDraft(updatedActive)
+                val item = run.item.copy(
+                    visited = true,
+                    selectedIds = localGrade.selectedOptionIds,
+                    feedback = Feedback(
+                        localGrade.isCorrect,
+                        localGrade.correctOptionIds,
+                        localGrade.explanation,
+                        localGrade.explanationImage,
+                    ),
+                )
+                val items = run.session.items.toMutableList().also { it[run.index] = item }
+                mutable.update { it.copy(run = run.copy(session = run.session.copy(items = items))) }
+                announcePracticeGrade(localGrade.isCorrect)
+                return@perform
+            }
         }
         val grade = repository.answer(run.session.id, run.item.id, run.draft.toList(), text)
         val correctIds = grade.correctOptionIds ?: listOf(grade.correctOptionId)
@@ -1084,6 +1222,54 @@ class PracticeViewModel @Inject constructor(
 
     fun finish() = perform {
         val run = mutable.value.run ?: return@perform
+        val activePool = localPoolRun?.takeIf { it.sessionId == run.session.id }
+        if (activePool != null) {
+            val ownerId = owner()
+            val nowMs = System.currentTimeMillis().coerceAtLeast(activePool.startedAtMs)
+            val nowIso = java.time.Instant.ofEpochMilli(nowMs).toString()
+            val request = activePool.toCommitRequest(nowIso)
+            practicePool.queuePendingCommit(ownerId, request)
+            practicePool.clearActiveDraft()
+            localPoolRun = null
+            try {
+                val committed = repository.commitPractice(ownerId, request)
+                practicePool.deletePendingCommit(ownerId, request.sessionId)
+                display(committed)
+                practiceCueEvents.tryEmit(PracticeCue.Complete)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (expired: SignInRequired) {
+                throw expired
+            } catch (error: Exception) {
+                val httpCode = (error as? HttpException)?.code()
+                if (httpCode == 403) {
+                    val code = (error as HttpException).response()?.errorBody()?.use { body ->
+                        runCatching { JsonParser.parseReader(body.charStream()).asJsonObject.get("code").asString }.getOrNull()
+                    }
+                    if (code == "PREMIUM_LOCKED") {
+                        practicePool.deletePendingCommit(ownerId, request.sessionId)
+                        throw error
+                    }
+                }
+                if (error is IOException || httpCode == 429 || (httpCode != null && httpCode >= 500)) {
+                    val missedRevisionIds = run.session.items
+                        .filter { it.feedback?.isCorrect != true }
+                        .map { it.revision.id }
+                    val retryCount = if (practicePool.canRetryLocally(ownerId, missedRevisionIds)) {
+                        missedRevisionIds.distinct().size
+                    } else {
+                        0
+                    }
+                    display(buildLocalCompletedSession(run.session, activePool.startedAtMs, nowMs, nowIso, retryCount))
+                    practiceCueEvents.tryEmit(PracticeCue.Complete)
+                    telemetry.event(ReedTelemetry.Event.PRACTICE_COMPLETED)
+                } else {
+                    practicePool.deletePendingCommit(ownerId, request.sessionId)
+                    throw error
+                }
+            }
+            return@perform
+        }
         if (mutable.value.offlineRun) localWrite { offlinePractice.finish(it, run.session.id) }
         else if (run.session.mode == Mode.EXAM) {
             val id = run.session.id
@@ -1796,7 +1982,21 @@ class PracticeViewModel @Inject constructor(
         if (mutable.value.offlineRun) {
             val owner = owner()
             offlinePractice.asset(owner, sessionId, itemId, assetId)?.let { downloads.image(owner, it) }
-        } else repository.image(sessionId, itemId, assetId)
+        } else {
+            val activePool = localPoolRun?.takeIf { it.sessionId == sessionId }
+            val ownerId = owner()
+            if (activePool != null) {
+                val revisionId = activePool.revisionIdForItem(itemId)
+                if (revisionId != null) repository.revisionImage(ownerId, revisionId, assetId)
+                else null
+            } else {
+                val run = mutable.value.run
+                if (run?.session?.id == sessionId && run.session.mode == Mode.PRACTICE) {
+                    practicePool.readCachedAsset(ownerId, assetId)?.let { return it }
+                }
+                repository.image(sessionId, itemId, assetId)
+            }
+        }
 
     fun onForeground() {
         val current = mutable.value
@@ -1804,9 +2004,46 @@ class PracticeViewModel @Inject constructor(
         if (offlineSettings.connected()) {
             refreshAccess(owner)
             offlineWork.enqueueSync(owner)
+            flushPendingPracticeCommits(owner)
             if (current.screen == Screen.Home && !current.busy) refreshDashboard()
         } else mutable.update { it.copy(offline = true) }
         if (current.offlineRun) current.run?.let { watchOfflineAccess(owner, it.session.id) }
+    }
+
+    private fun flushPendingPracticeCommits(owner: String) {
+        if (pendingCommitFlush?.isActive == true) return
+        pendingCommitFlush = viewModelScope.launch {
+            var committedAny = false
+            try {
+                for ((row, request) in practicePool.pendingCommits(owner)) {
+                    if (mutable.value.account?.id != owner) break
+                    if (request == null) {
+                        practicePool.deletePendingCommit(owner, row.sessionId)
+                        continue
+                    }
+                    try {
+                        repository.commitPractice(owner, request)
+                        practicePool.deletePendingCommit(owner, row.sessionId)
+                        committedAny = true
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: SignInRequired) {
+                        break
+                    } catch (error: Exception) {
+                        val code = (error as? HttpException)?.code()
+                        if (code in setOf(400, 403, 404, 409)) {
+                            practicePool.deletePendingCommit(owner, row.sessionId)
+                        } else {
+                            practicePool.incrementCommitAttempt(owner, row.sessionId)
+                        }
+                    }
+                }
+            } finally {
+                if (committedAny && mutable.value.account?.id == owner && mutable.value.screen == Screen.Home) {
+                    refreshDashboard()
+                }
+            }
+        }
     }
 
     private fun refreshAccess(owner: String) {
@@ -2372,6 +2609,8 @@ class PracticeViewModel @Inject constructor(
         pendingNoticeAcknowledgements.clear()
         profilePhotoRequest?.cancel()
         offlineAccessWatch?.cancel()
+        pendingCommitFlush?.cancel()
+        localPoolRun = null
         retryWork = null
         pendingStart = null
         pendingCurriculumAction = null

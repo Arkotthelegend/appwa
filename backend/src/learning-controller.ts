@@ -1,14 +1,16 @@
-import { Body, Controller, Delete, Get, Inject, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { gzipSync } from 'node:zlib';
+import { Body, Controller, Delete, Get, Header, Headers, Inject, Param, Post, Put, Query, Res, StreamableFile, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { AuthGuard, CurrentUser, type Identity } from './auth';
 import { CompetitionRateLimit } from './competition-controller';
 import {
   activeQuery, BodyContract, bookmarkInput, collectionInput, collectionQuery, countQuery, examAnswerInput,
-  examInput, examSubmitInput, id, read, topicQuery,
+  examInput, examSubmitInput, id, practiceCommitInput, practicePoolQuery, read, topicQuery,
 } from './contracts';
 import { Curriculum } from './curriculum';
 import { Database } from './database';
-import { available, topics } from './learning-catalog';
+import { available, practicePool, topics } from './learning-catalog';
 import { LearningProgress } from './learning-progress';
 import { LearningSessions } from './learning-sessions';
 import { Practice } from './practice';
@@ -63,6 +65,37 @@ export class LearningController {
   @ApiQuery({ name: 'mode', enum: ['PRACTICE', 'EXAM'] })
   active(@CurrentUser() user: Identity, @Query() query: unknown) {
     return this.sessions.active(user.id, read(activeQuery, query).mode);
+  }
+
+  @Get('practice/pool')
+  @Header('Vary', 'Accept-Encoding')
+  @ApiQuery({ name: 'subjectId', type: String })
+  @ApiQuery({ name: 'topicId', type: String })
+  @ApiQuery({ name: 'bank', required: false, enum: ['CURRENT', 'PAST'] })
+  @ApiQuery({ name: 'quizType', required: false, enum: ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE', 'FILL_BLANK'] })
+  @ApiQuery({ name: 'subsection', required: false, type: String })
+  @ApiQuery({ name: 'knownVersion', required: false, type: String })
+  async pool(
+    @CurrentUser() user: Identity, @Query() query: unknown,
+    @Headers('accept-encoding') encoding: string | undefined, @Res({ passthrough: true }) response: Response,
+  ) {
+    this.rate.check(user.id, 'read');
+    const payload = await practicePool(this.db, user.id, read(practicePoolQuery, query), this.curriculum);
+    const body = Buffer.from(JSON.stringify(payload));
+    const gzip = (encoding ?? '').split(',').some((entry) => {
+      const [name, ...params] = entry.trim().toLowerCase().split(';');
+      return name === 'gzip' && !params.some((param) => /^\s*q\s*=\s*0(?:\.0+)?\s*$/.test(param));
+    });
+    if (gzip) response.setHeader('Content-Encoding', 'gzip');
+    return new StreamableFile(gzip ? gzipSync(body) : body, { type: 'application/json' });
+  }
+
+  @Post('practice/sessions/commit')
+  @BodyContract(practiceCommitInput)
+  @ApiOperation({ summary: 'Commit a locally graded practice session in one transaction' })
+  commitPractice(@CurrentUser() user: Identity, @Body() body: unknown) {
+    this.rate.check(user.id, 'write');
+    return this.sessions.commitPractice(user.id, read(practiceCommitInput, body));
   }
 
   @Get('practice/sessions/:id/state')

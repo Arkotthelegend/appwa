@@ -1,8 +1,15 @@
+import { createHash } from 'node:crypto';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { LearningFilters } from './contracts';
+import type { LearningFilters, PracticePoolQuery } from './contracts';
 import type { Curriculum } from './curriculum';
 import { readableRevision, readableSql } from './entitlements';
+
+export function contentVersionFor(revisions: { id: string; updatedAt: Date }[]): string {
+  if (!revisions.length) return '';
+  const fingerprint = revisions.map((r) => `${r.id}:${r.updatedAt.toISOString()}`).sort().join('\n');
+  return createHash('sha256').update(fingerprint).digest('hex').slice(0, 16);
+}
 
 export const catalogLabel = { id: true, name: true } as const;
 export const publicPublication = { status: 'PUBLISHED', publishedFor: { isNot: null }, question: { rankedOnly: false } } as const;
@@ -55,11 +62,12 @@ export async function topics(tx: Prisma.TransactionClient, userId: string, subje
       orderBy: [{ chapterNumber: 'asc' }, { name: 'asc' }],
       select: {
         ...catalogLabel, chapterNumber: true,
-        revisions: { where: { AND: [scope, readable] }, select: { type: true, tags: true } },
+        revisions: { where: { AND: [scope, readable] }, select: { id: true, updatedAt: true, type: true, tags: true } },
       },
     });
     return chapters.map(({ revisions, ...topic }) => ({
       ...topic, locked: revisions.length === 0, practiceOptions: practiceOptions(revisions),
+      contentVersion: contentVersionFor(revisions),
     }));
   }
   const rows = await tx.topic.findMany({
@@ -79,23 +87,88 @@ async function validateTopics(tx: Prisma.TransactionClient, { subjectId, topicId
   }
 }
 
+function practiceFilterWhere(filters: LearningFilters, readable: Prisma.QuestionRevisionWhereInput): Prisma.QuestionRevisionWhereInput {
+  return {
+    ...publicPublication, topic: { subjectId: filters.subjectId },
+    AND: [
+      readable, bankScope(filters.bank),
+      ...(filters.quizType === 'FILL_BLANK' ? [{ tags: { has: 'fill-blank' } }]
+        : filters.quizType === 'SINGLE_CHOICE' ? [{ NOT: { tags: { has: 'fill-blank' } } }] : []),
+      ...(filters.subsection ? [{ tags: { has: 'subsection:' + filters.subsection } }] : []),
+    ],
+    ...(filters.quizType && { type: filters.quizType === 'FILL_BLANK' ? 'SINGLE_CHOICE' : filters.quizType }),
+    ...(filters.topicIds?.length && { topicId: { in: filters.topicIds } }),
+    ...(filters.difficulties?.length && { difficulty: { in: filters.difficulties } }),
+  };
+}
+
 export async function available(tx: Prisma.TransactionClient, userId: string, filters: LearningFilters, curriculum?: Curriculum) {
   if (curriculum) await curriculum.assertSubjectEligible(tx, userId, filters.subjectId);
   await validateTopics(tx, filters);
   return tx.questionRevision.count({
-    where: {
-      ...publicPublication, topic: { subjectId: filters.subjectId },
-      AND: [
-        await readableRevision(tx, userId), bankScope(filters.bank),
-        ...(filters.quizType === 'FILL_BLANK' ? [{ tags: { has: 'fill-blank' } }]
-          : filters.quizType === 'SINGLE_CHOICE' ? [{ NOT: { tags: { has: 'fill-blank' } } }] : []),
-        ...(filters.subsection ? [{ tags: { has: 'subsection:' + filters.subsection } }] : []),
-      ],
-      ...(filters.quizType && { type: filters.quizType === 'FILL_BLANK' ? 'SINGLE_CHOICE' : filters.quizType }),
-      ...(filters.topicIds?.length && { topicId: { in: filters.topicIds } }),
-      ...(filters.difficulties?.length && { difficulty: { in: filters.difficulties } }),
-    },
+    where: practiceFilterWhere(filters, await readableRevision(tx, userId)),
   });
+}
+
+export async function practicePool(tx: Prisma.TransactionClient, userId: string, query: PracticePoolQuery, curriculum?: Curriculum) {
+  if (curriculum) await curriculum.assertSubjectEligible(tx, userId, query.subjectId);
+  const topic = await tx.topic.findFirst({
+    where: { id: query.topicId, subjectId: query.subjectId },
+    select: { id: true, name: true, chapterNumber: true, subject: { select: catalogLabel } },
+  });
+  if (!topic) throw new BadRequestException('Choose topics in this subject');
+  const readable = await readableRevision(tx, userId);
+  const filterInput: LearningFilters = {
+    subjectId: query.subjectId, topicIds: [query.topicId], bank: query.bank,
+    quizType: query.quizType, subsection: query.subsection,
+  };
+  const [topicRevisions, rows] = await Promise.all([
+    tx.questionRevision.findMany({
+      where: { ...publicPublication, ...bankScope(query.bank), topicId: query.topicId, AND: [readable] },
+      select: { id: true, updatedAt: true },
+    }),
+    tx.questionRevision.findMany({
+      where: practiceFilterWhere(filterInput, readable),
+      orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+      take: 501,
+      select: {
+        id: true, questionId: true, prompt: true, type: true, tags: true, explanation: true, updatedAt: true,
+        image: { select: { id: true, alt: true } },
+        explanationImage: { select: { id: true, alt: true } },
+        options: { orderBy: { position: 'asc' }, select: { id: true, text: true, isCorrect: true } },
+      },
+    }),
+  ]);
+  const topicVersion = contentVersionFor(topicRevisions);
+  const sliced = rows.slice(0, 500);
+  const version = contentVersionFor(sliced);
+  const totalCount = rows.length > 500
+    ? await tx.questionRevision.count({ where: practiceFilterWhere(filterInput, readable) })
+    : rows.length;
+  const topicSummary = { id: topic.id, name: topic.name, chapterNumber: topic.chapterNumber };
+  if (query.knownVersion && query.knownVersion === version) {
+    return {
+      unchanged: true, version, topicVersion, subject: topic.subject, topic: topicSummary,
+      count: sliced.length, totalCount, items: [],
+    };
+  }
+  const bookmarks = sliced.length
+    ? await tx.questionBookmark.findMany({
+      where: { userId, questionId: { in: sliced.map((r) => r.questionId) } },
+      select: { questionId: true },
+    })
+    : [];
+  const bookmarkedIds = new Set(bookmarks.map(({ questionId }) => questionId));
+  return {
+    unchanged: false, version, topicVersion, subject: topic.subject, topic: topicSummary,
+    count: sliced.length, totalCount,
+    items: sliced.map((r) => ({
+      revisionId: r.id, questionId: r.questionId, prompt: r.prompt, type: r.type,
+      fillBlank: r.type === 'SINGLE_CHOICE' && r.tags.includes('fill-blank'),
+      explanation: r.explanation, image: r.image, explanationImage: r.explanationImage,
+      options: r.options, bookmarked: bookmarkedIds.has(r.questionId),
+    })),
+  };
 }
 
 // Use the finalization time for exams and the answer time for normal practice.

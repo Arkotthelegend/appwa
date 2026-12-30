@@ -52,6 +52,7 @@ describe('OpenAI-compatible support routing', () => {
   it('sends only a routing envelope and accepts a listed choice', async () => {
     const adapter = new OpenAiSupportAdapter(config, async (_url, options) => {
       const body = JSON.parse(String(options?.body));
+      expect(body.messages[0].content).toMatch(/\bjson\b/i);
       expect(body.messages[0].content).toContain('Main tabs: Today, Study, Notes, Account.');
       expect(body.messages[0].content).not.toContain('Daily, Study, Notes, Account');
       expect(JSON.parse(body.messages[1].content)).toEqual(input);
@@ -104,6 +105,7 @@ describe('OpenAI-compatible support routing', () => {
     };
     const respond = (content: object) => new OpenAiSupportAdapter(config, async (_url, options) => {
       const body = JSON.parse(String(options?.body));
+      expect(body.messages[0].content).toMatch(/\bjson\b/i);
       expect(body.messages[0].content).toContain('Main tabs: Today, Study, Notes, Account.');
       expect(body.messages[0].content).not.toContain('Daily, Study, Notes, Account');
       expect(body.max_completion_tokens).toBe(220);
@@ -127,6 +129,7 @@ describe('OpenAI-compatible support routing', () => {
     };
     const respond = (content: object) => new OpenAiSupportAdapter(config, async (_url, options) => {
       const body = JSON.parse(String(options?.body));
+      expect(body.messages[0].content).toMatch(/\bjson\b/i);
       expect(body.max_completion_tokens).toBe(320);
       expect(body.messages[0].content).toContain('Account → Profile → Buy Premium');
       expect(body.messages[0].content).not.toContain('Play build: NEVER mention KPay');

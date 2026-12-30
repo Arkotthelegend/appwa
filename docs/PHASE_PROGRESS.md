@@ -16,12 +16,14 @@
   - `android-app`: `.\gradlew.bat testDebugUnitTest` passed with Android Studio JBR (`BUILD SUCCESSFUL in 1m 39s`), generated `android-app/app/schemas/org.myanmarpractice.app.LocalDatabase/7.json`, and passed all unit tests including `PracticePoolCacheTest`.
 - **Production deployment (December 31, 2026, commit `3cb837baca2ff76039b75a85d6a9929b2402bafb`):**
   - Pushed `3cb837b` to `origin/main` (16 tracked files; untracked `Reed-Gemini-Neon-Prompt.txt` excluded). No DB migration and no `admin-web`/`payment-web` changes required.
-  - Live Render API (`https://reed-v0z7.onrender.com`) probes passed after auto-deploy: `GET /health/ready` → `200`, `GET /v1/practice/pool` (unauthenticated) → `401`, `POST /v1/practice/sessions/commit` (unauthenticated) → `401`, `GET /v1/practice/revisions/00000000-0000-0000-0000-000000000000/assets/00000000-0000-0000-0000-000000000000` (unauthenticated) → `401`, `GET /v1/app-release` → `200` (still serving `v1.0.4` code `5` until `v1.0.5` is published).
-- **Signed `Reed-1.0.5.apk` (`versionCode=6`, `versionName=1.0.5`, built from `3cb837b`):**
+  - Live Render API (`https://reed-v0z7.onrender.com`) probes passed after auto-deploy: `GET /health/ready` → `200`, `GET /v1/practice/pool` (unauthenticated) → `401`, `POST /v1/practice/sessions/commit` (unauthenticated) → `401`, `GET /v1/practice/revisions/00000000-0000-0000-0000-000000000000/assets/00000000-0000-0000-0000-000000000000` (unauthenticated) → `401`.
+- **Signed `Reed-1.0.5.apk` (`versionCode=6`, `versionName=1.0.5`, built from `3cb837b`) — LIVE:**
   - Built R8-minified release with `PRACTICE_API_RELEASE=https://reed-v0z7.onrender.com`, `PRACTICE_FIREBASE_TELEMETRY=true`, `KPAY_REFERENCE_SUBMISSION=true`, `IN_APP_APK_UPDATE=true` (`BUILD SUCCESSFUL in 3m 35s`, `lintVitalRelease` & `uploadCrashlyticsMappingFileRelease` succeeded; temporary `google-services.json` removed).
   - Saved at `C:\Users\stephen\.reed-signing\direct-release-1.0.5\Reed-1.0.5.apk` (`6,302,580` bytes, SHA-256 `c368a59c0d2403daa759b5c2edb19e9cb418cdcd81fd15af911830cf5922b899`, metadata and `mapping.txt` alongside it).
   - `apksigner` v2 verified (`Signer #1 SHA-256: d6931e614b59b7dcc14a410f45d4ddb6d74599cc3fdab7a5cf77d3d558f70ecd`); `mapping.txt` confirmed `PoolQuestion`, `PracticePoolResponse`, `PracticeCommitRequest`, and `ActiveLocalPractice` retained.
-- **Remaining:** Upload `Reed-1.0.5.apk` to `Arkotthelegend/reference` Release `v1.0.5` and publish via **Admin → App settings → App updates** (`minVersionCode=2`), then verify first download, repeat cached practice, local grading, batch commit, and offline recovery on a physical Android device.
+  - Published GitHub Release `v1.0.5` (`Latest`) at `https://github.com/Arkotthelegend/reference/releases/tag/v1.0.5` (`HEAD` on `Reed-1.0.5.apk` → `302` to GitHub CDN).
+  - Published via **Admin → App settings → App updates** on `https://reed-774b9.web.app/?desk=app-release` (`minVersionCode=2`, `updatedAt: "2026-12-30T19:12:43.668Z"`). Live probes confirmed `GET https://reed-v0z7.onrender.com/v1/app-release` → `200` (`published: true`, `versionCode: 6`, `versionName: "1.0.5"`, matching `apkUrl` and `sha256`) and `HEAD https://reed-v0z7.onrender.com/v1/app-release/download` → `302` to `https://github.com/Arkotthelegend/reference/releases/download/v1.0.5/Reed-1.0.5.apk`.
+- **Remaining:** Verify first download, repeat cached practice, local grading, batch commit, and offline recovery on a physical Android device.
 
 ## Fill-in-the-blank import and MCQ-only competitions, December 31, 2026
 

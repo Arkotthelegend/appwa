@@ -56,7 +56,14 @@ export interface Translations {
   passwordPlaceholder: string;
   signInBtn: string;
   signingInBtn: string;
+  continueWithGoogle: string;
+  orDivider: string;
   loginError: string;
+  googleSignInError: string;
+  googlePopupBlocked: string;
+  googleDomainUnauthorized: string;
+  adminOnlyLoginError: string;
+  adminOnlyLoginHint: string;
   notConfigured: string;
 
   // Overview
@@ -313,7 +320,14 @@ const translations: Record<Language, Translations> = {
     passwordPlaceholder: '••••••••',
     signInBtn: 'အကောင့်ဝင်ရန်',
     signingInBtn: 'ဝင်ရောက်နေသည်…',
+    continueWithGoogle: 'Google ဖြင့် ဆက်လုပ်ရန်',
+    orDivider: 'သို့မဟုတ်',
     loginError: 'အကောင့် ဝင်၍မရပါ။ အီးမေးလ်နှင့် စကားဝှက်ကို စစ်ဆေးပါ။',
+    googleSignInError: 'Google ဖြင့် ဝင်၍မရပါ။ ထပ်စမ်းကြည့်ပါ။',
+    googlePopupBlocked: 'Browser မှ popup ကို ပိတ်ထားပါသည်။ Popup ခွင့်ပြုပြီး ထပ်စမ်းပါ။',
+    googleDomainUnauthorized: 'ဤဝဘ်လိပ်စာကို Firebase Authentication တွင် ခွင့်ပြုထားခြင်း မရှိသေးပါ။',
+    adminOnlyLoginError: 'Admin တာဝန် သတ်မှတ်ထားသော အကောင့်များသာ Reed စီမံခန့်ခွဲရေးသို့ ဝင်ရောက်နိုင်ပါသည်။',
+    adminOnlyLoginHint: 'Admin တာဝန်ပေးထားသော အကောင့်များသာ ဝင်ရောက်နိုင်ပါသည်။',
     notConfigured: 'ချိတ်ဆက်မှု မသတ်မှတ်ရသေးပါ။ admin-web/.env.example ကို အသုံးပြုပြီး API နှင့် Firebase ကို သတ်မှတ်ပါ။',
 
     // Overview
@@ -569,7 +583,14 @@ const translations: Record<Language, Translations> = {
     passwordPlaceholder: '••••••••',
     signInBtn: 'Sign In',
     signingInBtn: 'Signing in…',
+    continueWithGoogle: 'Continue with Google',
+    orDivider: 'or',
     loginError: 'Unable to sign in. Please verify your email and password.',
+    googleSignInError: 'Unable to sign in with Google. Please try again.',
+    googlePopupBlocked: 'Sign-in popup was blocked by your browser. Please allow popups and try again.',
+    googleDomainUnauthorized: 'This domain is not authorized for Google sign-in in Firebase Authentication.',
+    adminOnlyLoginError: 'Only accounts with an assigned admin role can sign in to Reed Admin.',
+    adminOnlyLoginHint: 'Only accounts with an assigned admin role can access this dashboard.',
     notConfigured: 'Connection not configured. Setup API and Firebase using admin-web/.env.example.',
 
     // Overview

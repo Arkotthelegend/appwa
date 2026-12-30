@@ -914,6 +914,29 @@ label :where(input, textarea, select) {
   border-radius: 1.5rem;
 }
 
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--reed-muted);
+  font-size: 0.8125rem;
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--reed-line);
+}
+
+.google-signin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
 /* Rich Text & Math Rendering */
 .rich-text {
   overflow-wrap: anywhere;

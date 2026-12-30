@@ -58,7 +58,7 @@ For Android submissions, check the provider shown beside the recipient. Match th
 
 Start the API and apply the database migrations as described in the [local setup](../README.md#local-setup). In the same Firebase project, create a separate user for the Super Admin. Register a Firebase Web app and copy its `projectId`, `apiKey`, and `appId` to the matching variables in `admin-web/.env` using `.env.example`. Use `http://localhost:3000` for `VITE_API_URL`.
 
-From `admin-web/`, run `npm ci` and `npm run dev`. Open the [local admin](http://localhost:5173). In the browser's developer tools, open **Network**, then sign in with the intended account. Select the `/v1/me` request and copy the `id` from the response. This is the PostgreSQL account UUID. Use a database-operator shell from `backend/` to run:
+From `admin-web/`, run `npm ci` and `npm run dev`. Open the [local admin](http://localhost:5173). In the browser's developer tools, open **Network**, then sign in with the intended account. The sign-in page supports both Email/Password and **Continue with Google** (account picker shown), and automatically signs out and blocks any account that does not hold an assigned admin role (`admin:read`). Select the `/v1/me` request and copy the `id` from the response. This is the PostgreSQL account UUID. Use a database-operator shell from `backend/` to run:
 
 ```sh
 npm run db:bootstrap -- APP_ACCOUNT_UUID --confirm-first-super-admin

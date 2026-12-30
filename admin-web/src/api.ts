@@ -1,5 +1,5 @@
 import { initializeApp } from '@firebase/app';
-import { browserLocalPersistence, indexedDBLocalPersistence, initializeAuth } from '@firebase/auth';
+import { browserLocalPersistence, browserPopupRedirectResolver, indexedDBLocalPersistence, initializeAuth } from '@firebase/auth';
 
 function origin(value: string | undefined) {
   if (!value) return undefined;
@@ -14,13 +14,18 @@ function origin(value: string | undefined) {
 }
 
 const apiUrl = origin(import.meta.env.VITE_API_URL);
+const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined;
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined,
+  projectId,
+  authDomain: (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined) || (projectId ? `${projectId}.firebaseapp.com` : undefined),
   appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
 };
 export const auth = apiUrl && firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId
-  ? initializeAuth(initializeApp(firebaseConfig), { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
+  ? initializeAuth(initializeApp(firebaseConfig), {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver,
+    })
   : null;
 
 export type Status = 'DRAFT' | 'IN_REVIEW' | 'CHANGES_REQUESTED' | 'APPROVED' | 'PUBLISHED' | 'ARCHIVED';

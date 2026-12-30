@@ -1,7 +1,7 @@
 import './styles.css';
 import { lazy, StrictMode, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from '@firebase/auth';
+import { GoogleAuthProvider, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from '@firebase/auth';
 import {
   LayoutDashboard,
   Languages,
@@ -68,9 +68,28 @@ function Brand() {
   );
 }
 
-function Login() {
+type LoginErrorKey = 'loginError' | 'googleSignInError' | 'googlePopupBlocked' | 'googleDomainUnauthorized';
+
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59a14.5 14.5 0 0 1 0-9.18l-7.98-6.19a24.0 24.0 0 0 0 0 21.56l7.98-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
+function Login({
+  notice,
+  onClearNotice,
+}: {
+  notice: 'restricted' | null;
+  onClearNotice: () => void;
+}) {
   const { t } = useI18n();
-  const [error, setError] = useState(false);
+  const [errorKey, setErrorKey] = useState<LoginErrorKey | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
@@ -78,15 +97,44 @@ function Login() {
     if (!auth || busy) return;
     const fields = new FormData(event.currentTarget);
     setBusy(true);
-    setError(false);
+    setErrorKey(null);
+    onClearNotice();
     try {
       await signInWithEmailAndPassword(auth, String(fields.get('email')).trim(), String(fields.get('password')));
     } catch {
-      setError(true);
+      setErrorKey('loginError');
     } finally {
       setBusy(false);
     }
   }
+
+  async function signInWithGoogle() {
+    if (!auth || busy) return;
+    setBusy(true);
+    setErrorKey(null);
+    onClearNotice();
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await signInWithPopup(auth, provider);
+    } catch (failure) {
+      const code = typeof failure === 'object' && failure !== null && 'code' in failure ? String(failure.code) : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return;
+      }
+      if (code === 'auth/popup-blocked') {
+        setErrorKey('googlePopupBlocked');
+      } else if (code === 'auth/unauthorized-domain') {
+        setErrorKey('googleDomainUnauthorized');
+      } else {
+        setErrorKey('googleSignInError');
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const visibleError = errorKey ? t(errorKey) : notice === 'restricted' ? t('adminOnlyLoginError') : null;
 
   return (
     <main className="login">
@@ -99,40 +147,60 @@ function Login() {
         <h1>{t('loginTitle')}</h1>
 
         {auth ? (
-          <form className="stack" onSubmit={signIn}>
-            <label>
-              <span>{t('emailLabel')}</span>
-              <input
-                required
-                name="email"
-                type="email"
-                autoComplete="username"
-                spellCheck={false}
-                maxLength={254}
-                placeholder={t('emailPlaceholder')}
-              />
-            </label>
-            <label>
-              <span>{t('passwordLabel')}</span>
-              <input
-                required
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                maxLength={256}
-                placeholder={t('passwordPlaceholder')}
-              />
-            </label>
-            <Button type="submit" disabled={busy} className="w-full mt-2">
-              {busy ? t('signingInBtn') : t('signInBtn')}
+          <div className="stack">
+            <form className="stack" onSubmit={signIn}>
+              <label>
+                <span>{t('emailLabel')}</span>
+                <input
+                  required
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  spellCheck={false}
+                  maxLength={254}
+                  placeholder={t('emailPlaceholder')}
+                />
+              </label>
+              <label>
+                <span>{t('passwordLabel')}</span>
+                <input
+                  required
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  maxLength={256}
+                  placeholder={t('passwordPlaceholder')}
+                />
+              </label>
+              <Button type="submit" disabled={busy} className="w-full mt-2">
+                {busy ? t('signingInBtn') : t('signInBtn')}
+              </Button>
+            </form>
+
+            <div className="login-divider" role="separator">
+              <span>{t('orDivider')}</span>
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              className="w-full google-signin-btn"
+              onClick={() => void signInWithGoogle()}
+            >
+              <GoogleMark />
+              <span>{t('continueWithGoogle')}</span>
             </Button>
-            {error && (
+
+            <p className="muted text-xs text-center">{t('adminOnlyLoginHint')}</p>
+
+            {visibleError && (
               <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-2" role="alert">
                 <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-                <span>{t('loginError')}</span>
+                <span>{visibleError}</span>
               </div>
             )}
-          </form>
+          </div>
         ) : (
           <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm" role="status">
             <p className="font-medium">{t('notConfigured')}</p>
@@ -172,9 +240,17 @@ const navigation: { title?: keyof Translations; sections: Section[] }[] = [
   { title: 'navAdministration', sections: ['people', 'app-settings'] },
 ];
 
-function Workspace({ email }: { email: string | null }) {
+function Workspace({
+  email,
+  initialAccount,
+  onRevoked,
+}: {
+  email: string | null;
+  initialAccount: Account;
+  onRevoked: () => void;
+}) {
   const { t, lang, statusText, localize } = useI18n();
-  const [account, setAccount] = useState<Account>();
+  const [account, setAccount] = useState<Account>(initialAccount);
   const [accountRetry, setAccountRetry] = useState(0);
   const [location, setLocation] = useState(window.location.search);
   const acceptedLocation = useRef(location);
@@ -185,7 +261,7 @@ function Workspace({ email }: { email: string | null }) {
   const dirtyEditor = useRef(false);
   const onDirtyChange = useCallback((dirty: boolean) => { dirtyEditor.current = dirty; }, []);
   const [revisionKey, setRevisionKey] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState('');
   const [accountError, setAccountError] = useState('');
@@ -193,7 +269,7 @@ function Workspace({ email }: { email: string | null }) {
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const registerOrigin = useRef('register-title');
   const heading = useRef<HTMLHeadingElement>(null);
-  const can = (permission: string) => account?.permissions.includes(permission) ?? false;
+  const can = (permission: string) => account.permissions.includes(permission);
 
   function writeLocation(params: URLSearchParams, replace = false) {
     const next = params.size ? '?' + params.toString() : '';
@@ -238,7 +314,11 @@ function Workspace({ email }: { email: string | null }) {
       try {
         const current = await api<Account>('/me', { signal: request.signal });
         if (!request.signal.aborted) {
-          setAccount(previous => previous?.id === current.id && previous.superadmin === current.superadmin &&
+          if (!current.permissions.includes('admin:read')) {
+            onRevoked();
+            return;
+          }
+          setAccount(previous => previous.id === current.id && previous.superadmin === current.superadmin &&
             previous.permissions.join() === current.permissions.join() ? previous : current);
           setAccountError('');
         }
@@ -249,10 +329,10 @@ function Workspace({ email }: { email: string | null }) {
         if (!request.signal.aborted) setLoading(false);
       }
     };
-    void load();
+    if (accountRetry > 0) void load();
     window.addEventListener('focus', load);
     return () => { request.abort(); window.removeEventListener('focus', load); };
-  }, [accountRetry]);
+  }, [accountRetry, onRevoked]);
 
   function open(id: string) {
     registerOrigin.current = 'register-question-' + id;
@@ -723,16 +803,109 @@ function Workspace({ email }: { email: string | null }) {
   </>;
 }
 
-function App() {
-  const [user, setUser] = useState<User | null | undefined>();
+function SessionGate() {
+  const { t, localize } = useI18n();
+  const [user, setUser] = useState<User | null | undefined>(() => (auth ? undefined : null));
+  const [account, setAccount] = useState<Account>();
+  const [checking, setChecking] = useState(false);
+  const [sessionError, setSessionError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
+  const [authNotice, setAuthNotice] = useState<'restricted' | null>(null);
+
   useEffect(() => {
     if (!auth) return;
-    return onAuthStateChanged(auth, setUser);
+    return onAuthStateChanged(auth, (next) => {
+      setUser(next);
+      if (!next) {
+        setAccount(undefined);
+        setSessionError('');
+        setChecking(false);
+      }
+    });
   }, []);
 
+  useEffect(() => {
+    if (!user || !auth) return;
+    const activeAuth = auth;
+    const request = new AbortController();
+    setChecking(true);
+    setSessionError('');
+    void api<Account>('/me', { signal: request.signal })
+      .then(async (current) => {
+        if (request.signal.aborted) return;
+        if (!current.permissions.includes('admin:read')) {
+          setAuthNotice('restricted');
+          setAccount(undefined);
+          await signOut(activeAuth).catch(() => { /* Keep user on login banner. */ });
+          return;
+        }
+        setAuthNotice(null);
+        setAccount(current);
+      })
+      .catch((failure) => {
+        if (!request.signal.aborted) setSessionError(message(failure));
+      })
+      .finally(() => {
+        if (!request.signal.aborted) setChecking(false);
+      });
+    return () => request.abort();
+  }, [user, retryCount]);
+
+  const handleRevoked = useCallback(() => {
+    setAuthNotice('restricted');
+    setAccount(undefined);
+    if (auth) void signOut(auth).catch(() => { /* Return to restricted login screen. */ });
+  }, []);
+
+  if (auth && (user === undefined || (user && checking && !account && !sessionError))) {
+    return <main className="workspace"><AdminLoading phase="session" /></main>;
+  }
+
+  if (user && sessionError && !account) {
+    return (
+      <main className="login">
+        <div className="section-head">
+          <Brand />
+          <div className="actions"><LanguageToggle /><ThemeToggle /></div>
+        </div>
+        <div className="stack">
+          <div className="banner" role="alert">
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+              <span>{localize(sessionError)}</span>
+            </div>
+          </div>
+          <div className="actions">
+            <Button onClick={() => setRetryCount((value) => value + 1)}>
+              <RefreshCw className="w-3.5 h-3.5 mr-1" />
+              <span>{t('retry')}</span>
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (auth) void signOut(auth).catch(() => { /* Keep retry available. */ });
+              }}
+            >
+              <LogOut className="w-3.5 h-3.5 mr-1" />
+              <span>{t('signOut')}</span>
+            </Button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (user && account) {
+    return <Workspace key={user.uid} email={user.email} initialAccount={account} onRevoked={handleRevoked} />;
+  }
+
+  return <Login notice={authNotice} onClearNotice={() => setAuthNotice(null)} />;
+}
+
+function App() {
   return (
     <I18nProvider>
-      {auth && user === undefined ? <main className="workspace"><AdminLoading phase="session" /></main> : user ? <Workspace key={user.uid} email={user.email} /> : <Login />}
+      <SessionGate />
     </I18nProvider>
   );
 }

@@ -1,5 +1,27 @@
 # Phase progress
 
+## Custom note subjects & Daily Exam subject allocation rollout (`v1.0.7`), December 31, 2026
+
+- **Scope (`2f8e0d698c235ba00b4b62b7f0d1cfb32887ce7e`):** Combined release shipping **Custom Note Subjects** (grade-scoped `G10–G12`, 1–12 bilingual sections per subject, `NOTES_ADMIN` + `SUPER_ADMIN` CRUD, reserved-key & section-in-use guards, offline Android caching via extensionless `subjects` file) and **Daily Exam editable per-subject allocation** (**Auto** even split vs **Custom per subject** counts with `0` to skip, total `6–50`).
+- **Local verification:**
+  - `backend`: `prisma generate`, `tsc --noEmit`, `vitest run test/app-text.test.ts test/study-notes.test.ts test/daily-exam-rules.test.ts test/custom-competitions.test.ts test/admin-roles.test.ts` (`28/28` passed across 5 suites), and `npm run build` passed. `backend/src/app-text.json` synced to `803` paired strings.
+  - `admin-web`: `npm run build`, `npm run build -- --mode firebase`, and `node scripts/verify-hosting.mjs admin` passed.
+  - `android-app`: `compileDebugKotlin` and `testDebugUnitTest` passed (`BUILD SUCCESSFUL in 1m 32s`).
+- **Supabase migrations (`gfdyftldrsvsqchrucnx`, `quiz` schema):**
+  - Pre-check confirmed `total_migrations = 40`, `failed_migrations = 0`, `app_users = 8`, `has_subject_allocation = false`, `has_study_note_subject = false`, `already_recorded = 0`.
+  - Applied atomically in one `BEGIN; ... COMMIT;` transaction with `SET search_path TO quiz;`:
+    - `20261231020000_daily_exam_subject_allocation` (SHA-256 `641fdddd9f0b25d8ac3001bf3d8f7534320a4f349604aef49f8c30c2f23f01a7`)
+    - `20261231030000_custom_note_subjects` (SHA-256 `3777940ed5e74c4f88df156fab0dd0b5064b3e2e0de25ac2e28dfb1c962e956c`)
+  - Post-check confirmed `total_migrations = 42`, `failed_migrations = 0`, `app_users = 8`, `has_subject_allocation = true`, `has_study_note_subject = true`, `already_recorded = 2`.
+- **Firebase Hosting (`hosting:admin`, `reed-774b9`):** Deployed `113` files (`43` uploaded; `index-O9lJPzZm.js`, `NotesDesk-DlZZCqdM.js`, `CompetitionDesk-BlE7A-Eg.js`). Live probes returned HTTP `200` on `/`, `NotesDesk-DlZZCqdM.js`, and `CompetitionDesk-BlE7A-Eg.js`.
+- **Render API (`https://reed-v0z7.onrender.com`):** Auto-deployed `2f8e0d6`. Live probes: `GET /health/ready` → `200`, `GET /v1/notes/subjects` → `200` (`[]`), unsigned `GET /v1/admin/notes/subjects` → `401`, unsigned `GET /v1/admin/daily-exam/config` → `401`, CORS `OPTIONS /v1/admin/notes/subjects` (`Origin: https://reed-774b9.web.app`, `POST`) → `204`.
+- **Signed `Reed-1.0.7.apk` (`versionCode=8`, `versionName=1.0.7`, `minVersionCode=2`, built from `2f8e0d6`) — LIVE:**
+  - Built R8-minified release (`BUILD SUCCESSFUL in 5m 53s`, `lintVitalRelease` & `uploadCrashlyticsMappingFileRelease` succeeded; temporary `google-services.json` removed).
+  - Saved at `C:\Users\stephen\.reed-signing\direct-release-1.0.7\Reed-1.0.7.apk` (`6,379,128` bytes, SHA-256 `497fb39793946508779109a06eba79dcbe6f52e2b9e7f97225997e456d4ddc72`, `apksigner` cert SHA-256 `d6931e614b59b7dcc14a410f45d4ddb6d74599cc3fdab7a5cf77d3d558f70ecd`; `mapping.txt` confirmed `CustomNoteSubject` & `CustomNoteSection` preserved).
+  - Published GitHub Release `v1.0.7` (`Latest`) at `https://github.com/Arkotthelegend/reference/releases/tag/v1.0.7` (`Reed-1.0.7.apk`).
+  - Published via **Admin → App settings → App updates** (`updatedAt: "2026-12-31T10:15:32.984Z"`). Live probes: `GET https://reed-v0z7.onrender.com/v1/app-release` → `200` (`published: true`, `versionCode: 8`, `versionName: "1.0.7"`, `minVersionCode: 2`, matching `apkUrl` and `sha256`); `HEAD /v1/app-release/download` → `302` to `Reed-1.0.7.apk`; `HEAD` on GitHub `v1.0.7` and `latest` asset URLs → `302`.
+- **Remaining:** Physical-device test of custom note subject creation, multi-section filtering, offline sync, and custom Daily Exam per-subject allocation.
+
 ## Custom competitions & reward system rollout, December 31, 2026
 
 - **Scope (`d66f9ba5d071feb04bfb1fa0172abdd6822fb176`):** Removed legacy **Special Events** UI from Admin Dashboard (`CompetitionDesk.tsx`) and Android **Ranked competitions** (`CompetitionHub`) while preserving legacy `CompetitionEvent`, Elo, and leaderboard tables/endpoints. Added **Custom Competitions** (single-day or inclusive date range in `Asia/Yangon`, optional compressed WebP poster, pre-event `WorkManager` reminders at `08:00 AM` Myanmar time, text + up to 5 compressed camera/gallery answer photos, participant name/grade/phone), Admin **Answer Sheets** inspection tab (filters, summary counts, zoom/rotate lightbox, internal notes), and the **Reward System** (`FIRST`, `SECOND`, `THIRD`, `SPECIAL` with custom achievement labels, one-time celebration popup, permanent Profile/Competition History achievements, and `COMPETITION_REWARD` notifications).

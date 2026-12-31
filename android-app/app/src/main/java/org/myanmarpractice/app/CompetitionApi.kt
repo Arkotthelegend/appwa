@@ -1,12 +1,26 @@
 package org.myanmarpractice.app
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.annotation.StringRes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.ResponseBody
+import retrofit2.HttpException
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.Headers
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Streaming
 import javax.inject.Inject
 
 data class CompetitionEvent(
@@ -62,6 +76,77 @@ data class CompetitionUi(
     val ratings: CompetitionPage<RatingRecord>? = null, val history: CompetitionPage<CompetitionRecord>? = null,
     val seasons: List<ProfileSeason>? = null,
     val boardFromAccount: Boolean = false,
+    val customCompetitions: List<CustomCompetitionItem> = emptyList(),
+    val selectedCustomCompetition: CustomCompetitionItem? = null,
+    val customSubmitting: Boolean = false,
+    @get:StringRes val customSubmitError: Int? = null,
+    @get:StringRes val customSubmitNotice: Int? = null,
+)
+
+data class CustomCompetitionSubmissionImage(
+    val id: String,
+    val position: Int,
+    val width: Int? = null,
+    val height: Int? = null,
+    val sizeBytes: Int = 0,
+)
+
+data class CustomCompetitionRewardSummary(
+    val id: String,
+    val tier: String,
+    val achievementLabel: String,
+    val message: String? = null,
+    val awardedAt: String,
+)
+
+data class CustomCompetitionReward(
+    val id: String,
+    val submissionId: String,
+    val competitionId: String,
+    val competitionTitle: String,
+    val tier: String,
+    val achievementLabel: String,
+    val message: String? = null,
+    val awardedAt: String,
+    val popupSeenAt: String? = null,
+)
+
+data class CustomCompetitionRewardsResponse(
+    val items: List<CustomCompetitionReward> = emptyList(),
+    val unseen: List<CustomCompetitionReward> = emptyList(),
+)
+
+data class CustomCompetitionSubmission(
+    val id: String,
+    val participantName: String,
+    val currentGrade: String,
+    val phoneNumber: String,
+    val answerText: String?,
+    val status: String,
+    val submittedAt: String,
+    val images: List<CustomCompetitionSubmissionImage> = emptyList(),
+    val reward: CustomCompetitionRewardSummary? = null,
+)
+
+data class CustomCompetitionItem(
+    val id: String,
+    val title: String,
+    val description: String = "",
+    val dateMode: String,
+    val startDate: String,
+    val endDate: String,
+    val startsAt: String,
+    val endsAt: String,
+    val phase: String,
+    val hasPoster: Boolean = false,
+    val version: Int = 1,
+    val mySubmission: CustomCompetitionSubmission? = null,
+    val serverNow: String? = null,
+)
+
+data class CustomCompetitionListResponse(
+    val serverNow: String,
+    val items: List<CustomCompetitionItem> = emptyList(),
 )
 
 data class DailyExamSummary(
@@ -224,6 +309,45 @@ interface CompetitionApi {
         @Query("limit") limit: Int,
         @Query("offset") offset: Int,
     ): DailyExamHistoryPage
+
+    @GET("v1/custom-competitions") suspend fun customCompetitions(
+        @Header("Authorization") token: String,
+    ): CustomCompetitionListResponse
+
+    @GET("v1/custom-competitions/{id}") suspend fun customCompetitionDetail(
+        @Header("Authorization") token: String,
+        @Path("id") id: String,
+    ): CustomCompetitionItem
+
+    @Streaming
+    @GET("v1/custom-competitions/{id}/poster") suspend fun customCompetitionPoster(
+        @Header("Authorization") token: String,
+        @Path("id") id: String,
+    ): ResponseBody
+
+    @Multipart
+    @POST("v1/custom-competitions/{id}/submit") suspend fun submitCustomCompetition(
+        @Header("Authorization") token: String,
+        @Path("id") id: String,
+        @Part("details") details: RequestBody,
+        @Part images: List<MultipartBody.Part>,
+    ): CustomCompetitionSubmission
+
+    @Streaming
+    @GET("v1/custom-competitions/{id}/my-submission/images/{imageId}") suspend fun customCompetitionMyImage(
+        @Header("Authorization") token: String,
+        @Path("id") id: String,
+        @Path("imageId") imageId: String,
+    ): ResponseBody
+
+    @GET("v1/custom-competitions/rewards/me") suspend fun customCompetitionRewards(
+        @Header("Authorization") token: String,
+    ): CustomCompetitionRewardsResponse
+
+    @POST("v1/custom-competitions/rewards/{id}/seen") suspend fun customCompetitionRewardSeen(
+        @Header("Authorization") token: String,
+        @Path("id") id: String,
+    )
 }
 
 internal suspend fun <T> retryTransient(request: suspend () -> T): T {
@@ -241,6 +365,9 @@ internal suspend fun <T> retryTransient(request: suspend () -> T): T {
 }
 
 class CompetitionRepository @Inject constructor(private val api: CompetitionApi, private val sessions: SessionStore) {
+    private val posterCache = LruCache<String, Bitmap>(12)
+    private val submissionImageCache = LruCache<String, Bitmap>(16)
+
     suspend fun list(offset: Int = 0) = retryTransient { sessions.authorized { api.list(it, offset).items } }
     suspend fun featured(upcoming: Boolean) = retryTransient { sessions.authorized { api.featured(it, if (upcoming) "upcoming" else "active").event } }
     suspend fun event(id: String) = retryTransient { sessions.authorized { api.event(it, id) } }
@@ -255,6 +382,76 @@ class CompetitionRepository @Inject constructor(private val api: CompetitionApi,
     suspend fun ratingHistory(offset: Int) = sessions.authorized { api.ratingHistory(it, offset) }
     suspend fun history(offset: Int) = sessions.authorized { api.history(it, offset) }
     suspend fun seasons() = sessions.authorized { api.seasons(it).items }
+
+    suspend fun customCompetitions() = retryTransient { sessions.authorized { api.customCompetitions(it) } }
+    suspend fun customCompetitionDetail(id: String) = retryTransient { sessions.authorized { api.customCompetitionDetail(it, id) } }
+    suspend fun customCompetitionRewards(owner: String) = sessions.authorized(owner) { api.customCompetitionRewards(it) }
+    suspend fun markCustomRewardSeen(owner: String, rewardId: String) =
+        sessions.authorized(owner) { api.customCompetitionRewardSeen(it, rewardId) }
+
+    suspend fun customCompetitionPoster(item: CustomCompetitionItem): Bitmap? {
+        if (!item.hasPoster) return null
+        val key = "${item.id}:${item.version}"
+        posterCache.get(key)?.let { return it }
+        return try {
+            sessions.authorized { token ->
+                api.customCompetitionPoster(token, item.id).use { body ->
+                    withContext(Dispatchers.IO) { BitmapFactory.decodeStream(body.byteStream()) }
+                        ?.also { posterCache.put(key, it) }
+                }
+            }
+        } catch (error: HttpException) {
+            error.response()?.errorBody()?.close()
+            null
+        } catch (_: java.io.IOException) {
+            null
+        }
+    }
+
+    suspend fun customSubmissionImage(competitionId: String, imageId: String): Bitmap? {
+        val key = "$competitionId:$imageId"
+        submissionImageCache.get(key)?.let { return it }
+        return try {
+            sessions.authorized { token ->
+                api.customCompetitionMyImage(token, competitionId, imageId).use { body ->
+                    withContext(Dispatchers.IO) { BitmapFactory.decodeStream(body.byteStream()) }
+                        ?.also { submissionImageCache.put(key, it) }
+                }
+            }
+        } catch (error: HttpException) {
+            error.response()?.errorBody()?.close()
+            null
+        } catch (_: java.io.IOException) {
+            null
+        }
+    }
+
+    suspend fun submitCustomCompetition(
+        competitionId: String,
+        participantName: String,
+        currentGrade: String,
+        phoneNumber: String,
+        answerText: String?,
+        images: List<PreparedAnswerImage>,
+    ): CustomCompetitionSubmission {
+        val payload = com.google.gson.JsonObject().apply {
+            addProperty("participantName", participantName.trim())
+            addProperty("currentGrade", currentGrade.trim())
+            addProperty("phoneNumber", phoneNumber.trim())
+            answerText?.trim()?.takeIf { it.isNotEmpty() }?.let { addProperty("answerText", it) }
+        }
+        val detailsBody = payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+        val imageParts = images.mapIndexed { index, img ->
+            MultipartBody.Part.createFormData(
+                "images",
+                "answer_${index + 1}.${if (img.mimeType == "image/webp") "webp" else "jpg"}",
+                img.bytes.toRequestBody(img.mimeType.toMediaType()),
+            )
+        }
+        return sessions.authorized { token ->
+            api.submitCustomCompetition(token, competitionId, detailsBody, imageParts)
+        }
+    }
 
     suspend fun dailyExamToday() = retryTransient { sessions.authorized { api.dailyExamToday(it) } }
     suspend fun dailyExamEnter() = retryTransient { sessions.authorized { api.dailyExamEnter(it) } }

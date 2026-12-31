@@ -75,6 +75,7 @@ internal fun learnerSectionTitle(route: Screen, mode: Mode?) = when (route) {
     Screen.Support -> R.string.help
     Screen.Progress -> R.string.practice_progress
     Screen.CompetitionHub -> R.string.ranked_competitions
+    Screen.CustomCompetitionDetail -> R.string.custom_competitions_title
     Screen.DailyExamDetails -> R.string.daily_exam_title
     Screen.DailyExamResult -> R.string.daily_exam_completed_title
     Screen.DailyExamLeaderboard -> R.string.daily_leaderboard_title

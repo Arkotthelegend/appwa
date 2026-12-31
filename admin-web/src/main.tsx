@@ -776,9 +776,24 @@ function Workspace({
               </section>
             )}
             {activePage === 'competitions' && <CompetitionDesk subjects={catalog}
-              view={search.get('view') === 'events' ? 'events' : 'automation'}
+              superadmin={account.superadmin === true}
+              competitionId={search.get('competitionId') ?? undefined}
+              view={
+                search.get('view') === 'custom'
+                  ? 'custom'
+                  : search.get('view') === 'submissions'
+                    ? 'submissions'
+                    : 'automation'
+              }
               onDirtyChange={onDirtyChange}
-              onViewChange={(view) => updateSearch({ view: view === 'events' ? 'events' : undefined, mode: undefined, maker: undefined })} />}
+              onViewChange={(view, competitionId) =>
+                updateSearch({
+                  view: view === 'automation' ? undefined : view,
+                  competitionId: view === 'submissions' ? competitionId : undefined,
+                  mode: undefined,
+                  maker: undefined,
+                })
+              } />}
             {activePage === 'payments' && <PaymentDesk {...queueLocation} can={can} actor={account.id} subjects={catalog} />}
             {(activePage === 'support' || activePage === 'reports') && (
               <SupportDesk

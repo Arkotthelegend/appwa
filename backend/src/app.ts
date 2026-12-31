@@ -26,6 +26,8 @@ import { OfflinePacks } from './offline-packs';
 import { OfflineSync } from './offline-sync';
 import { CompetitionAdmin } from './competition-admin';
 import { CompetitionAdminController, CompetitionController, CompetitionRateLimit, rankingPhotosHeader } from './competition-controller';
+import { CustomCompetitionAdminController, CustomCompetitionController } from './custom-competition-controller';
+import { CustomCompetitions } from './custom-competitions';
 import { CompetitionRankings } from './competition-rankings';
 import { CompetitionReconcile } from './competition-reconcile';
 import { Competitions } from './competitions';
@@ -58,6 +60,7 @@ import { LegalController } from './legal-controller';
 @Module({
   controllers: [NotesController, AppTextController, AppReleaseController, LegalController, HealthController, IdentityController, ProfilePhotoController, AdminController, GitHubImportController, WorkflowController, PracticeController, LearningController,
     OfflineController, CompetitionController, CompetitionAdminController,
+    CustomCompetitionController, CustomCompetitionAdminController,
     DailyExamController, DailyExamAdminController, DailyExamSchedulerController,
     PaymentController, PaymentAdminController, ProductsController, EntitlementController, SupportController, SupportAdminController,
     GrammarNotesController, GrammarNotesAdminController,
@@ -69,6 +72,7 @@ import { LegalController } from './legal-controller';
     LearningClock, LearningSessions, LearningProgress,
     OfflineRateLimit, OfflineCursors, OfflinePacks, OfflineSync,
     Competitions, CompetitionAdmin, CompetitionRateLimit, CompetitionRankings, CompetitionReconcile,
+    CustomCompetitions,
     DailyExamGenerator, DailyExamScheduler, DailyExamService, DailyExamAdmin,
     Payments, Entitlements, Membership, EvidenceStore, PaymentRateLimit, Support, SupportKnowledge, SupportChat, SupportAi,
     { provide: SUPPORT_AI_ENV, useFactory: loadSupportAiConfig },

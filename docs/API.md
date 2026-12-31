@@ -1,5 +1,27 @@
 # Practice and CMS API
 
+## Custom competitions
+
+Authenticated learner endpoints (`Authorization: Bearer <Firebase ID token>`):
+- `GET /v1/custom-competitions` returns `{ serverNow, items }` for `PUBLISHED` custom competitions with `dateMode` (`SINGLE_DAY` | `DATE_RANGE`), `startDate`/`endDate` (`YYYY-MM-DD`, Asia/Yangon), `startsAt`/`endsAt` (exclusive next-day midnight UTC), computed `phase` (`UPCOMING` | `ACTIVE` | `ENDED`), `hasPoster`, `version`, and the caller's `mySubmission`.
+- `GET /v1/custom-competitions/:id` returns a single published competition with `serverNow` and `mySubmission`.
+- `GET /v1/custom-competitions/:id/poster` streams the compressed static WebP poster (`image/webp`).
+- `POST /v1/custom-competitions/:id/submit` accepts JSON or `multipart/form-data` (`details` JSON string + up to 5 `images` files, max 6 MiB raw each). Requires `participantName`, `currentGrade`, `phoneNumber`, and at least one of `answerText` (≤ 20,000 chars) or 1+ image. Compresses images server-side via `sharp` to WebP (max 1600px, target 380 KB) before saving. Returns `409` before `startDate` or on duplicate submission, `410` after `endDate`, `400` on validation/image failure.
+- `GET /v1/custom-competitions/:id/my-submission/images/:imageId` streams one of the caller's submitted answer photos.
+- `GET /v1/custom-competitions/rewards/me` returns `{ items, unseen }` of the learner's earned custom competition achievements (declared above `/:id`).
+- `POST /v1/custom-competitions/rewards/:rewardId/seen` marks the one-time celebration popup seen (`popupSeenAt`) idempotently.
+
+Superadmin-only routes (require `competition.manage` and `superadmin === true`):
+- `GET /v1/admin/custom-competitions` lists all custom competitions with `submissionCount` and `pendingReviewCount`.
+- `POST /v1/admin/custom-competitions` / `PATCH /v1/admin/custom-competitions/:id` accept JSON or `multipart/form-data` (`details` JSON + optional `poster` file, compressed to WebP max 1280px, target 320 KB). PATCH supports optimistic `version` and `removePoster: true`.
+- `DELETE /v1/admin/custom-competitions/:id` deletes a competition and cascades its poster and submissions.
+- `GET /v1/admin/custom-competitions/:id/poster` streams the poster preview (including Draft/Archived).
+- `GET /v1/admin/custom-competitions/submissions` accepts optional `competitionId`, `status` (`SUBMITTED` | `REVIEWED`), `rewarded` (`true` | `false`), `rewardTier`, `q`, `offset`, `limit` and returns `{ items, total, next, counts }` including `counts.rewarded` and each row's `reward`.
+- `GET /v1/admin/custom-competitions/submissions/:submissionId/images/:imageId` streams a submitted answer photo (`image/webp`).
+- `PATCH /v1/admin/custom-competitions/submissions/:submissionId/review` updates `{ status: "SUBMITTED" | "REVIEWED", adminNote? }` and logs an audit entry.
+- `PUT /v1/admin/custom-competitions/submissions/:submissionId/reward` grants or updates `{ tier: "FIRST" | "SECOND" | "THIRD" | "SPECIAL", achievementLabel, message? }`, auto-marks the submission `REVIEWED`, queues a `COMPETITION_REWARD` notification on initial grant, and preserves `popupSeenAt` on edits.
+- `DELETE /v1/admin/custom-competitions/submissions/:submissionId/reward` revokes the reward and logs an audit entry.
+
 ## Subject notes
 
 Public `GET /v1/notes` returns an array of `{id, liveVersion}` for published edits and archive markers. No row means use bundled content. `GET /v1/notes/:id` returns `{version, topicId, topic}` with the stable Android ID. Null topic removes that ID. Never-published drafts return 404. Fetch changed entries only, match the manifest version before activating and retain the last complete cache through failures.

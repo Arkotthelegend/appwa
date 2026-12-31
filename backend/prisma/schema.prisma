@@ -195,6 +195,11 @@ model AppUser {
   supportAiUsage SupportAiUsage[]
   learnerNotifications LearnerNotification[]
   announcementReads AnnouncementRead[]
+  createdCustomCompetitions CustomCompetition[] @relation("CustomCompetitionCreator")
+  customCompetitionSubmissions CustomCompetitionSubmission[] @relation("CustomCompetitionSubmitter")
+  reviewedCustomSubmissions CustomCompetitionSubmission[] @relation("CustomCompetitionReviewer")
+  customCompetitionRewards CustomCompetitionReward[] @relation("CustomCompetitionRewardRecipient")
+  grantedCustomCompetitionRewards CustomCompetitionReward[] @relation("CustomCompetitionRewardGrantor")
 
   @@unique([firebaseProjectId, firebaseUid])
   @@index([lastActiveDay])
@@ -1355,4 +1360,119 @@ model LearnerNotification {
 
   @@index([userId, readAt, createdAt(sort: Desc)])
   @@index([userId, category, createdAt(sort: Desc)])
+}
+
+enum CustomCompetitionDateMode {
+  SINGLE_DAY
+  DATE_RANGE
+}
+
+enum CustomCompetitionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model CustomCompetition {
+  id          String                    @id @default(uuid()) @db.Uuid
+  title       String
+  description String                    @default("")
+  dateMode    CustomCompetitionDateMode @default(SINGLE_DAY)
+  startDate   String
+  endDate     String
+  startsAt    DateTime
+  endsAt      DateTime
+  status      CustomCompetitionStatus   @default(PUBLISHED)
+  version     Int                       @default(1)
+  createdById String                    @db.Uuid
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+  createdBy   AppUser                   @relation("CustomCompetitionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  poster      CustomCompetitionPoster?
+  submissions CustomCompetitionSubmission[]
+  rewards     CustomCompetitionReward[]
+
+  @@index([status, startDate, endDate])
+  @@index([createdAt(sort: Desc)])
+}
+
+model CustomCompetitionPoster {
+  competitionId String            @id @db.Uuid
+  mime          String            @default("image/webp")
+  bytes         Bytes
+  width         Int?
+  height        Int?
+  sizeBytes     Int
+  updatedAt     DateTime          @updatedAt
+  competition   CustomCompetition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+}
+
+model CustomCompetitionSubmission {
+  id              String                             @id @default(uuid()) @db.Uuid
+  competitionId   String                             @db.Uuid
+  userId          String                             @db.Uuid
+  participantName String
+  currentGrade    String
+  phoneNumber     String
+  answerText      String?
+  status          String                             @default("SUBMITTED")
+  adminNote       String?
+  reviewedAt      DateTime?
+  reviewedById    String?                            @db.Uuid
+  submittedAt     DateTime                           @default(now())
+  updatedAt       DateTime                           @updatedAt
+  competition     CustomCompetition                  @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  user            AppUser                            @relation("CustomCompetitionSubmitter", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy      AppUser?                           @relation("CustomCompetitionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  images          CustomCompetitionSubmissionImage[]
+  reward          CustomCompetitionReward?
+
+  @@unique([competitionId, userId])
+  @@index([competitionId, submittedAt(sort: Desc)])
+  @@index([userId, submittedAt(sort: Desc)])
+}
+
+model CustomCompetitionSubmissionImage {
+  id           String                      @id @default(uuid()) @db.Uuid
+  submissionId String                      @db.Uuid
+  position     Int
+  mime         String                      @default("image/webp")
+  bytes        Bytes
+  width        Int?
+  height       Int?
+  sizeBytes    Int
+  createdAt    DateTime                    @default(now())
+  submission   CustomCompetitionSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, position])
+  @@index([submissionId])
+}
+
+enum CustomCompetitionRewardTier {
+  FIRST
+  SECOND
+  THIRD
+  SPECIAL
+}
+
+model CustomCompetitionReward {
+  id               String                      @id @default(uuid()) @db.Uuid
+  submissionId     String                      @unique @db.Uuid
+  competitionId    String                      @db.Uuid
+  userId           String                      @db.Uuid
+  tier             CustomCompetitionRewardTier
+  achievementLabel String
+  message          String?
+  awardedById      String                      @db.Uuid
+  awardedAt        DateTime                    @default(now())
+  updatedAt        DateTime                    @updatedAt
+  popupSeenAt      DateTime?
+  submission       CustomCompetitionSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  competition      CustomCompetition           @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  user             AppUser                     @relation("CustomCompetitionRewardRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  awardedBy        AppUser                     @relation("CustomCompetitionRewardGrantor", fields: [awardedById], references: [id], onDelete: Restrict)
+
+  @@index([userId, awardedAt(sort: Desc)])
+  @@index([userId, popupSeenAt])
+  @@index([competitionId, tier])
 }

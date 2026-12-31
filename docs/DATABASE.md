@@ -1,5 +1,11 @@
 # Learning data and migration
 
+## Custom competitions
+
+Migration `20261231000000_custom_competitions` adds `CustomCompetitionDateMode` (`SINGLE_DAY`, `DATE_RANGE`), `CustomCompetitionStatus` (`DRAFT`, `PUBLISHED`, `ARCHIVED`), `CustomCompetition`, `CustomCompetitionPoster` (compressed WebP bytes), `CustomCompetitionSubmission` (one per `(competitionId, userId)` storing `participantName`, `currentGrade`, `phoneNumber`, optional `answerText`, `status`, `adminNote`, and reviewer metadata), and `CustomCompetitionSubmissionImage` (up to 5 ordered compressed WebP answer photos per submission). Deleting a competition cascades its poster and submissions; account deletion explicitly deletes the learner's `CustomCompetitionSubmission` rows and images. Legacy `CompetitionEvent`, `CompetitionSeason`, and leaderboard tables remain untouched. [API contract](API.md#custom-competitions)
+
+Migration `20261231010000_custom_competition_rewards` adds `CustomCompetitionRewardTier` (`FIRST`, `SECOND`, `THIRD`, `SPECIAL`) and `CustomCompetitionReward` (unique per `submissionId`, storing `tier`, `achievementLabel`, optional `message`, `awardedById`, `awardedAt`, and nullable `popupSeenAt` for the one-time Android celebration popup). Account deletion removes `CustomCompetitionReward` rows before `CustomCompetitionSubmission`.
+
 ## Subject notes
 
 Migration `20261223000000_study_notes` adds `StudyNote`. A row stores working JSON, a separately published snapshot and versions, including captioned WebP images. Seed topics are read from the bundled catalogue until first written. Their SHA-256 keys derive from the existing Android topic IDs. New topics use UUIDs. A non-null live version with null live content hides a topic. Saves check the working version and record an audit event in the same transaction. Back up the database and keep the baseline with the release. [Editor](ADMIN_CMS.md#subject-notes)

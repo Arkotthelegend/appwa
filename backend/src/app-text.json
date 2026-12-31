@@ -379,10 +379,6 @@
     "en": "Closed",
     "my": "ပြိုင်ပွဲ ပြီးဆုံးပါပြီ"
   },
-  "competition_details": {
-    "en": "Competition details",
-    "my": "ပြိုင်ပွဲ အသေးစိတ်"
-  },
   "competition_eligibility_error": {
     "en": "Complete the required online practice sessions to join.",
     "my": "ပါဝင်ဖို့ သတ်မှတ်ထားတဲ့ အွန်လိုင်း လေ့ကျင့်မှုတွေကို အရင် ဖြေပြီးအောင် လုပ်ပါ။"
@@ -570,6 +566,174 @@
   "curriculum_validation_error": {
     "en": "Select both a grade and a subject combination.",
     "my": "အတန်းနှင့် ဘာသာတွဲ နှစ်ခုလုံးကို ရွေးချယ်ပါ။"
+  },
+  "custom_achievements_title": {
+    "en": "Competition Awards & Achievements",
+    "my": "ပြိုင်ပွဲ ဆုတံဆိပ်နှင့် အောင်မြင်မှုများ"
+  },
+  "custom_comp_active_badge": {
+    "en": "Open now",
+    "my": "ဖွင့်ထား"
+  },
+  "custom_comp_answer_hint": {
+    "en": "Type your answer directly or take/upload photos of your handwritten work or drawing.",
+    "my": "စာရိုက်ထည့်၍ သို့မဟုတ် အပြင်တွင် ရေးထား/ဆွဲထားသော အဖြေလွှာကို ဓာတ်ပုံရိုက်/တင်၍ ဖြေဆိုနိုင်ပါသည်။"
+  },
+  "custom_comp_answer_section": {
+    "en": "Answer Sheet",
+    "my": "အဖြေလွှာ"
+  },
+  "custom_comp_camera_error": {
+    "en": "Couldn’t open the camera. Please try again.",
+    "my": "ကင်မရာကို ဖွင့်၍ မရပါ။ ထပ်မံကြိုးစားပါ။"
+  },
+  "custom_comp_compressing_image": {
+    "en": "Compressing image…",
+    "my": "ပုံကို ချုံ့နေပါသည်…"
+  },
+  "custom_comp_confirm_body": {
+    "en": "You won’t be able to edit your submission after sending. Double-check your answer and details.",
+    "my": "တင်သွင်းပြီးပါက ပြန်လည်ပြင်ဆင်၍ မရပါ။ အချက်အလက်နှင့် အဖြေလွှာများ မှန်ကန်ကြောင်း စစ်ဆေးပြီးပါပြီလား။"
+  },
+  "custom_comp_confirm_title": {
+    "en": "Submit answer sheet?",
+    "my": "အဖြေလွှာ တင်သွင်းမလား။"
+  },
+  "custom_comp_details_section": {
+    "en": "Competition Details",
+    "my": "ပြိုင်ပွဲ အကြောင်းအရာ"
+  },
+  "custom_comp_empty": {
+    "en": "No custom competitions are scheduled yet.",
+    "my": "လက်ရှိ စိတ်ကြိုက် ပြိုင်ပွဲ မရှိသေးပါ။"
+  },
+  "custom_comp_ended": {
+    "en": "The submission window for this competition has closed.",
+    "my": "ဤပြိုင်ပွဲ၏ အဖြေလွှာတင်သွင်းချိန် ပြီးဆုံးသွားပါပြီ။"
+  },
+  "custom_comp_ended_badge": {
+    "en": "Ended",
+    "my": "ပြီးဆုံး"
+  },
+  "custom_comp_enter_submit": {
+    "en": "Enter & Submit Answer",
+    "my": "ဖြေဆိုပြီး အဖြေလွှာတင်ရန်"
+  },
+  "custom_comp_error_answer_required": {
+    "en": "Type an answer or attach at least 1 photo.",
+    "my": "အဖြေစာသား ရိုက်ထည့်ပါ သို့မဟုတ် ဓာတ်ပုံ အနည်းဆုံး ၁ ပုံ တင်ပါ။"
+  },
+  "custom_comp_error_grade_required": {
+    "en": "Enter your current grade.",
+    "my": "လက်ရှိ Grade ရိုက်ထည့်ပါ။"
+  },
+  "custom_comp_error_name_required": {
+    "en": "Enter your name.",
+    "my": "ဖြေဆိုသူ အမည် ရိုက်ထည့်ပါ။"
+  },
+  "custom_comp_error_phone_required": {
+    "en": "Enter a valid phone number.",
+    "my": "မှန်ကန်သော ဖုန်းနံပါတ် ရိုက်ထည့်ပါ။"
+  },
+  "custom_comp_grade_label": {
+    "en": "Current Grade",
+    "my": "လက်ရှိ Grade"
+  },
+  "custom_comp_image_invalid": {
+    "en": "This image couldn’t be used. Choose another photo.",
+    "my": "ဒီပုံကို အသုံးပြု၍ မရပါ။ တခြားပုံတစ်ပုံ ရွေးပါ။"
+  },
+  "custom_comp_name_label": {
+    "en": "Participant name",
+    "my": "ဖြေဆိုသူ အမည်"
+  },
+  "custom_comp_notify_now": {
+    "en": "This competition is open now. Tap to submit your answer sheet.",
+    "my": "ပြိုင်ပွဲ စတင်နေပါပြီ။ အဖြေလွှာ တင်သွင်းနိုင်ပါသည်။"
+  },
+  "custom_comp_opens_on": {
+    "en": "This competition opens on %1$s.",
+    "my": "ဤပြိုင်ပွဲကို %1$s တွင် ဖြေဆိုနိုင်ပါမည်။"
+  },
+  "custom_comp_page_label": {
+    "en": "Page %1$d",
+    "my": "စာမျက်နှာ %1$d"
+  },
+  "custom_comp_participant_section": {
+    "en": "Participant Info",
+    "my": "ဖြေဆိုသူ အချက်အလက်"
+  },
+  "custom_comp_phone_label": {
+    "en": "Phone number",
+    "my": "ဖုန်းနံပါတ်"
+  },
+  "custom_comp_photo_section": {
+    "en": "Answer photos (up to 5)",
+    "my": "အဖြေလွှာ ဓာတ်ပုံ (အများဆုံး ၅ ပုံ)"
+  },
+  "custom_comp_remove_photo": {
+    "en": "Remove photo",
+    "my": "ပုံဖယ်ရန်"
+  },
+  "custom_comp_submit_action": {
+    "en": "Submit answer sheet",
+    "my": "အဖြေလွှာ တင်သွင်းမည်"
+  },
+  "custom_comp_submit_conflict": {
+    "en": "You already submitted for this competition, or it has not started yet.",
+    "my": "သင် ဤပြိုင်ပွဲအတွက် အဖြေလွှာ တင်ပြီးဖြစ်သည် သို့မဟုတ် ပြိုင်ပွဲ မစသေးပါ။"
+  },
+  "custom_comp_submit_error": {
+    "en": "Couldn’t submit your answer sheet. Check your connection and try again.",
+    "my": "အဖြေလွှာ တင်သွင်း၍ မရပါ။ အင်တာနက်စစ်ပြီး ထပ်စမ်းပါ။"
+  },
+  "custom_comp_submit_invalid": {
+    "en": "Please check your details and answer sheet and try again.",
+    "my": "အချက်အလက်များကို ပြန်လည်စစ်ဆေးပြီး ထပ်စမ်းပါ။"
+  },
+  "custom_comp_submitted_at": {
+    "en": "Submitted: %1$s",
+    "my": "တင်သွင်းချိန် - %1$s"
+  },
+  "custom_comp_submitted_badge": {
+    "en": "Submitted",
+    "my": "အဖြေလွှာ တင်ပြီး"
+  },
+  "custom_comp_submitted_notice": {
+    "en": "Your answer sheet has been submitted.",
+    "my": "သင့်အဖြေလွှာကို အောင်မြင်စွာ တင်သွင်းပြီးပါပြီ။"
+  },
+  "custom_comp_submitting": {
+    "en": "Submitting…",
+    "my": "တင်သွင်းနေပါသည်…"
+  },
+  "custom_comp_take_photo": {
+    "en": "Take photo",
+    "my": "ဓာတ်ပုံရိုက်ရန်"
+  },
+  "custom_comp_type_answer_hint": {
+    "en": "Type your essay, letter, or answer here…",
+    "my": "သင့်အဖြေ သို့မဟုတ် စာစီစာကုံးကို ဤနေရာတွင် ရိုက်ထည့်ပါ…"
+  },
+  "custom_comp_type_answer_label": {
+    "en": "Typed answer",
+    "my": "စာရိုက်ထည့်ရန်"
+  },
+  "custom_comp_upcoming_badge": {
+    "en": "Upcoming",
+    "my": "လာမည့်"
+  },
+  "custom_comp_upload_photo": {
+    "en": "Upload photo",
+    "my": "ပုံရွေးတင်ရန်"
+  },
+  "custom_comp_view_submission": {
+    "en": "View Submitted Answer",
+    "my": "တင်ပြီးသော အဖြေလွှာကြည့်ရန်"
+  },
+  "custom_competitions_title": {
+    "en": "Custom Competitions",
+    "my": "စိတ်ကြိုက် ပြိုင်ပွဲများ"
   },
   "daily_exam_already_participated": {
     "en": "You have already used your Daily Exam attempt today.",
@@ -1387,10 +1551,6 @@
     "en": "You haven’t competed yet.",
     "my": "ပါဝင်ခဲ့သော ပြိုင်ပွဲ မရှိသေးပါ။"
   },
-  "no_current_competition": {
-    "en": "No competitions are open yet.",
-    "my": "ဖွင့်ထားသော ပြိုင်ပွဲ မရှိသေးပါ။"
-  },
   "no_display_name_set": {
     "en": "No display name set",
     "my": "ပြသမည့် အမည် မသတ်မှတ်ရသေးပါ"
@@ -1538,6 +1698,10 @@
   "notifications_kind_payment": {
     "en": "Payment",
     "my": "ငွေပေးချေမှု"
+  },
+  "notifications_kind_reward": {
+    "en": "Reward",
+    "my": "ဆုချီးမြှင့်မှု"
   },
   "notifications_kind_support": {
     "en": "Support",
@@ -2351,6 +2515,38 @@
     "en": "Review wrong answers",
     "my": "အဖြေမှားများ ပြန်လေ့ကျင့်ရန်"
   },
+  "reward_popup_claim": {
+    "en": "Claim & Close",
+    "my": "ဂုဏ်ယူစွာ လက်ခံမည်"
+  },
+  "reward_popup_congrats": {
+    "en": "Congratulations!",
+    "my": "ဂုဏ်ယူပါတယ်!"
+  },
+  "reward_popup_saved_hint": {
+    "en": "Saved permanently in your Profile Achievements.",
+    "my": "ဤဆုကို သင့် Profile Achievements ထဲတွင် အမြဲသိမ်းဆည်းထားပေးပါမည်။"
+  },
+  "reward_popup_view_profile": {
+    "en": "View in Profile",
+    "my": "Profile တွင် ကြည့်ရန်"
+  },
+  "reward_tier_first": {
+    "en": "First Prize",
+    "my": "ပထမဆု"
+  },
+  "reward_tier_second": {
+    "en": "Second Prize",
+    "my": "ဒုတိယဆု"
+  },
+  "reward_tier_special": {
+    "en": "Special Award",
+    "my": "အထူးဆု"
+  },
+  "reward_tier_third": {
+    "en": "Third Prize",
+    "my": "တတိယဆု"
+  },
   "rules": {
     "en": "Rules",
     "my": "စည်းမျဉ်းများ"
@@ -2374,10 +2570,6 @@
   "scheduled_competition_access": {
     "en": "Open to Free and Premium learners. This event uses none of your daily question allowance. Enter before the entry window closes; a late start gives you only the time remaining before the event closes.",
     "my": "Free နှင့် Premium နှစ်မျိုးလုံး ပါဝင်နိုင်ပြီး နေ့စဉ်မေးခွန်းခွဲတမ်း မသုံးပါ။ ဝင်ရောက်ခွင့်ပိတ်ချိန်မတိုင်မီ ဝင်ဖြေနိုင်ပြီး နောက်ကျမှ စတင်ပါက ပြိုင်ပွဲပိတ်ချိန်အထိ ကျန်သည့်အချိန်အတွင်း ဖြေဆိုရပါမည်။"
-  },
-  "scheduled_competitions_more": {
-    "en": "More scheduled competitions",
-    "my": "အခြား သတ်မှတ်ချိန် ပြိုင်ပွဲများ"
   },
   "score_points": {
     "en": "%1$s points",
@@ -2919,17 +3111,9 @@
     "en": "%1$s · Connection required",
     "my": "%1$s · အင်တာနက် လိုအပ်သည်"
   },
-  "todays_competition": {
-    "en": "Today’s competition",
-    "my": "ယနေ့ ပြိုင်ပွဲ"
-  },
   "todays_practice": {
     "en": "Today’s practice",
     "my": "ယနေ့ လေ့ကျင့်မှု"
-  },
-  "todays_result": {
-    "en": "View today’s result",
-    "my": "ယနေ့ ရလဒ်ကြည့်ရန်"
   },
   "top_rank": {
     "en": "Top %1$s",
@@ -2958,10 +3142,6 @@
   "unique_questions": {
     "en": "Questions practiced",
     "my": "လေ့ကျင့်ခဲ့သော မေးခွန်းများ"
-  },
-  "upcoming_competition": {
-    "en": "Upcoming competition",
-    "my": "လာမည့် ပြိုင်ပွဲ"
   },
   "upgrade_premium": {
     "en": "Upgrade to Premium",
@@ -2998,10 +3178,6 @@
   "view_results": {
     "en": "View Results",
     "my": "ရလဒ်ကြည့်မည်"
-  },
-  "view_schedule": {
-    "en": "View schedule",
-    "my": "အစီအစဉ် ကြည့်ရန်"
   },
   "waiting_for_wifi": {
     "en": "Waiting for Wi-Fi.",

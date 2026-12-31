@@ -38,7 +38,7 @@ enum class Screen {
     Login, Home, CurriculumSetup, Subjects, Topics, Setup, Question, Results, Progress, Bookmarks, Review, History, Reports, AccountAccess, Support, SupportChat, AccessLocked,
     OfflineLibrary, OfflineSetup, OfflineHistory, OfflineReview, OfflineBookmarks,
     CompetitionHub, CompetitionDetails, CompetitionRules, CompetitionBoard, CompetitionProfile,
-    CompetitionRatings, CompetitionHistory, CompetitionResult,
+    CompetitionRatings, CompetitionHistory, CompetitionResult, CustomCompetitionDetail,
     DailyExamDetails, DailyExamResult, DailyExamLeaderboard,
     GrammarTopics, GrammarDetail, MyanmarNotes, SubjectNotes,
     Notifications,
@@ -91,6 +91,8 @@ data class PracticeState(
     val access: AccountAccess? = null,
     val paymentReferenceUi: PaymentReferenceUi = PaymentReferenceUi(),
     val paymentNotices: List<PaymentNotice> = emptyList(),
+    val customRewards: List<CustomCompetitionReward> = emptyList(),
+    val unseenCustomRewards: List<CustomCompetitionReward> = emptyList(),
     val accountAccessFromSupportChat: Boolean = false,
     val upgradeTopicId: String? = null,
     val premiumSubjects: List<PremiumSubject> = emptyList(),
@@ -170,6 +172,7 @@ class PracticeViewModel @Inject constructor(
     private var accessRequest: Job? = null
     private var notificationSummaryRequest: Job? = null
     private val pendingNoticeAcknowledgements = mutableSetOf<String>()
+    private val pendingRewardAcknowledgements = mutableSetOf<String>()
     private var profilePhotoRequest: Job? = null
     private var profilePhotoReading = false
     private var offlineAccessWatch: Job? = null
@@ -1541,18 +1544,18 @@ class PracticeViewModel @Inject constructor(
             mutable.update { it.copy(screen = Screen.CompetitionHub, run = null) }
             if (!offlineSettings.connected()) return@perform
             coroutineScope {
-                val events = async { competitions.list() }
-                val active = async { competitions.featured(false) }
-                val upcoming = async { competitions.featured(true) }
+                val customDeferred = async { runCatching { competitions.customCompetitions().items }.getOrDefault(emptyList()) }
                 val profile = async { competitions.profile() }
                 val daily = async { competitions.rank(BoardKind.DAILY) }
                 val weekly = async { competitions.rank(BoardKind.WEEKLY) }
                 val dailyExamDeferred = async { runCatching { competitions.dailyExamToday() }.getOrNull() }
-                val today = active.await()
-                val entry = today?.let { competitions.entry(it.id) }
-                val schedule = events.await().filter { it.status in listOf("ACTIVE", "SCHEDULED") }
-                val changes = CompetitionUi(active = today, upcoming = upcoming.await(), events = schedule,
-                    entry = entry, profile = profile.await(), daily = daily.await(), weekly = weekly.await())
+                val customList = customDeferred.await()
+                val changes = CompetitionUi(
+                    profile = profile.await(),
+                    daily = daily.await(),
+                    weekly = weekly.await(),
+                    customCompetitions = customList,
+                )
                 val dailySummary = dailyExamDeferred.await()
                 val anchor = SystemClock.elapsedRealtime()
                 mutable.update {
@@ -1560,6 +1563,128 @@ class PracticeViewModel @Inject constructor(
                         competitive = changes,
                         offline = false,
                         dailyExam = if (dailySummary != null) it.dailyExam.copy(today = dailySummary, todayAnchorElapsedMs = anchor) else it.dailyExam,
+                    )
+                }
+            }
+        }
+    }
+
+    fun openCustomCompetition(competitionId: String, refresh: Boolean = false) = requireCurriculumThen {
+        perform {
+            mutable.update {
+                val cached = it.competitive.customCompetitions.find { item -> item.id == competitionId }
+                it.copy(
+                    screen = Screen.CustomCompetitionDetail,
+                    competitive = it.competitive.copy(
+                        selectedCustomCompetition = if (refresh) it.competitive.selectedCustomCompetition ?: cached else cached,
+                        customSubmitError = null,
+                        customSubmitNotice = null,
+                    ),
+                )
+            }
+            if (!offlineSettings.connected()) return@perform
+            val detail = competitions.customCompetitionDetail(competitionId)
+            mutable.update { current ->
+                val updatedList = if (current.competitive.customCompetitions.any { it.id == detail.id }) {
+                    current.competitive.customCompetitions.map { if (it.id == detail.id) detail else it }
+                } else {
+                    listOf(detail) + current.competitive.customCompetitions
+                }
+                current.copy(
+                    offline = false,
+                    competitive = current.competitive.copy(
+                        selectedCustomCompetition = detail,
+                        customCompetitions = updatedList,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun openCustomCompetitionReminder(competitionId: String) {
+        viewModelScope.launch {
+            val ready = withTimeoutOrNull(15_000) {
+                state.first { !it.busy && it.account != null }
+            }
+            if (ready != null && ready.screen != Screen.Question) {
+                openCustomCompetition(competitionId)
+            }
+        }
+    }
+
+    suspend fun loadCustomCompetitionPoster(item: CustomCompetitionItem) =
+        competitions.customCompetitionPoster(item)
+
+    suspend fun loadCustomSubmissionImage(competitionId: String, imageId: String) =
+        competitions.customSubmissionImage(competitionId, imageId)
+
+    fun submitCustomCompetition(
+        competitionId: String,
+        participantName: String,
+        currentGrade: String,
+        phoneNumber: String,
+        answerText: String?,
+        images: List<PreparedAnswerImage>,
+    ) {
+        if (mutable.value.competitive.customSubmitting) return
+        viewModelScope.launch {
+            mutable.update {
+                it.copy(
+                    competitive = it.competitive.copy(
+                        customSubmitting = true,
+                        customSubmitError = null,
+                        customSubmitNotice = null,
+                    ),
+                )
+            }
+            try {
+                val submission = competitions.submitCustomCompetition(
+                    competitionId = competitionId,
+                    participantName = participantName,
+                    currentGrade = currentGrade,
+                    phoneNumber = phoneNumber,
+                    answerText = answerText,
+                    images = images,
+                )
+                mutable.update { current ->
+                    val updatedSelected = current.competitive.selectedCustomCompetition?.let {
+                        if (it.id == competitionId) it.copy(mySubmission = submission) else it
+                    }
+                    val updatedList = current.competitive.customCompetitions.map {
+                        if (it.id == competitionId) it.copy(mySubmission = submission) else it
+                    }
+                    current.copy(
+                        competitive = current.competitive.copy(
+                            selectedCustomCompetition = updatedSelected,
+                            customCompetitions = updatedList,
+                            customSubmitting = false,
+                            customSubmitNotice = R.string.custom_comp_submitted_notice,
+                        ),
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: SignInRequired) {
+                reset()
+                mutable.update { it.copy(error = R.string.sign_in_again) }
+            } catch (error: HttpException) {
+                val errRes = when (error.code()) {
+                    409 -> R.string.custom_comp_submit_conflict
+                    410 -> R.string.custom_comp_ended
+                    400 -> R.string.custom_comp_submit_invalid
+                    else -> R.string.custom_comp_submit_error
+                }
+                error.response()?.errorBody()?.close()
+                mutable.update {
+                    it.copy(competitive = it.competitive.copy(customSubmitting = false, customSubmitError = errRes))
+                }
+            } catch (_: Exception) {
+                mutable.update {
+                    it.copy(
+                        competitive = it.competitive.copy(
+                            customSubmitting = false,
+                            customSubmitError = R.string.custom_comp_submit_error,
+                        ),
                     )
                 }
             }
@@ -1625,6 +1750,7 @@ class PracticeViewModel @Inject constructor(
         mutable.update { it.copy(screen = Screen.CompetitionProfile) }
         val profile = competitions.profile()
         mutable.update { it.copy(competitive = it.competitive.copy(profile = profile)) }
+        mutable.value.account?.id?.let { owner -> runCatching { refreshCustomRewards(owner) } }
     }
 
     fun competitionHistory(rating: Boolean, more: Boolean = false) = perform {
@@ -1640,6 +1766,7 @@ class PracticeViewModel @Inject constructor(
             val page = competitions.history(offset)
             val old = if (more) current.history?.items.orEmpty() else emptyList()
             mutable.update { it.copy(competitive = it.competitive.copy(history = page.copy(items = old + page.items))) }
+            if (!more) mutable.value.account?.id?.let { owner -> runCatching { refreshCustomRewards(owner) } }
         }
     }
 
@@ -2053,6 +2180,7 @@ class PracticeViewModel @Inject constructor(
             try {
                 updateAccess(owner)
                 refreshPaymentNotices(owner)
+                refreshCustomRewards(owner)
             }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { /* Keep the previous server result and its check time. */ }
@@ -2089,6 +2217,50 @@ class PracticeViewModel @Inject constructor(
         pendingNoticeAcknowledgements.add(id)
         mutable.update { it.copy(paymentNotices = it.paymentNotices.filterNot { notice -> notice.id == id }) }
         viewModelScope.launch { acknowledgePaymentNotice(owner, id) }
+    }
+
+    private suspend fun refreshCustomRewards(owner: String) {
+        val response = try {
+            competitions.customCompetitionRewards(owner)
+        } catch (error: HttpException) {
+            if (error.code() != 404) throw error
+            error.response()?.errorBody()?.close()
+            return
+        }
+        mutable.update { state ->
+            state.copy(
+                customRewards = response.items,
+                unseenCustomRewards = response.unseen.filterNot { it.id in pendingRewardAcknowledgements },
+            )
+        }
+        for (reward in response.unseen.filter { it.id in pendingRewardAcknowledgements }) {
+            acknowledgeCustomReward(owner, reward.id)
+        }
+    }
+
+    fun dismissCustomRewardPopup(rewardId: String) {
+        val owner = mutable.value.account?.id ?: return
+        pendingRewardAcknowledgements.add(rewardId)
+        mutable.update { state ->
+            state.copy(
+                unseenCustomRewards = state.unseenCustomRewards.filterNot { it.id == rewardId },
+                customRewards = state.customRewards.map {
+                    if (it.id == rewardId && it.popupSeenAt == null) it.copy(popupSeenAt = "seen") else it
+                },
+            )
+        }
+        viewModelScope.launch { acknowledgeCustomReward(owner, rewardId) }
+    }
+
+    private suspend fun acknowledgeCustomReward(owner: String, rewardId: String) {
+        try {
+            competitions.markCustomRewardSeen(owner, rewardId)
+            pendingRewardAcknowledgements.remove(rewardId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Retry acknowledgement on the next online refresh.
+        }
     }
 
     private suspend fun acknowledgePaymentNotice(owner: String, id: String) {
@@ -2607,6 +2779,7 @@ class PracticeViewModel @Inject constructor(
         accessRequest?.cancel()
         notificationSummaryRequest?.cancel()
         pendingNoticeAcknowledgements.clear()
+        pendingRewardAcknowledgements.clear()
         profilePhotoRequest?.cancel()
         offlineAccessWatch?.cancel()
         pendingCommitFlush?.cancel()

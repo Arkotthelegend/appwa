@@ -104,6 +104,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         when (intent.action) {
             OPEN_EXAM -> viewModel.openExamReminder()
+            OPEN_CUSTOM_COMPETITION -> intent.getStringExtra(EXTRA_CUSTOM_COMPETITION_ID)?.let {
+                viewModel.openCustomCompetitionReminder(it)
+            }
             OPEN_NOTIFICATIONS -> {
                 val tab = NotificationsTab.fromWire(intent.getStringExtra(EXTRA_NOTIFICATION_TAB))
                 viewModel.openNotificationsFromSystemAlert(tab)
@@ -117,6 +120,9 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             when (intent.action) {
                 OPEN_EXAM -> viewModel.openExamReminder()
+                OPEN_CUSTOM_COMPETITION -> intent.getStringExtra(EXTRA_CUSTOM_COMPETITION_ID)?.let {
+                    viewModel.openCustomCompetitionReminder(it)
+                }
                 OPEN_NOTIFICATIONS -> {
                     val tab = NotificationsTab.fromWire(intent.getStringExtra(EXTRA_NOTIFICATION_TAB))
                     viewModel.openNotificationsFromSystemAlert(tab)
@@ -320,7 +326,7 @@ private fun PracticeApp(
             Screen.CompetitionRules -> state.competitive.event?.let { viewModel.competitionDetails(it.id) }
             Screen.CompetitionBoard -> if (state.competitive.boardFromAccount) viewModel.home() else viewModel.competitionHub()
             Screen.CompetitionDetails, Screen.CompetitionProfile, Screen.CompetitionRatings,
-            Screen.CompetitionHistory, Screen.CompetitionResult -> viewModel.competitionHub()
+            Screen.CompetitionHistory, Screen.CompetitionResult, Screen.CustomCompetitionDetail -> viewModel.competitionHub()
             Screen.MyanmarNotes -> viewModel.backFromMyanmarNotes()
             Screen.SubjectNotes -> viewModel.backFromSubjectNotes()
             Screen.GrammarDetail -> viewModel.backFromGrammarDetail()
@@ -366,7 +372,18 @@ private fun PracticeApp(
     if (state.reportOpen && state.screen == Screen.Question) {
         ReportDialog(state.busy, state.error, { viewModel.reportDialog(false) }, viewModel::submitReport)
     }
-    if (state.screen != Screen.Question && !state.busy) state.paymentNotices.firstOrNull()?.let { notice ->
+    if (state.screen != Screen.Question && !state.busy) state.unseenCustomRewards.firstOrNull()?.let { reward ->
+        CustomRewardCelebrationDialog(
+            reward = reward,
+            onDismiss = { viewModel.dismissCustomRewardPopup(reward.id) },
+            onViewProfile = {
+                viewModel.dismissCustomRewardPopup(reward.id)
+                accountSection.intValue = R.string.section_profile
+                selectTab(HomeTab.Account)
+                if (state.screen != Screen.Home) viewModel.home()
+            },
+        )
+    } else if (state.screen != Screen.Question && !state.busy) state.paymentNotices.firstOrNull()?.let { notice ->
         val approved = notice.status == "APPROVED"
         StudyDialog(
             onDismissRequest = { viewModel.dismissPaymentNotice(notice.id) },
@@ -576,6 +593,7 @@ private fun PracticeApp(
                                                     Screen.OfflineReview, Screen.OfflineBookmarks -> Unit
                                                     Screen.CompetitionHub, Screen.CompetitionDetails, Screen.CompetitionRules, Screen.CompetitionBoard,
                                                     Screen.CompetitionProfile, Screen.CompetitionRatings, Screen.CompetitionHistory, Screen.CompetitionResult,
+                                                    Screen.CustomCompetitionDetail,
                                                     Screen.DailyExamDetails, Screen.DailyExamResult, Screen.DailyExamLeaderboard ->
                                                         CompetitionScreen(state, viewModel, section)
                                                     Screen.GrammarTopics, Screen.GrammarDetail, Screen.MyanmarNotes, Screen.SubjectNotes -> Unit

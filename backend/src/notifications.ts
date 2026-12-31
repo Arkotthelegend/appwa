@@ -26,7 +26,7 @@ export type NotificationCategory = 'UPDATES' | 'REPORTS';
 export interface CreateLearnerNotificationInput {
   userId: string;
   category: NotificationCategory;
-  kind: 'REPORT_REPLY' | 'PAYMENT_REVIEW' | 'SUPPORT_REPLY';
+  kind: 'REPORT_REPLY' | 'PAYMENT_REVIEW' | 'SUPPORT_REPLY' | 'COMPETITION_REWARD';
   titleEn: string;
   titleMy: string;
   bodyEn: string;

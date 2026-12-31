@@ -46,6 +46,8 @@ export class AccountDeletion {
       await tx.paymentNotice.deleteMany({ where: { userId } });
       await tx.announcementRead.deleteMany({ where: { userId } });
       await tx.learnerNotification.deleteMany({ where: { userId } });
+      await tx.customCompetitionReward.deleteMany({ where: { userId } });
+      await tx.customCompetitionSubmission.deleteMany({ where: { userId } });
       await tx.syncEventReceipt.deleteMany({ where: { userId } });
 
       // Order matters: QuestionBookmark_sync trigger writes to BookmarkSyncState on delete.

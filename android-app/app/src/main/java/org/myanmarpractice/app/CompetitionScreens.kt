@@ -99,6 +99,7 @@ internal fun CompetitionScreen(state: PracticeState, vm: PracticeViewModel, sect
         Screen.CompetitionRatings -> CompetitionHistory(state, vm, true)
         Screen.CompetitionHistory -> CompetitionHistory(state, vm, false)
         Screen.CompetitionResult -> RankedResult(state, vm)
+        Screen.CustomCompetitionDetail -> CustomCompetitionDetailScreen(state, vm)
         Screen.DailyExamDetails -> DailyExamDetailsScreen(state, vm)
         Screen.DailyExamResult -> DailyExamResultScreen(state, vm)
         Screen.DailyExamLeaderboard -> DailyExamLeaderboardScreen(state, vm)
@@ -115,54 +116,7 @@ private fun CompetitionHub(state: PracticeState, vm: PracticeViewModel, section:
     val enabled = !state.busy && !state.offline
     if (section == R.string.section_events) {
         DailyExamTodayCard(state, vm::openDailyExamDetails, vm::joinDailyExam, vm::openDailyExamLeaderboard)
-        val today = ui.active
-        StudyPanel {
-            Section(stringResource(R.string.todays_competition))
-            if (today == null) {
-                Text(stringResource(R.string.no_current_competition), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                Text(today.title, style = MaterialTheme.typography.headlineSmall)
-                CompetitionStatus(ui.entry?.status ?: today.status)
-                Text(stringResource(R.string.question_count_duration, today.questionCount, today.durationSeconds / 60))
-                if (ui.entry?.status == "VERIFIED") {
-                    Action(stringResource(R.string.todays_result), enabled, primary = true) { vm.openCompetitionResult(today.id) }
-                    Action(stringResource(R.string.competition_details), enabled) { vm.competitionDetails(today.id) }
-                } else {
-                    val action = when {
-                        ui.entry?.status == "IN_PROGRESS" -> R.string.resume_competition
-                        today.canEnter -> R.string.join_competition
-                        else -> R.string.competition_details
-                    }
-                    Action(stringResource(action), enabled, primary = true) { vm.competitionDetails(today.id) }
-                }
-            }
-        }
-        ui.upcoming?.let { event ->
-            StudyPanel(tone = StudyTone.Brand) {
-                Section(stringResource(R.string.upcoming_competition))
-                Text(event.title, style = MaterialTheme.typography.titleLarge)
-                Text(stringResource(R.string.competition_starts, displayDate(event.startsAt)))
-                Action(stringResource(R.string.view_schedule), enabled) { vm.competitionDetails(event.id) }
-            }
-        }
-        val extraEvents = ui.events.filter { it.id != ui.active?.id && it.id != ui.upcoming?.id }
-        if (extraEvents.isNotEmpty()) {
-            StudyPanel {
-                Section(stringResource(R.string.scheduled_competitions_more))
-                extraEvents.forEachIndexed { index, event ->
-                    if (index > 0) HorizontalDivider()
-                    Text(event.title, style = MaterialTheme.typography.titleMedium)
-                    CompetitionStatus(event.status)
-                    Text(stringResource(R.string.competition_starts, displayDate(event.startsAt)))
-                    Text(stringResource(R.string.registration_closes, displayDate(event.registrationClosesAt)))
-                    Action(
-                        stringResource(if (event.canEnter) R.string.join_competition else R.string.view_schedule),
-                        enabled,
-                        primary = event.canEnter,
-                    ) { vm.competitionDetails(event.id) }
-                }
-            }
-        }
+        CustomCompetitionsSection(state, vm, enabled)
     } else {
         StudyPanel {
             Section(stringResource(R.string.my_ranks))
@@ -527,6 +481,9 @@ internal fun LeagueCard(profile: CompetitiveProfile) {
 private fun CompetitionProfile(state: PracticeState, vm: PracticeViewModel) {
     CompetitionHeading(stringResource(R.string.competition_profile), PracticeIcon.Person)
     val profile = state.competitive.profile
+    if (state.customRewards.isNotEmpty()) {
+        LearnerCustomAchievementsCard(state.customRewards)
+    }
     if (profile?.season == null) StudyPanel { Text(stringResource(R.string.no_seasons)) }
     else {
         Section(profile.season.name)
@@ -537,7 +494,7 @@ private fun CompetitionProfile(state: PracticeState, vm: PracticeViewModel) {
         }
         StudyPanel {
             Section(stringResource(R.string.achievements))
-            if (profile.achievements.isEmpty()) Text(stringResource(R.string.no_achievements))
+            if (profile.achievements.isEmpty() && state.customRewards.isEmpty()) Text(stringResource(R.string.no_achievements))
             profile.achievements.forEach { earned ->
                 val tone = if (earned.code == "SEVEN_DAY_STREAK") StudyTone.Special else StudyTone.Gold
                 val (fill, ink) = tone.colors()
@@ -577,8 +534,11 @@ private fun CompetitionHistory(state: PracticeState, vm: PracticeViewModel, rati
         page.items.forEach { RatingCard(it) }
         if (page.next != null) Action(stringResource(R.string.more), !state.busy) { vm.competitionHistory(true, true) }
     } else {
+        if (state.customRewards.isNotEmpty()) {
+            LearnerCustomAchievementsCard(state.customRewards)
+        }
         val page = state.competitive.history ?: return
-        if (page.items.isEmpty()) StudyPanel { Text(stringResource(R.string.no_competition_history)) }
+        if (page.items.isEmpty() && state.customRewards.isEmpty()) StudyPanel { Text(stringResource(R.string.no_competition_history)) }
         page.items.forEach {
             StudyLink("${it.event.title} · ${it.score?.let { score -> stringResource(R.string.score_points, score) } ?: phase(it.status)}",
                 !state.busy, tone = StudyTone.Neutral) {

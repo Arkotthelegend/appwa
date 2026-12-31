@@ -201,8 +201,95 @@ export async function api<T>(path: string, options?: Parameters<typeof request>[
   return (await request(path, options)).json() as Promise<T>;
 }
 
+export type CustomCompetitionDateMode = 'SINGLE_DAY' | 'DATE_RANGE';
+export type CustomCompetitionStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+export type CustomCompetitionPhase = 'UPCOMING' | 'ACTIVE' | 'ENDED';
+export type CustomCompetitionRow = {
+  id: string;
+  title: string;
+  description: string;
+  dateMode: CustomCompetitionDateMode;
+  startDate: string;
+  endDate: string;
+  startsAt: string;
+  endsAt: string;
+  status: CustomCompetitionStatus;
+  phase: CustomCompetitionPhase;
+  version: number;
+  hasPoster: boolean;
+  posterSizeBytes: number | null;
+  submissionCount: number;
+  pendingReviewCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+export type CustomCompetitionSubmissionImageMeta = {
+  id: string;
+  position: number;
+  width: number | null;
+  height: number | null;
+  sizeBytes: number;
+};
+export type CustomCompetitionRewardTier = 'FIRST' | 'SECOND' | 'THIRD' | 'SPECIAL';
+export type CustomCompetitionRewardInfo = {
+  id: string;
+  tier: CustomCompetitionRewardTier;
+  achievementLabel: string;
+  message: string | null;
+  awardedAt: string;
+  popupSeenAt: string | null;
+  awardedBy: (PersonSummary & { id: string }) | null;
+};
+export type CustomCompetitionSubmissionRow = {
+  id: string;
+  competitionId: string;
+  competition: {
+    id: string;
+    title: string;
+    dateMode: CustomCompetitionDateMode;
+    startDate: string;
+    endDate: string;
+  };
+  user: PersonSummary & { id: string };
+  participantName: string;
+  currentGrade: string;
+  phoneNumber: string;
+  answerText: string | null;
+  status: 'SUBMITTED' | 'REVIEWED';
+  adminNote: string | null;
+  reviewedAt: string | null;
+  reviewedBy: (PersonSummary & { id: string }) | null;
+  submittedAt: string;
+  images: CustomCompetitionSubmissionImageMeta[];
+  reward: CustomCompetitionRewardInfo | null;
+};
+export type CustomCompetitionSubmissionsResponse = {
+  items: CustomCompetitionSubmissionRow[];
+  total: number;
+  next: number | null;
+  counts: {
+    total: number;
+    submitted: number;
+    reviewed: number;
+    rewarded: number;
+  };
+};
+
 export async function imageBlob(id: string, signal: AbortSignal) {
   return (await request('/admin/assets/' + id, { signal, cache: 'default' })).blob();
+}
+
+export async function customCompetitionPoster(id: string, signal?: AbortSignal) {
+  return (await request('/admin/custom-competitions/' + encodeURIComponent(id) + '/poster', { signal })).blob();
+}
+
+export async function customSubmissionImage(submissionId: string, imageId: string, signal?: AbortSignal) {
+  return (
+    await request(
+      '/admin/custom-competitions/submissions/' + encodeURIComponent(submissionId) + '/images/' + encodeURIComponent(imageId),
+      { signal },
+    )
+  ).blob();
 }
 
 export async function premiumPackageImage(id: string, signal?: AbortSignal) {

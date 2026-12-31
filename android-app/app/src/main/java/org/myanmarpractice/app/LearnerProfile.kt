@@ -73,6 +73,7 @@ internal fun LearnerProfile(state: PracticeState, vm: PracticeViewModel) {
         removePhoto = vm::removeProfilePhoto,
         retryPhoto = vm::refreshProfilePhoto,
     )
+    LearnerCustomAchievementsCard(state.customRewards)
     LearningProfileCard(state, vm)
 }
 

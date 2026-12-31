@@ -336,6 +336,7 @@ private fun UpdatesNotificationsTab(
                 "UPDATE" -> R.string.notifications_kind_update to StudyTone.Information
                 "PAYMENT_REVIEW" -> R.string.notifications_kind_payment to StudyTone.Success
                 "SUPPORT_REPLY" -> R.string.notifications_kind_support to StudyTone.Special
+                "COMPETITION_REWARD" -> R.string.notifications_kind_reward to StudyTone.Gold
                 else -> R.string.notifications_kind_announcement to StudyTone.Slate
             }
             val title = (if (myanmar) item.titleMy else item.titleEn).ifBlank { item.titleEn }

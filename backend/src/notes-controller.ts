@@ -1,4 +1,4 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, Inject, NotFoundException, Param, Post, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, Get, Inject, NotFoundException, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
@@ -14,25 +14,78 @@ import bundled from './bundled-notes.json';
 
 // Bundled IDs include slashes and Myanmar text. Use a stable URL-safe key and keep the Android ID intact.
 const books = new Map(bundled.map(topic => [createHash('sha256').update(topic.id).digest('hex'), topic]));
+export const BUILT_IN_SUBJECT_KEYS = new Set(['my', 'phy', 'chem', 'eco', 'en', 'grammar']);
+const BUILT_IN_GROUP_REGEX = /^G1[012]\/(poetry|prose|play|figures|phy\/(definitions|formulas)|chem\/definitions|eco\/definitions|en\/(dialogues|qa))$/;
+const CUSTOM_GROUP_REGEX = /^G1[012]\/([a-z][a-z0-9-]{1,31})\/([a-z][a-z0-9-]{1,31})$/;
+
 const text = z.string().trim().min(1).max(4000).refine(v => !v.includes('\0'));
+const optionalSubtitle = z.string().trim().max(160).refine(v => !v.includes('\0')).default('');
+const slugSchema = z.string().trim().toLowerCase().regex(/^[a-z][a-z0-9-]{1,31}$/, 'Use 2-32 lowercase letters, numbers, or hyphens starting with a letter.');
 const picture = z.strictObject({
   caption: text.pipe(z.string().max(240)),
   data: z.string().max(1400000),
 });
 export const noteContent = z.strictObject({
   title: text.pipe(z.string().max(200)),
-  group: z.string().regex(/^G1[012]\/(poetry|prose|play|figures|phy\/(definitions|formulas)|chem\/definitions|eco\/definitions|en\/(dialogues|qa))$/),
+  group: z.string().regex(BUILT_IN_GROUP_REGEX),
   items: z.array(z.strictObject({ q: text, a: text })).max(300).default([]),
   noteBlocks: z.array(noteBlockInput).max(200).default([]),
   pictures: z.array(picture).max(3).default([]),
 }).refine(n => n.items.length + n.noteBlocks.length + n.pictures.length > 0, 'Add content first');
+
+export const saveNoteContent = z.strictObject({
+  title: text.pipe(z.string().max(200)),
+  group: z.string().refine(value => {
+    if (BUILT_IN_GROUP_REGEX.test(value)) return true;
+    const match = CUSTOM_GROUP_REGEX.exec(value);
+    return !!match && !BUILT_IN_SUBJECT_KEYS.has(match[1]!);
+  }, 'Choose a valid grade, subject, and section.'),
+  items: z.array(z.strictObject({ q: text, a: text })).max(300).default([]),
+  noteBlocks: z.array(noteBlockInput).max(200).default([]),
+  pictures: z.array(picture).max(3).default([]),
+}).refine(n => n.items.length + n.noteBlocks.length + n.pictures.length > 0, 'Add content first');
+
+export const customSectionInput = z.strictObject({
+  key: slugSchema,
+  labelEn: text.pipe(z.string().max(80)),
+  labelMy: text.pipe(z.string().max(80)),
+});
+export type CustomNoteSection = z.infer<typeof customSectionInput>;
+
+const sectionsListSchema = z.array(customSectionInput).min(1).max(12).refine(
+  list => new Set(list.map(s => s.key)).size === list.length,
+  'Section keys must be unique.',
+);
+
+export const createSubjectInput = z.strictObject({
+  key: slugSchema.refine(k => !BUILT_IN_SUBJECT_KEYS.has(k), 'Reserved subject key.'),
+  titleEn: text.pipe(z.string().max(80)),
+  titleMy: text.pipe(z.string().max(80)),
+  subtitleEn: optionalSubtitle,
+  subtitleMy: optionalSubtitle,
+  sections: sectionsListSchema,
+  status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']).default('PUBLISHED'),
+  sortOrder: z.number().int().min(0).max(9999).default(100),
+});
+
+export const updateSubjectInput = z.strictObject({
+  version: z.number().int().positive(),
+  titleEn: text.pipe(z.string().max(80)),
+  titleMy: text.pipe(z.string().max(80)),
+  subtitleEn: optionalSubtitle,
+  subtitleMy: optionalSubtitle,
+  sections: sectionsListSchema,
+  status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']),
+  sortOrder: z.number().int().min(0).max(9999),
+});
+
 const change = z.strictObject({
   id: z.string().regex(/^([a-f0-9]{64}|[a-f0-9-]{36})$/).optional(),
   version: z.number().int().nonnegative(),
   status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']),
-  note: noteContent,
+  note: saveNoteContent,
 });
-type Content = z.infer<typeof noteContent>;
+type Content = z.infer<typeof saveNoteContent>;
 
 async function prepare(note: Content, old?: Content) {
   if (Buffer.byteLength(JSON.stringify({ ...note, pictures: [] })) > 256 * 1024) {
@@ -50,14 +103,49 @@ async function prepare(note: Content, old?: Content) {
 }
 
 const summary = { id: true, title: true, group: true, status: true, version: true, liveVersion: true } as const;
+const subjectPublicSelect = {
+  key: true, titleEn: true, titleMy: true, subtitleEn: true, subtitleMy: true,
+  sections: true, sortOrder: true, version: true,
+} as const;
+const subjectAdminSelect = {
+  ...subjectPublicSelect, status: true, createdAt: true, updatedAt: true,
+} as const;
+
+function parseSections(raw: unknown): CustomNoteSection[] {
+  const parsed = z.array(customSectionInput).safeParse(raw);
+  return parsed.success ? parsed.data : [];
+}
+
+function customSubjectOfGroup(group: string): { subjectKey: string; sectionKey: string } | null {
+  const parts = group.split('/');
+  if (parts.length !== 3) return null;
+  const subjectKey = parts[1]!;
+  if (BUILT_IN_SUBJECT_KEYS.has(subjectKey)) return null;
+  return { subjectKey, sectionKey: parts[2]! };
+}
 
 @ApiTags('study notes')
 @Controller('v1')
 export class NotesController {
   private manifestCache: { value: { id: string; liveVersion: number | null }[]; expiresAt: number } | null = null;
+  private subjectsCache: { value: { key: string; titleEn: string; titleMy: string; subtitleEn: string; subtitleMy: string; sections: CustomNoteSection[]; sortOrder: number; version: number }[]; expiresAt: number } | null = null;
   private readonly noteCache = new Map<string, { value: { version: number; topicId: string; topic: (Content & { id: string }) | null }; expiresAt: number }>();
 
   constructor(@Inject(Database) private readonly db: Database) {}
+
+  @Get('notes/subjects')
+  async publishedSubjects() {
+    const now = Date.now();
+    if (this.subjectsCache && this.subjectsCache.expiresAt > now) return this.subjectsCache.value;
+    const rows = await this.db.studyNoteSubject.findMany({
+      where: { status: 'PUBLISHED' },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      select: subjectPublicSelect,
+    });
+    const value = rows.map(row => ({ ...row, sections: parseSections(row.sections) }));
+    this.subjectsCache = { value, expiresAt: now + 60_000 };
+    return value;
+  }
 
   @Get('notes')
   async manifest() {
@@ -86,6 +174,150 @@ export class NotesController {
     }
     this.noteCache.set(id, { value, expiresAt: now + 60_000 });
     return value;
+  }
+
+  @Get('admin/notes/subjects')
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, PermissionGuard)
+  @Requires(p.noteRead)
+  async listSubjects() {
+    const [subjects, noteGroups] = await Promise.all([
+      this.db.studyNoteSubject.findMany({
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        select: subjectAdminSelect,
+      }),
+      this.db.studyNote.findMany({ select: { group: true } }),
+    ]);
+    const counts = new Map<string, number>();
+    for (const row of noteGroups) {
+      const custom = customSubjectOfGroup(row.group);
+      if (custom) counts.set(custom.subjectKey, (counts.get(custom.subjectKey) ?? 0) + 1);
+    }
+    return subjects.map(subject => ({
+      ...subject,
+      sections: parseSections(subject.sections),
+      topicCount: counts.get(subject.key) ?? 0,
+    }));
+  }
+
+  @Post('admin/notes/subjects')
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, PermissionGuard)
+  @Requires(p.noteRead, p.noteManage)
+  @BodyContract(createSubjectInput)
+  async createSubject(@CurrentUser() actor: Identity, @Body() body: unknown) {
+    const input = read(createSubjectInput, body);
+    return this.db.serializable(async tx => {
+      const created = await tx.studyNoteSubject.create({
+        data: {
+          key: input.key,
+          titleEn: input.titleEn,
+          titleMy: input.titleMy,
+          subtitleEn: input.subtitleEn,
+          subtitleMy: input.subtitleMy,
+          sections: input.sections,
+          status: input.status,
+          sortOrder: input.sortOrder,
+          version: 1,
+        },
+        select: subjectAdminSelect,
+      }).catch(error => {
+        if (error?.code === 'P2002') {
+          throw new ConflictException('A custom subject with this key already exists.');
+        }
+        throw error;
+      });
+      await audit(tx, actor.id, 'note.subject.create', 'StudyNoteSubject', created.key, {
+        titleEn: input.titleEn,
+        status: input.status,
+        sections: input.sections,
+      });
+      this.subjectsCache = null;
+      return { ...created, sections: parseSections(created.sections), topicCount: 0 };
+    });
+  }
+
+  @Patch('admin/notes/subjects/:key')
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, PermissionGuard)
+  @Requires(p.noteRead, p.noteManage)
+  @BodyContract(updateSubjectInput)
+  async updateSubject(@CurrentUser() actor: Identity, @Param('key') rawKey: string, @Body() body: unknown) {
+    const key = read(slugSchema, rawKey);
+    if (BUILT_IN_SUBJECT_KEYS.has(key)) throw new BadRequestException('Built-in subjects cannot be modified here.');
+    const input = read(updateSubjectInput, body);
+    const existing = await this.db.studyNoteSubject.findUnique({ where: { key }, select: subjectAdminSelect });
+    if (!existing) throw new NotFoundException('Custom subject not found.');
+    if (existing.version !== input.version) throw new ConflictException('Reload this subject before saving.');
+
+    const nextSectionKeys = new Set(input.sections.map(s => s.key));
+    const notesInSubject = await this.db.studyNote.findMany({
+      where: { group: { contains: `/${key}/` } },
+      select: { group: true },
+    });
+    const matchedNotes = notesInSubject.filter(row => {
+      const parsed = customSubjectOfGroup(row.group);
+      return parsed?.subjectKey === key;
+    });
+    const removedUsed = matchedNotes.some(row => {
+      const parsed = customSubjectOfGroup(row.group);
+      return parsed ? !nextSectionKeys.has(parsed.sectionKey) : false;
+    });
+    if (removedUsed) {
+      throw new ConflictException('Move or archive notes in a section before removing it.');
+    }
+
+    return this.db.serializable(async tx => {
+      const updated = await tx.studyNoteSubject.update({
+        where: { key, version: input.version },
+        data: {
+          titleEn: input.titleEn,
+          titleMy: input.titleMy,
+          subtitleEn: input.subtitleEn,
+          subtitleMy: input.subtitleMy,
+          sections: input.sections,
+          status: input.status,
+          sortOrder: input.sortOrder,
+          version: { increment: 1 },
+        },
+        select: subjectAdminSelect,
+      }).catch(error => {
+        if (error?.code === 'P2025') throw new ConflictException('Reload this subject before saving.');
+        throw error;
+      });
+      await audit(tx, actor.id, 'note.subject.update', 'StudyNoteSubject', key, {
+        version: updated.version,
+        status: input.status,
+        sections: input.sections,
+      });
+      this.subjectsCache = null;
+      return { ...updated, sections: parseSections(updated.sections), topicCount: matchedNotes.length };
+    });
+  }
+
+  @Delete('admin/notes/subjects/:key')
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, PermissionGuard)
+  @Requires(p.noteRead, p.noteManage)
+  async deleteSubject(@CurrentUser() actor: Identity, @Param('key') rawKey: string) {
+    const key = read(slugSchema, rawKey);
+    if (BUILT_IN_SUBJECT_KEYS.has(key)) throw new BadRequestException('Built-in subjects cannot be deleted.');
+    const existing = await this.db.studyNoteSubject.findUnique({ where: { key }, select: { key: true } });
+    if (!existing) throw new NotFoundException('Custom subject not found.');
+    const notesInSubject = await this.db.studyNote.findMany({
+      where: { group: { contains: `/${key}/` } },
+      select: { group: true },
+    });
+    const noteCount = notesInSubject.filter(row => customSubjectOfGroup(row.group)?.subjectKey === key).length;
+    if (noteCount > 0) {
+      throw new ConflictException('Archive this subject or move its notes before deleting.');
+    }
+    return this.db.serializable(async tx => {
+      await tx.studyNoteSubject.delete({ where: { key } });
+      await audit(tx, actor.id, 'note.subject.delete', 'StudyNoteSubject', key, {});
+      this.subjectsCache = null;
+      return { deleted: true, key };
+    });
   }
 
   @Get('admin/notes')
@@ -124,6 +356,18 @@ export class NotesController {
   @BodyContract(change)
   async save(@CurrentUser() actor: Identity, @Body() body: unknown) {
     const input = read(change, body);
+    if (!BUILT_IN_GROUP_REGEX.test(input.note.group)) {
+      const custom = customSubjectOfGroup(input.note.group);
+      if (!custom) throw new BadRequestException('Choose a valid custom subject and section.');
+      const subject = await this.db.studyNoteSubject.findUnique({
+        where: { key: custom.subjectKey },
+        select: { key: true, sections: true },
+      });
+      const validSection = subject ? parseSections(subject.sections).some(s => s.key === custom.sectionKey) : false;
+      if (!subject || !validSection) {
+        throw new BadRequestException('Choose a valid custom subject and section.');
+      }
+    }
     const id = input.id ?? randomUUID();
     const current = input.id ? await this.detail(id) : null;
     if ((current?.version ?? 0) !== input.version) throw new ConflictException('Reload this note before saving.');

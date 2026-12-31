@@ -174,6 +174,7 @@ internal fun LearningHome(
             openGrammar = vm::openGrammarTopics,
             openMyanmar = { vm.openMyanmarNotes() },
             openSubject = { vm.openSubjectNotes(it) },
+            openCustomSubject = { vm.openCustomSubjectNotes(it) },
         )
         HomeTab.Account -> {
             var confirmSignOut by rememberSaveable { mutableStateOf(false) }

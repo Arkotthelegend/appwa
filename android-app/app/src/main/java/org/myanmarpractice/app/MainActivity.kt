@@ -184,11 +184,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
             var notes by remember { mutableStateOf(emptyList<NoteUpdate>()) }
+            var customNoteSubjects by remember { mutableStateOf(emptyList<CustomNoteSubject>()) }
             LaunchedEffect(Unit) {
                 val cache = NotesCache(applicationContext)
                 notes = cache.load()
+                customNoteSubjects = cache.loadSubjects()
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     while (true) {
+                        try {
+                            customNoteSubjects = cache.refreshSubjects(appTextApi::noteSubjects)
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            // Keep the last cached custom subjects list through network or storage failures.
+                        }
                         try {
                             notes = cache.refresh(appTextApi.notesManifest(), appTextApi::noteUpdate)
                         } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -200,7 +209,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            PracticeTheme(language, dark = darkTheme, appText = appText, notes = notes, selectLanguage = {
+            PracticeTheme(language, dark = darkTheme, appText = appText, notes = notes,
+                customNoteSubjects = customNoteSubjects, selectLanguage = {
                 language = it
                 display.edit().putString("language", it.tag).apply()
             }) {
@@ -329,6 +339,7 @@ private fun PracticeApp(
             Screen.CompetitionHistory, Screen.CompetitionResult, Screen.CustomCompetitionDetail -> viewModel.competitionHub()
             Screen.MyanmarNotes -> viewModel.backFromMyanmarNotes()
             Screen.SubjectNotes -> viewModel.backFromSubjectNotes()
+            Screen.CustomSubjectNotes -> viewModel.backFromCustomSubjectNotes()
             Screen.GrammarDetail -> viewModel.backFromGrammarDetail()
             Screen.GrammarTopics -> viewModel.backFromGrammarTopics()
             Screen.Question -> leavePractice = true
@@ -515,6 +526,14 @@ private fun PracticeApp(
                                             openTopic = { viewModel.openSubjectNotes(state.subjectNoteSubject, it) },
                                             modifier = Modifier.weight(1f),
                                         )
+                                    } else if (route == Screen.CustomSubjectNotes) {
+                                        CustomSubjectNotesScreen(
+                                            subjectKey = state.customNoteSubjectKey.orEmpty(),
+                                            profileGrade = state.account?.parsedGrade,
+                                            topicId = state.customNoteTopicId,
+                                            openTopic = { key, id -> viewModel.openCustomSubjectNotes(key, id) },
+                                            modifier = Modifier.weight(1f),
+                                        )
                                     } else if (route == Screen.GrammarTopics) {
                                         val grammarModifier = Modifier.weight(1f)
                                         tabState.SaveableStateProvider(route.name) {
@@ -596,7 +615,7 @@ private fun PracticeApp(
                                                     Screen.CustomCompetitionDetail,
                                                     Screen.DailyExamDetails, Screen.DailyExamResult, Screen.DailyExamLeaderboard ->
                                                         CompetitionScreen(state, viewModel, section)
-                                                    Screen.GrammarTopics, Screen.GrammarDetail, Screen.MyanmarNotes, Screen.SubjectNotes -> Unit
+                                                    Screen.GrammarTopics, Screen.GrammarDetail, Screen.MyanmarNotes, Screen.SubjectNotes, Screen.CustomSubjectNotes -> Unit
                                                 }
                                             }
                                         }

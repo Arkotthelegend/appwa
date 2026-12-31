@@ -31,8 +31,46 @@ internal enum class NoteBook(val title: Int, val subtitle: Int, val art: Int, va
     Economics(NoteSubject.Economics.label, NoteSubject.Economics.subtitle, R.drawable.reed_3d_note_economics, StudyTone.Brand, NoteSubject.Economics),
 }
 
+private val customSubjectTones = listOf(
+    StudyTone.Brand, StudyTone.Information, StudyTone.Success,
+    StudyTone.Gold, StudyTone.Special, StudyTone.Bronze,
+)
+
+internal fun CustomNoteSubject.tone(): StudyTone =
+    customSubjectTones[Math.floorMod(key.hashCode(), customSubjectTones.size)]
+
 @Composable
-internal fun NotesMenu(openGrammar: () -> Unit, openMyanmar: () -> Unit, openSubject: (NoteSubject) -> Unit = {}) {
+internal fun CustomNoteSubject.localizedTitle(): String =
+    if (usesMyanmarLayout()) titleMy.ifBlank { titleEn } else titleEn.ifBlank { titleMy }
+
+@Composable
+internal fun CustomNoteSection.localizedLabel(): String =
+    if (usesMyanmarLayout()) labelMy.ifBlank { labelEn } else labelEn.ifBlank { labelMy }
+
+@Composable
+internal fun CustomNoteSubject.localizedSubtitle(): String {
+    val explicit = if (usesMyanmarLayout()) subtitleMy.ifBlank { subtitleEn } else subtitleEn.ifBlank { subtitleMy }
+    if (explicit.isNotBlank()) return explicit
+    val labels = sections.map { it.localizedLabel() }.filter { it.isNotBlank() }
+    return if (labels.isNotEmpty()) labels.joinToString(" · ") else stringResource(R.string.custom_notes_default_subtitle)
+}
+
+private data class NotesMenuEntry(
+    val title: String,
+    val subtitle: String,
+    val art: Int,
+    val tone: StudyTone,
+    val onClick: () -> Unit,
+)
+
+@Composable
+internal fun NotesMenu(
+    openGrammar: () -> Unit,
+    openMyanmar: () -> Unit,
+    openSubject: (NoteSubject) -> Unit = {},
+    openCustomSubject: (String) -> Unit = {},
+) {
+    val customSubjects = LocalCustomNoteSubjects.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Title(stringResource(R.string.notes_title))
@@ -41,35 +79,55 @@ internal fun NotesMenu(openGrammar: () -> Unit, openMyanmar: () -> Unit, openSub
         Text(stringResource(R.string.notes_subtitle), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    val entries = NoteBook.entries.map { book ->
+        NotesMenuEntry(
+            title = stringResource(book.title),
+            subtitle = stringResource(book.subtitle),
+            art = book.art,
+            tone = book.tone,
+            onClick = {
+                when (book) {
+                    NoteBook.Grammar -> openGrammar()
+                    NoteBook.Myanmar -> openMyanmar()
+                    else -> openSubject(requireNotNull(book.subject))
+                }
+            },
+        )
+    } + customSubjects.map { custom ->
+        NotesMenuEntry(
+            title = custom.localizedTitle(),
+            subtitle = custom.localizedSubtitle(),
+            art = R.drawable.reed_3d_books,
+            tone = custom.tone(),
+            onClick = { openCustomSubject(custom.key) },
+        )
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = if (maxWidth >= 620.dp) 2 else 1
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            NoteBook.entries.chunked(columns).forEach { books ->
+            entries.chunked(columns).forEach { rowEntries ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    books.forEach { book ->
+                    rowEntries.forEach { entry ->
                         Surface(
-                            onClick = {
-                                when (book) {
-                                    NoteBook.Grammar -> openGrammar()
-                                    NoteBook.Myanmar -> openMyanmar()
-                                    else -> openSubject(requireNotNull(book.subject))
-                                }
-                            },
+                            onClick = entry.onClick,
                             modifier = Modifier.weight(1f).semantics { role = Role.Button },
                             color = MaterialTheme.colorScheme.surface, border = panelEdge(), shape = MaterialTheme.shapes.large,
                         ) {
                             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                BookArt(book)
+                                BookArt(entry.art, entry.tone)
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(stringResource(book.title), Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium,
+                                    Text(entry.title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold)
-                                    Text(stringResource(book.subtitle), style = MaterialTheme.typography.bodyMedium,
+                                    Text(entry.subtitle, style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 NavigationChevron()
                             }
                         }
+                    }
+                    if (columns == 2 && rowEntries.size == 1) {
+                        Spacer(Modifier.weight(1f))
                     }
                 }
             }
@@ -78,20 +136,150 @@ internal fun NotesMenu(openGrammar: () -> Unit, openMyanmar: () -> Unit, openSub
 }
 
 @Composable
-private fun BookArt(book: NoteBook) {
-    Image(painterResource(book.art), null, Modifier.size(52.dp)
-        .background(book.tone.colors().fill, MaterialTheme.shapes.medium).padding(5.dp))
+private fun BookArt(art: Int, tone: StudyTone) {
+    Image(painterResource(art), null, Modifier.size(52.dp)
+        .background(tone.colors().fill, MaterialTheme.shapes.medium).padding(5.dp))
+}
+
+@Composable
+internal fun BookHeading(art: Int, tone: StudyTone, title: String, context: String? = null) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        BookArt(art, tone)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            if (context != null) Text(context, style = MaterialTheme.typography.labelLarge, color = tone.colors().ink)
+            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold)
+        }
+    }
 }
 
 @Composable
 internal fun BookHeading(book: NoteBook, title: String, context: String? = null) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        BookArt(book)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            if (context != null) Text(context, style = MaterialTheme.typography.labelLarge, color = book.tone.colors().ink)
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold)
+    BookHeading(book.art, book.tone, title, context)
+}
+
+@Composable
+internal fun CustomSubjectNotesScreen(
+    subjectKey: String,
+    profileGrade: SchoolGrade?,
+    topicId: String?,
+    openTopic: (String, String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val customSubjects = LocalCustomNoteSubjects.current
+    val updates = LocalStudyNotes.current
+    val subject = remember(customSubjects, subjectKey) {
+        customSubjects.find { it.key == subjectKey }
+    }
+    if (subject == null) {
+        ScreenColumn(modifier) { Text(stringResource(R.string.custom_notes_empty_subject)) }
+        return
+    }
+    val catalog = remember(subjectKey, updates) {
+        val topics = updates.mapNotNull { it.topic }.filter { topic ->
+            topic.group.count { it == '/' } == 2 &&
+                topic.group.substringAfter('/').substringBefore('/') == subjectKey
+        }
+        GrammarCatalog(topics = topics)
+    }
+    val grades = remember(catalog) {
+        catalog.topics.groupBy { it.group.substringBefore('/') }
+    }
+    val available = SchoolGrade.entries.filter { it.wire in grades }
+    val tone = subject.tone()
+    if (available.isEmpty()) {
+        ScreenColumn(modifier, study = true) {
+            BookHeading(R.drawable.reed_3d_books, tone, subject.localizedTitle())
+            Text(stringResource(R.string.custom_notes_empty_subject), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        return
+    }
+    var selectedGrade by rememberSaveable(subjectKey, profileGrade) {
+        mutableStateOf(profileGrade?.takeIf { it in available } ?: available.first())
+    }
+    val grade = selectedGrade.takeIf { it in available } ?: available.first()
+    val groups = grades.getValue(grade.wire).groupBy { it.group.substringAfterLast('/') }
+    val orderedKeys = remember(subject, groups) {
+        val declared = subject.sections.map { it.key }.filter { it in groups }
+        val extra = groups.keys.filter { it !in declared }
+        declared + extra
+    }
+    if (orderedKeys.isEmpty()) {
+        ScreenColumn(modifier, study = true) {
+            BookHeading(R.drawable.reed_3d_books, tone, subject.localizedTitle())
+            Text(stringResource(R.string.custom_notes_empty_subject), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        return
+    }
+    var sectionKey by rememberSaveable(subjectKey, grade) { mutableStateOf(orderedKeys.first()) }
+    var search by rememberSaveable(subjectKey, grade, sectionKey) { mutableStateOf("") }
+    val pages = rememberSaveableStateHolder()
+    val focus = LocalFocusManager.current
+    val activeKey = sectionKey.takeIf { it in orderedKeys } ?: orderedKeys.first()
+    val query = search.trim()
+    if (topicId != null) {
+        NoteDetailScreen(topicId, catalog, modifier, customSubject = subject, query = query)
+        return
+    }
+    val sectionLabelMap = subject.sections.associate { it.key to it.localizedLabel() }
+    val builtInSectionLabels = NoteSection.entries.associate { it.key to stringResource(it.label) }
+    val labelForKey: (String) -> String = { key ->
+        sectionLabelMap[key] ?: builtInSectionLabels[key] ?: key
+    }
+    val topics = groups.getValue(activeKey)
+    pages.SaveableStateProvider("custom-" + subjectKey) {
+        ScreenColumn(modifier, study = true) {
+            BookHeading(R.drawable.reed_3d_books, tone, subject.localizedTitle())
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Chips(available, { it == grade }, { stringResource(it.label) }, enabled = true, tone = tone) {
+                    focus.clearFocus()
+                    selectedGrade = it
+                }
+                if (orderedKeys.size > 1) {
+                    Chips(orderedKeys, { it == activeKey }, { labelForKey(it) }, enabled = true, tone = StudyTone.Slate) {
+                        focus.clearFocus()
+                        sectionKey = it
+                    }
+                } else {
+                    Text(labelForKey(activeKey), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            OutlinedTextField(value = search, onValueChange = { search = it.take(100) },
+                modifier = Modifier.fillMaxWidth(), singleLine = true, colors = studyFieldColors(),
+                label = { Text(stringResource(R.string.notes_search)) },
+                trailingIcon = if (search.isEmpty()) null else ({
+                    TextButton(onClick = { search = "" }) { Text(stringResource(R.string.grammar_clear_search)) }
+                }))
+            val results = topics.filter { it.matchesNote(query) }
+            if (results.isEmpty()) Text(stringResource(R.string.notes_no_results))
+            results.forEach { topic ->
+                val preview = if (query.isNotEmpty()) {
+                    topic.items.firstOrNull { it.q.contains(query, true) }?.q
+                        ?: topic.noteBlocks.firstOrNull { it.text.contains(query, true) }?.text
+                } else if (topic.group.endsWith("/definitions")) {
+                    topic.items.take(2).joinToString("  ·  ") { it.q }
+                } else null
+                Surface(onClick = { focus.clearFocus(); openTopic(subjectKey, topic.id) },
+                    modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
+                    color = MaterialTheme.colorScheme.surface, border = panelEdge(), shape = MaterialTheme.shapes.large) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(topic.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            if (!preview.isNullOrBlank() && !hasFormula(preview)) {
+                                Text(preview, style = MaterialTheme.typography.bodyMedium, maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(if (topic.items.isEmpty() && activeKey != NoteSection.Dialogues.key) stringResource(R.string.grammar_tab_note)
+                                else if (topic.items.isEmpty()) pluralStringResource(R.plurals.notes_turns, topic.noteBlocks.size, topic.noteBlocks.size)
+                                else pluralStringResource(R.plurals.mm_card_count, topic.items.size, topic.items.size),
+                                color = tone.colors().ink, style = MaterialTheme.typography.labelLarge)
+                        }
+                        NavigationChevron()
+                    }
+                }
+            }
         }
     }
 }

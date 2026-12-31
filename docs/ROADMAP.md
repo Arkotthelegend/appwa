@@ -1,5 +1,11 @@
 # Reed development roadmap
 
+## Custom note subjects & Daily Exam subject allocation (v1.0.7), December 31, 2026
+
+Combined release adding two features across Backend, Admin CMS, and Android:
+- **Custom note subjects:** Added grade-scoped (`G10`, `G11`, `G12`), multi-section custom note subjects managed by `NOTES_ADMIN` and `SUPER_ADMIN` in **Content → Notes** (`NotesDesk.tsx`). Backed by additive migration `20261231030000_custom_note_subjects` (`StudyNoteSubject` table), public `GET /v1/notes/subjects`, admin CRUD `/v1/admin/notes/subjects` (with reserved-key guards, section-in-use conflict checks, and optimistic locking), and custom note group validation `G10|G11|G12/<subjectKey>/<sectionKey>` in `POST /v1/admin/notes`. On Android, published custom subjects sync into `NotesCache` (stored in extensionless `subjects` file to avoid JSON pruning), appear as cards inside **Notes** using Reed's existing book layout and theme tones, and open `Screen.CustomSubjectNotes` with grade tabs, multi-section filter chips, search, reading blocks, LaTeX, captioned WebP images, and flashcards.
+- **Daily Exam editable per-subject allocation:** Added **Auto (even split)** vs **Custom per subject** question allocation (`MYANMAR`, `ENGLISH`, `MATHEMATICS`, `PHYSICS`, `CHEMISTRY`, `ELECTIVE`, allowing `0` to skip a subject, total `6–50`) to **Admin → Competitions → Daily Exam Automation** (`DailyExamAutomation.tsx`), backed by additive migration `20261231020000_daily_exam_subject_allocation` (`DailyExamConfiguration.subjectAllocation JSONB`), `resolveSubjectAllocation` in `daily-exam-rules.ts`, `DailyExamGenerator`, and `DailyExamAdmin`. [Competitions guide](COMPETITIONS.md#autonomous-daily-ranked-exam) · [Subject notes](ADMIN_CMS.md#custom-note-subjects)
+
 ## Custom competitions & answer sheet review, December 31, 2026
 
 Removed the old **Special Events** UI from both Admin Dashboard (`CompetitionDesk.tsx`) and Android **Ranked competitions** (`CompetitionHub`), while keeping legacy `CompetitionEvent`, Elo, and leaderboard tables/endpoints intact. Added end-to-end **Custom Competitions** across Backend, Admin Dashboard, and Android:

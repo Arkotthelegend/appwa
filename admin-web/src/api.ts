@@ -67,6 +67,8 @@ export type DailyExamConfig = {
   updatedAt: string;
   effectiveDate: string;
   effectiveWindow: { startsAt: string; entryClosesAt: string; endsAt: string };
+  allocationMode?: 'AUTO' | 'CUSTOM';
+  customAllocation?: Record<DailyExamSlot, number> | null;
   allocation: Record<DailyExamSlot, number>;
   requiredPerSubject: Record<CurriculumSubject, number>;
   serverNow: string;
@@ -87,6 +89,8 @@ export type DailyExamPreview = {
   startsAt: string;
   entryClosesAt: string;
   endsAt: string;
+  allocationMode?: 'AUTO' | 'CUSTOM';
+  customAllocation?: Record<DailyExamSlot, number> | null;
   allocation: Record<DailyExamSlot, number>;
   requiredPerSubject: Record<CurriculumSubject, number>;
   readiness: DailyExamReadiness;

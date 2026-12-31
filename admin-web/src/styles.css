@@ -2777,6 +2777,124 @@ details.panel[open] { border-inline-start: 3px solid var(--reed-accent); }
   box-shadow: 0 20px 44px rgb(0 0 0 / 0.25);
 }
 
+.notes-dialog-wide {
+  width: min(100%, 39rem);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.notes-subject-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.notes-subject-status-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.08rem 0.38rem;
+  border-radius: 999px;
+  border: 1px solid var(--reed-outline);
+  background: var(--reed-surface);
+  color: var(--reed-secondary);
+}
+
+.notes-subject-pill.is-active .notes-subject-status-tag {
+  border-color: rgb(11 14 17 / 0.22);
+  background: rgb(11 14 17 / 0.12);
+  color: #0b0e11;
+}
+
+.notes-subject-form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.notes-subject-form label {
+  display: grid;
+  gap: 0.32rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--reed-secondary);
+}
+
+.notes-subject-form input,
+.notes-subject-form select {
+  width: 100%;
+  min-height: 2.35rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--reed-line);
+  background: var(--reed-bg);
+  color: var(--reed-ink);
+  font-size: 0.88rem;
+}
+
+.notes-custom-sections-box {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.8rem;
+  border-radius: 0.8rem;
+  border: 1px solid var(--reed-line);
+  background: var(--reed-subtle);
+}
+
+.notes-custom-section-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.notes-custom-section-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--reed-line);
+  background: var(--reed-surface);
+}
+
+.notes-custom-section-fields {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.notes-custom-section-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex-shrink: 0;
+  padding-bottom: 0.15rem;
+}
+
+.notes-subject-dialog-footer {
+  justify-content: space-between;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .notes-custom-section-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .notes-custom-section-fields {
+    grid-template-columns: 1fr;
+  }
+  .notes-custom-section-actions {
+    justify-content: flex-end;
+  }
+  .notes-subject-bar-actions {
+    justify-content: stretch;
+  }
+  .notes-subject-bar-actions > button {
+    flex: 1;
+  }
+}
+
 .notes-dialog-head {
   display: flex;
   align-items: flex-start;

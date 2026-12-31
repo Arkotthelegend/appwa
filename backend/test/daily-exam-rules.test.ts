@@ -4,12 +4,14 @@ import {
   DAILY_EXAM_SUBMIT_GRACE_MS,
   computeSubjectAllocation,
   dailyExamConfigInput,
+  dailyExamPreviewInput,
   dailyLeaderboardReleasesAt,
   effectiveOccurrenceStatus,
   isDailyLeaderboardReleased,
   requiredPerCurriculumSubject,
   resolveDefaultLeaderboardDates,
   resolveEffectiveConfigDate,
+  resolveSubjectAllocation,
   yangonWindowForDate,
 } from '../src/daily-exam-rules';
 
@@ -144,5 +146,62 @@ describe('daily exam rules and allocation', () => {
       preferredDate: '2026-12-09',
       fallbackDate: '2026-12-09',
     });
+  });
+
+  it('supports custom per-subject allocation (including 0 to skip) and rejects mismatched sums', () => {
+    const custom = {
+      MYANMAR: 0,
+      ENGLISH: 5,
+      MATHEMATICS: 5,
+      PHYSICS: 4,
+      CHEMISTRY: 2,
+      ELECTIVE: 2,
+    };
+    expect(resolveSubjectAllocation(18, '2026-12-31', custom)).toEqual(custom);
+    expect(resolveSubjectAllocation(18, '2026-12-31', null)).toEqual(computeSubjectAllocation(18, '2026-12-31'));
+
+    expect(
+      dailyExamConfigInput.parse({
+        version: 1,
+        enabled: true,
+        startTime: '18:00',
+        entryWindowSeconds: 300,
+        durationSeconds: 60,
+        questionCount: 18,
+        subjectAllocation: custom,
+      }).subjectAllocation,
+    ).toEqual(custom);
+
+    expect(
+      dailyExamPreviewInput.parse({
+        startTime: '18:00',
+        entryWindowSeconds: 300,
+        durationSeconds: 60,
+        questionCount: 18,
+        subjectAllocation: custom,
+      }).subjectAllocation,
+    ).toEqual(custom);
+
+    // Mismatched sum (17 != 18) must fail validation.
+    expect(() =>
+      dailyExamConfigInput.parse({
+        version: 1,
+        enabled: true,
+        startTime: '18:00',
+        entryWindowSeconds: 300,
+        durationSeconds: 60,
+        questionCount: 18,
+        subjectAllocation: { ...custom, ENGLISH: 4 },
+      }),
+    ).toThrow();
+    expect(() =>
+      dailyExamPreviewInput.parse({
+        startTime: '18:00',
+        entryWindowSeconds: 300,
+        durationSeconds: 60,
+        questionCount: 18,
+        subjectAllocation: { ...custom, PHYSICS: 3 },
+      }),
+    ).toThrow();
   });
 });

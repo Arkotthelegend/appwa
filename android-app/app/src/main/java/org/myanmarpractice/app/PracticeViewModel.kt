@@ -40,7 +40,7 @@ enum class Screen {
     CompetitionHub, CompetitionDetails, CompetitionRules, CompetitionBoard, CompetitionProfile,
     CompetitionRatings, CompetitionHistory, CompetitionResult, CustomCompetitionDetail,
     DailyExamDetails, DailyExamResult, DailyExamLeaderboard,
-    GrammarTopics, GrammarDetail, MyanmarNotes, SubjectNotes,
+    GrammarTopics, GrammarDetail, MyanmarNotes, SubjectNotes, CustomSubjectNotes,
     Notifications,
 }
 
@@ -131,6 +131,8 @@ data class PracticeState(
     val myanmarTopicId: String? = null,
     val subjectNoteSubject: NoteSubject = NoteSubject.Physics,
     val subjectNoteTopicId: String? = null,
+    val customNoteSubjectKey: String? = null,
+    val customNoteTopicId: String? = null,
     val grammarCatalog: GrammarCatalog? = null,
     val grammarSyncing: Boolean = false,
     val appUpdate: AppUpdateUi = AppUpdateUi(),
@@ -657,6 +659,20 @@ class PracticeViewModel @Inject constructor(
         mutable.update {
             it.copy(screen = if (it.subjectNoteTopicId == null) Screen.Home else Screen.SubjectNotes,
                 subjectNoteTopicId = null, error = null, canRetry = false)
+        }
+    }
+
+    fun openCustomSubjectNotes(subjectKey: String, topicId: String? = null) {
+        mutable.update {
+            it.copy(screen = Screen.CustomSubjectNotes, customNoteSubjectKey = subjectKey,
+                customNoteTopicId = topicId, error = null, canRetry = false)
+        }
+    }
+
+    fun backFromCustomSubjectNotes() {
+        mutable.update {
+            it.copy(screen = if (it.customNoteTopicId == null) Screen.Home else Screen.CustomSubjectNotes,
+                customNoteTopicId = null, error = null, canRetry = false)
         }
     }
 

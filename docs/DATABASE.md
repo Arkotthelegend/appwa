@@ -6,9 +6,13 @@ Migration `20261231000000_custom_competitions` adds `CustomCompetitionDateMode` 
 
 Migration `20261231010000_custom_competition_rewards` adds `CustomCompetitionRewardTier` (`FIRST`, `SECOND`, `THIRD`, `SPECIAL`) and `CustomCompetitionReward` (unique per `submissionId`, storing `tier`, `achievementLabel`, optional `message`, `awardedById`, `awardedAt`, and nullable `popupSeenAt` for the one-time Android celebration popup). Account deletion removes `CustomCompetitionReward` rows before `CustomCompetitionSubmission`.
 
+Migration `20261231020000_daily_exam_subject_allocation` adds nullable `subjectAllocation JSONB` on `DailyExamConfiguration`. When `NULL`, `DailyExamGenerator` splits `questionCount` evenly across all 6 slots (`AUTO`); when set to a validated 6-slot map summing to `questionCount` (`6–50`, allowing `0` to skip a subject), readiness checks and upcoming paper generation use those exact per-subject counts (`CUSTOM`).
+
 ## Subject notes
 
 Migration `20261223000000_study_notes` adds `StudyNote`. A row stores working JSON, a separately published snapshot and versions, including captioned WebP images. Seed topics are read from the bundled catalogue until first written. Their SHA-256 keys derive from the existing Android topic IDs. New topics use UUIDs. A non-null live version with null live content hides a topic. Saves check the working version and record an audit event in the same transaction. Back up the database and keep the baseline with the release. [Editor](ADMIN_CMS.md#subject-notes)
+
+Migration `20261231030000_custom_note_subjects` adds `StudyNoteSubject` for grade-scoped (`G10`, `G11`, `G12`) custom note subjects managed by `NOTES_ADMIN` and `SUPER_ADMIN`. Each row stores a lowercase slug `key` (excluding built-in keys `my`, `phy`, `chem`, `eco`, `en`, `grammar`), bilingual `titleEn`/`titleMy` and optional `subtitleEn`/`subtitleMy`, a JSON array of 1–12 sections (`{ key, labelEn, labelMy }`), `status` (`DRAFT` | `PUBLISHED` | `ARCHIVED`), `sortOrder`, and optimistic `version`. Custom topics live in `StudyNote` using the 3-segment group format `G10|G11|G12/<subjectKey>/<sectionKey>`.
 
 ## Android app text
 

@@ -27,7 +27,8 @@ internal fun cleanNoteText(text: String) = text.replace(exportMarker, "").trim()
 @Composable
 internal fun NoteDetailScreen(
     topicId: String, catalog: GrammarCatalog?, modifier: Modifier,
-    grammar: Boolean = false, book: NoteBook = NoteBook.Grammar, query: String = "",
+    grammar: Boolean = false, book: NoteBook = NoteBook.Grammar,
+    customSubject: CustomNoteSubject? = null, query: String = "",
 ) {
     val topic = remember(catalog, topicId) { catalog?.topics?.find { it.id == topicId } }
     if (topic == null) {
@@ -36,17 +37,25 @@ internal fun NoteDetailScreen(
         }
         return
     }
-    key(topic.id, topic.hashCode()) { TopicReader(topic, book, query, modifier, grammar) }
+    key(topic.id, topic.hashCode()) { TopicReader(topic, book, customSubject, query, modifier, grammar) }
 }
 
 @Composable
-private fun TopicReader(topic: GrammarTopic, book: NoteBook, query: String, modifier: Modifier, grammar: Boolean) {
+private fun TopicReader(
+    topic: GrammarTopic, book: NoteBook, customSubject: CustomNoteSubject?,
+    query: String, modifier: Modifier, grammar: Boolean,
+) {
     val colors = MaterialTheme.colorScheme
     val grade = SchoolGrade.entries.find { topic.group.startsWith(it.wire + "/") }
     val section = NoteSection.entries.find { topic.group.endsWith("/" + it.key) }
-    val context = if (grade != null && section != null) {
-        listOf(stringResource(book.title), stringResource(grade.label), stringResource(section.label)).joinToString(" · ")
-    } else stringResource(book.title)
+    val customSection = customSubject?.sections?.find { topic.group.endsWith("/" + it.key) }
+    val headingArt = if (customSubject != null) R.drawable.reed_3d_books else book.art
+    val headingTone = customSubject?.tone() ?: book.tone
+    val bookTitle = customSubject?.localizedTitle() ?: stringResource(book.title)
+    val sectionTitle = customSection?.localizedLabel() ?: section?.let { stringResource(it.label) }
+    val context = if (grade != null && sectionTitle != null) {
+        listOf(bookTitle, stringResource(grade.label), sectionTitle).joinToString(" · ")
+    } else bookTitle
     val locked = grammar && topic.items.isEmpty() && topic.exerciseCount > 0
     val hasReading = topic.noteBlocks.isNotEmpty()
     val hasTabs = hasReading && topic.items.isNotEmpty()
@@ -82,7 +91,7 @@ private fun TopicReader(topic: GrammarTopic, book: NoteBook, query: String, modi
             ) {
                 item(key = "heading") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BookHeading(book, topic.title, context)
+                        BookHeading(headingArt, headingTone, topic.title, context)
                         NotePictures(topic.pictures)
                         topic.rule?.takeIf { it.isNotBlank() }?.let { StudyTag(it, StudyTone.Slate) }
                         if (hasTabs) {
@@ -119,7 +128,7 @@ private fun TopicReader(topic: GrammarTopic, book: NoteBook, query: String, modi
                 if (cards) {
                     itemsIndexed(slice.items, key = { offset, _ -> "card-" + (slice.startIndex + offset) }) { offset, item ->
                         val index = slice.startIndex + offset
-                        RecallCard(index + 1, item, section, book, index in visible) {
+                        RecallCard(index + 1, item, section, headingTone, index in visible) {
                             revealed = ArrayList(if (index in visible) visible - index else visible + index)
                         }
                     }
@@ -168,7 +177,7 @@ private fun DialogueTurn(text: String, firstSpeaker: String?) {
 }
 
 @Composable
-private fun RecallCard(number: Int, item: GrammarItem, section: NoteSection?, book: NoteBook,
+private fun RecallCard(number: Int, item: GrammarItem, section: NoteSection?, toneChoice: StudyTone,
     revealed: Boolean, toggle: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val action = stringResource(if (revealed) R.string.grammar_tap_to_hide_answer else R.string.grammar_tap_to_view_answer)
@@ -180,7 +189,7 @@ private fun RecallCard(number: Int, item: GrammarItem, section: NoteSection?, bo
         else -> R.string.grammar_answer_label
     })
     val status = stringResource(if (revealed) R.string.notes_visible else R.string.notes_hidden)
-    val tone = book.tone.colors()
+    val tone = toneChoice.colors()
     Surface(onClick = toggle, modifier = Modifier.fillMaxWidth().semantics {
         role = Role.Button
         stateDescription = status

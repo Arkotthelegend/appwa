@@ -9,6 +9,7 @@ import {
   type DailyExamPreview,
   type DailyExamReadiness,
   type DailyExamRun,
+  type DailyExamSlot,
 } from './api';
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
@@ -16,6 +17,34 @@ import { useI18n } from './i18n';
 const base = '/admin/daily-exam';
 
 type DailyExamTab = 'schedule' | 'results' | 'logs';
+const slotMeta: { key: DailyExamSlot; en: string; my: string }[] = [
+  { key: 'MYANMAR', en: 'Myanmar', my: 'မြန်မာစာ' },
+  { key: 'ENGLISH', en: 'English', my: 'အင်္ဂလိပ်စာ' },
+  { key: 'MATHEMATICS', en: 'Mathematics', my: 'သင်္ချာ' },
+  { key: 'PHYSICS', en: 'Physics', my: 'ရူပဗေဒ' },
+  { key: 'CHEMISTRY', en: 'Chemistry', my: 'ဓာတုဗေဒ' },
+  { key: 'ELECTIVE', en: 'Biology / Economics (Elective)', my: 'ဇီဝဗေဒ / ဘောဂဗေဒ (ရွေးချယ်)' },
+];
+const defaultCustomAllocation: Record<DailyExamSlot, number> = {
+  MYANMAR: 3,
+  ENGLISH: 3,
+  MATHEMATICS: 3,
+  PHYSICS: 3,
+  CHEMISTRY: 3,
+  ELECTIVE: 3,
+};
+const sumAllocation = (alloc: Record<DailyExamSlot, number>) =>
+  slotMeta.reduce((sum, { key }) => sum + (Number.isFinite(alloc[key]) ? alloc[key] : 0), 0);
+const splitEvenly = (total: number): Record<DailyExamSlot, number> => {
+  const clamped = Math.max(6, Math.min(50, Math.round(total)));
+  const baseCount = Math.floor(clamped / 6);
+  const rem = clamped % 6;
+  const next = { ...defaultCustomAllocation };
+  slotMeta.forEach(({ key }, idx) => {
+    next[key] = baseCount + (idx < rem ? 1 : 0);
+  });
+  return next;
+};
 
 function addSecondsToTime(hhmm: string, seconds: number): string {
   const [h = 0, m = 0] = hhmm.split(':').map(Number);
@@ -49,6 +78,8 @@ export function DailyExamAutomation({
   const [entryWindowMinutes, setEntryWindowMinutes] = useState(5);
   const [durationSeconds, setDurationSeconds] = useState(60);
   const [questionCount, setQuestionCount] = useState(18);
+  const [allocationMode, setAllocationMode] = useState<'AUTO' | 'CUSTOM'>('AUTO');
+  const [customAllocation, setCustomAllocation] = useState<Record<DailyExamSlot, number>>(defaultCustomAllocation);
   const [correctPoints, setCorrectPoints] = useState(1);
   const [incorrectPoints, setIncorrectPoints] = useState(0);
   const [unansweredPoints, setUnansweredPoints] = useState(0);
@@ -65,13 +96,22 @@ export function DailyExamAutomation({
   const [notice, setNotice] = useState('');
   const [dialog, setDialog] = useState<AdminDialogState | null>(null);
 
+  const effectiveQuestionCount = allocationMode === 'CUSTOM' ? sumAllocation(customAllocation) : questionCount;
+  const allocationChanged = Boolean(
+    config &&
+      (allocationMode !== (config.allocationMode ?? 'AUTO') ||
+        (allocationMode === 'CUSTOM' &&
+          JSON.stringify(customAllocation) !== JSON.stringify(config.customAllocation ?? config.allocation))),
+  );
+
   const dirty = Boolean(
     config &&
       (enabled !== config.enabled ||
         startTime !== config.startTime ||
         entryWindowMinutes !== Math.max(1, Math.round(config.entryWindowSeconds / 60)) ||
         durationSeconds !== config.durationSeconds ||
-        questionCount !== config.questionCount ||
+        effectiveQuestionCount !== config.questionCount ||
+        allocationChanged ||
         correctPoints !== config.correctPoints ||
         incorrectPoints !== config.incorrectPoints ||
         unansweredPoints !== config.unansweredPoints),
@@ -104,6 +144,8 @@ export function DailyExamAutomation({
         setEntryWindowMinutes(Math.max(1, Math.round(cfg.entryWindowSeconds / 60)));
         setDurationSeconds(cfg.durationSeconds);
         setQuestionCount(cfg.questionCount);
+        setAllocationMode(cfg.allocationMode ?? (cfg.customAllocation ? 'CUSTOM' : 'AUTO'));
+        setCustomAllocation(cfg.customAllocation ?? cfg.allocation ?? defaultCustomAllocation);
         setCorrectPoints(cfg.correctPoints);
         setIncorrectPoints(cfg.incorrectPoints);
         setUnansweredPoints(cfg.unansweredPoints);
@@ -134,6 +176,15 @@ export function DailyExamAutomation({
   }
 
   function handlePreview() {
+    if (allocationMode === 'CUSTOM' && (effectiveQuestionCount < 6 || effectiveQuestionCount > 50)) {
+      setError(
+        tr(
+          'Total custom questions across subjects must be between 6 and 50.',
+          'ဘာသာရပ်အလိုက် စုစုပေါင်း မေးခွန်းအရေအတွက်သည် ၆ မှ ၅၀ ကြား ဖြစ်ရပါမည်။',
+        ),
+      );
+      return;
+    }
     void runAction(async () => {
       const next = await api<DailyExamPreview>(`${base}/preview`, {
         method: 'POST',
@@ -141,7 +192,8 @@ export function DailyExamAutomation({
           startTime,
           entryWindowSeconds: entryWindowMinutes * 60,
           durationSeconds,
-          questionCount,
+          questionCount: effectiveQuestionCount,
+          subjectAllocation: allocationMode === 'CUSTOM' ? customAllocation : null,
         },
       });
       setPreview(next);
@@ -152,6 +204,15 @@ export function DailyExamAutomation({
   function handleSave(event: FormEvent) {
     event.preventDefault();
     if (!config) return;
+    if (allocationMode === 'CUSTOM' && (effectiveQuestionCount < 6 || effectiveQuestionCount > 50)) {
+      setError(
+        tr(
+          'Total custom questions across subjects must be between 6 and 50.',
+          'ဘာသာရပ်အလိုက် စုစုပေါင်း မေးခွန်းအရေအတွက်သည် ၆ မှ ၅၀ ကြား ဖြစ်ရပါမည်။',
+        ),
+      );
+      return;
+    }
     void runAction(async () => {
       const updated = await api<DailyExamConfig>(`${base}/config`, {
         method: 'PUT',
@@ -161,13 +222,17 @@ export function DailyExamAutomation({
           startTime,
           entryWindowSeconds: entryWindowMinutes * 60,
           durationSeconds,
-          questionCount,
+          questionCount: effectiveQuestionCount,
+          subjectAllocation: allocationMode === 'CUSTOM' ? customAllocation : null,
           correctPoints,
           incorrectPoints,
           unansweredPoints,
         },
       });
       setConfig(updated);
+      setQuestionCount(updated.questionCount);
+      setAllocationMode(updated.allocationMode ?? 'AUTO');
+      setCustomAllocation(updated.customAllocation ?? updated.allocation);
       setPreview(undefined);
     }, tr('Daily exam settings saved.', 'နေ့စဉ် စာမေးပွဲ ပြင်ဆင်ချက်များကို သိမ်းဆည်းပြီးပါပြီ။'));
   }
@@ -325,13 +390,18 @@ export function DailyExamAutomation({
                   />
                 </label>
                 <label>
-                  <span>{tr('Question count (6–50)', 'မေးခွန်း အရေအတွက် (၆–၅၀)')}</span>
+                  <span>
+                    {allocationMode === 'CUSTOM'
+                      ? tr('Question count (auto-summed)', 'စုစုပေါင်း မေးခွန်း (အလိုအလျောက်ပေါင်း)')
+                      : tr('Question count (6–50)', 'မေးခွန်း အရေအတွက် (၆–၅၀)')}
+                  </span>
                   <input
                     type="number"
                     min={6}
                     max={50}
                     required
-                    value={questionCount}
+                    disabled={allocationMode === 'CUSTOM'}
+                    value={effectiveQuestionCount}
                     onChange={(e) => setQuestionCount(Number(e.target.value))}
                   />
                 </label>
@@ -384,6 +454,81 @@ export function DailyExamAutomation({
                 </label>
               </div>
 
+              <div className="inline-box stack">
+                <div className="section-head">
+                  <h3>{tr('Allocation by subject', 'ဘာသာရပ်အလိုက် မေးခွန်းခွဲဝေမှု သတ်မှတ်ရန်')}</h3>
+                  <div className="actions">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={allocationMode === 'AUTO' ? 'default' : 'outline'}
+                      onClick={() => {
+                        setQuestionCount(effectiveQuestionCount >= 6 && effectiveQuestionCount <= 50 ? effectiveQuestionCount : 18);
+                        setAllocationMode('AUTO');
+                      }}
+                    >
+                      {tr('Auto (even split)', 'အလိုအလျောက်')}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={allocationMode === 'CUSTOM' ? 'default' : 'outline'}
+                      onClick={() => {
+                        if (allocationMode !== 'CUSTOM') {
+                          setCustomAllocation(splitEvenly(questionCount));
+                          setAllocationMode('CUSTOM');
+                        }
+                      }}
+                    >
+                      {tr('Custom per subject', 'စိတ်ကြိုက် သတ်မှတ်')}
+                    </Button>
+                  </div>
+                </div>
+
+                {allocationMode === 'AUTO' ? (
+                  <p className="muted text-xs">
+                    {tr(
+                      'Splits the total question count evenly across all 6 slots (Myanmar, English, Mathematics, Physics, Chemistry, Biology/Economics), rotating any remainder by day.',
+                      'မေးခွန်းစုစုပေါင်းကို ဘာသာရပ် ၆ ခုလုံးသို့ အလိုအလျောက် ညီတူခွဲဝေပေးပါမည်။',
+                    )}
+                  </p>
+                ) : (
+                  <div className="stack">
+                    <div className="field-grid">
+                      {slotMeta.map(({ key, en, my }) => (
+                        <label key={key}>
+                          <span>{tr(en, my)}</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={50}
+                            required
+                            value={customAllocation[key]}
+                            onChange={(e) => {
+                              const parsed = Math.max(0, Math.min(50, Math.floor(Number(e.target.value) || 0)));
+                              setCustomAllocation((prev) => ({ ...prev, [key]: parsed }));
+                            }}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className={effectiveQuestionCount < 6 || effectiveQuestionCount > 50 ? 'error' : 'muted'}>
+                        {tr('Total questions', 'စုစုပေါင်း မေးခွန်း')}: <strong>{effectiveQuestionCount}</strong> / 50 ({tr('min 6, set 0 to skip a subject', 'အနည်းဆုံး ၆၊ မထည့်လိုသော ဘာသာကို 0 ထားနိုင်')})
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCustomAllocation(splitEvenly(effectiveQuestionCount))}
+                      >
+                        {tr('Split evenly', 'ညီတူပြန်ခွဲရန်')}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="inline-box text-xs space-y-1">
                 <p>
                   <strong>{tr('Entry closes', 'ဝင်ခွင့်ပိတ်ချိန်')}:</strong> {entryCutoffPreview} ·{' '}
@@ -412,7 +557,12 @@ export function DailyExamAutomation({
 
           {shownAllocation && (
             <div className="inline-box stack">
-              <h3>{tr('Question allocation by subject', 'ဘာသာရပ်အလိုက် မေးခွန်းခွဲဝေမှု')} ({shownEffectiveDate})</h3>
+              <h3>
+                {tr('Question allocation by subject', 'ဘာသာရပ်အလိုက် မေးခွန်းခွဲဝေမှု')} ({shownEffectiveDate}) ·{' '}
+                {(preview?.allocationMode ?? config?.allocationMode ?? 'AUTO') === 'CUSTOM'
+                  ? tr('Custom', 'စိတ်ကြိုက်')
+                  : tr('Auto', 'အလိုအလျောက်')}
+              </h3>
               <div className="flex flex-wrap gap-2 text-xs">
                 {Object.entries(shownAllocation).map(([slot, count]) => (
                   <span key={slot} className="px-2.5 py-1 rounded bg-slate-100 text-slate-800 font-medium">

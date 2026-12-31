@@ -37,6 +37,19 @@ export const DEFAULT_DAILY_EXAM_CONFIG = {
 const dayPattern = z.iso.date().refine((value) => value >= '2020-01-01' && value <= '2100-12-31');
 const localTimePattern = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
 
+export const subjectAllocationInput = z.strictObject({
+  MYANMAR: z.number().int().min(0).max(50),
+  ENGLISH: z.number().int().min(0).max(50),
+  MATHEMATICS: z.number().int().min(0).max(50),
+  PHYSICS: z.number().int().min(0).max(50),
+  CHEMISTRY: z.number().int().min(0).max(50),
+  ELECTIVE: z.number().int().min(0).max(50),
+});
+
+function allocationSum(allocation: SubjectAllocationMap): number {
+  return DAILY_EXAM_SLOTS.reduce((sum, slot) => sum + (allocation[slot] ?? 0), 0);
+}
+
 export const dailyExamConfigInput = z.strictObject({
   version,
   enabled: z.boolean(),
@@ -44,6 +57,7 @@ export const dailyExamConfigInput = z.strictObject({
   entryWindowSeconds: z.number().int().min(60).max(3600),
   durationSeconds: z.number().int().min(60).max(3600),
   questionCount: z.number().int().min(6).max(50),
+  subjectAllocation: subjectAllocationInput.nullable().optional(),
   correctPoints: z.number().int().min(1).max(10).default(1),
   incorrectPoints: z.number().int().min(-10).max(0).default(0),
   unansweredPoints: z.number().int().min(-10).max(0).default(0),
@@ -53,13 +67,22 @@ export const dailyExamConfigInput = z.strictObject({
     return startSec + entryWindowSeconds + durationSeconds <= 86400;
   },
   { path: ['startTime'], message: 'Daily Exam window and duration must finish within the same Myanmar calendar day' },
-);
+).superRefine(({ questionCount, subjectAllocation }, ctx) => {
+  if (subjectAllocation && allocationSum(subjectAllocation) !== questionCount) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['subjectAllocation'],
+      message: 'Custom subject allocation counts must sum exactly to questionCount',
+    });
+  }
+});
 
 export const dailyExamPreviewInput = z.strictObject({
   startTime: localTimePattern,
   entryWindowSeconds: z.number().int().min(60).max(3600),
   durationSeconds: z.number().int().min(60).max(3600),
   questionCount: z.number().int().min(6).max(50),
+  subjectAllocation: subjectAllocationInput.nullable().optional(),
   eventDate: dayPattern.optional(),
 }).refine(
   ({ startTime, entryWindowSeconds, durationSeconds }) => {
@@ -67,7 +90,15 @@ export const dailyExamPreviewInput = z.strictObject({
     return startSec + entryWindowSeconds + durationSeconds <= 86400;
   },
   { path: ['startTime'], message: 'Daily Exam window and duration must finish within the same Myanmar calendar day' },
-);
+).superRefine(({ questionCount, subjectAllocation }, ctx) => {
+  if (subjectAllocation && allocationSum(subjectAllocation) !== questionCount) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['subjectAllocation'],
+      message: 'Custom subject allocation counts must sum exactly to questionCount',
+    });
+  }
+});
 
 const numberQuery = (min: number, max: number, fallback: number) =>
   z.string().regex(/^\d{1,6}$/).transform(Number).pipe(z.number().int().min(min).max(max)).default(fallback);
@@ -186,6 +217,25 @@ export function computeSubjectAllocation(questionCount: number, eventDate: strin
   }
 
   return allocation;
+}
+
+export function parseCustomSubjectAllocation(
+  raw: unknown,
+  expectedCount?: number,
+): SubjectAllocationMap | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const parsed = subjectAllocationInput.safeParse(raw);
+  if (!parsed.success) return null;
+  if (expectedCount !== undefined && allocationSum(parsed.data) !== expectedCount) return null;
+  return parsed.data;
+}
+
+export function resolveSubjectAllocation(
+  questionCount: number,
+  eventDate: string,
+  customAllocation?: unknown,
+): SubjectAllocationMap {
+  return parseCustomSubjectAllocation(customAllocation, questionCount) ?? computeSubjectAllocation(questionCount, eventDate);
 }
 
 export function slotSequenceFromAllocation(allocation: SubjectAllocationMap): DailyExamSlot[] {

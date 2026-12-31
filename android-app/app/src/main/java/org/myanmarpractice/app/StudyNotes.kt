@@ -39,7 +39,25 @@ data class NoteUpdate(
     @SerializedName("topic") val topic: GrammarTopic?,
 )
 
+data class CustomNoteSection(
+    @SerializedName("key") val key: String,
+    @SerializedName("labelEn") val labelEn: String,
+    @SerializedName("labelMy") val labelMy: String,
+)
+
+data class CustomNoteSubject(
+    @SerializedName("key") val key: String,
+    @SerializedName("titleEn") val titleEn: String,
+    @SerializedName("titleMy") val titleMy: String,
+    @SerializedName("subtitleEn") val subtitleEn: String = "",
+    @SerializedName("subtitleMy") val subtitleMy: String = "",
+    @SerializedName("sections") val sections: List<CustomNoteSection> = emptyList(),
+    @SerializedName("sortOrder") val sortOrder: Int = 100,
+    @SerializedName("version") val version: Int = 1,
+)
+
 internal val LocalStudyNotes = compositionLocalOf { emptyList<NoteUpdate>() }
+internal val LocalCustomNoteSubjects = compositionLocalOf { emptyList<CustomNoteSubject>() }
 
 internal fun mergeNotes(base: GrammarCatalog, updates: List<NoteUpdate>, myanmar: Boolean): GrammarCatalog {
     if (updates.isEmpty()) return base
@@ -55,8 +73,39 @@ internal class NotesCache(private val directory: File) {
     constructor(context: Context) : this(File(context.filesDir, "notes-" + BuildConfig.API_URL.hashCode()))
     private val gson = Gson()
     private val index = AtomicFile(File(directory, "index"))
+    private val subjectsFile = AtomicFile(File(directory, "subjects"))
     private var loaded: List<NoteVersion>? = null
     private var current = emptyList<NoteUpdate>()
+    private var currentSubjects = emptyList<CustomNoteSubject>()
+
+    private fun validSubjects(items: List<CustomNoteSubject>): List<CustomNoteSubject> =
+        items.filter { subject ->
+            subject.key.isNotBlank() &&
+                (subject.titleEn.isNotBlank() || subject.titleMy.isNotBlank()) &&
+                subject.sections.isNotEmpty()
+        }
+
+    suspend fun loadSubjects(): List<CustomNoteSubject> = withContext(Dispatchers.IO) {
+        runCatching {
+            val loadedList = gson.fromJson(
+                subjectsFile.readFully().decodeToString(),
+                Array<CustomNoteSubject>::class.java,
+            )?.toList().orEmpty()
+            currentSubjects = validSubjects(loadedList)
+        }
+        currentSubjects
+    }
+
+    suspend fun refreshSubjects(fetch: suspend () -> List<CustomNoteSubject>): List<CustomNoteSubject> =
+        withContext(Dispatchers.IO) {
+            directory.mkdirs()
+            val cleaned = validSubjects(fetch())
+            if (cleaned != currentSubjects) {
+                subjectsFile.save(gson.toJson(cleaned))
+                currentSubjects = cleaned
+            }
+            currentSubjects
+        }
 
     private fun read(file: File): NoteUpdate = file.bufferedReader().use { gson.fromJson(it, NoteUpdate::class.java) }
 

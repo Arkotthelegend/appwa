@@ -5,12 +5,13 @@ import { codesFor, requireCode } from './auth';
 import { DailyExamService } from './daily-exam';
 import { DailyExamGenerator } from './daily-exam-generator';
 import {
-  computeSubjectAllocation,
   effectiveOccurrenceStatus,
   formatMinuteOfDay,
+  parseCustomSubjectAllocation,
   parseMinuteOfDay,
   requiredPerCurriculumSubject,
   resolveEffectiveConfigDate,
+  resolveSubjectAllocation,
   yangonWindowForDate,
   type DailyExamConfigInput,
   type DailyExamPreviewInput,
@@ -45,7 +46,8 @@ export class DailyExamAdmin {
       config.entryWindowSeconds,
       config.durationSeconds,
     );
-    const allocation = computeSubjectAllocation(config.questionCount, effectiveDate);
+    const customAllocation = parseCustomSubjectAllocation(config.subjectAllocation, config.questionCount);
+    const allocation = resolveSubjectAllocation(config.questionCount, effectiveDate, customAllocation);
 
     return {
       id: config.id,
@@ -68,6 +70,8 @@ export class DailyExamAdmin {
       updatedAt: config.updatedAt,
       effectiveDate,
       effectiveWindow: window,
+      allocationMode: customAllocation ? ('CUSTOM' as const) : ('AUTO' as const),
+      customAllocation,
       allocation,
       requiredPerSubject: requiredPerCurriculumSubject(allocation),
       serverNow: now,
@@ -95,7 +99,12 @@ export class DailyExamAdmin {
     ]);
 
     const config = this.buildConfigResponse(now, configRow, todayOccurrences);
-    const readiness = await this.generator.checkReadiness(this.db, configRow.questionCount, today);
+    const readiness = await this.generator.checkReadiness(
+      this.db,
+      configRow.questionCount,
+      today,
+      configRow.subjectAllocation,
+    );
     const occurrences = occurrenceRows.slice(0, limit).map((row) => ({
       ...row,
       effectiveStatus: effectiveOccurrenceStatus(row, now),
@@ -150,6 +159,9 @@ export class DailyExamAdmin {
           entryWindowSeconds: input.entryWindowSeconds,
           durationSeconds: input.durationSeconds,
           questionCount: input.questionCount,
+          subjectAllocation: input.subjectAllocation
+            ? (input.subjectAllocation as Prisma.InputJsonValue)
+            : Prisma.DbNull,
           correctPoints: input.correctPoints,
           incorrectPoints: input.incorrectPoints,
           unansweredPoints: input.unansweredPoints,
@@ -172,6 +184,7 @@ export class DailyExamAdmin {
           entryWindowSeconds: current.entryWindowSeconds,
           durationSeconds: current.durationSeconds,
           questionCount: current.questionCount,
+          subjectAllocation: current.subjectAllocation ?? null,
         },
         next: {
           version: current.version + 1,
@@ -180,6 +193,7 @@ export class DailyExamAdmin {
           entryWindowSeconds: input.entryWindowSeconds,
           durationSeconds: input.durationSeconds,
           questionCount: input.questionCount,
+          subjectAllocation: input.subjectAllocation ?? null,
         },
       });
 
@@ -203,13 +217,16 @@ export class DailyExamAdmin {
       input.entryWindowSeconds,
       input.durationSeconds,
     );
-    const allocation = computeSubjectAllocation(input.questionCount, effectiveDate);
-    const readiness = await this.generator.checkReadiness(this.db, input.questionCount, effectiveDate);
+    const customAllocation = input.subjectAllocation ?? null;
+    const allocation = resolveSubjectAllocation(input.questionCount, effectiveDate, customAllocation);
+    const readiness = await this.generator.checkReadiness(this.db, input.questionCount, effectiveDate, customAllocation);
     return {
       effectiveDate,
       startsAt: window.startsAt,
       entryClosesAt: window.entryClosesAt,
       endsAt: window.endsAt,
+      allocationMode: customAllocation ? ('CUSTOM' as const) : ('AUTO' as const),
+      customAllocation,
       allocation,
       requiredPerSubject: requiredPerCurriculumSubject(allocation),
       readiness,
@@ -221,7 +238,8 @@ export class DailyExamAdmin {
     const config = await this.scheduler.ensureDefaultConfig(this.db);
     const targetDay = day ?? yangonDay(now);
     const count = questionCount ?? config.questionCount;
-    return this.generator.checkReadiness(this.db, count, targetDay);
+    const customAllocation = count === config.questionCount ? config.subjectAllocation : null;
+    return this.generator.checkReadiness(this.db, count, targetDay, customAllocation);
   }
 
   async listOccurrences(limit = 21, offset = 0) {

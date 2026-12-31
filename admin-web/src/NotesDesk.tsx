@@ -13,6 +13,7 @@ import {
   CornerDownLeft,
   Eye,
   FileText,
+  FolderPlus,
   ImagePlus,
   Info,
   Pencil,
@@ -21,6 +22,7 @@ import {
   RotateCcw,
   Save,
   Search,
+  Settings2,
   Trash2,
   Upload,
   X,
@@ -32,17 +34,7 @@ import { Button } from './components/ui/button';
 import { visiblePages } from './PaginationBar';
 import NotesPreview, { NoteRichText, hasMathSyntax } from './NotesPreview';
 
-const subjects = {
-  my: ['Myanmar', 'မြန်မာစာ', ['poetry', 'prose', 'play', 'figures']],
-  phy: ['Physics', 'ရူပဗေဒ', ['definitions', 'formulas']],
-  chem: ['Chemistry', 'ဓာတုဗေဒ', ['definitions']],
-  eco: ['Economics', 'ဘောဂဗေဒ', ['definitions']],
-  en: ['English', 'အင်္ဂလိပ်စာ', ['dialogues', 'qa']],
-} as const;
-type Subject = keyof typeof subjects;
-const subjectKeys = Object.keys(subjects) as Subject[];
-
-const sections = {
+const builtInSections = {
   poetry: ['Poetry', 'ကဗျာ'],
   prose: ['Prose', 'စကားပြေ'],
   play: ['Drama', 'ပြဇာတ်'],
@@ -52,10 +44,45 @@ const sections = {
   dialogues: ['Dialogues', 'စကားပြော'],
   qa: ['Q&A', 'အမေးအဖြေ'],
 } as const;
-type Section = keyof typeof sections;
+type BuiltInSection = keyof typeof builtInSections;
+
+const builtInSubjects = {
+  my: ['Myanmar', 'မြန်မာစာ', ['poetry', 'prose', 'play', 'figures']],
+  phy: ['Physics', 'ရူပဗေဒ', ['definitions', 'formulas']],
+  chem: ['Chemistry', 'ဓာတုဗေဒ', ['definitions']],
+  eco: ['Economics', 'ဘောဂဗေဒ', ['definitions']],
+  en: ['English', 'အင်္ဂလိပ်စာ', ['dialogues', 'qa']],
+} as const;
+const builtInSubjectKeys = Object.keys(builtInSubjects) as (keyof typeof builtInSubjects)[];
+const reservedSubjectKeys = new Set<string>([...builtInSubjectKeys, 'grammar']);
 
 type Status = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 type StatusFilter = 'ALL' | Status;
+type Subject = string;
+type Section = string;
+
+type CustomNoteSection = { key: string; labelEn: string; labelMy: string };
+type CustomNoteSubject = {
+  key: string;
+  titleEn: string;
+  titleMy: string;
+  subtitleEn: string;
+  subtitleMy: string;
+  sections: CustomNoteSection[];
+  status: Status;
+  sortOrder: number;
+  version: number;
+  topicCount?: number;
+};
+
+type SubjectMeta = {
+  key: string;
+  titleEn: string;
+  titleMy: string;
+  sections: CustomNoteSection[];
+  custom?: CustomNoteSubject;
+};
+
 type Summary = { id: string; version: number; title: string; group: string; status: Status };
 type Picture = { data: string; caption: string };
 type Note = {
@@ -83,6 +110,7 @@ type InvalidTarget =
   | { kind: 'card'; index: number };
 
 const endpoint = '/admin/notes';
+const subjectsEndpoint = '/admin/notes/subjects';
 const grades = ['G10', 'G11', 'G12'] as const;
 const cardPageSizes = [10, 20, 50] as const;
 const maxCards = 300;
@@ -91,14 +119,35 @@ const maxImages = 3;
 const maxImageBytes = 1048576;
 const maxTextBytes = 256 * 1024;
 const warnTextBytes = 180 * 1024;
+const maxCustomSections = 12;
+const slugPattern = /^[a-z][a-z0-9-]{1,31}$/;
 
-const isSubject = (value: string | null): value is Subject =>
-  !!value && Object.hasOwn(subjects, value);
-const subjectOf = (group: string) => (group.split('/').length === 2 ? 'my' : group.split('/')[1]) as Subject;
-const sectionOf = (group: string) => group.split('/').at(-1) as Section;
+const toSlug = (value: string) =>
+  value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 32);
+
+const isBuiltInSubject = (value: string | null): value is keyof typeof builtInSubjects =>
+  !!value && Object.hasOwn(builtInSubjects, value);
+const subjectOf = (group: string): Subject => (group.split('/').length === 2 ? 'my' : group.split('/')[1] ?? 'my');
+const sectionOf = (group: string): Section => group.split('/').at(-1) ?? '';
 const gradeOf = (group: string) => group.slice(0, 3);
 const groupOf = (grade: string, subject: Subject, section: string) =>
   [grade, ...(subject === 'my' ? [] : [subject]), section].join('/');
+
+const builtInSubjectCatalog: SubjectMeta[] = builtInSubjectKeys.map((key) => ({
+  key,
+  titleEn: builtInSubjects[key][0],
+  titleMy: builtInSubjects[key][1],
+  sections: builtInSubjects[key][2].map((sec: BuiltInSection) => ({
+    key: sec,
+    labelEn: builtInSections[sec][0],
+    labelMy: builtInSections[sec][1],
+  })),
+}));
 
 const isNoteNonEmpty = (note: Note) =>
   note.title.trim().length > 0 ||
@@ -181,6 +230,497 @@ function ConfirmDialog({
   );
 }
 
+function CustomSubjectDialog({
+  open,
+  editing,
+  lang,
+  onClose,
+  onSaved,
+  onDeleted,
+}: {
+  open: boolean;
+  editing: CustomNoteSubject | null;
+  lang: 'en' | 'my';
+  onClose: () => void;
+  onSaved: (subject: CustomNoteSubject, isNew: boolean) => void;
+  onDeleted: (key: string) => void;
+}) {
+  const t = useCallback((en: string, my: string) => (lang === 'en' ? en : my), [lang]);
+  const [titleEn, setTitleEn] = useState('');
+  const [titleMy, setTitleMy] = useState('');
+  const [key, setKey] = useState('');
+  const [keyTouched, setKeyTouched] = useState(false);
+  const [subtitleEn, setSubtitleEn] = useState('');
+  const [subtitleMy, setSubtitleMy] = useState('');
+  const [status, setStatus] = useState<Status>('PUBLISHED');
+  const [sortOrder, setSortOrder] = useState('100');
+  const [sections, setSections] = useState<(CustomNoteSection & { touched?: boolean })[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!open) return;
+    setError('');
+    setConfirmDelete(false);
+    if (editing) {
+      setTitleEn(editing.titleEn);
+      setTitleMy(editing.titleMy);
+      setKey(editing.key);
+      setKeyTouched(true);
+      setSubtitleEn(editing.subtitleEn);
+      setSubtitleMy(editing.subtitleMy);
+      setStatus(editing.status);
+      setSortOrder(String(editing.sortOrder));
+      setSections(editing.sections.map((s) => ({ ...s, touched: true })));
+    } else {
+      setTitleEn('');
+      setTitleMy('');
+      setKey('');
+      setKeyTouched(false);
+      setSubtitleEn('');
+      setSubtitleMy('');
+      setStatus('PUBLISHED');
+      setSortOrder('100');
+      setSections([
+        { key: 'definitions', labelEn: 'Definitions', labelMy: 'အဓိပ္ပာယ်များ', touched: true },
+        { key: 'summary', labelEn: 'Summary', labelMy: 'အကျဉ်းချုပ်', touched: true },
+      ]);
+    }
+  }, [open, editing]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !saving && !deleting) {
+        event.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, saving, deleting, onClose]);
+
+  if (!open) return null;
+
+  const isEdit = !!editing;
+  const topicCount = editing?.topicCount ?? 0;
+
+  function moveSection(index: number, delta: number) {
+    const dest = index + delta;
+    if (dest < 0 || dest >= sections.length) return;
+    const next = sections.slice();
+    const [moved] = next.splice(index, 1);
+    next.splice(dest, 0, moved!);
+    setSections(next);
+  }
+
+  async function handleSave() {
+    setError('');
+    const cleanKey = key.trim().toLowerCase();
+    if (!titleEn.trim() || !titleMy.trim()) {
+      setError(t('Enter both English and Myanmar titles.', 'အင်္ဂလိပ်နှင့် မြန်မာ ခေါင်းစဉ် နှစ်မျိုးလုံး ထည့်ပါ။'));
+      return;
+    }
+    if (!slugPattern.test(cleanKey)) {
+      setError(
+        t(
+          'Subject key must be 2–32 lowercase letters, numbers, or hyphens starting with a letter.',
+          'ဘာသာရပ် key သည် အင်္ဂလိပ်စာလုံးအသေးဖြင့် စပြီး စာလုံး ၂–၃၂ လုံး (a-z, 0-9, -) ဖြစ်ရပါမည်။',
+        ),
+      );
+      return;
+    }
+    if (!isEdit && reservedSubjectKeys.has(cleanKey)) {
+      setError(t('That subject key is reserved by a built-in subject.', 'ဤ key ကို မူလဘာသာရပ်တွင် သုံးထားပြီး ဖြစ်ပါသည်။'));
+      return;
+    }
+    const cleanSections = sections.map((s) => ({
+      key: s.key.trim().toLowerCase(),
+      labelEn: s.labelEn.trim(),
+      labelMy: s.labelMy.trim(),
+    }));
+    if (cleanSections.length < 1 || cleanSections.length > maxCustomSections) {
+      setError(t('Add between 1 and 12 sections.', 'ကဏ္ဍ ၁ ခုမှ ၁၂ ခုအတွင်း ထည့်ပါ။'));
+      return;
+    }
+    for (let i = 0; i < cleanSections.length; i += 1) {
+      const s = cleanSections[i]!;
+      if (!s.labelEn || !s.labelMy) {
+        setError(t(`Complete both labels for section ${i + 1}.`, `ကဏ္ဍ ${i + 1} ၏ အင်္ဂလိပ်နှင့် မြန်မာ အမည် နှစ်မျိုးလုံး ဖြည့်ပါ။`));
+        return;
+      }
+      if (!slugPattern.test(s.key)) {
+        setError(t(`Section ${i + 1} key must be 2–32 lowercase letters, numbers, or hyphens.`, `ကဏ္ဍ ${i + 1} ၏ key ပုံစံ မမှန်ပါ။`));
+        return;
+      }
+    }
+    if (new Set(cleanSections.map((s) => s.key)).size !== cleanSections.length) {
+      setError(t('Each section must have a unique key.', 'ကဏ္ဍတစ်ခုချင်းစီ၏ key သည် မတူရပါ။'));
+      return;
+    }
+    const parsedOrder = Number.parseInt(sortOrder, 10);
+    const safeOrder = Number.isFinite(parsedOrder) ? Math.min(9999, Math.max(0, parsedOrder)) : 100;
+
+    setSaving(true);
+    try {
+      if (isEdit && editing) {
+        const updated = await api<CustomNoteSubject>(`${subjectsEndpoint}/${editing.key}`, {
+          method: 'PATCH',
+          body: {
+            version: editing.version,
+            titleEn: titleEn.trim(),
+            titleMy: titleMy.trim(),
+            subtitleEn: subtitleEn.trim(),
+            subtitleMy: subtitleMy.trim(),
+            sections: cleanSections,
+            status,
+            sortOrder: safeOrder,
+          },
+        });
+        onSaved(updated, false);
+      } else {
+        const created = await api<CustomNoteSubject>(subjectsEndpoint, {
+          method: 'POST',
+          body: {
+            key: cleanKey,
+            titleEn: titleEn.trim(),
+            titleMy: titleMy.trim(),
+            subtitleEn: subtitleEn.trim(),
+            subtitleMy: subtitleMy.trim(),
+            sections: cleanSections,
+            status,
+            sortOrder: safeOrder,
+          },
+        });
+        onSaved(created, true);
+      }
+      onClose();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!editing) return;
+    setError('');
+    setDeleting(true);
+    try {
+      await api(`${subjectsEndpoint}/${editing.key}`, { method: 'DELETE' });
+      onDeleted(editing.key);
+      onClose();
+    } catch (e) {
+      setError(message(e));
+      setConfirmDelete(false);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <div
+      className="notes-dialog-backdrop"
+      role="presentation"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !saving && !deleting) onClose();
+      }}
+    >
+      <div
+        className="notes-dialog notes-dialog-wide"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="custom-subject-title"
+      >
+        <div className="notes-dialog-head">
+          <div>
+            <h3 id="custom-subject-title">
+              {isEdit
+                ? t('Edit custom subject', 'ကိုယ်ပိုင်ဘာသာရပ် ပြင်ရန်')
+                : t('New custom note subject', 'မှတ်စုဘာသာရပ်အသစ် ထည့်ရန်')}
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {t(
+                'Grade-scoped (G10–G12) with multiple custom sections.',
+                'G10–G12 အတန်းအလိုက် ခွဲပြီး ကဏ္ဍအများအပြား သတ်မှတ်နိုင်ပါသည်။',
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="notes-icon-btn"
+            disabled={saving || deleting}
+            aria-label={t('Close dialog', 'ပိတ်ရန်')}
+            onClick={onClose}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+
+        {error && (
+          <div className="banner notes-inline-banner" role="alert">
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertCircle size={16} aria-hidden="true" className="shrink-0" />
+              <span>{error}</span>
+            </div>
+          </div>
+        )}
+
+        <div className="notes-subject-form">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label>
+              <span>{t('Title (English)', 'ခေါင်းစဉ် (English)')}</span>
+              <input
+                maxLength={80}
+                placeholder={t('e.g. Biology', 'ဉပမာ Biology')}
+                value={titleEn}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setTitleEn(next);
+                  if (!isEdit && !keyTouched) setKey(toSlug(next));
+                }}
+              />
+            </label>
+            <label>
+              <span>{t('Title (Myanmar)', 'ခေါင်းစဉ် (မြန်မာ)')}</span>
+              <input
+                maxLength={80}
+                placeholder={t('e.g. ဇီဝဗေဒ', 'ဉပမာ ဇီဝဗေဒ')}
+                value={titleMy}
+                onChange={(e) => setTitleMy(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className="sm:col-span-1">
+              <span>{t('Key (slug)', 'Key (slug)')}</span>
+              <input
+                maxLength={32}
+                disabled={isEdit}
+                placeholder="biology"
+                value={key}
+                onChange={(e) => {
+                  setKeyTouched(true);
+                  setKey(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
+                }}
+              />
+            </label>
+            <label>
+              <span>{t('Status', 'အခြေအနေ')}</span>
+              <select value={status} onChange={(e) => setStatus(e.target.value as Status)}>
+                <option value="PUBLISHED">{t('Published', 'ထုတ်ပြန်ပြီး')}</option>
+                <option value="DRAFT">{t('Draft', 'မူကြမ်း')}</option>
+                <option value="ARCHIVED">{t('Archived', 'သိမ်းထားသည်')}</option>
+              </select>
+            </label>
+            <label>
+              <span>{t('Sort order', 'အစီအစဉ်')}</span>
+              <input
+                type="number"
+                min={0}
+                max={9999}
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label>
+              <span>{t('Subtitle (English, optional)', 'စာတန်းငယ် (English - ထည့်လိုပါက)')}</span>
+              <input
+                maxLength={160}
+                placeholder={t('e.g. Diagrams, terms & summaries', 'ဉပမာ ပုံများ၊ အဓိပ္ပာယ်နှင့် အကျဉ်းချုပ်')}
+                value={subtitleEn}
+                onChange={(e) => setSubtitleEn(e.target.value)}
+              />
+            </label>
+            <label>
+              <span>{t('Subtitle (Myanmar, optional)', 'စာတန်းငယ် (မြန်မာ - ထည့်လိုပါက)')}</span>
+              <input
+                maxLength={160}
+                placeholder={t('Optional short description', 'အကျဉ်းချုပ် ဖော်ပြချက်')}
+                value={subtitleMy}
+                onChange={(e) => setSubtitleMy(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <div className="notes-custom-sections-box">
+            <div className="notes-section-head">
+              <div>
+                <h4 className="notes-section-title">
+                  {t('Sections', 'ကဏ္ဍများ')} ({sections.length}/{maxCustomSections})
+                </h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {t(
+                    'Add sections learners can filter inside each grade (e.g. Definitions, Formulas, Diagrams).',
+                    'အတန်းတစ်ခုချင်းစီအတွင်း စစ်ထုတ်ကြည့်နိုင်မည့် ကဏ္ဍများ ထည့်ပါ။',
+                  )}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={sections.length >= maxCustomSections}
+                onClick={() =>
+                  setSections((prev) => [...prev, { key: '', labelEn: '', labelMy: '', touched: false }])
+                }
+              >
+                <Plus size={14} aria-hidden="true" />
+                <span>{t('Add section', 'ကဏ္ဍထပ်ထည့်ရန်')}</span>
+              </Button>
+            </div>
+
+            <div className="notes-custom-section-list">
+              {sections.map((sec, i) => (
+                <div key={i} className="notes-custom-section-row">
+                  <div className="notes-custom-section-fields">
+                    <label>
+                      <span>{t('Label (EN)', 'အမည် (EN)')}</span>
+                      <input
+                        maxLength={80}
+                        placeholder={t('Definitions', 'Definitions')}
+                        value={sec.labelEn}
+                        onChange={(e) => {
+                          const nextVal = e.target.value;
+                          setSections((prev) =>
+                            prev.map((item, idx) =>
+                              idx === i
+                                ? { ...item, labelEn: nextVal, key: item.touched ? item.key : toSlug(nextVal) }
+                                : item,
+                            ),
+                          );
+                        }}
+                      />
+                    </label>
+                    <label>
+                      <span>{t('Label (MY)', 'အမည် (MY)')}</span>
+                      <input
+                        maxLength={80}
+                        placeholder="အဓိပ္ပာယ်များ"
+                        value={sec.labelMy}
+                        onChange={(e) => {
+                          const nextVal = e.target.value;
+                          setSections((prev) =>
+                            prev.map((item, idx) => (idx === i ? { ...item, labelMy: nextVal } : item)),
+                          );
+                        }}
+                      />
+                    </label>
+                    <label>
+                      <span>{t('Key', 'Key')}</span>
+                      <input
+                        maxLength={32}
+                        placeholder="definitions"
+                        value={sec.key}
+                        onChange={(e) => {
+                          const nextVal = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+                          setSections((prev) =>
+                            prev.map((item, idx) => (idx === i ? { ...item, key: nextVal, touched: true } : item)),
+                          );
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <div className="notes-custom-section-actions">
+                    <button
+                      type="button"
+                      className="notes-icon-btn"
+                      disabled={i === 0}
+                      aria-label={t('Move section up', 'ကဏ္ဍကို အပေါ်ရွှေ့ရန်')}
+                      onClick={() => moveSection(i, -1)}
+                    >
+                      <ArrowUp size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="notes-icon-btn"
+                      disabled={i === sections.length - 1}
+                      aria-label={t('Move section down', 'ကဏ္ဍကို အောက်ရွှေ့ရန်')}
+                      onClick={() => moveSection(i, 1)}
+                    >
+                      <ArrowDown size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="notes-icon-btn is-danger"
+                      disabled={sections.length <= 1}
+                      aria-label={t('Remove section', 'ကဏ္ဍဖယ်ရန်')}
+                      onClick={() => setSections((prev) => prev.filter((_, idx) => idx !== i))}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="notes-dialog-actions notes-subject-dialog-footer">
+          <div className="flex items-center gap-2 min-w-0">
+            {isEdit && editing && (
+              topicCount === 0 ? (
+                confirmDelete ? (
+                  <>
+                    <span className="text-xs text-rose-700 font-medium">
+                      {t('Confirm delete?', 'ဖျက်မှာ သေချာပါသလား။')}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      disabled={deleting}
+                      onClick={() => void handleDelete()}
+                    >
+                      {deleting ? t('Deleting…', 'ဖျက်နေသည်…') : t('Delete', 'ဖျက်ရန်')}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={saving || deleting}
+                    onClick={() => setConfirmDelete(true)}
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                    <span>{t('Delete subject', 'ဘာသာရပ်ဖျက်ရန်')}</span>
+                  </Button>
+                )
+              ) : (
+                <span className="text-xs text-slate-500">
+                  {t(
+                    `${topicCount} topic(s) attached — set status to Archived to hide.`,
+                    `အခန်း ${topicCount} ခု ရှိသဖြင့် ဖျက်၍မရပါ — ဝှက်ရန် သိမ်းထားသည် ပြောင်းပါ။`,
+                  )}
+                </span>
+              )
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" disabled={saving || deleting} onClick={onClose}>
+              {t('Cancel', 'မလုပ်တော့ပါ')}
+            </Button>
+            <Button type="button" disabled={saving || deleting} onClick={() => void handleSave()}>
+              {saving
+                ? t('Saving…', 'သိမ်းနေသည်…')
+                : isEdit
+                  ? t('Save subject', 'သိမ်းဆည်းရန်')
+                  : t('Create subject', 'ဘာသာရပ် ဖန်တီးရန်')}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function NotesDesk({
   canWrite,
   onDirtyChange,
@@ -194,7 +734,6 @@ export default function NotesDesk({
 }) {
   const { lang, localize } = useI18n();
   const t = useCallback((en: string, my: string) => (lang === 'en' ? en : my), [lang]);
-  const label = (pair: readonly unknown[]) => String(pair[lang === 'en' ? 0 : 1]);
   const numberFmt = useMemo(() => new Intl.NumberFormat(lang === 'my' ? 'my-MM' : 'en-US'), [lang]);
   const statusName: Record<Status, string> = {
     DRAFT: t('Draft', 'မူကြမ်း'),
@@ -203,17 +742,68 @@ export default function NotesDesk({
   };
 
   const initialSubjectParam = urlSearch?.get('subject') ?? null;
-  const initialSubject: Subject = isSubject(initialSubjectParam) ? initialSubjectParam : 'my';
+  const initialSubject: Subject = initialSubjectParam && isBuiltInSubject(initialSubjectParam) ? initialSubjectParam : 'my';
   const initialGradeParam = urlSearch?.get('grade') ?? '';
   const initialGrade = grades.includes(initialGradeParam as (typeof grades)[number]) ? initialGradeParam : '';
   const initialTopicParam = urlSearch?.get('topic') ?? null;
 
   const [rows, setRows] = useState<Summary[]>([]);
+  const [customSubjects, setCustomSubjects] = useState<CustomNoteSubject[]>([]);
+  const [subjectDialogOpen, setSubjectDialogOpen] = useState(false);
+  const [editingSubject, setEditingSubject] = useState<CustomNoteSubject | null>(null);
   const [subject, setSubject] = useState<Subject>(initialSubject);
   const [grade, setGrade] = useState(initialGrade);
   const [sectionFilter, setSectionFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [topicSearch, setTopicSearch] = useState('');
+
+  const subjectCatalog = useMemo<SubjectMeta[]>(() => [
+    ...builtInSubjectCatalog,
+    ...customSubjects.map((cs) => ({
+      key: cs.key,
+      titleEn: cs.titleEn,
+      titleMy: cs.titleMy,
+      sections: cs.sections,
+      custom: cs,
+    })),
+  ], [customSubjects]);
+
+  const subjectMap = useMemo(() => {
+    const map = new Map<string, SubjectMeta>();
+    for (const meta of subjectCatalog) map.set(meta.key, meta);
+    return map;
+  }, [subjectCatalog]);
+
+  const subjectTitleOf = useCallback((subjectKey: string) => {
+    const meta = subjectMap.get(subjectKey);
+    if (!meta) return subjectKey;
+    return lang === 'en' ? meta.titleEn : meta.titleMy;
+  }, [subjectMap, lang]);
+
+  const sectionLabelOf = useCallback((subjectKey: string, sectionKey: string) => {
+    const meta = subjectMap.get(subjectKey);
+    const sec = meta?.sections.find((s) => s.key === sectionKey);
+    if (sec) return lang === 'en' ? sec.labelEn : sec.labelMy;
+    if (Object.hasOwn(builtInSections, sectionKey)) {
+      const pair = builtInSections[sectionKey as BuiltInSection];
+      return lang === 'en' ? pair[0] : pair[1];
+    }
+    return sectionKey;
+  }, [subjectMap, lang]);
+
+  const sectionSearchTermsOf = useCallback((subjectKey: string, sectionKey: string): string[] => {
+    const meta = subjectMap.get(subjectKey);
+    const sec = meta?.sections.find((s) => s.key === sectionKey);
+    if (sec) return [sec.labelEn, sec.labelMy, sec.key];
+    if (Object.hasOwn(builtInSections, sectionKey)) {
+      return [...builtInSections[sectionKey as BuiltInSection], sectionKey];
+    }
+    return [sectionKey];
+  }, [subjectMap]);
+
+  const sectionsForSubject = useCallback((subjectKey: string): CustomNoteSection[] => {
+    return subjectMap.get(subjectKey)?.sections ?? [];
+  }, [subjectMap]);
 
   const [selected, setSelected] = useState<Detail>();
   const [note, setNote] = useState<Note>();
@@ -331,10 +921,14 @@ export default function NotesDesk({
     setLoadingList(true);
     setError('');
     try {
-      const entries = await api<Summary[]>(endpoint, { signal });
-      if (signal?.aborted) return entries;
+      const [entries, fetchedSubjects] = await Promise.all([
+        api<Summary[]>(endpoint, { signal }),
+        api<CustomNoteSubject[]>(subjectsEndpoint, { signal }).catch(() => [] as CustomNoteSubject[]),
+      ]);
+      if (signal?.aborted) return undefined;
       setRows(entries);
-      return entries;
+      setCustomSubjects(fetchedSubjects);
+      return { entries, fetchedSubjects };
     } catch (e) {
       if (!signal?.aborted) setError(message(e));
       return undefined;
@@ -346,8 +940,16 @@ export default function NotesDesk({
   // Initial load with URL deep-link support
   useEffect(() => {
     const controller = new AbortController();
-    void loadList(controller.signal).then(async (entries) => {
-      if (!entries || controller.signal.aborted) return;
+    void loadList(controller.signal).then(async (result) => {
+      if (!result || controller.signal.aborted) return;
+      const { entries, fetchedSubjects } = result;
+      const desiredSubject =
+        initialSubjectParam &&
+        (isBuiltInSubject(initialSubjectParam) || fetchedSubjects.some((cs) => cs.key === initialSubjectParam))
+          ? initialSubjectParam
+          : initialSubject;
+      if (desiredSubject !== initialSubject) setSubject(desiredSubject);
+
       const targetId = initialTopicParam;
       if (targetId && entries.some((r) => r.id === targetId)) {
         const match = entries.find((r) => r.id === targetId)!;
@@ -359,10 +961,10 @@ export default function NotesDesk({
       const isDesktop = window.innerWidth > 1050;
       if (isDesktop) {
         const first = entries.find(
-          (r) => subjectOf(r.group) === initialSubject && (!initialGrade || r.group.startsWith(initialGrade)),
-        ) ?? entries.find((r) => subjectOf(r.group) === initialSubject);
+          (r) => subjectOf(r.group) === desiredSubject && (!initialGrade || r.group.startsWith(initialGrade)),
+        ) ?? entries.find((r) => subjectOf(r.group) === desiredSubject);
         if (first) {
-          await loadTopic(first.id, initialSubject, true);
+          await loadTopic(first.id, desiredSubject, true);
         }
       }
     });
@@ -418,39 +1020,38 @@ export default function NotesDesk({
 
   // Derived subject stats
   const subjectStats = useMemo(() => {
-    const counts: Record<Subject, { total: number; draft: number; published: number; archived: number }> = {
-      my: { total: 0, draft: 0, published: 0, archived: 0 },
-      phy: { total: 0, draft: 0, published: 0, archived: 0 },
-      chem: { total: 0, draft: 0, published: 0, archived: 0 },
-      eco: { total: 0, draft: 0, published: 0, archived: 0 },
-      en: { total: 0, draft: 0, published: 0, archived: 0 },
-    };
+    const counts: Record<string, { total: number; draft: number; published: number; archived: number }> = {};
+    for (const meta of subjectCatalog) {
+      counts[meta.key] = { total: 0, draft: 0, published: 0, archived: 0 };
+    }
     for (const r of rows) {
       const s = subjectOf(r.group);
-      const bucket = counts[s];
-      if (!bucket) continue;
+      const bucket = counts[s] ?? (counts[s] = { total: 0, draft: 0, published: 0, archived: 0 });
       bucket.total += 1;
       if (r.status === 'DRAFT') bucket.draft += 1;
       else if (r.status === 'PUBLISHED') bucket.published += 1;
       else if (r.status === 'ARCHIVED') bucket.archived += 1;
     }
     return counts;
-  }, [rows]);
+  }, [rows, subjectCatalog]);
 
-  const currentStats = subjectStats[subject];
-  const validSubjectSections = subjects[subject][2];
+  const currentStats = subjectStats[subject] ?? { total: 0, draft: 0, published: 0, archived: 0 };
+  const currentSubjectMeta = subjectMap.get(subject);
+  const validSubjectSections = sectionsForSubject(subject);
 
   const visible = useMemo(() => {
     const q = topicSearch.toLowerCase().trim();
     return rows.filter((r) => {
-      if (subjectOf(r.group) !== subject) return false;
+      const rowSubject = subjectOf(r.group);
+      const rowSection = sectionOf(r.group);
+      if (rowSubject !== subject) return false;
       if (grade && !r.group.startsWith(grade)) return false;
-      if (sectionFilter && sectionOf(r.group) !== sectionFilter) return false;
+      if (sectionFilter && rowSection !== sectionFilter) return false;
       if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
       if (!q) return true;
       const haystack = [
         r.title,
-        ...sections[sectionOf(r.group)],
+        ...sectionSearchTermsOf(rowSubject, rowSection),
         gradeOf(r.group),
         statusName[r.status],
       ]
@@ -458,7 +1059,7 @@ export default function NotesDesk({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [rows, subject, grade, sectionFilter, statusFilter, topicSearch, statusName]);
+  }, [rows, subject, grade, sectionFilter, statusFilter, topicSearch, statusName, sectionSearchTermsOf]);
 
   const hasActiveFilters = !!(topicSearch.trim() || grade || sectionFilter || statusFilter !== 'ALL');
 
@@ -469,8 +1070,9 @@ export default function NotesDesk({
   }, []);
 
   const targetSubject = note ? subjectOf(note.group) : subject;
+  const targetSections = sectionsForSubject(targetSubject);
   const level = note ? gradeOf(note.group) : grade || 'G10';
-  const type: Section = note ? sectionOf(note.group) : subjects[subject][2][0];
+  const type: Section = note ? sectionOf(note.group) : (validSubjectSections[0]?.key ?? 'definitions');
 
   const indexedCards = useMemo(() => {
     if (!note) return [];
@@ -554,8 +1156,9 @@ export default function NotesDesk({
 
   function createNote() {
     guardUnsaved(() => {
-      const nextGroup = groupOf(grade || 'G10', subject, subjects[subject][2][0]);
-      applyDetail(undefined, subjects[subject][2][0] === 'dialogues');
+      const firstSection = validSubjectSections[0]?.key ?? 'definitions';
+      const nextGroup = groupOf(grade || 'G10', subject, firstSection);
+      applyDetail(undefined, firstSection === 'dialogues');
       setNote({
         group: nextGroup,
         title: '',
@@ -721,7 +1324,7 @@ export default function NotesDesk({
               'Changes become visible to learners after their next sync.',
               'နောက်တစ်ကြိမ် sync လုပ်ချိန်တွင် သင်ယူသူများထံ ပြောင်းလဲမှုများ ပေါ်လာပါမည်။',
             ),
-        summary: `${working.title.trim()} · ${gradeOf(working.group)} · ${label(sections[sectionOf(working.group)])} · ${t(`${working.items.length} cards`, `ကတ် ${numberFmt.format(working.items.length)} ခု`)}`,
+        summary: `${working.title.trim()} · ${gradeOf(working.group)} · ${sectionLabelOf(subjectOf(working.group), sectionOf(working.group))} · ${t(`${working.items.length} cards`, `ကတ် ${numberFmt.format(working.items.length)} ခု`)}`,
         confirmLabel: restoring ? t('Restore & publish', 'ပြန်ဖွင့်ပြီး ထုတ်ပြန်ရန်') : t('Publish', 'ထုတ်ပြန်ရန်'),
         tone: 'default',
         onConfirm: () => {
@@ -916,9 +1519,11 @@ export default function NotesDesk({
       {/* Top Subject Bar */}
       <div className="notes-subject-bar">
         <div className="notes-subject-pills" role="tablist" aria-label={t('Subjects', 'ဘာသာရပ်များ')}>
-          {subjectKeys.map((s) => {
-            const stat = subjectStats[s];
+          {subjectCatalog.map((meta) => {
+            const s = meta.key;
+            const stat = subjectStats[s] ?? { total: 0, draft: 0, published: 0, archived: 0 };
             const active = subject === s;
+            const customStatus = meta.custom?.status;
             return (
               <button
                 key={s}
@@ -928,8 +1533,13 @@ export default function NotesDesk({
                 className={`notes-subject-pill ${active ? 'is-active' : ''}`}
                 onClick={() => selectSubject(s)}
               >
-                <span>{label(subjects[s])}</span>
+                <span>{lang === 'en' ? meta.titleEn : meta.titleMy}</span>
                 <span className="notes-subject-count">{numberFmt.format(stat.total)}</span>
+                {customStatus && customStatus !== 'PUBLISHED' && (
+                  <span className="notes-subject-status-tag">
+                    {customStatus === 'DRAFT' ? t('Draft', 'မူကြမ်း') : t('Archived', 'သိမ်းပြီး')}
+                  </span>
+                )}
                 {stat.draft > 0 && (
                   <span
                     className="notes-subject-draft-dot"
@@ -943,10 +1553,30 @@ export default function NotesDesk({
         </div>
 
         {canWrite && (
-          <Button type="button" size="sm" className="notes-new-btn" onClick={createNote}>
-            <Plus size={16} aria-hidden="true" />
-            <span>{t('New note', 'မှတ်စုအသစ်')}</span>
-          </Button>
+          <div className="notes-subject-bar-actions">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setEditingSubject(null);
+                setSubjectDialogOpen(true);
+              }}
+            >
+              <FolderPlus size={15} aria-hidden="true" />
+              <span>{t('Add subject', 'ဘာသာရပ်အသစ်')}</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className="notes-new-btn"
+              disabled={!validSubjectSections.length}
+              onClick={createNote}
+            >
+              <Plus size={16} aria-hidden="true" />
+              <span>{t('New note', 'မှတ်စုအသစ်')}</span>
+            </Button>
+          </div>
         )}
       </div>
 
@@ -957,7 +1587,7 @@ export default function NotesDesk({
           <div className="notes-sidebar-head">
             <div className="min-w-0">
               <strong className="notes-sidebar-title">
-                {subject === 'my' ? t('Myanmar · ခက်ဆစ်', 'မြန်မာစာ · ခက်ဆစ်') : label(subjects[subject])}
+                {subject === 'my' ? t('Myanmar · ခက်ဆစ်', 'မြန်မာစာ · ခက်ဆစ်') : subjectTitleOf(subject)}
               </strong>
               <span className="notes-sidebar-count">
                 {hasActiveFilters
@@ -965,16 +1595,35 @@ export default function NotesDesk({
                   : numberFmt.format(currentStats.total)}
               </span>
             </div>
-            <button
-              type="button"
-              className="notes-icon-btn"
-              disabled={loadingList}
-              onClick={() => void loadList()}
-              title={t('Refresh topics', 'အခန်းစာရင်း ပြန်စစ်ရန်')}
-              aria-label={t('Refresh topics', 'အခန်းစာရင်း ပြန်စစ်ရန်')}
-            >
-              <RefreshCw size={15} className={loadingList ? 'animate-spin' : ''} aria-hidden="true" />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              {canWrite && currentSubjectMeta?.custom && (
+                <button
+                  type="button"
+                  className="notes-icon-btn"
+                  onClick={() => {
+                    setEditingSubject({
+                      ...currentSubjectMeta.custom!,
+                      topicCount: currentStats.total,
+                    });
+                    setSubjectDialogOpen(true);
+                  }}
+                  title={t('Edit custom subject', 'ဘာသာရပ် ပြင်ရန်')}
+                  aria-label={t('Edit custom subject', 'ဘာသာရပ် ပြင်ရန်')}
+                >
+                  <Settings2 size={15} aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="button"
+                className="notes-icon-btn"
+                disabled={loadingList}
+                onClick={() => void loadList()}
+                title={t('Refresh topics', 'အခန်းစာရင်း ပြန်စစ်ရန်')}
+                aria-label={t('Refresh topics', 'အခန်းစာရင်း ပြန်စစ်ရန်')}
+              >
+                <RefreshCw size={15} className={loadingList ? 'animate-spin' : ''} aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           <div className="notes-sidebar-filters">
@@ -1023,7 +1672,9 @@ export default function NotesDesk({
                 >
                   <option value="">{t('All sections', 'ကဏ္ဍအားလုံး')}</option>
                   {validSubjectSections.map((sec) => (
-                    <option key={sec} value={sec}>{label(sections[sec])}</option>
+                    <option key={sec.key} value={sec.key}>
+                      {lang === 'en' ? sec.labelEn : sec.labelMy}
+                    </option>
                   ))}
                 </select>
               )}
@@ -1115,7 +1766,7 @@ export default function NotesDesk({
                     </span>
                     <span className="notes-index-meta">
                       <span>
-                        {gradeOf(row.group)} · {label(sections[sectionOf(row.group)])}
+                        {gradeOf(row.group)} · {sectionLabelOf(subjectOf(row.group), sectionOf(row.group))}
                       </span>
                       <span className={`notes-row-status status ${row.status}`}>
                         {statusName[row.status]}
@@ -1141,8 +1792,8 @@ export default function NotesDesk({
               <ArrowLeft size={16} aria-hidden="true" />
               <span>
                 {t(
-                  `Back to ${label(subjects[subject])} (${visible.length})`,
-                  `${label(subjects[subject])} စာရင်းသို့ (${numberFmt.format(visible.length)})`,
+                  `Back to ${subjectTitleOf(subject)} (${visible.length})`,
+                  `${subjectTitleOf(subject)} စာရင်းသို့ (${numberFmt.format(visible.length)})`,
                 )}
               </span>
             </Button>
@@ -1347,8 +1998,8 @@ export default function NotesDesk({
                     grade={level}
                     section={type}
                     note={note}
-                    subjectLabel={label(subjects[targetSubject])}
-                    sectionLabel={label(sections[type])}
+                    subjectLabel={subjectTitleOf(targetSubject)}
+                    sectionLabel={sectionLabelOf(targetSubject, type)}
                     lang={lang}
                   />
                 ) : (
@@ -1396,8 +2047,10 @@ export default function NotesDesk({
                               if (nextType === 'dialogues') setReadingExpanded(true);
                             }}
                           >
-                            {subjects[targetSubject][2].map((s) => (
-                              <option key={s} value={s}>{label(sections[s])}</option>
+                            {targetSections.map((s) => (
+                              <option key={s.key} value={s.key}>
+                                {lang === 'en' ? s.labelEn : s.labelMy}
+                              </option>
                             ))}
                           </select>
                         </label>
@@ -1997,6 +2650,51 @@ export default function NotesDesk({
         state={confirmState}
         cancelLabel={t('Cancel', 'မလုပ်တော့ပါ')}
         onClose={() => setConfirmState(null)}
+      />
+
+      <CustomSubjectDialog
+        open={subjectDialogOpen}
+        editing={editingSubject}
+        lang={lang}
+        onClose={() => setSubjectDialogOpen(false)}
+        onSaved={(saved, isNew) => {
+          setCustomSubjects((prev) => {
+            const exists = prev.some((item) => item.key === saved.key);
+            const next = exists
+              ? prev.map((item) => (item.key === saved.key ? saved : item))
+              : [...prev, saved];
+            return next.sort((a, b) => a.sortOrder - b.sortOrder);
+          });
+          if (isNew) {
+            setSubject(saved.key);
+            setGrade('');
+            setSectionFilter('');
+            setStatusFilter('ALL');
+            setTopicSearch('');
+            applyDetail(undefined);
+            syncUrl(saved.key, null, '');
+            setNotice(
+              t(
+                `Created "${saved.titleEn}" with ${saved.sections.length} section(s).`,
+                `"${saved.titleMy}" ဘာသာရပ်ကို ကဏ္ဍ ${saved.sections.length} ခုဖြင့် ဖန်တီးပြီးပါပြီ။`,
+              ),
+            );
+          } else {
+            setNotice(t(`Updated "${saved.titleEn}".`, `"${saved.titleMy}" ကို သိမ်းဆည်းပြီးပါပြီ။`));
+          }
+        }}
+        onDeleted={(deletedKey) => {
+          setCustomSubjects((prev) => prev.filter((item) => item.key !== deletedKey));
+          if (subject === deletedKey) {
+            setSubject('my');
+            setGrade('');
+            setSectionFilter('');
+            setStatusFilter('ALL');
+            applyDetail(undefined);
+            syncUrl('my', null, '');
+          }
+          setNotice(t('Custom subject deleted.', 'ကိုယ်ပိုင်ဘာသာရပ်ကို ဖျက်ပြီးပါပြီ။'));
+        }}
       />
     </div>
   );

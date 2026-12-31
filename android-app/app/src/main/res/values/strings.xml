@@ -800,4 +800,6 @@
     <string name="reward_popup_claim">ဂုဏ်ယူစွာ လက်ခံမည်</string>
     <string name="reward_popup_view_profile">Profile တွင် ကြည့်ရန်</string>
     <string name="custom_achievements_title">ပြိုင်ပွဲ ဆုတံဆိပ်နှင့် အောင်မြင်မှုများ</string>
+    <string name="custom_notes_empty_subject">ဤဘာသာရပ်အတွက် ထုတ်ပြန်ထားသော မှတ်စု မရှိသေးပါ။</string>
+    <string name="custom_notes_default_subtitle">G10 – G12 မှတ်စုများ</string>
 </resources>

@@ -16,7 +16,7 @@ Under **Study → Ranked competitions**, open a scheduled event to see the Myanm
 | **Today** (ယနေ့) | Start practice, open offline practice when disconnected, start or resume a timed exam while connected, and choose a subject for your saved grade. |
 | **Study** (လေ့လာရန်) | A compact menu for wrong-answer review, bookmarks, progress, history, the offline library, and ranked competitions. |
 | **Old questions** (မေးခွန်းဟောင်း) | Grade 12 only. Practise past papers by subject, chapter or unit, and quiz type. |
-| **Notes** (မှတ်စု) | Free offline **Grammar** notes and full Premium self-check cards, **Myanmar** vocabulary and figures of speech by grade, plus **Physics**, **Chemistry**, **Economics**, and **English Dialogues & Q&A** notes by grade. |
+| **Notes** (မှတ်စု) | Free offline **Grammar** notes and full Premium self-check cards, **Myanmar** vocabulary and figures of speech by grade, **Physics**, **Chemistry**, **Economics**, and **English Dialogues & Q&A** notes by grade, plus any published **Custom note subjects** (grade-scoped `G10–G12` with multi-section chips, cached offline alongside note updates). |
 | **Account** (အကောင့်) | **Profile** shows your photo and opens Buy Premium or View Premium plan (or Subscriptions in Play builds), Daily Leaderboard and Leaderboard. **Settings** contains language, practice sounds, Privacy policy, sign-out and Delete account. **Support** opens Help, Support chat and My reports (which opens the **My reports** tab inside **Notifications**). |
 
 ## Free and Premium

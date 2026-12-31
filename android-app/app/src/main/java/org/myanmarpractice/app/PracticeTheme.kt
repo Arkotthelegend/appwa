@@ -212,6 +212,7 @@ internal fun PracticeTheme(
     language: AppLanguage,
     appText: AppText = AppText(),
     notes: List<NoteUpdate> = emptyList(),
+    customNoteSubjects: List<CustomNoteSubject> = emptyList(),
     selectLanguage: (AppLanguage) -> Unit = {},
     dark: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
@@ -227,6 +228,7 @@ internal fun PracticeTheme(
         LocalResources provides resources,
         LocalAppText provides appText,
         LocalStudyNotes provides notes,
+        LocalCustomNoteSubjects provides customNoteSubjects,
         LocalSelectLanguage provides selectLanguage,
         LocalStudyColors provides if (dark) DarkStudyColors else LightStudyColors,
     ) {

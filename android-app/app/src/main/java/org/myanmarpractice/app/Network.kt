@@ -196,6 +196,9 @@ data class FirebaseRefresh(
 )
 
 interface PracticeApi {
+    @GET("v1/notes/subjects")
+    suspend fun noteSubjects(): List<CustomNoteSubject>
+
     @GET("v1/notes")
     suspend fun notesManifest(): List<NoteVersion>
 

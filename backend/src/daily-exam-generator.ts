@@ -8,9 +8,9 @@ import {
 } from '@prisma/client';
 import { ALL_CURRICULUM_SUBJECTS, COMMON_CURRICULUM_SUBJECTS, SCHOOL_GRADES } from './curriculum';
 import {
-  computeSubjectAllocation,
   gradeLabelEn,
   requiredPerCurriculumSubject,
+  resolveSubjectAllocation,
   slotSequenceFromAllocation,
   yangonWindowForDate,
   type DailyExamSlot,
@@ -150,8 +150,9 @@ export class DailyExamGenerator {
     tx: Prisma.TransactionClient,
     questionCount: number,
     eventDate: string,
+    customAllocation?: unknown,
   ): Promise<{ eventDate: string; questionCount: number; allocation: SubjectAllocationMap; grades: GradeReadinessReport[] }> {
-    const allocation = computeSubjectAllocation(questionCount, eventDate);
+    const allocation = resolveSubjectAllocation(questionCount, eventDate, customAllocation);
     const required = requiredPerCurriculumSubject(allocation);
     const countsByGrade = await this.eligibleCountsByGrade(tx);
     const grades: GradeReadinessReport[] = [];
@@ -196,6 +197,7 @@ export class DailyExamGenerator {
       entryWindowSeconds: number;
       durationSeconds: number;
       questionCount: number;
+      subjectAllocation?: unknown;
       correctPoints: number;
       incorrectPoints: number;
       unansweredPoints: number;
@@ -231,7 +233,7 @@ export class DailyExamGenerator {
       return existing;
     }
 
-    const allocation = computeSubjectAllocation(config.questionCount, eventDate);
+    const allocation = resolveSubjectAllocation(config.questionCount, eventDate, config.subjectAllocation);
     const required = requiredPerCurriculumSubject(allocation);
     const scoring = {
       correct: config.correctPoints,

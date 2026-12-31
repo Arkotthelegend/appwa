@@ -805,4 +805,6 @@
     <string name="reward_popup_claim">Claim &amp; Close</string>
     <string name="reward_popup_view_profile">View in Profile</string>
     <string name="custom_achievements_title">Competition Awards &amp; Achievements</string>
+    <string name="custom_notes_empty_subject">No published notes in this subject yet.</string>
+    <string name="custom_notes_default_subtitle">G10 – G12 study notes</string>
 </resources>

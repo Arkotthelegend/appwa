@@ -26,6 +26,13 @@ Superadmin-only routes (require `competition.manage` and `superadmin === true`):
 
 Public `GET /v1/notes` returns an array of `{id, liveVersion}` for published edits and archive markers. No row means use bundled content. `GET /v1/notes/:id` returns `{version, topicId, topic}` with the stable Android ID. Null topic removes that ID. Never-published drafts return 404. Fetch changed entries only, match the manifest version before activating and retain the last complete cache through failures.
 
+Public `GET /v1/notes/subjects` returns published custom note subjects ordered by `sortOrder` then creation time (`[{ key, titleEn, titleMy, subtitleEn, subtitleMy, sections, sortOrder, version }]`, cached for 60s and invalidated on admin mutations). Admin routes (`note.read` to list, `note.read` + `note.manage` to write — available to `NOTES_ADMIN` and `SUPER_ADMIN`):
+- `GET /v1/admin/notes/subjects` returns all custom subjects with `topicCount`.
+- `POST /v1/admin/notes/subjects` creates a custom subject with 1–12 unique section slugs (`key` must not collide with built-ins `my`, `phy`, `chem`, `eco`, `en`, `grammar`).
+- `PATCH /v1/admin/notes/subjects/:key` updates subject metadata, status, sort order, and sections with optimistic `version` locking (`409` on stale version or when removing a section that still has notes).
+- `DELETE /v1/admin/notes/subjects/:key` deletes an empty custom subject (`409` if any `StudyNote` still references it).
+- `POST /v1/admin/notes` accepts built-in groups or custom 3-segment groups `G10|G11|G12/<subjectKey>/<sectionKey>` that match an existing `StudyNoteSubject` and one of its configured sections.
+
 ## Direct APK releases (OTA self-updater)
 
 Public `GET /v1/app-release` (`Cache-Control: public, max-age=60`, `Access-Control-Allow-Origin: *`) returns `{ published: false }` when no release is active, or `{ published: true, versionCode, versionName, minVersionCode, apkUrl, sha256, notesEn, notesMy, updatedAt }`. Public `GET /v1/app-release/download` responds with `302` redirect to the current `apkUrl` (or `404` when unpublished) so landing pages can keep a permanent download link.

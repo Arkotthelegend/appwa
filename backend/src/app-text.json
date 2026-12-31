@@ -735,6 +735,14 @@
     "en": "Custom Competitions",
     "my": "စိတ်ကြိုက် ပြိုင်ပွဲများ"
   },
+  "custom_notes_default_subtitle": {
+    "en": "G10 – G12 study notes",
+    "my": "G10 – G12 မှတ်စုများ"
+  },
+  "custom_notes_empty_subject": {
+    "en": "No published notes in this subject yet.",
+    "my": "ဤဘာသာရပ်အတွက် ထုတ်ပြန်ထားသော မှတ်စု မရှိသေးပါ။"
+  },
   "daily_exam_already_participated": {
     "en": "You have already used your Daily Exam attempt today.",
     "my": "ယနေ့အတွက် နေ့စဉ် စာမေးပွဲ ဖြေဆိုပြီးပါပြီ။"

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Copy, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { Copy, Download, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { AdminDialog, type AdminDialogState } from './AdminDialog';
 import { api, message } from './api';
 import { useI18n } from './i18n';
@@ -183,6 +183,33 @@ export default function AppReleaseDesk({ onDirtyChange }: { onDirtyChange: (dirt
     });
   }
 
+  async function downloadChapter1Bundle() {
+    if (busy) return;
+    await run(async () => {
+      const bundle = await api<{
+        formatVersion: number;
+        topicCount: number;
+        questionCount: number;
+      }>(`${endpoint}/chapter1-bundle`);
+      const json = JSON.stringify(bundle);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'chapter1_bundle.json';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice(
+        t(
+          `Downloaded chapter1_bundle.json (${bundle.topicCount} topics, ${bundle.questionCount} questions, ${Math.round(blob.size / 1024)} KiB raw).`,
+          `chapter1_bundle.json ဒေါင်းလုဒ်လုပ်ပြီးပါပြီ (အခန်း ${bundle.topicCount} ခု၊ မေးခွန်း ${bundle.questionCount} ပုဒ်၊ ${Math.round(blob.size / 1024)} KiB)။`,
+        ),
+      );
+    });
+  }
+
   async function copy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -242,6 +269,21 @@ export default function AppReleaseDesk({ onDirtyChange }: { onDirtyChange: (dirt
             </div>
             <Button type="button" variant="outline" size="sm" onClick={() => void copy(metadataEndpoint)}>
               <Copy className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2">
+            <div className="min-w-0">
+              <div className="font-medium">
+                {t(
+                  'Bundled Free Chapter 1 snapshot (for Android APK assets)',
+                  'APK ထဲထည့်ရန် အခမဲ့ အခန်း (၁) မေးခွန်းဖိုင် (chapter1_bundle.json)',
+                )}
+              </div>
+              <code className="text-xs break-all text-muted">android-app/app/src/main/assets/chapter1_bundle.json</code>
+            </div>
+            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void downloadChapter1Bundle()}>
+              <Download className="w-3.5 h-3.5" />
+              <span>{t('Download', 'ဒေါင်းလုဒ်')}</span>
             </Button>
           </div>
         </div>

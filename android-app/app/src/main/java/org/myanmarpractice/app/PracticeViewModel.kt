@@ -981,6 +981,21 @@ class PracticeViewModel @Inject constructor(
             mutable.update { it.copy(setup = it.setup.copy(available = cached.questionCount)) }
             return
         }
+        if (topic?.chapterNumber == 1 && !topic.contentVersion.isNullOrBlank()) {
+            val bundled = practicePool.bundledChapter1Pool(
+                subjectId = subject.id,
+                topicId = topicId,
+                expectedTopicVersion = topic.contentVersion,
+                bank = setup.bank,
+                quizType = setup.quizType,
+                subsection = setup.subsection,
+            )
+            if (bundled != null) {
+                practicePool.savePool(ownerId, scopeKey, setup, bundled)
+                mutable.update { it.copy(setup = it.setup.copy(available = bundled.count)) }
+                return
+            }
+        }
         try {
             val response = repository.practicePool(
                 ownerId = ownerId,
@@ -1001,6 +1016,24 @@ class PracticeViewModel @Inject constructor(
             if (error.code() != 404) throw error
             error.response()?.errorBody()?.close()
             checkAvailability()
+        } catch (error: IOException) {
+            if (topic?.chapterNumber == 1 && cached == null) {
+                val bundled = practicePool.bundledChapter1Pool(
+                    subjectId = subject.id,
+                    topicId = topicId,
+                    expectedTopicVersion = null,
+                    bank = setup.bank,
+                    quizType = setup.quizType,
+                    subsection = setup.subsection,
+                    allowUnverifiedFallback = true,
+                )
+                if (bundled != null) {
+                    practicePool.savePool(ownerId, scopeKey, setup, bundled)
+                    mutable.update { it.copy(setup = it.setup.copy(available = bundled.count)) }
+                    return
+                }
+            }
+            throw error
         }
     }
 

@@ -5,6 +5,7 @@ import { audit } from './audit';
 import { codesFor } from './auth';
 import { Curriculum } from './curriculum';
 import { Database } from './database';
+import { sharedCatalogCache } from './catalog-cache';
 import { readableRevision } from './entitlements';
 import { permissions as p, rankedBankAccess } from './permissions';
 
@@ -95,7 +96,7 @@ export class Assets {
     if (!item.session.completedAt && !item.session.competitionEventId && !item.session.dailyExamPaperId && item.session.subjectId) {
       await this.curriculum.assertSubjectEligible(this.db, actorId, item.session.subjectId);
     }
-    return this.asset({ id: assetId });
+    return this.cachedAssetById(assetId);
   }
 
   async revisionRead(actorId: string, revisionId: string, assetId: string) {
@@ -111,7 +112,15 @@ export class Assets {
     });
     if (!rev) throw new NotFoundException('Image not found');
     await this.curriculum.assertSubjectEligible(this.db, actorId, rev.topic.subjectId);
-    return this.asset({ id: assetId });
+    return this.cachedAssetById(assetId);
+  }
+
+  private async cachedAssetById(assetId: string) {
+    const cached = sharedCatalogCache.assetBytes.get(assetId);
+    if (cached) return cached;
+    const loaded = await this.asset({ id: assetId });
+    sharedCatalogCache.assetBytes.set(assetId, loaded);
+    return loaded;
   }
 
   private requireUpload(codes: string[]) {

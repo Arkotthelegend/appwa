@@ -72,6 +72,7 @@ export class OfflineController {
   }
 
   @Get('offline/packs/:id/assets/:assetId')
+  @Header('Cache-Control', 'private, max-age=86400, immutable')
   async asset(@CurrentUser() user: Identity, @Param('id') pack: string, @Param('assetId') assetId: string) {
     this.rate.check(user.id);
     const image = await this.packs.asset(user.id, read(packId, pack), read(id, assetId));

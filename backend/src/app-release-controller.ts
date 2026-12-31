@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import {
   Body,
   ConflictException,
@@ -6,10 +7,12 @@ import {
   ForbiddenException,
   Get,
   Header,
+  Headers,
   Inject,
   NotFoundException,
   Put,
   Res,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -19,6 +22,7 @@ import { audit } from './audit';
 import { AuthGuard, CurrentUser, type Identity, PermissionGuard, Requires } from './auth';
 import { BodyContract, read } from './contracts';
 import { Database } from './database';
+import { buildChapter1Bundle } from './learning-catalog';
 import { permissions } from './permissions';
 
 const RELEASE_ID = 'android-direct';
@@ -110,6 +114,29 @@ export class AppReleaseController {
     const cached = await this.readCachedRelease();
     if (!cached.published) throw new NotFoundException('No app release is published');
     response.redirect(302, cached.apkUrl);
+  }
+
+  @Get('admin/app-release/chapter1-bundle')
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, PermissionGuard)
+  @Requires(permissions.manageAdmin)
+  @Header('Vary', 'Accept-Encoding')
+  @Header('Cache-Control', 'no-store')
+  async exportChapter1Bundle(
+    @CurrentUser() user: Identity,
+    @Headers('accept-encoding') encoding: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    requireSuperadmin(user);
+    const payload = await buildChapter1Bundle(this.db);
+    const body = Buffer.from(JSON.stringify(payload));
+    const gzip = (encoding ?? '').split(',').some((entry) => {
+      const [name, ...params] = entry.trim().toLowerCase().split(';');
+      return name === 'gzip' && !params.some((param) => /^\s*q\s*=\s*0(?:\.0+)?\s*$/.test(param));
+    });
+    response.setHeader('Content-Disposition', 'attachment; filename="chapter1_bundle.json"');
+    if (gzip) response.setHeader('Content-Encoding', 'gzip');
+    return new StreamableFile(gzip ? gzipSync(body) : body, { type: 'application/json' });
   }
 
   @Get('admin/app-release')

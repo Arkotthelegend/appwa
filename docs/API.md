@@ -39,8 +39,16 @@ Public `GET /v1/app-release` (`Cache-Control: public, max-age=60`, `Access-Contr
 
 Superadmin-only routes (require `admin.manage` and `superadmin === true`):
 - `GET /v1/admin/app-release` returns `{ release, version }`.
+- `GET /v1/admin/app-release/chapter1-bundle` exports published non-ranked `chapterNumber = 1` topics and deterministic `currentTopicVersion` / `pastTopicVersion` / `allTopicVersion` hashes as `chapter1_bundle.json` (gzip-negotiated) for bundling inside Android APK assets.
 - `PUT /v1/admin/app-release` accepts `{ version, versionCode, versionName, minVersionCode, apkUrl, sha256, notesEn, notesMy }`, validates HTTPS URL (no credentials), 64-hex SHA-256, and `minVersionCode <= versionCode`, enforces optimistic `version` locking (`409` on conflict), and writes an `app_release.publish` audit event.
 - `DELETE /v1/admin/app-release` clears the published release, pauses update prompts, and writes an `app_release.clear` audit event.
+
+### Server-side shared catalog & asset cache
+
+To reduce repeated Supabase reads and egress, NestJS caches public non-ranked catalog data in memory (`backend/src/catalog-cache.ts`):
+- `subjects` (`GET /v1/subjects`), `subjectTopics` (`GET /v1/subjects/:id/topics`), and `topicPools` (`GET /v1/practice/pool` + single-topic `GET /v1/questions/available-count`) use bounded LRU + 5-minute TTL caches, filtering entitlement scopes and per-user bookmarks per request so Free/Premium access stays strictly isolated.
+- Admin catalog, question, and GitHub import mutations invalidate `subjects`, `subjectTopics`, and `topicPools` immediately upon commit.
+- Immutable `QuestionAsset` WebP bytes (24 MiB / 256-entry LRU, 30-min TTL) and offline pack asset checksum metadata (512 entries, 30-min TTL) are cached across learners, and practice/offline asset responses send `Cache-Control: private, max-age=86400, immutable`.
 
 ## Learner notifications & admin notices
 

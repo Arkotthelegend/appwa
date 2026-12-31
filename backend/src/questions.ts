@@ -4,6 +4,7 @@ import { audit } from './audit';
 import { codesFor, requireCode, staffAccessFor } from './auth';
 import { read } from './contracts';
 import { Database } from './database';
+import { invalidateCatalogCache } from './catalog-cache';
 import { ALL_CURRICULUM_SUBJECTS, allowedApplicabilities, SCHOOL_GRADES } from './curriculum';
 import { canApproveQuestion, canPublishQuestion, canSelfApprove, permissions as p, rankedBankAccess } from './permissions';
 import type { z } from 'zod';
@@ -61,6 +62,9 @@ export class Questions {
       await tx.question.update({ where: { id: questionId }, data: classification });
       await audit(tx, actor, 'question.access.classify', 'question', questionId, classification);
       return classification;
+    }).then((result) => {
+      invalidateCatalogCache();
+      return result;
     });
   }
 
@@ -232,6 +236,9 @@ export class Questions {
       await this.assertTopic(tx, input.topicId);
       const questionId = await this.createDraftIn(tx, input, actorId, rankedOnly);
       return this.head(tx, questionId);
+    }).then((result) => {
+      invalidateCatalogCache();
+      return result;
     });
   }
 
@@ -289,6 +296,9 @@ export class Questions {
     return this.db.serializable(async (tx) => {
       const latest = await this.head(tx, questionId, version);
       return this.withReturnFeedback(tx, await this.transitionIn(tx, latest, action, actorId, note));
+    }).then((result) => {
+      invalidateCatalogCache();
+      return result;
     });
   }
 
@@ -509,6 +519,9 @@ export class Questions {
       }
       await tx.adminAuditLog.createMany({ data: auditRows });
       return validated.length;
+    }).then((count) => {
+      invalidateCatalogCache();
+      return count;
     });
   }
 

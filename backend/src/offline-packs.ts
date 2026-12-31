@@ -2,6 +2,7 @@ import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundExce
 import { Prisma, type CurriculumApplicability, type CurriculumSubject, type Difficulty, type SchoolGrade } from '@prisma/client';
 import { Curriculum } from './curriculum';
 import { Database } from './database';
+import { sharedCatalogCache } from './catalog-cache';
 import { currentChapters, currentChaptersSql, catalogLabel, publicPublication } from './learning-catalog';
 import { OfflineCursors, sha256 } from './offline-cursors';
 import { packSize } from './offline-contracts';
@@ -97,9 +98,13 @@ export class OfflinePacks {
     if (!rows.some((row) => row.imageId === assetId || row.explanationImageId === assetId)) {
       throw new NotFoundException('Offline diagram is outside this pack');
     }
+    const cached = sharedCatalogCache.assetBytes.get(assetId);
+    if (cached && cached.mime === 'image/webp' && cached.bytes.length <= 262144) return cached.bytes;
     const asset = await this.db.questionAsset.findUnique({ where: { id: assetId }, select: { bytes: true, mime: true } });
     if (!asset || asset.mime !== 'image/webp' || asset.bytes.length > 262144) throw new NotFoundException('Offline diagram unavailable');
-    return Buffer.from(asset.bytes);
+    const bytes = Buffer.from(asset.bytes);
+    sharedCatalogCache.assetBytes.set(assetId, { bytes, mime: asset.mime });
+    return bytes;
   }
 
   private async scope(owner: string, id: string) {
@@ -132,11 +137,24 @@ export class OfflinePacks {
       },
     });
     const assetIds = [...new Set(revisions.flatMap((r) => [r.image?.id, r.explanationImage?.id]).filter((id) => id !== undefined))];
-    const assets = assetIds.length ? await this.db.$queryRaw<AssetMeta[]>`
-      SELECT id, octet_length(bytes) AS bytes, encode(sha256(bytes), 'hex') AS checksum
-      FROM "QuestionAsset" WHERE id IN (${Prisma.join(assetIds.map((id) => Prisma.sql`${id}::uuid`))}) ORDER BY id
-    ` : [];
-    const metadata = new Map(assets.map((asset) => [asset.id, asset]));
+    const metadata = new Map<string, AssetMeta>();
+    const missingAssetIds: string[] = [];
+    for (const assetId of assetIds) {
+      const hit = sharedCatalogCache.assetMeta.get(assetId);
+      if (hit) metadata.set(assetId, hit);
+      else missingAssetIds.push(assetId);
+    }
+    if (missingAssetIds.length) {
+      const fetched = await this.db.$queryRaw<AssetMeta[]>`
+        SELECT id, octet_length(bytes) AS bytes, encode(sha256(bytes), 'hex') AS checksum
+        FROM "QuestionAsset" WHERE id IN (${Prisma.join(missingAssetIds.map((id) => Prisma.sql`${id}::uuid`))}) ORDER BY id
+      `;
+      for (const row of fetched) {
+        sharedCatalogCache.assetMeta.set(row.id, row);
+        metadata.set(row.id, row);
+      }
+    }
+    const assets = assetIds.map((id) => metadata.get(id)).filter((a): a is AssetMeta => a !== undefined).sort((a, b) => a.id.localeCompare(b.id));
     const image = (ref: { id: string; alt: string } | null) => ref ? { ...ref, ...metadata.get(ref.id)! } : null;
     const entries: PackEntry[] = revisions.map(({ updatedAt: _updatedAt, question: _question, tags, ...revision }) => {
       const payload = JSON.stringify({ ...revision,

@@ -6,6 +6,7 @@ import { audit } from './audit';
 import { codesFor, requireCode } from './auth';
 import { read } from './contracts';
 import { Database } from './database';
+import { invalidateCatalogCache } from './catalog-cache';
 import type { PreviewImport, SourceMapping } from './github-import-contracts';
 import {
   classifyItems, convertItems, importCounts, promptKey, type Candidate, type ExistingQuestion, type ImportIssue, type Position, type SourceFileReport,
@@ -218,7 +219,10 @@ export class GitHubQuestionImports {
         { repository, commit, topicId, rankedOnly, ...counts });
       return this.receipt(batch, false);
     // At Read Committed, the reads after acquiring the advisory lock see the last committed import.
-    }, { isolationLevel: 'ReadCommitted', maxWait: 5_000, timeout: 30_000 });
+    }, { isolationLevel: 'ReadCommitted', maxWait: 5_000, timeout: 30_000 }).then((receipt) => {
+      invalidateCatalogCache();
+      return receipt;
+    });
   }
 
   async history(actorId: string) {

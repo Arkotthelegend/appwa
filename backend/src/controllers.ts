@@ -14,6 +14,7 @@ import { Access, AuthGuard, BearerToken, codesFor, CurrentUser, type Identity, P
 import { BodyContract, topicInput, practiceSubjectQuery, read, startInput, subjectInput, subjectPatchInput } from './contracts';
 import { applicabilityFor, Curriculum, curriculumInput } from './curriculum';
 import { Database } from './database';
+import { invalidateCatalogCache } from './catalog-cache';
 import { Explanations } from './explanations';
 import { permissions as p, rankedBankAccess } from './permissions';
 import { Practice } from './practice';
@@ -275,6 +276,9 @@ export class AdminController {
       requireCode(await codesFor(tx, actorId), p.catalog);
       const result = await work(tx);
       await audit(tx, actorId, entity + '.' + action, entity, result.id);
+      return result;
+    }).then((result) => {
+      invalidateCatalogCache();
       return result;
     });
   }
@@ -575,12 +579,14 @@ export class PracticeController {
   }
 
   @Get('practice/sessions/:sessionId/items/:itemId/assets/:assetId')
+  @Header('Cache-Control', 'private, max-age=86400, immutable')
   async asset(@CurrentUser() user: Identity, @Param('sessionId') sessionId: string, @Param('itemId') itemId: string,
     @Param('assetId') assetId: string) {
     return imageResponse(await this.assets.practiceRead(user.id, read(id, sessionId), read(id, itemId), read(id, assetId)));
   }
 
   @Get('practice/revisions/:revisionId/assets/:assetId')
+  @Header('Cache-Control', 'private, max-age=86400, immutable')
   async revisionAsset(@CurrentUser() user: Identity, @Param('revisionId') revisionId: string, @Param('assetId') assetId: string) {
     return imageResponse(await this.assets.revisionRead(user.id, read(id, revisionId), read(id, assetId)));
   }

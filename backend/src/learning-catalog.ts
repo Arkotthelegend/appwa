@@ -4,6 +4,13 @@ import { Prisma } from '@prisma/client';
 import type { LearningFilters, PracticePoolQuery } from './contracts';
 import type { Curriculum } from './curriculum';
 import { readableRevision, readableSql } from './entitlements';
+import {
+  isRevisionReadableByScopes,
+  isTopLevelDb,
+  readEntitlementScopes,
+  sharedCatalogCache,
+  type CachedTopicPoolSnapshot,
+} from './catalog-cache';
 
 export function contentVersionFor(revisions: { id: string; updatedAt: Date }[]): string {
   if (!revisions.length) return '';
@@ -52,33 +59,106 @@ export function practiceOptions(rows: { type: string; tags: string[] }[]) {
   }));
 }
 
+function matchesQuizTypeAndSection(
+  rev: { type: string; tags: string[]; difficulty?: string },
+  quizType?: LearningFilters['quizType'],
+  subsection?: string,
+  difficulties?: LearningFilters['difficulties'],
+): boolean {
+  if (quizType === 'FILL_BLANK') {
+    if (rev.type !== 'SINGLE_CHOICE' || !rev.tags.includes('fill-blank')) return false;
+  } else if (quizType === 'SINGLE_CHOICE') {
+    if (rev.type !== 'SINGLE_CHOICE' || rev.tags.includes('fill-blank')) return false;
+  } else if (quizType && rev.type !== quizType) {
+    return false;
+  }
+  if (subsection && !rev.tags.includes('subsection:' + subsection)) return false;
+  if (difficulties?.length && (!rev.difficulty || !difficulties.includes(rev.difficulty as never))) return false;
+  return true;
+}
+
+async function loadTopicPoolSnapshot(
+  tx: Prisma.TransactionClient,
+  subjectId: string,
+  topicId: string,
+  bank?: PracticeBank,
+): Promise<CachedTopicPoolSnapshot> {
+  const cacheKey = `${subjectId}:${topicId}:${bank ?? 'ALL'}`;
+  const useCache = isTopLevelDb(tx);
+  if (useCache) {
+    const hit = sharedCatalogCache.topicPools.get(cacheKey);
+    if (hit) return hit;
+  }
+  const topic = await tx.topic.findFirst({
+    where: { id: topicId, subjectId },
+    select: { id: true, name: true, chapterNumber: true, subject: { select: catalogLabel } },
+  });
+  if (!topic) throw new BadRequestException('Choose topics in this subject');
+  const rows = await tx.questionRevision.findMany({
+    where: { ...publicPublication, ...bankScope(bank), topicId },
+    orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+    select: {
+      id: true, questionId: true, prompt: true, type: true, tags: true, difficulty: true,
+      explanation: true, updatedAt: true,
+      question: { select: { premiumPackCode: true } },
+      image: { select: { id: true, alt: true } },
+      explanationImage: { select: { id: true, alt: true } },
+      options: { orderBy: { position: 'asc' }, select: { id: true, text: true, isCorrect: true } },
+    },
+  });
+  const snapshot: CachedTopicPoolSnapshot = {
+    subject: topic.subject,
+    topic: { id: topic.id, name: topic.name, chapterNumber: topic.chapterNumber },
+    revisions: rows.map(({ question, ...rest }) => ({ ...rest, premiumPackCode: question.premiumPackCode })),
+  };
+  if (useCache) sharedCatalogCache.topicPools.set(cacheKey, snapshot);
+  return snapshot;
+}
+
 export async function topics(tx: Prisma.TransactionClient, userId: string, subjectId: string, curriculum?: Curriculum, bank?: PracticeBank) {
   if (curriculum) await curriculum.assertSubjectEligible(tx, userId, subjectId);
-  const readable = await readableRevision(tx, userId);
-  if (bank) {
+  const scopes = await readEntitlementScopes(tx, userId);
+  const useCache = isTopLevelDb(tx);
+  const cacheKey = `${subjectId}:${bank ?? 'ALL'}`;
+  let catalog = useCache ? sharedCatalogCache.subjectTopics.get(cacheKey) : undefined;
+  if (!catalog) {
     const scope = { ...publicPublication, ...bankScope(bank) };
     const chapters = await tx.topic.findMany({
       where: { subjectId, revisions: { some: scope } },
       orderBy: [{ chapterNumber: 'asc' }, { name: 'asc' }],
       select: {
         ...catalogLabel, chapterNumber: true,
-        revisions: { where: { AND: [scope, readable] }, select: { id: true, updatedAt: true, type: true, tags: true } },
+        revisions: {
+          where: scope,
+          select: { id: true, updatedAt: true, type: true, tags: true, question: { select: { premiumPackCode: true } } },
+        },
       },
     });
-    return chapters.map(({ revisions, ...topic }) => ({
-      ...topic, locked: revisions.length === 0, practiceOptions: practiceOptions(revisions),
-      contentVersion: contentVersionFor(revisions),
+    catalog = chapters.map(({ revisions, ...topic }) => ({
+      ...topic,
+      revisions: revisions.map(({ question, ...rev }) => ({ ...rev, premiumPackCode: question.premiumPackCode })),
     }));
+    if (useCache) sharedCatalogCache.subjectTopics.set(cacheKey, catalog);
   }
-  const rows = await tx.topic.findMany({
-    where: { subjectId, revisions: { some: publicPublication } },
-    orderBy: [{ chapterNumber: 'asc' }, { name: 'asc' }],
-    select: {
-      ...catalogLabel, chapterNumber: true,
-      revisions: { where: { ...publicPublication, AND: readable }, select: { id: true }, take: 1 },
-    },
+  if (bank) {
+    return catalog.map(({ revisions, ...topic }) => {
+      const readableRevs = revisions.filter((rev) =>
+        isRevisionReadableByScopes(scopes, topic.chapterNumber, subjectId, rev.premiumPackCode),
+      );
+      return {
+        ...topic,
+        locked: readableRevs.length === 0,
+        practiceOptions: practiceOptions(readableRevs),
+        contentVersion: contentVersionFor(readableRevs),
+      };
+    });
+  }
+  return catalog.map(({ revisions, ...topic }) => {
+    const readable = revisions.some((rev) =>
+      isRevisionReadableByScopes(scopes, topic.chapterNumber, subjectId, rev.premiumPackCode),
+    );
+    return { ...topic, locked: !readable };
   });
-  return rows.map(({ revisions, ...topic }) => ({ ...topic, locked: revisions.length === 0 }));
 }
 
 async function validateTopics(tx: Prisma.TransactionClient, { subjectId, topicIds }: LearningFilters) {
@@ -104,6 +184,17 @@ function practiceFilterWhere(filters: LearningFilters, readable: Prisma.Question
 
 export async function available(tx: Prisma.TransactionClient, userId: string, filters: LearningFilters, curriculum?: Curriculum) {
   if (curriculum) await curriculum.assertSubjectEligible(tx, userId, filters.subjectId);
+  if (isTopLevelDb(tx) && filters.topicIds?.length === 1) {
+    const topicId = filters.topicIds[0]!;
+    const [snapshot, scopes] = await Promise.all([
+      loadTopicPoolSnapshot(tx, filters.subjectId, topicId, filters.bank),
+      readEntitlementScopes(tx, userId),
+    ]);
+    return snapshot.revisions.filter((rev) =>
+      isRevisionReadableByScopes(scopes, snapshot.topic.chapterNumber, filters.subjectId, rev.premiumPackCode) &&
+      matchesQuizTypeAndSection(rev, filters.quizType, filters.subsection, filters.difficulties),
+    ).length;
+  }
   await validateTopics(tx, filters);
   return tx.questionRevision.count({
     where: practiceFilterWhere(filters, await readableRevision(tx, userId)),
@@ -112,43 +203,24 @@ export async function available(tx: Prisma.TransactionClient, userId: string, fi
 
 export async function practicePool(tx: Prisma.TransactionClient, userId: string, query: PracticePoolQuery, curriculum?: Curriculum) {
   if (curriculum) await curriculum.assertSubjectEligible(tx, userId, query.subjectId);
-  const topic = await tx.topic.findFirst({
-    where: { id: query.topicId, subjectId: query.subjectId },
-    select: { id: true, name: true, chapterNumber: true, subject: { select: catalogLabel } },
-  });
-  if (!topic) throw new BadRequestException('Choose topics in this subject');
-  const readable = await readableRevision(tx, userId);
-  const filterInput: LearningFilters = {
-    subjectId: query.subjectId, topicIds: [query.topicId], bank: query.bank,
-    quizType: query.quizType, subsection: query.subsection,
-  };
-  const [topicRevisions, rows] = await Promise.all([
-    tx.questionRevision.findMany({
-      where: { ...publicPublication, ...bankScope(query.bank), topicId: query.topicId, AND: [readable] },
-      select: { id: true, updatedAt: true },
-    }),
-    tx.questionRevision.findMany({
-      where: practiceFilterWhere(filterInput, readable),
-      orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
-      take: 501,
-      select: {
-        id: true, questionId: true, prompt: true, type: true, tags: true, explanation: true, updatedAt: true,
-        image: { select: { id: true, alt: true } },
-        explanationImage: { select: { id: true, alt: true } },
-        options: { orderBy: { position: 'asc' }, select: { id: true, text: true, isCorrect: true } },
-      },
-    }),
+  const [snapshot, scopes] = await Promise.all([
+    loadTopicPoolSnapshot(tx, query.subjectId, query.topicId, query.bank),
+    readEntitlementScopes(tx, userId),
   ]);
-  const topicVersion = contentVersionFor(topicRevisions);
-  const sliced = rows.slice(0, 500);
+  const readableTopicRevisions = snapshot.revisions.filter((rev) =>
+    isRevisionReadableByScopes(scopes, snapshot.topic.chapterNumber, query.subjectId, rev.premiumPackCode),
+  );
+  const topicVersion = contentVersionFor(readableTopicRevisions);
+  const filtered = readableTopicRevisions.filter((rev) =>
+    matchesQuizTypeAndSection(rev, query.quizType, query.subsection),
+  );
+  const sliced = filtered.slice(0, 500);
   const version = contentVersionFor(sliced);
-  const totalCount = rows.length > 500
-    ? await tx.questionRevision.count({ where: practiceFilterWhere(filterInput, readable) })
-    : rows.length;
-  const topicSummary = { id: topic.id, name: topic.name, chapterNumber: topic.chapterNumber };
+  const totalCount = filtered.length;
+  const topicSummary = snapshot.topic;
   if (query.knownVersion && query.knownVersion === version) {
     return {
-      unchanged: true, version, topicVersion, subject: topic.subject, topic: topicSummary,
+      unchanged: true, version, topicVersion, subject: snapshot.subject, topic: topicSummary,
       count: sliced.length, totalCount, items: [],
     };
   }
@@ -160,7 +232,7 @@ export async function practicePool(tx: Prisma.TransactionClient, userId: string,
     : [];
   const bookmarkedIds = new Set(bookmarks.map(({ questionId }) => questionId));
   return {
-    unchanged: false, version, topicVersion, subject: topic.subject, topic: topicSummary,
+    unchanged: false, version, topicVersion, subject: snapshot.subject, topic: topicSummary,
     count: sliced.length, totalCount,
     items: sliced.map((r) => ({
       revisionId: r.id, questionId: r.questionId, prompt: r.prompt, type: r.type,
@@ -168,6 +240,73 @@ export async function practicePool(tx: Prisma.TransactionClient, userId: string,
       explanation: r.explanation, image: r.image, explanationImage: r.explanationImage,
       options: r.options, bookmarked: bookmarkedIds.has(r.questionId),
     })),
+  };
+}
+
+export async function buildChapter1Bundle(tx: Prisma.TransactionClient) {
+  const rows = await tx.topic.findMany({
+    where: { chapterNumber: 1, revisions: { some: publicPublication } },
+    orderBy: [{ subject: { sortOrder: 'asc' } }, { subject: { name: 'asc' } }, { name: 'asc' }],
+    select: {
+      id: true,
+      name: true,
+      chapterNumber: true,
+      subject: { select: { id: true, name: true, schoolGrade: true } },
+      revisions: {
+        where: publicPublication,
+        orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+        select: {
+          id: true,
+          questionId: true,
+          prompt: true,
+          type: true,
+          tags: true,
+          explanation: true,
+          updatedAt: true,
+          image: { select: { id: true, alt: true } },
+          explanationImage: { select: { id: true, alt: true } },
+          options: { orderBy: { position: 'asc' }, select: { id: true, text: true, isCorrect: true } },
+        },
+      },
+    },
+  });
+  let questionCount = 0;
+  const topicsOut = rows.map((t) => {
+    const currentRevs = t.revisions.filter((r) => !r.tags.includes('past-question'));
+    const pastRevs = t.subject.schoolGrade === 'G12'
+      ? t.revisions.filter((r) => r.tags.includes('past-question'))
+      : [];
+    questionCount += t.revisions.length;
+    return {
+      subject: { id: t.subject.id, name: t.subject.name, schoolGrade: t.subject.schoolGrade },
+      topic: { id: t.id, name: t.name, chapterNumber: 1 as const },
+      currentTopicVersion: contentVersionFor(currentRevs),
+      pastTopicVersion: contentVersionFor(pastRevs),
+      allTopicVersion: contentVersionFor(t.revisions),
+      revisions: t.revisions.map((r) => ({
+        revisionId: r.id,
+        questionId: r.questionId,
+        updatedAt: r.updatedAt.toISOString(),
+        past: r.tags.includes('past-question'),
+        subsections: r.tags
+          .filter((tag) => tag.startsWith('subsection:') && tag.slice(11).trim())
+          .map((tag) => tag.slice(11)),
+        prompt: r.prompt,
+        type: r.type,
+        fillBlank: r.type === 'SINGLE_CHOICE' && r.tags.includes('fill-blank'),
+        explanation: r.explanation,
+        image: r.image,
+        explanationImage: r.explanationImage,
+        options: r.options,
+      })),
+    };
+  });
+  return {
+    formatVersion: 1 as const,
+    generatedAt: new Date().toISOString(),
+    topicCount: topicsOut.length,
+    questionCount,
+    topics: topicsOut,
   };
 }
 

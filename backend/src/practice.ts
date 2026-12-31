@@ -5,6 +5,7 @@ import { Database } from './database';
 import type { CollectionStart, LearningStart } from './contracts';
 import { bankScope, type PracticeBank, chooseRevisions, publicPublication, retryRevisions, type QuestionPool } from './learning-catalog';
 import { readableRevision } from './entitlements';
+import { sharedCatalogCache } from './catalog-cache';
 import { blankAnswerNormalize, FILL_BLANK_TAG } from './github-import-content';
 
 export const itemView = {
@@ -67,7 +68,10 @@ export class Practice {
 
   async subjects(userId: string, allowMultiple = false, bank?: PracticeBank) {
     const profile = await this.curriculum.requireProfile(this.db, userId);
-    return this.db.subject.findMany({
+    const cacheKey = `${profile?.schoolGrade ?? ''}:${profile?.subjectCombination ?? ''}:${allowMultiple}:${bank ?? ''}`;
+    const cached = sharedCatalogCache.subjects.get(cacheKey);
+    if (cached) return cached;
+    const rows = await this.db.subject.findMany({
       where: {
         ...this.curriculum.subjectWhereFor(profile),
         topics: { some: { revisions: { some: {
@@ -77,6 +81,8 @@ export class Practice {
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
       select: { id: true, name: true, schoolGrade: true, curriculumSubject: true, applicability: true },
     });
+    sharedCatalogCache.subjects.set(cacheKey, rows);
+    return rows;
   }
 
   start(userId: string, subjectId: string, requestId: string, allowMultiple = false) {

@@ -8,6 +8,7 @@ Open **Administration → App settings → App updates** (`?desk=app-settings&vi
 2. Paste the direct HTTPS URL to the signed APK (e.g. GitHub Releases, Cloudflare R2, or static hosting) and its 64-character hexadecimal **SHA-256** checksum.
 3. Add short English and Myanmar release notes, then click **Publish update**.
 4. Copy the permanent landing-page link (`/v1/app-release/download`) or metadata JSON (`/v1/app-release`) for your website download button. Use **Pause / clear release** to stop update prompts without redeploying.
+5. Before building a new direct-distribution APK, click **Download** on **Bundled Free Chapter 1 snapshot** (`GET /v1/admin/app-release/chapter1-bundle`) and place the downloaded file at `android-app/app/src/main/assets/chapter1_bundle.json` (or run `node scripts/export-chapter1-bundle.mjs` with `REED_ADMIN_TOKEN`).
 
 ## Learner notices
 

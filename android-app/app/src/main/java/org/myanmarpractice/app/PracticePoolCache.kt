@@ -362,6 +362,45 @@ class PracticePoolStore @Inject constructor(
     private val offlineDao = db.offline()
     private val draftStore = ActivePracticeDraftStore.fromContext(context, gson)
     private val assetRoot = File(context.filesDir, "practice-assets")
+    @Volatile private var chapter1Catalog: BundledChapter1Catalog? = null
+
+    private suspend fun loadChapter1Catalog(): BundledChapter1Catalog? {
+        chapter1Catalog?.let { return it }
+        return withContext(Dispatchers.IO) {
+            chapter1Catalog?.let { return@withContext it }
+            val loaded = runCatching {
+                context.assets.open("chapter1_bundle.json").bufferedReader(Charsets.UTF_8).use { reader ->
+                    gson.fromJson(reader, BundledChapter1Catalog::class.java)
+                }
+            }.getOrNull()
+            if (loaded != null && loaded.formatVersion == 1) {
+                chapter1Catalog = loaded
+            }
+            chapter1Catalog
+        }
+    }
+
+    suspend fun bundledChapter1Pool(
+        subjectId: String,
+        topicId: String,
+        expectedTopicVersion: String?,
+        bank: String?,
+        quizType: String?,
+        subsection: String?,
+        allowUnverifiedFallback: Boolean = false,
+    ): PracticePoolResponse? {
+        val catalog = loadChapter1Catalog() ?: return null
+        return resolveBundledChapter1Pool(
+            catalog = catalog,
+            subjectId = subjectId,
+            topicId = topicId,
+            expectedTopicVersion = expectedTopicVersion,
+            bank = bank,
+            quizType = quizType,
+            subsection = subsection,
+            allowUnverifiedFallback = allowUnverifiedFallback,
+        )
+    }
 
     suspend fun scope(ownerId: String, scopeKey: String): CachedPracticeScope? =
         dao.scope(ownerId, scopeKey)

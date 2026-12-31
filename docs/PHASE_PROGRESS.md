@@ -1,5 +1,22 @@
 # Phase progress
 
+## Shared server-side cache & Bundled Free Chapter 1 (`v1.0.8`), December 31, 2026
+
+- **Scope (`f264ddc1320498be7615190629f1564f783f49e0` + `974ee27d6a531a130b368cfe2d0af18f7e5f5c71`):** Zero DB schema migration. Added Render in-memory LRU/TTL `CatalogCache` (`subjects`, `subjectTopics`, `topicPools`, `assetMeta`, `24 MiB` `assetBytes` with automatic admin write invalidation and `Cache-Control: private, max-age=86400, immutable` on practice/offline asset endpoints) and bundled all **21 Free Chapter 1 topics (`5,222` questions across G10–G12 Myanmar, English, Mathematics, Chemistry, Physics, Biology, Economics)** inside `android-app/app/src/main/assets/chapter1_bundle.json` (`3,432,608` bytes raw, `791,434` bytes / `772.9 KiB` gzipped).
+- **Local verification:**
+  - `backend`: `tsc --noEmit`, `vitest run test/catalog-cache.test.ts test/chapter-practice.test.ts test/practice-pool-commit.test.ts test/study-notes.test.ts test/app-text.test.ts` (`17/17` passed, `2` DB-only skipped), and `npm run build` passed.
+  - `admin-web`: Firebase build and `node scripts/verify-hosting.mjs admin` passed (`AppReleaseDesk-TQwX-Vwm.js`).
+  - `android-app`: `compileDebugKotlin` and `testDebugUnitTest` (including `Chapter1BundleTest`) passed (`BUILD SUCCESSFUL in 1m 12s`).
+- **Live deployment & export:**
+  - Firebase Hosting (`hosting:admin`, `reed-774b9`): deployed `113` files (`42` uploaded; live probes `200` on `/` and `AppReleaseDesk-TQwX-Vwm.js`).
+  - Render API (`https://reed-v0z7.onrender.com`): deployed `f264ddc` (`/health/ready` `200`, unsigned `GET /v1/admin/app-release/chapter1-bundle` `401`).
+  - Exported live `chapter1_bundle.json` via Admin **Download** button (`generatedAt: "2026-12-31T10:37:26.500Z"`, `21` topics, `5,222` questions, validated non-empty 16-hex version hashes and `chapterNumber === 1` on every topic).
+- **Signed `Reed-1.0.8.apk` (`versionCode=9`, `versionName=1.0.8`, `minVersionCode=2`, built from `974ee27`) — LIVE:**
+  - Built R8-minified release (`BUILD SUCCESSFUL in 3m 29s`; `lintVitalRelease` & `uploadCrashlyticsMappingFileRelease` succeeded; temporary `google-services.json` removed).
+  - Saved at `C:\Users\stephen\.reed-signing\direct-release-1.0.8\Reed-1.0.8.apk` (`7,214,501` bytes vs `6,379,128` bytes in `v1.0.7` → **`+835,373` bytes / `+815.8 KiB` delta** for `5,222` questions; SHA-256 `812c87db95ba66ddab5e8d9c0be65c494c4e3a5b45ff4ed0d8458721ce89e0d9`; `apksigner` cert SHA-256 `d6931e614b59b7dcc14a410f45d4ddb6d74599cc3fdab7a5cf77d3d558f70ecd`; `mapping.txt` verified for `BundledChapter1Catalog` & `BundledChapter1Revision`).
+  - Published GitHub Release `v1.0.8` (`Latest`) at `https://github.com/Arkotthelegend/reference/releases/tag/v1.0.8` (`Reed-1.0.8.apk`).
+  - Published via **Admin → App settings → App updates** (`updatedAt: "2026-12-31T10:43:42.415Z"`). Live probes: `GET https://reed-v0z7.onrender.com/v1/app-release` → `200` (`versionCode: 9`, `versionName: "1.0.8"`, matching `apkUrl` and `sha256`), `HEAD /v1/app-release/download` → `302`, `HEAD` on GitHub `v1.0.8` and `latest` asset URLs → `302`.
+
 ## Custom note subjects & Daily Exam subject allocation rollout (`v1.0.7`), December 31, 2026
 
 - **Scope (`2f8e0d698c235ba00b4b62b7f0d1cfb32887ce7e`):** Combined release shipping **Custom Note Subjects** (grade-scoped `G10–G12`, 1–12 bilingual sections per subject, `NOTES_ADMIN` + `SUPER_ADMIN` CRUD, reserved-key & section-in-use guards, offline Android caching via extensionless `subjects` file) and **Daily Exam editable per-subject allocation** (**Auto** even split vs **Custom per subject** counts with `0` to skip, total `6–50`).

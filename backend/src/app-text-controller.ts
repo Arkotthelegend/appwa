@@ -9,7 +9,7 @@ import { permissions } from './permissions';
 import defaults from './app-text.json';
 
 const edit = z.strictObject({
-  key: z.string().max(120), language: z.enum(['en', 'my']), text: z.string().max(2000),
+  key: z.string().max(120), language: z.enum(['en', 'my']).optional(), text: z.string().max(2000),
 });
 const save = z.strictObject({
   version: z.number().int().nonnegative(), publish: z.boolean(), changes: z.array(edit).max(2000),
@@ -21,7 +21,17 @@ export function applyEdits(previous: Overrides, changes: z.infer<typeof edit>[])
   const result = structuredClone(previous);
   for (const { key, language, text } of changes) {
     if (!Object.hasOwn(defaults, key)) throw new BadRequestException('Unknown app text key');
-    const original = defaults[key as keyof typeof defaults][language];
+    const entry = defaults[key as keyof typeof defaults];
+    if (language === undefined) {
+      const original = entry.en;
+      if (!text.trim() || /[\u0000-\u0009\u000b-\u001f]/.test(text) || tokens(text) !== tokens(original)) {
+        throw new BadRequestException('Check text and placeholders for ' + key);
+      }
+      if (text === original) delete result[key];
+      else result[key] = { en: text, my: text };
+      continue;
+    }
+    const original = entry[language];
     if (!text.trim() || /[\u0000-\u0009\u000b-\u001f]/.test(text) || tokens(text) !== tokens(original)) {
       throw new BadRequestException('Check text and placeholders for ' + key + ' (' + language + ')');
     }

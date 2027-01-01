@@ -21,10 +21,10 @@ private fun readingType(family: FontFamily, myanmar: Boolean): Typography {
     fun style(size: Int, height: Int, weight: FontWeight = FontWeight.Normal, numeric: Boolean = false) = TextStyle(
         fontFamily = family,
         fontSize = size.sp,
-        lineHeight = (if (myanmar) maxOf(height, size * 2) else height).sp,
+        lineHeight = (if (myanmar) maxOf(height, size * 2) else maxOf(height, (size * 1.55f).toInt())).sp,
         fontWeight = weight,
         fontFeatureSettings = if (numeric) "tnum" else null,
-        platformStyle = PlatformTextStyle(includeFontPadding = myanmar),
+        platformStyle = PlatformTextStyle(includeFontPadding = true),
     )
     return Typography(
         displayLarge = style(36, 44, FontWeight.Bold, numeric = true),

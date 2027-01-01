@@ -80,17 +80,15 @@ internal fun maybePostSystemNotification(
         return
     }
 
-    val tag = context.getSharedPreferences("display", Context.MODE_PRIVATE).getString("language", "en") ?: "en"
-    val myanmar = tag == AppLanguage.Myanmar.tag
-    val title = (if (myanmar) summary.latestTitleMy else summary.latestTitleEn)
+    val title = summary.latestTitleEn
         ?.takeIf { it.isNotBlank() }
-        ?: summary.latestTitleEn
         ?: summary.latestTitleMy
-        ?: return
-    val body = (if (myanmar) summary.latestBodyMy else summary.latestBodyEn)
         ?.takeIf { it.isNotBlank() }
-        ?: summary.latestBodyEn
+        ?: return
+    val body = summary.latestBodyEn
+        ?.takeIf { it.isNotBlank() }
         ?: summary.latestBodyMy
+        ?.takeIf { it.isNotBlank() }
         ?: ""
     val tab = NotificationsTab.fromWire(summary.latestCategory)
 

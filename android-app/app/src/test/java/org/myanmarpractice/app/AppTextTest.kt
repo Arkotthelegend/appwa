@@ -21,4 +21,15 @@ class AppTextTest {
         assertEquals(base, compatibleText(base, "%1\$d%"))
         assertEquals("%1\$d%% correct", compatibleText(base, "%1\$d%% correct"))
     }
+
+    @Test fun unifiedOverrideDecodesAndMatchesBothLanguages() {
+        val json = """{"version":5,"overrides":{"home_tab_today":{"en":"ယနေ့ / Today","my":"ယနေ့ / Today"},"home_tab_study":{"my":"လေ့လာရန်"}}}"""
+        val snapshot = decodeAppText(JsonParser.parseString(json).asJsonObject)
+        assertEquals(5, snapshot.version)
+        val today = snapshot.overrides["home_tab_today"]
+        assertEquals("ယနေ့ / Today", today?.get("en"))
+        assertEquals("ယနေ့ / Today", today?.get("my"))
+        val study = snapshot.overrides["home_tab_study"]
+        assertEquals("လေ့လာရန်", study?.get("en") ?: study?.get("my"))
+    }
 }

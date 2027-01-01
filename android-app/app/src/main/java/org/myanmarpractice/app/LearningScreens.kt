@@ -79,7 +79,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -329,8 +331,6 @@ private fun AccountSettingsCard(
                     .semantics { heading() }
                     .padding(horizontal = 16.dp, vertical = 6.dp),
             )
-            Text(stringResource(R.string.language), modifier = Modifier.padding(horizontal = 16.dp))
-            ChatReplyLanguagePicker(if (usesMyanmarLayout()) "my" else "en", forChat = false, select = LocalSelectLanguage.current)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -732,11 +732,14 @@ private fun TodayPracticeCard(summary: LearningSummary?, primary: TodayAction?, 
         ) {
             val stats = if (summary == null) Modifier else Modifier.clickable(role = Role.Button) { show = true }
             Row(
-                Modifier.fillMaxWidth().then(stats).padding(ReedLayout.inset),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                Modifier.fillMaxWidth().then(stats).padding(start = ReedLayout.inset, end = 10.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(
+                    Modifier.weight(1f).align(Alignment.CenterVertically).padding(vertical = ReedLayout.inset),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Text(
                         stringResource(R.string.todays_practice), Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
@@ -749,10 +752,29 @@ private fun TodayPracticeCard(summary: LearningSummary?, primary: TodayAction?, 
                         }
                     }
                 }
-                Image(painterResource(R.drawable.reed_3d_progress), contentDescription = null, modifier = Modifier.size(64.dp))
+                val glowCenter = colors.primaryFixed.copy(alpha = if (colors.isReedDark) .26f else .42f)
+                Box(
+                    Modifier.padding(top = 8.dp).size(width = 96.dp, height = 84.dp).drawBehind {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(glowCenter, Color.Transparent),
+                                center = center,
+                                radius = size.maxDimension * .55f,
+                            ),
+                        )
+                    },
+                ) {
+                    Image(
+                        painterResource(R.drawable.reed_today_mascot),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit,
+                        alignment = Alignment.BottomCenter,
+                    )
+                }
             }
             if (primary != null) {
-                Box(Modifier.padding(horizontal = ReedLayout.inset).padding(bottom = ReedLayout.inset)) {
+                Box(Modifier.padding(start = ReedLayout.inset, end = ReedLayout.inset, top = 8.dp, bottom = ReedLayout.inset)) {
                     Action(primary.label, !busy && primary.enabled, primary = true, icon = primary.icon, click = primary.open)
                 }
             }
@@ -915,8 +937,12 @@ private fun HomeLinkRow(link: HomeLink, enabled: Boolean) {
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(enabled = enabled, role = Role.Button, onClick = link.open)
         .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Image(painterResource(link.illustration), contentDescription = null, modifier = Modifier.size(38.dp),
-            alpha = if (enabled) 1f else .45f)
+        if (link.illustration == R.drawable.reed_chat_mascot) {
+            ChatMark(38.dp, alpha = if (enabled) 1f else .45f)
+        } else {
+            Image(painterResource(link.illustration), contentDescription = null, modifier = Modifier.size(38.dp),
+                alpha = if (enabled) 1f else .45f)
+        }
         Text(stringResource(link.label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         NavigationChevron()
     }

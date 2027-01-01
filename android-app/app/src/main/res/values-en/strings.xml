@@ -541,7 +541,6 @@
     <string name="rating_unchanged">No Elo change for this result.</string>
     <string name="ranked_answers_hidden">Answer keys and explanations are hidden for ranked competitions.</string>
     <string name="competition_reconnecting">Reconnecting to the server…</string>
-    <string name="language">Language</string>
     <string name="dark_mode">Dark mode</string>
     <string name="language_myanmar">မြန်မာ</string>
     <string name="language_english">English</string>

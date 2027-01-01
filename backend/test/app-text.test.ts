@@ -36,7 +36,8 @@ function readXmlStringKeys(dir: string, used: Set<string>): Set<string> {
 describe('Android app text', () => {
   it('stays in sync with referenced paired Android string resources', () => {
     const catalogKeys = Object.keys(defaults).sort();
-    expect(catalogKeys).toHaveLength(803);
+    expect(catalogKeys).toHaveLength(802);
+    expect('language' in defaults).toBe(false);
     expect('app_update_available_title' in defaults).toBe(true);
     expect('delete_account' in defaults).toBe(true);
     expect('privacy_policy' in defaults).toBe(true);
@@ -68,6 +69,11 @@ describe('Android app text', () => {
       expect(() => applyEdits({}, [{ key: 'practice_size', language: 'en', text }])).toThrow(BadRequestException);
     }
     expect(() => applyEdits({}, [{ key: '__proto__', language: 'my', text: 'x' }])).toThrow(BadRequestException);
+    expect(applyEdits({}, [{ key: 'home_tab_today', text: 'ယနေ့ / Today' }])).toEqual({
+      home_tab_today: { en: 'ယနေ့ / Today', my: 'ယနေ့ / Today' },
+    });
+    expect(applyEdits({ home_tab_today: { en: 'Custom', my: 'Custom' } }, [{ key: 'home_tab_today', text: defaults.home_tab_today.en }])).toEqual({});
+    expect(() => applyEdits({}, [{ key: 'practice_size', text: 'No placeholder' }])).toThrow(BadRequestException);
   });
 
   it('keeps drafts private, checks the base version and resets one language independently', async () => {
@@ -235,7 +241,29 @@ describe('Android app text', () => {
       const unchanged = await fetch(`${base}/v1/app-text?version=2`);
       expect(unchanged.status).toBe(200);
       expect(await unchanged.json()).toEqual({ version: 2 });
-      expect(auditLogs).toHaveLength(2);
+
+      const unifiedPublish = await fetch(`${base}/v1/admin/app-text`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer admin', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          version: 2,
+          publish: true,
+          changes: [{ key: 'home_tab_today', text: 'ယနေ့' }],
+        }),
+      });
+      expect(unifiedPublish.status).toBe(201);
+      expect(await unifiedPublish.json()).toEqual({ version: 3 });
+
+      const unifiedLive = await fetch(`${base}/v1/app-text`);
+      expect(unifiedLive.status).toBe(200);
+      expect(await unifiedLive.json()).toEqual({
+        version: 3,
+        overrides: {
+          app_update_available_title: { en: 'New version (%1$s)' },
+          home_tab_today: { en: 'ယနေ့', my: 'ယနေ့' },
+        },
+      });
+      expect(auditLogs).toHaveLength(3);
     } finally {
       await app.close();
     }

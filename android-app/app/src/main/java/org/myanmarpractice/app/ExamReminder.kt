@@ -97,9 +97,8 @@ class ExamReminderWorker @AssistedInject constructor(
             action = OPEN_EXAM
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
-        val tag = context.getSharedPreferences("display", Context.MODE_PRIVATE).getString("language", "en")
         val config = android.content.res.Configuration(context.resources.configuration).apply {
-            setLocale(java.util.Locale.forLanguageTag(tag ?: "en"))
+            setLocale(java.util.Locale.forLanguageTag("en"))
         }
         val resources = context.createConfigurationContext(config).resources
         val copy = AppTextCache(context).load()
@@ -213,9 +212,8 @@ class CustomCompetitionReminderWorker @AssistedInject constructor(
             putExtra(EXTRA_CUSTOM_COMPETITION_ID, competitionId)
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
-        val tag = context.getSharedPreferences("display", Context.MODE_PRIVATE).getString("language", "en")
         val config = android.content.res.Configuration(context.resources.configuration).apply {
-            setLocale(java.util.Locale.forLanguageTag(tag ?: "en"))
+            setLocale(java.util.Locale.forLanguageTag("en"))
         }
         val resources = context.createConfigurationContext(config).resources
         val copy = AppTextCache(context).load()

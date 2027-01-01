@@ -75,7 +75,8 @@ internal fun AppText.resolve(resources: Resources, @StringRes id: Int, vararg ar
     val strings = overrides
     val locale = resources.configuration.locales[0] ?: Locale.ENGLISH
     val original = resources.getString(id)
-    val replacement = if (strings.isEmpty()) null else strings[resources.getResourceEntryName(id)]?.get(locale.language)
+    val entry = if (strings.isEmpty()) null else strings[resources.getResourceEntryName(id)]
+    val replacement = entry?.get(locale.language) ?: entry?.get("en") ?: entry?.get("my")
     val text = compatibleText(original, replacement)
     if (args.isEmpty()) return text
     return try {

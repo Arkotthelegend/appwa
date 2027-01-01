@@ -52,8 +52,8 @@ export default function AppSettingsDesk({
           <AlertTriangle size={17} className="shrink-0 mt-0.5" aria-hidden="true" />
           <span>
             {lang === 'en'
-              ? 'Advanced: this edits Android UI string keys across English and Myanmar. Keep placeholders like %1$s intact and preview changes before publishing.'
-              : 'အဆင့်မြင့် ဆက်တင်: ဤနေရာမှ Android အက်ပ်၏ UI စာသား key များကို ပြင်ဆင်နိုင်ပါသည်။ %1$s ကဲ့သို့ အမှတ်အသားများကို မပြောင်းဘဲ မထုတ်ပြန်မီ အမြဲကြိုကြည့်ပါ။'}
+              ? 'Advanced: this edits the unified Android UI text (English, Myanmar, or mixed) seen by all learners. Keep placeholders like %1$s intact and preview changes before publishing.'
+              : 'အဆင့်မြင့် ဆက်တင်: ဤနေရာမှ Android အက်ပ်တစ်ခုလုံးတွင် ပြသမည့် စာသားများ (English၊ မြန်မာ သို့မဟုတ် ရောစပ်စာသား) ကို ပြင်ဆင်နိုင်ပါသည်။ %1$s ကဲ့သို့ အမှတ်အသားများကို မပြောင်းဘဲ မထုတ်ပြန်မီ အမြဲကြိုကြည့်ပါ။'}
           </span>
         </div>
       )}

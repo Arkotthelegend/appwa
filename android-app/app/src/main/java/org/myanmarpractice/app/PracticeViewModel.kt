@@ -578,6 +578,57 @@ class PracticeViewModel @Inject constructor(
         if (offlineSettings.connected()) refreshDashboard()
     }
 
+    internal suspend fun pullRefreshHome(tab: HomeTab) {
+        val account = mutable.value.account ?: return
+        val owner = account.id
+        if (!offlineSettings.connected()) {
+            mutable.update { if (it.account?.id == owner) it.copy(offline = true) else it }
+            return
+        }
+        coroutineScope {
+            launch {
+                try {
+                    dashboard(resumeExam = false)
+                    dashboardCards?.join()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: SignInRequired) {
+                    if (mutable.value.account?.id == owner && repository.localAccount() == null) {
+                        reset()
+                        mutable.update { it.copy(error = R.string.sign_in_again) }
+                    }
+                } catch (_: Exception) {
+                    if (mutable.value.account?.id == owner) mutable.update { it.copy(offline = true) }
+                }
+            }
+            launch {
+                try {
+                    updateAccess(owner)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Keep the cached entitlement snapshot if the refresh fails.
+                }
+            }
+            if (tab == HomeTab.Past && account.parsedGrade == SchoolGrade.G12) {
+                launch {
+                    try {
+                        val subjects = repository.subjects("PAST")
+                        mutable.update { if (it.account?.id == owner) it.copy(pastSubjects = subjects) else it }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Keep the last past subjects list if refresh fails.
+                    }
+                }
+            }
+        }
+        if (mutable.value.account?.id != owner) return
+        refreshNotificationSummary(owner)
+        refreshProfilePhoto()
+        if (tab == HomeTab.Notes) refreshGrammarNotes(force = true)
+    }
+
     fun leaveSession() = perform {
         val state = mutable.value
         val run = state.run

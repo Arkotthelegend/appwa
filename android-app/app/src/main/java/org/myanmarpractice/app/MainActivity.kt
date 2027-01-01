@@ -43,6 +43,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
@@ -52,6 +53,9 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -60,6 +64,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -89,6 +94,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -168,52 +174,49 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(showingWelcome, darkTheme) {
                 if (!showingWelcome) applyReedSystemBars(darkTheme)
             }
-            var language by remember {
-                mutableStateOf(AppLanguage.entries.firstOrNull { it.tag == display.getString("language", "en") }
-                    ?: AppLanguage.English)
-            }
+            val appTextCache = remember { AppTextCache(applicationContext) }
+            val notesCache = remember { NotesCache(applicationContext) }
             var appText by remember { mutableStateOf(AppText()) }
-            LaunchedEffect(Unit) {
-                val cache = AppTextCache(applicationContext)
-                appText = cache.load()
-                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                    while (true) {
-                        appText = cache.refresh(appText, appTextApi::appText)
-                        delay(15 * 60_000L)
-                    }
-                }
-            }
             var notes by remember { mutableStateOf(emptyList<NoteUpdate>()) }
             var customNoteSubjects by remember { mutableStateOf(emptyList<CustomNoteSubject>()) }
-            LaunchedEffect(Unit) {
-                val cache = NotesCache(applicationContext)
-                notes = cache.load()
-                customNoteSubjects = cache.loadSubjects()
-                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                    while (true) {
+            val refreshRemoteContent: suspend () -> Unit = {
+                coroutineScope {
+                    launch {
+                        appText = appTextCache.refresh(appText, appTextApi::appText)
+                    }
+                    launch {
                         try {
-                            customNoteSubjects = cache.refreshSubjects(appTextApi::noteSubjects)
-                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            customNoteSubjects = notesCache.refreshSubjects(appTextApi::noteSubjects)
+                        } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {
                             // Keep the last cached custom subjects list through network or storage failures.
                         }
+                    }
+                    launch {
                         try {
-                            notes = cache.refresh(appTextApi.notesManifest(), appTextApi::noteUpdate)
-                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            notes = notesCache.refresh(appTextApi.notesManifest(), appTextApi::noteUpdate)
+                        } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {
                             // Keep the last complete library through network or storage failures.
                         }
+                    }
+                }
+            }
+            LaunchedEffect(Unit) {
+                appText = appTextCache.load()
+                notes = notesCache.load()
+                customNoteSubjects = notesCache.loadSubjects()
+                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    while (true) {
+                        refreshRemoteContent()
                         delay(15 * 60_000L)
                     }
                 }
             }
-            PracticeTheme(language, dark = darkTheme, appText = appText, notes = notes,
-                customNoteSubjects = customNoteSubjects, selectLanguage = {
-                language = it
-                display.edit().putString("language", it.tag).apply()
-            }) {
+            PracticeTheme(AppLanguage.English, dark = darkTheme, appText = appText, notes = notes,
+                customNoteSubjects = customNoteSubjects) {
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) {
                     if (playWelcome) {
@@ -242,6 +245,12 @@ class MainActivity : ComponentActivity() {
                                 val selected = !darkTheme
                                 darkThemeOverride = selected
                                 display.edit().putBoolean("dark_theme", selected).apply()
+                            },
+                            onRefreshHome = { tab ->
+                                coroutineScope {
+                                    launch { refreshRemoteContent() }
+                                    launch { viewModel.pullRefreshHome(tab) }
+                                }
                             },
                         )
                     }
@@ -293,6 +302,7 @@ private fun PracticeApp(
     soundsEnabled: Boolean,
     setSoundsEnabled: (Boolean) -> Unit,
     toggleTheme: () -> Unit,
+    onRefreshHome: suspend (HomeTab) -> Unit,
 ) {
     val nav = rememberNavController()
     val latestState = rememberUpdatedState(state)
@@ -462,6 +472,9 @@ private fun PracticeApp(
                                         }
                                     }
                                     if (route == Screen.Home) {
+                                        var homeRefreshing by remember { mutableStateOf(false) }
+                                        val refreshScope = rememberCoroutineScope()
+                                        val refreshHome = rememberUpdatedState(onRefreshHome)
                                         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                                             val rail = maxWidth >= 520.dp && maxHeight in 220.dp..420.dp
                                             Row(Modifier.fillMaxSize()) {
@@ -480,9 +493,25 @@ private fun PracticeApp(
                                                         ) { tab ->
                                                             tabState.SaveableStateProvider(tab.name) {
                                                                 val sections = if (tab == HomeTab.Account) AccountSections else emptyList()
-                                                                LearnerSections(Modifier.fillMaxSize(), labels = sections,
+                                                                LearnerSections(
+                                                                    Modifier.fillMaxSize(),
+                                                                    labels = sections,
                                                                     selection = if (tab == HomeTab.Account) accountSection else null,
-                                                                    enabled = !state.busy) { section ->
+                                                                    enabled = !state.busy,
+                                                                    isRefreshing = homeRefreshing,
+                                                                    onRefresh = {
+                                                                        if (!homeRefreshing) {
+                                                                            refreshScope.launch {
+                                                                                homeRefreshing = true
+                                                                                try {
+                                                                                    refreshHome.value(tab)
+                                                                                } finally {
+                                                                                    homeRefreshing = false
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                ) { section ->
                                                                     LearningStatus(state, viewModel::retry)
                                                                     LearningHome(state, viewModel, tab, section, currentSoundsEnabled.value, updateSounds.value)
                                                                 }
@@ -654,16 +683,52 @@ private val studyRoutes = setOf(
     Screen.OfflineLibrary, Screen.OfflineSetup, Screen.OfflineHistory, Screen.OfflineReview, Screen.OfflineBookmarks,
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ScreenColumn(modifier: Modifier, study: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val gutter = if (maxWidth >= 560.dp) ReedLayout.wideInset else ReedLayout.inset
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = gutter, vertical = if (study) 12.dp else 20.dp),
-            verticalArrangement = Arrangement.spacedBy(if (study) 14.dp else if (usesMyanmarLayout()) ReedLayout.sectionGap else 18.dp),
-            content = content,
-        )
+internal fun ScreenColumn(
+    modifier: Modifier,
+    study: Boolean = false,
+    isRefreshing: Boolean = false,
+    onRefresh: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (onRefresh == null) {
+        BoxWithConstraints(modifier.fillMaxWidth()) {
+            val gutter = if (maxWidth >= 560.dp) ReedLayout.wideInset else ReedLayout.inset
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal = gutter, vertical = if (study) 12.dp else 20.dp),
+                verticalArrangement = Arrangement.spacedBy(if (study) 14.dp else if (usesMyanmarLayout()) ReedLayout.sectionGap else 18.dp),
+                content = content,
+            )
+        }
+        return
+    }
+    val pullState = rememberPullToRefreshState()
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        state = pullState,
+        modifier = modifier.fillMaxWidth(),
+        indicator = {
+            PullToRefreshDefaults.Indicator(
+                state = pullState,
+                isRefreshing = isRefreshing,
+                modifier = Modifier.align(Alignment.TopCenter),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        },
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val gutter = if (maxWidth >= 560.dp) ReedLayout.wideInset else ReedLayout.inset
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(horizontal = gutter, vertical = if (study) 12.dp else 20.dp),
+                verticalArrangement = Arrangement.spacedBy(if (study) 14.dp else if (usesMyanmarLayout()) ReedLayout.sectionGap else 18.dp),
+                content = content,
+            )
+        }
     }
 }
 

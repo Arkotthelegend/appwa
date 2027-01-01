@@ -58,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -360,25 +361,32 @@ private fun ChatTool(icon: PracticeIcon, @StringRes label: Int, enabled: Boolean
 }
 
 @Composable
-private fun ChatMark(size: Dp = 42.dp) {
-    val tint = StudyTone.Slate.colors()
-    Surface(shape = CircleShape, color = tint.fill) {
-        ReedMascot(Modifier.size(size).padding(3.dp))
+internal fun ChatMark(size: Dp = 42.dp, alpha: Float = 1f) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.alpha(alpha),
+        shape = CircleShape,
+        color = colors.primaryFixed,
+        border = BorderStroke(1.dp, colors.primary.copy(alpha = if (colors.isReedDark) .45f else .25f)),
+    ) {
+        ReedMascot(Modifier.size(size).padding(top = 2.dp))
     }
 }
 
 @Composable
 private fun ReedMascot(modifier: Modifier = Modifier) {
     Image(
-        painterResource(R.drawable.reed_chat_mascot), contentDescription = null,
-        modifier = modifier, contentScale = ContentScale.Fit,
+        painterResource(R.drawable.reed_chat_mascot),
+        contentDescription = null,
+        modifier = modifier,
+        contentScale = ContentScale.Fit,
+        alignment = Alignment.BottomCenter,
     )
 }
 
 @Composable
 internal fun ChatGreeting() {
     val field = StudyTone.Slate.colors()
-    val accent = StudyTone.Gold.colors()
     val largeText = LocalDensity.current.fontScale > 1.3f
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -396,23 +404,30 @@ internal fun ChatGreeting() {
                     Text(stringResource(R.string.support_chat_intro), style = MaterialTheme.typography.bodyMedium)
                 }
             }
+            val haloFill = colors.primaryFixed
+            val haloRing = colors.primary.copy(alpha = if (colors.isReedDark) .45f else .28f)
             val illustration: @Composable (Dp) -> Unit = { size ->
                 Box(
                     Modifier.size(size).drawWithCache {
-                        val radius = this.size.minDimension * .41f
+                        val radius = this.size.minDimension * .40f
                         val ring = Stroke(1.dp.toPx())
                         onDrawBehind {
-                            drawCircle(accent.fill, radius = radius)
-                            drawCircle(field.ink.copy(alpha = .18f), radius = radius * 1.10f, style = ring)
+                            drawCircle(haloFill, radius = radius)
+                            drawCircle(haloRing, radius = radius * 1.10f, style = ring)
                         }
                     }, contentAlignment = Alignment.Center,
                 ) {
-                    ReedMascot(Modifier.fillMaxSize().padding(3.dp))
+                    Image(
+                        painterResource(R.drawable.reed_chat_mascot_full),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize().padding(2.dp),
+                        contentScale = ContentScale.Fit,
+                    )
                 }
             }
             if (largeText || maxWidth < 262.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    illustration(72.dp)
+                    illustration(80.dp)
                     greeting()
                 }
             } else {
@@ -421,7 +436,7 @@ internal fun ChatGreeting() {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Box(Modifier.weight(1f)) { greeting() }
-                    illustration(104.dp)
+                    illustration(112.dp)
                 }
             }
         }

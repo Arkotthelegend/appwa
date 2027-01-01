@@ -299,12 +299,12 @@ export const supportGuides = {
     related: ['support'],
   },
   appLanguage: {
-    screen: 'Account → Settings → Language',
+    screen: 'Support chat',
     title: { en: 'Change app language', my: 'အက်ပ်ဘာသာစကား ပြောင်းရန်' },
     feature: /\b(?:app language|change (?:the |my )?(?:interface |display )?language|switch (?:the )?app to (?:english|burmese|myanmar))\b|အက်ပ်.{0,15}ဘာသာစကား|ဘာသာစကား.{0,8}ပြောင်း/u,
     answer: {
-      en: 'Open Account → Settings → Language and select English or မြန်မာ. Your phone remembers this choice offline. For chat replies only, use the language buttons at the top of Support chat.',
-      my: 'အကောင့် → ဆက်တင်များ → ဘာသာစကားမှာ English သို့မဟုတ် မြန်မာကို ရွေးပါ။ အင်တာနက်မရှိလည်း ဒီဖုန်းမှာ မှတ်ထားပါမယ်။ ချတ်အဖြေကိုပဲ ပြောင်းချင်ရင် ချတ်ထိပ်က ဘာသာစကားကို ရွေးပါ။',
+      en: 'Reed uses a single unified app language managed by the Reed team, so there is no app-wide language toggle in Settings. For chat replies only, use the English or မြန်မာ buttons at the top of Support chat.',
+      my: 'Reed အက်ပ်တစ်ခုလုံးရဲ့ စာသားတွေကို Reed အဖွဲ့က တစ်မျိုးတည်း သတ်မှတ်ထိန်းချုပ်ထားတာကြောင့် ဆက်တင်များမှာ အက်ပ်ဘာသာစကား ပြောင်းတဲ့ခလုတ် မရှိတော့ပါဘူး။ ချတ်အဖြေကိုပဲ ပြောင်းချင်ရင် Support chat ထိပ်က English သို့မဟုတ် မြန်မာကို ရွေးပါ။',
     },
     related: ['theme', 'support'],
   },

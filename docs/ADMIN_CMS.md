@@ -48,17 +48,17 @@ Users with `note.manage` (`NOTES_ADMIN` and `SUPER_ADMIN`) can click **Add subje
 
 ## Android app text
 
-Open **Administration → App text** (`?desk=app-text`) with `admin.manage` (Superadmin only). Changes affect learners on all compatible builds. Never enter secrets or personal details.
+Open **Administration → App settings → App text (Advanced)** (`?desk=app-settings&view=text` or legacy `?desk=app-text`) with `admin.manage` (Superadmin only). Changes affect learners on all compatible builds using a single unified text per key (English, Myanmar, or mixed/hybrid wording). Never enter secrets or personal details.
 
-1. Search by existing English or Myanmar text or resource key. The five bottom tabs appear first. Filter by **Bottom tabs**, customized text or key prefix.
-2. Edit either language. Preserve the format markers such as `%1$s`, `%1$d` and `%%`. Keep tab labels short. **Default** removes the override for one language.
-3. **Save draft** shares a working version with other admins. **Preview** compares the entire working version with the published text, including other saved edits. **Publish** confirms and releases all changes together. To cancel pending edits, restore the published version and save it as a draft.
+1. Search by key, current text, or default English/Myanmar wording. The five bottom tabs appear first. Filter by **Bottom tabs**, **Customized** text, or key prefix.
+2. Edit the single text box for each key in English, Myanmar, or a mix. Preserve format markers such as `%1$s`, `%1$d`, and `%%`. Keep tab labels short. Use **Use မြန်မာ** to copy the built-in Myanmar wording or **Default (EN)** to revert to the built-in English default (removing the override).
+3. **Save draft** shares a working version with other admins. **Preview** compares the entire working version with the published text, including other saved edits. **Publish** confirms and releases all changes together (mirrored to both `en` and `my` slots so older APKs also show the unified wording). To cancel pending edits, restore the published version and save it as a draft.
 4. **Restore version** loads a snapshot from the most recent 30 saves for review. Publish it to roll back. If another admin has saved, reload and reapply your changes. Export local edits first if needed.
-5. **Excel ↓** exports the current working copy. Edit the English and မြန်မာ columns as text, keeping the headers, keys and version. Upload the .xlsx with the Excel upload button. Import opens preview. Check before publishing. Use a fresh export after each save.
+5. **Excel ↓** exports the current working copy with columns `Key`, `Text`, `English default`, `မြန်မာ မူလ`, and `Version`. Edit the `Text` column, keeping the headers, keys, reference defaults, and version intact. Upload the `.xlsx` with the Excel upload button to preview before publishing. Use a fresh export after each save.
 
-**အက်ပ်စာသားများ** မှာ စာသားကို ရှာပြီး English သို့မဟုတ် မြန်မာ ကော်လံကို ပြင်ပါ။ **မူကြမ်းသိမ်းရန်** ကို နှိပ်ရင် သင်ယူသူတွေ မမြင်ရသေးပါ။ **ကြိုကြည့်ရန် → ထုတ်ပြန်ရန်** နှိပ်ပြီး အတည်ပြုမှ ဖုန်းတွေမှာ အင်တာနက်ရှိချိန် ပြောင်းသွားပါမယ်။
+**အက်ပ်စာသားများ** မှာ key သို့မဟုတ် စာသားကို ရှာပြီး အကွက်တစ်ခုတည်းမှာ English၊ မြန်မာ သို့မဟုတ် ရောစပ်စာသားအဖြစ် ပြင်နိုင်ပါတယ်။ **မြန်မာ မူလ** နဲ့ **English မူလ** ခလုတ်တွေနဲ့ တစ်ချက်နှိပ်ရုံနဲ့ မူလစာကို ကူးထည့်နိုင်ပါတယ်။ **မူကြမ်းသိမ်းရန်** ကို နှိပ်ရင် သင်ယူသူတွေ မမြင်ရသေးပါ။ **ကြိုကြည့်ရန် → ထုတ်ပြန်ရန်** နှိပ်ပြီး အတည်ပြုမှ ဖုန်းတွေမှာ အင်တာနက်ရှိချိန် ပြောင်းသွားပါမယ်။
 
-The catalogue covers 736 referenced Android string pairs. Plural resources, launcher labels, hardcoded text, questions, lesson content, admin web copy and server replies have separate sources. Check English and Myanmar Help entries and FAQs after renaming navigation. [Rollout](DEPLOYMENT.md#android-app-text)
+The catalogue covers 802 referenced Android string keys. Plural resources, launcher labels, hardcoded text, questions, lesson content, admin web copy and server replies have separate sources. Check English and Myanmar Help entries and FAQs after renaming navigation. [Rollout](DEPLOYMENT.md#android-app-text)
 
 For Android submissions, check the provider shown beside the recipient. Match the transfer against that KPay or Wave account. Portal screenshots use KPay. [Recipient setup](PAYMENT_SYSTEM.md#android-reference-submissions)
 

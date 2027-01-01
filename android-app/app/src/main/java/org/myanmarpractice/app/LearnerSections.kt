@@ -30,10 +30,12 @@ internal fun LearnerSections(
     study: Boolean = false,
     enabled: Boolean = true,
     selection: MutableIntState? = null,
+    isRefreshing: Boolean = false,
+    onRefresh: (() -> Unit)? = null,
     content: @Composable ColumnScope.(Int) -> Unit,
 ) {
     if (labels.isEmpty()) {
-        ScreenColumn(modifier, study) { content(0) }
+        ScreenColumn(modifier, study, isRefreshing = isRefreshing, onRefresh = onRefresh) { content(0) }
         return
     }
 
@@ -52,7 +54,7 @@ internal fun LearnerSections(
             }
         }
         pages.SaveableStateProvider(activeSection) {
-            ScreenColumn(Modifier.weight(1f), study) { content(activeSection) }
+            ScreenColumn(Modifier.weight(1f), study, isRefreshing = isRefreshing, onRefresh = onRefresh) { content(activeSection) }
         }
     }
 }

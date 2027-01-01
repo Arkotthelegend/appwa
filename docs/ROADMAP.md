@@ -1,5 +1,12 @@
 # Reed development roadmap
 
+## In-process Daily Exam scheduler for Render Starter, January 2, 2027
+
+Moved autonomous Daily Exam scheduling from GitHub Actions into the NestJS API for the always-on Render Starter (`$7/mo`) service, removing `.github/workflows/daily-exam-scheduler.yml` and updating `render.yaml` (`plan: starter`, `DAILY_EXAM_IN_PROCESS_SCHEDULER: "true"`):
+- **Checkpoint scheduler (`backend/src/daily-exam-rules.ts`, `daily-exam-scheduler.ts`, `config.ts`):** Added `dailyExamCheckpointsForDate` and `nextDailyExamCheckpoint` (`00:05`, `T-20m` prewarm, `T-5m` retry, `endsAt + 60s` finalize past the 45s grace window, and `21:00 Asia/Yangon` leaderboard release with deduplication and midnight rollover). `DailyExamScheduler` implements `OnApplicationBootstrap` / `OnModuleDestroy`, runs a startup sweep after `5s`, caps timer sleeps at `30m`, retries planning errors after `60s`, invokes `tick('SCHEDULER')` under the existing `pg_try_advisory_xact_lock`, and defaults `DAILY_EXAM_IN_PROCESS_SCHEDULER` to `true` outside tests/Vitest. Kept `POST /v1/internal/daily-exam/tick` (`DAILY_EXAM_SCHEDULER_SECRET`) and `scripts/supabase-daily-exam-cron.sql` as optional external triggers.
+- **Cache invalidation & dynamic rescheduling (`daily-exam.ts`, `daily-exam-admin.ts`):** Subscribed `DailyExamService.clearCaches()` to mutating scheduler ticks via `registerOnTick()` (no circular DI) and triggered `scheduler.reschedule()` after committed config updates.
+- **Local verification:** `backend` `npm run lint` (`tsc --noEmit`) passed and `npm run build` (`prisma generate && tsc -p tsconfig.build.json`) passed. `npm test` ran `33` files (`24 passed | 7 skipped | 2 failed`, `288 passed | 105 skipped | 2 failed`), with `daily-exam-rules.test.ts` (`10/10`), `daily-exam-scheduler.test.ts` (`4/4`), and `auth.test.ts` (`11/11`) passing; the 2 failures are unrelated pre-existing issues (`account-deletion.test.ts` missing `customCompetitionReward.deleteMany` mock; `question-bank-migration.test.ts` local `reference` clone at `2958c8e2...` vs pinned `b3cd3ec8...`). Live Render deployment and post-deploy scheduler log check remain pending commit/push and manual Render deploy.
+
 ## Client infrastructure handover & Reed v1.0.9 build, January 1, 2027
 
 Migrated hosting ownership and active endpoints to the client's accounts with zero database schema changes or data loss:

@@ -13,6 +13,7 @@ const config: Environment = {
   PORT: 3000, CORS_ORIGINS: [], ENABLE_SWAGGER: false,
   PAYMENT_EVIDENCE_MAX_BYTES: 5242880, PAYMENT_EVIDENCE_RETENTION_DAYS: 90,
   CURRICULUM_REQUIRED: true,
+  DAILY_EXAM_IN_PROCESS_SCHEDULER: false,
 };
 
 afterEach(() => vi.unstubAllGlobals());

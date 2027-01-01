@@ -14,9 +14,29 @@ export const DAILY_EXAM_SLOTS = [
 ] as const;
 
 export const DAILY_EXAM_SUBMIT_GRACE_MS = 45_000;
+export const DAILY_EXAM_FINALIZE_BUFFER_MS = 15_000;
 export const DAILY_EXAM_LEADERBOARD_RELEASE_MINUTE = 21 * 60;
 
 export type DailyExamSlot = (typeof DAILY_EXAM_SLOTS)[number];
+
+export type DailyExamScheduleConfig = {
+  startMinuteOfDay: number;
+  entryWindowSeconds: number;
+  durationSeconds: number;
+};
+
+export type DailyExamCheckpointLabel =
+  | 'MIDNIGHT_SWEEP'
+  | 'PREWARM'
+  | 'RETRY_BEFORE_OPEN'
+  | 'FINALIZE'
+  | 'LEADERBOARD_RELEASE';
+
+export type DailyExamCheckpoint = {
+  at: Date;
+  label: DailyExamCheckpointLabel;
+  eventDate: string;
+};
 
 export const DEFAULT_DAILY_EXAM_CONFIG = {
   id: 'default',
@@ -311,4 +331,71 @@ export function resolveEffectiveConfigDate(
   }
   const todayStartMs = Date.parse(`${today}T00:00:00+06:30`) + startMinuteOfDay * 60_000;
   return now.getTime() < todayStartMs ? today : nextYangonDate(today, 1);
+}
+
+const CHECKPOINT_DEDUPE_WINDOW_MS = 60_000;
+
+function deduplicateCheckpoints(checkpoints: DailyExamCheckpoint[]): DailyExamCheckpoint[] {
+  const sorted = [...checkpoints].sort((a, b) => a.at.getTime() - b.at.getTime());
+  const result: DailyExamCheckpoint[] = [];
+  for (const cp of sorted) {
+    const prev = result[result.length - 1];
+    if (prev && cp.at.getTime() - prev.at.getTime() <= CHECKPOINT_DEDUPE_WINDOW_MS) {
+      if (cp.label === 'FINALIZE') {
+        result[result.length - 1] = cp;
+      }
+      continue;
+    }
+    result.push(cp);
+  }
+  return result;
+}
+
+export function dailyExamCheckpointsForDate(
+  eventDate: string,
+  config: DailyExamScheduleConfig,
+): DailyExamCheckpoint[] {
+  const midnightMs = Date.parse(`${eventDate}T00:00:00+06:30`);
+  const window = yangonWindowForDate(
+    eventDate,
+    config.startMinuteOfDay,
+    config.entryWindowSeconds,
+    config.durationSeconds,
+  );
+  const finalizeAt = new Date(
+    window.endsAt.getTime() + DAILY_EXAM_SUBMIT_GRACE_MS + DAILY_EXAM_FINALIZE_BUFFER_MS,
+  );
+  const releaseAt = dailyLeaderboardReleasesAt(eventDate, window.endsAt);
+
+  const candidates: DailyExamCheckpoint[] = [
+    { at: new Date(midnightMs + 5 * 60_000), label: 'MIDNIGHT_SWEEP', eventDate },
+    { at: new Date(window.startsAt.getTime() - 20 * 60_000), label: 'PREWARM', eventDate },
+    { at: new Date(window.startsAt.getTime() - 5 * 60_000), label: 'RETRY_BEFORE_OPEN', eventDate },
+    { at: finalizeAt, label: 'FINALIZE', eventDate },
+  ];
+
+  if (releaseAt.getTime() > finalizeAt.getTime() + CHECKPOINT_DEDUPE_WINDOW_MS) {
+    candidates.push({ at: releaseAt, label: 'LEADERBOARD_RELEASE', eventDate });
+  }
+
+  return deduplicateCheckpoints(candidates);
+}
+
+export function nextDailyExamCheckpoint(
+  after: Date,
+  config: DailyExamScheduleConfig,
+): DailyExamCheckpoint {
+  const afterMs = after.getTime();
+  const today = yangonDay(after);
+  const tomorrow = nextYangonDate(today, 1);
+
+  const combined = deduplicateCheckpoints([
+    ...dailyExamCheckpointsForDate(today, config),
+    ...dailyExamCheckpointsForDate(tomorrow, config),
+  ]);
+  const next = combined.find((cp) => cp.at.getTime() > afterMs);
+  if (next) return next;
+
+  const dayAfter = nextYangonDate(today, 2);
+  return dailyExamCheckpointsForDate(dayAfter, config)[0]!;
 }

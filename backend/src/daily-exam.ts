@@ -94,7 +94,9 @@ export class DailyExamService {
     @Inject(DailyExamGenerator) private readonly generator: DailyExamGenerator,
     @Inject(DailyExamScheduler) private readonly scheduler: DailyExamScheduler,
     @Inject(LearningSessions) private readonly sessions: LearningSessions,
-  ) {}
+  ) {
+    this.scheduler.registerOnTick(() => this.clearCaches());
+  }
 
   clearCaches() {
     this.configCache = null;

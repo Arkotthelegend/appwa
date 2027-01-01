@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DAILY_EXAM_FINALIZE_BUFFER_MS,
   DAILY_EXAM_SLOTS,
   DAILY_EXAM_SUBMIT_GRACE_MS,
   computeSubjectAllocation,
+  dailyExamCheckpointsForDate,
   dailyExamConfigInput,
   dailyExamPreviewInput,
   dailyLeaderboardReleasesAt,
   effectiveOccurrenceStatus,
   isDailyLeaderboardReleased,
+  nextDailyExamCheckpoint,
   requiredPerCurriculumSubject,
   resolveDefaultLeaderboardDates,
   resolveEffectiveConfigDate,
@@ -203,5 +206,63 @@ describe('daily exam rules and allocation', () => {
         subjectAllocation: { ...custom, PHYSICS: 3 },
       }),
     ).toThrow();
+  });
+
+  it('computes default Yangon scheduler checkpoints and rolls over to next day midnight sweep', () => {
+    const defaultCfg = { startMinuteOfDay: 18 * 60, entryWindowSeconds: 300, durationSeconds: 60 };
+    const checkpoints = dailyExamCheckpointsForDate('2027-01-02', defaultCfg);
+    expect(checkpoints.map((cp) => ({ label: cp.label, iso: cp.at.toISOString() }))).toEqual([
+      { label: 'MIDNIGHT_SWEEP', iso: new Date('2027-01-02T00:05:00+06:30').toISOString() },
+      { label: 'PREWARM', iso: new Date('2027-01-02T17:40:00+06:30').toISOString() },
+      { label: 'RETRY_BEFORE_OPEN', iso: new Date('2027-01-02T17:55:00+06:30').toISOString() },
+      {
+        label: 'FINALIZE',
+        iso: new Date(
+          Date.parse('2027-01-02T18:06:00+06:30') + DAILY_EXAM_SUBMIT_GRACE_MS + DAILY_EXAM_FINALIZE_BUFFER_MS,
+        ).toISOString(),
+      },
+      { label: 'LEADERBOARD_RELEASE', iso: new Date('2027-01-02T21:00:00+06:30').toISOString() },
+    ]);
+
+    expect(nextDailyExamCheckpoint(new Date('2027-01-02T21:00:00+06:30'), defaultCfg)).toEqual({
+      label: 'MIDNIGHT_SWEEP',
+      eventDate: '2027-01-03',
+      at: new Date('2027-01-03T00:05:00+06:30'),
+    });
+  });
+
+  it('computes checkpoints for custom, early, and late start times without duplicates', () => {
+    const custom20 = { startMinuteOfDay: 20 * 60, entryWindowSeconds: 300, durationSeconds: 60 };
+    expect(dailyExamCheckpointsForDate('2027-01-02', custom20).map((cp) => [cp.label, cp.at.toISOString()])).toEqual([
+      ['MIDNIGHT_SWEEP', new Date('2027-01-02T00:05:00+06:30').toISOString()],
+      ['PREWARM', new Date('2027-01-02T19:40:00+06:30').toISOString()],
+      ['RETRY_BEFORE_OPEN', new Date('2027-01-02T19:55:00+06:30').toISOString()],
+      ['FINALIZE', new Date('2027-01-02T20:07:00+06:30').toISOString()],
+      ['LEADERBOARD_RELEASE', new Date('2027-01-02T21:00:00+06:30').toISOString()],
+    ]);
+
+    // Early start (00:10): PREWARM is previous day 23:50, and 00:05 RETRY_BEFORE_OPEN deduplicates with MIDNIGHT_SWEEP
+    const early = { startMinuteOfDay: 10, entryWindowSeconds: 300, durationSeconds: 60 };
+    expect(dailyExamCheckpointsForDate('2027-01-02', early).map((cp) => [cp.label, cp.at.toISOString()])).toEqual([
+      ['PREWARM', new Date('2027-01-01T23:50:00+06:30').toISOString()],
+      ['MIDNIGHT_SWEEP', new Date('2027-01-02T00:05:00+06:30').toISOString()],
+      ['FINALIZE', new Date('2027-01-02T00:17:00+06:30').toISOString()],
+      ['LEADERBOARD_RELEASE', new Date('2027-01-02T21:00:00+06:30').toISOString()],
+    ]);
+    expect(nextDailyExamCheckpoint(new Date('2027-01-02T21:00:00+06:30'), early)).toEqual({
+      label: 'PREWARM',
+      eventDate: '2027-01-03',
+      at: new Date('2027-01-02T23:50:00+06:30'),
+    });
+
+    // Late start (21:30): LEADERBOARD_RELEASE does not duplicate FINALIZE
+    const late = { startMinuteOfDay: 21 * 60 + 30, entryWindowSeconds: 300, durationSeconds: 60 };
+    const lateCheckpoints = dailyExamCheckpointsForDate('2027-01-02', late);
+    expect(lateCheckpoints.map((cp) => [cp.label, cp.at.toISOString()])).toEqual([
+      ['MIDNIGHT_SWEEP', new Date('2027-01-02T00:05:00+06:30').toISOString()],
+      ['PREWARM', new Date('2027-01-02T21:10:00+06:30').toISOString()],
+      ['RETRY_BEFORE_OPEN', new Date('2027-01-02T21:25:00+06:30').toISOString()],
+      ['FINALIZE', new Date('2027-01-02T21:37:00+06:30').toISOString()],
+    ]);
   });
 });

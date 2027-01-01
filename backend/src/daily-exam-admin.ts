@@ -128,7 +128,7 @@ export class DailyExamAdmin {
   }
 
   async updateConfig(actorId: string, input: DailyExamConfigInput) {
-    return this.db.serializable(async (tx) => {
+    const result = await this.db.serializable(async (tx) => {
       requireCode(await codesFor(tx, actorId), p.competition);
       const current = await this.scheduler.ensureDefaultConfig(tx);
       if (current.version !== input.version) {
@@ -200,6 +200,8 @@ export class DailyExamAdmin {
       this.dailyExam.clearCaches();
       return this.getConfig();
     });
+    this.scheduler.reschedule();
+    return result;
   }
 
   async preview(input: DailyExamPreviewInput) {

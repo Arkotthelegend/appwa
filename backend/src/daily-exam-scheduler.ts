@@ -1,12 +1,15 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { ENV, type Environment } from './config';
 import { SCHOOL_GRADES } from './curriculum';
 import { DailyExamGenerator } from './daily-exam-generator';
 import {
   DAILY_EXAM_SUBMIT_GRACE_MS,
   DEFAULT_DAILY_EXAM_CONFIG,
+  nextDailyExamCheckpoint,
   nextYangonDate,
   yangonWindowForDate,
+  type DailyExamCheckpoint,
 } from './daily-exam-rules';
 import { Database } from './database';
 import { LearningClock } from './learning-clock';
@@ -15,18 +18,157 @@ import { yangonDay } from './yangon-day';
 
 export type SchedulerTrigger = 'SCHEDULER' | 'MANUAL' | 'REQUEST_RECOVERY';
 
+export const STARTUP_TICK_DELAY_MS = 5_000;
+export const MAX_TIMER_DELAY_MS = 30 * 60_000;
+export const RETRY_ON_ERROR_DELAY_MS = 60_000;
+export const EARLY_WAKE_TOLERANCE_MS = 250;
+
 @Injectable()
-export class DailyExamScheduler {
+export class DailyExamScheduler implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(DailyExamScheduler.name);
   private lastRecoveryAt = 0;
   private recoveryInFlight: Promise<unknown> | null = null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private stopped = false;
+  private scheduleGeneration = 0;
+  private inProcessRunning = false;
+  private lastScheduledCheckpointMs = 0;
+  private readonly tickListeners = new Set<() => void>();
 
   constructor(
     @Inject(Database) private readonly db: Database,
     @Inject(LearningClock) private readonly clock: LearningClock,
     @Inject(DailyExamGenerator) private readonly generator: DailyExamGenerator,
     @Inject(LearningSessions) private readonly sessions: LearningSessions,
+    @Inject(ENV) private readonly env: Environment,
   ) {}
+
+  registerOnTick(listener: () => void): () => void {
+    this.tickListeners.add(listener);
+    return () => {
+      this.tickListeners.delete(listener);
+    };
+  }
+
+  onApplicationBootstrap() {
+    if (!this.env.DAILY_EXAM_IN_PROCESS_SCHEDULER) {
+      this.logger.log('Daily exam in-process scheduler disabled.');
+      return;
+    }
+    this.stopped = false;
+    this.scheduleGeneration += 1;
+    const generation = this.scheduleGeneration;
+    this.logger.log('Daily exam in-process scheduler active.');
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      void this.runScheduledTick('STARTUP').then(() => this.planNextTick(generation));
+    }, STARTUP_TICK_DELAY_MS);
+    this.timer.unref?.();
+  }
+
+  onModuleDestroy() {
+    this.stopped = true;
+    this.scheduleGeneration += 1;
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+  }
+
+  reschedule() {
+    if (this.stopped || !this.env.DAILY_EXAM_IN_PROCESS_SCHEDULER) return;
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    this.lastScheduledCheckpointMs = 0;
+    this.scheduleGeneration += 1;
+    void this.planNextTick(this.scheduleGeneration);
+  }
+
+  private scheduleRetry(generation: number) {
+    if (this.stopped || generation !== this.scheduleGeneration) return;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      void this.planNextTick(generation);
+    }, RETRY_ON_ERROR_DELAY_MS);
+    this.timer.unref?.();
+  }
+
+  private async planNextTick(generation: number): Promise<void> {
+    if (this.stopped || generation !== this.scheduleGeneration) return;
+    try {
+      const now = await this.clock.now(this.db);
+      if (this.stopped || generation !== this.scheduleGeneration) return;
+
+      const config = await this.ensureDefaultConfig(this.db);
+      if (this.stopped || generation !== this.scheduleGeneration) return;
+
+      const anchor = new Date(Math.max(now.getTime(), this.lastScheduledCheckpointMs));
+      const checkpoint = nextDailyExamCheckpoint(anchor, config);
+      const remainingMs = Math.max(1_000, checkpoint.at.getTime() - now.getTime());
+
+      if (remainingMs > MAX_TIMER_DELAY_MS) {
+        this.timer = setTimeout(() => {
+          this.timer = null;
+          void this.planNextTick(generation);
+        }, MAX_TIMER_DELAY_MS);
+        this.timer.unref?.();
+        return;
+      }
+
+      this.logger.log(
+        `Scheduled Daily Exam checkpoint ${checkpoint.label} (${checkpoint.eventDate}) at ${checkpoint.at.toISOString()}`,
+      );
+      this.timer = setTimeout(() => {
+        this.timer = null;
+        void this.executeCheckpoint(generation, checkpoint);
+      }, remainingMs);
+      this.timer.unref?.();
+    } catch (error) {
+      this.logger.warn(
+        'Daily exam scheduler planning failed: ' + (error instanceof Error ? error.message : 'Unknown error'),
+      );
+      this.scheduleRetry(generation);
+    }
+  }
+
+  private async executeCheckpoint(generation: number, checkpoint: DailyExamCheckpoint): Promise<void> {
+    if (this.stopped || generation !== this.scheduleGeneration) return;
+    try {
+      const now = await this.clock.now(this.db);
+      if (this.stopped || generation !== this.scheduleGeneration) return;
+
+      if (now.getTime() + EARLY_WAKE_TOLERANCE_MS < checkpoint.at.getTime()) {
+        await this.planNextTick(generation);
+        return;
+      }
+
+      this.lastScheduledCheckpointMs = Math.max(this.lastScheduledCheckpointMs, checkpoint.at.getTime());
+      await this.runScheduledTick(checkpoint.label);
+      await this.planNextTick(generation);
+    } catch (error) {
+      this.logger.warn(
+        `Daily exam checkpoint ${checkpoint.label} failed: ` + (error instanceof Error ? error.message : 'Unknown error'),
+      );
+      this.scheduleRetry(generation);
+    }
+  }
+
+  private async runScheduledTick(reason: string): Promise<void> {
+    if (this.inProcessRunning) return;
+    this.inProcessRunning = true;
+    try {
+      this.logger.log(`Running Daily Exam scheduler tick (${reason}).`);
+      await this.tick('SCHEDULER');
+    } catch (error) {
+      this.logger.warn(
+        `Daily exam scheduled tick (${reason}) failed: ` + (error instanceof Error ? error.message : 'Unknown error'),
+      );
+    } finally {
+      this.inProcessRunning = false;
+    }
+  }
 
   async ensureDefaultConfig(tx: Prisma.TransactionClient) {
     const existing = await tx.dailyExamConfiguration.findUnique({ where: { id: 'default' } });
@@ -191,6 +333,23 @@ export class DailyExamScheduler {
           summary: summary as Prisma.InputJsonValue,
         },
       });
+
+      const mutated =
+        lockedResult.preparedToday.length > 0 ||
+        lockedResult.preparedTomorrow.length > 0 ||
+        finalizedOccurrences.length > 0 ||
+        expiredEntriesCount > 0;
+      if (mutated) {
+        for (const listener of this.tickListeners) {
+          try {
+            listener();
+          } catch (error) {
+            this.logger.warn(
+              'Daily exam tick listener failed: ' + (error instanceof Error ? error.message : 'Unknown error'),
+            );
+          }
+        }
+      }
 
       return { skipped: false as const, eventDate: today, ...summary };
     } catch (error) {

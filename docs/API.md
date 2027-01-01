@@ -390,7 +390,7 @@ When `CURRICULUM_REQUIRED=true` (the default), `GET /v1/me` includes nullable `s
 | `POST /v1/admin/daily-exam/occurrences/:id/retry`, `/cancel` | Retry `UNAVAILABLE` occurrence generation or cancel with reason |
 | `POST /v1/admin/daily-exam/entries/:entryId/invalidate` | Invalidate a verified Daily Exam entry with audit reason |
 | `GET /v1/admin/daily-exam/runs`; `POST /v1/admin/daily-exam/run-now` | Inspect scheduler execution logs or trigger immediate tick |
-| `POST /v1/internal/daily-exam/tick` | External scheduler entrypoint protected by Bearer `DAILY_EXAM_SCHEDULER_SECRET` |
+| `POST /v1/internal/daily-exam/tick` | Optional external scheduler entrypoint protected by Bearer `DAILY_EXAM_SCHEDULER_SECRET` (alongside the built-in in-process scheduler) |
 
 ## Subject ordering
 

@@ -31,6 +31,12 @@ const schema = z.object({
   PAYMENT_EVIDENCE_MAX_BYTES: z.coerce.number().int().min(1024).max(5242880).default(5242880),
   PAYMENT_EVIDENCE_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
   CURRICULUM_REQUIRED: z.enum(['true', 'false']).default('true').transform((value) => value === 'true'),
+  DAILY_EXAM_IN_PROCESS_SCHEDULER: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) =>
+      value !== undefined ? value === 'true' : process.env.NODE_ENV !== 'test' && !process.env.VITEST,
+    ),
   DAILY_EXAM_SCHEDULER_SECRET: z.string().trim().min(16).optional(),
 });
 export type Environment = z.infer<typeof schema>;

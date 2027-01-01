@@ -2,7 +2,7 @@ services:
   - type: web
     name: myanmar-practice-api
     runtime: docker
-    plan: free
+    plan: starter
     autoDeployTrigger: 'off'
     rootDir: backend
     dockerfilePath: ./Dockerfile
@@ -30,6 +30,8 @@ services:
       - key: ENABLE_SWAGGER
         value: "false"
       - key: CURRICULUM_REQUIRED
+        value: "true"
+      - key: DAILY_EXAM_IN_PROCESS_SCHEDULER
         value: "true"
       - key: DAILY_EXAM_SCHEDULER_SECRET
         sync: false

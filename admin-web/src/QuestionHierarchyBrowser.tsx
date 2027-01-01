@@ -6,6 +6,7 @@ import {
   CURRICULUM_SUBJECT_LABELS,
   CURRICULUM_SUBJECT_ORDER,
   EFFECTIVE_TYPE_ORDER,
+  isEnglishSubject,
   sortNatural,
   type EffectiveQuestionType,
 } from './questionFormat';
@@ -51,7 +52,7 @@ export function QuestionHierarchyBrowser({
   disabled: boolean;
   onChange: (patch: Record<string, string | undefined>) => void;
 }) {
-  const { t, lang, effectiveTypeText } = useI18n();
+  const { t, lang, effectiveTypeLabel } = useI18n();
   const number = new Intl.NumberFormat(lang === 'my' ? 'my-MM' : 'en-US');
 
   const selectedSubject = filters.subjectId ? catalog.find((s) => s.id === filters.subjectId) : undefined;
@@ -95,6 +96,7 @@ export function QuestionHierarchyBrowser({
       ? subjectsInActiveGroup.find((s) => s.schoolGrade === activeGrade)
       : undefined
   );
+  const englishScope = activeCurriculumSubject === 'ENGLISH' || isEnglishSubject(resolvedSubject);
 
   const sortedTopics = resolvedSubject
     ? [...resolvedSubject.topics].sort((a, b) => {
@@ -144,7 +146,7 @@ export function QuestionHierarchyBrowser({
     breadcrumbs.push(resolvedSubject.name);
   }
   if (selectedTopic) breadcrumbs.push(selectedTopic.name);
-  if (activeType) breadcrumbs.push(effectiveTypeText[activeType]);
+  if (activeType) breadcrumbs.push(effectiveTypeLabel(activeType, englishScope));
   if (activeSubsection) breadcrumbs.push(activeSubsection);
 
   const hasHierarchyFilter = Boolean(
@@ -367,7 +369,7 @@ export function QuestionHierarchyBrowser({
                   onChange({ type, subsection: nextSub });
                 }}
               >
-                <span>{effectiveTypeText[type]}</span>
+                <span>{effectiveTypeLabel(type, englishScope)}</span>
                 {hasStats && <span className="hierarchy-count">{number.format(count)}</span>}
               </button>
             );

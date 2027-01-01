@@ -414,10 +414,19 @@ function Products({ subjects }: { subjects: Subject[] }) {
 
   return <div className="stack">
     {notice && <p role="status" className="notice">{localize(notice)}</p>}{error && <p role="alert" className="error">{localize(error)}</p>}
-    <PremiumPackages rows={rows} subjects={subjects} onSave={(product) => {
-      setRows((previous) => [...(previous ?? []).filter(({ id }) => id !== product.id), product]
-        .sort((left, right) => left.sku.localeCompare(right.sku)));
-    }} />
+    <PremiumPackages
+      rows={rows}
+      subjects={subjects}
+      onSave={(product) => {
+        setRows((previous) => [...(previous ?? []).filter(({ id }) => id !== product.id), product]
+          .sort((left, right) =>
+            (left.sortOrder ?? 100) - (right.sortOrder ?? 100) ||
+            (left.durationDays ?? Number.MAX_SAFE_INTEGER) - (right.durationDays ?? Number.MAX_SAFE_INTEGER) ||
+            left.priceMmk - right.priceMmk ||
+            left.sku.localeCompare(right.sku)));
+      }}
+      onReorder={(updated) => setRows(updated)}
+    />
     <section className="register stack"><h3>{lang === 'en' ? 'Payment recipients' : 'ငွေလက်ခံသူများ'}</h3>
       {recipients.length > 0 && <ul className="recipient-list">{recipients.map((row) => <li className="recipient-row" key={row.id}>
         <div className="recipient-row-meta">

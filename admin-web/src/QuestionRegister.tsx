@@ -25,7 +25,7 @@ import { useI18n } from './i18n';
 import { pickSearch, type QueueLocation } from './adminLocation';
 import { QuestionHierarchyBrowser } from './QuestionHierarchyBrowser';
 import type { NewQuestionDefaults } from './QuestionEditor';
-import { effectiveQuestionType, extractSubsection, type EffectiveQuestionType } from './questionFormat';
+import { effectiveQuestionType, extractSubsection, isEnglishSubject, type EffectiveQuestionType } from './questionFormat';
 
 const queues = ['DRAFT', 'IN_REVIEW', 'CHANGES_REQUESTED', 'APPROVED', 'PUBLISHED', 'ARCHIVED'] as const;
 const filterKeys = ['q', 'status', 'curriculumSubject', 'schoolGrade', 'subjectId', 'topicId', 'type', 'subsection', 'readiness', 'bank'] as const;
@@ -62,7 +62,7 @@ export function QuestionRegister({
   onOpen: (id: string) => void;
   onBatch: () => void;
 }) {
-  const { t, statusText, effectiveTypeText, lang, localize } = useI18n();
+  const { t, statusText, effectiveTypeLabel, lang, localize } = useI18n();
   const filters = pickSearch(search, filterKeys);
   const [searchDraft, setSearchDraft] = useState(filters.q ?? '');
   const [list, setList] = useState<QuestionList>({ items: [], next: null });
@@ -79,6 +79,9 @@ export function QuestionRegister({
   const queueRequest = useRef<AbortController | null>(null);
   const filterPath = query('/admin/questions', filters);
   const topics = Object.fromEntries(catalog.flatMap((subject) => subject.topics.map((topic) => [topic.id, topic.name])));
+  const topicIsEnglish = Object.fromEntries(
+    catalog.flatMap((subject) => subject.topics.map((topic) => [topic.id, isEnglishSubject(subject)])),
+  );
 
   useEffect(() => {
     if (notice && (document.activeElement === document.body || document.activeElement?.closest('.question-bulk-actions'))) {
@@ -381,7 +384,7 @@ export function QuestionRegister({
                       </span>
                     )}
                     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${effType === 'FILL_BLANK' ? 'type-badge-fill-blank' : 'bg-slate-100 text-slate-600'}`}>
-                      {effectiveTypeText[effType]}
+                      {effectiveTypeLabel(effType, topicIsEnglish[item.topicId])}
                     </span>
                     {!filters.status && <span className={'status ' + item.status}>
                       {statusText[item.status] || item.status}

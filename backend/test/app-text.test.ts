@@ -36,7 +36,7 @@ function readXmlStringKeys(dir: string, used: Set<string>): Set<string> {
 describe('Android app text', () => {
   it('stays in sync with referenced paired Android string resources', () => {
     const catalogKeys = Object.keys(defaults).sort();
-    expect(catalogKeys).toHaveLength(802);
+    expect(catalogKeys).toHaveLength(818);
     expect('language' in defaults).toBe(false);
     expect('app_update_available_title' in defaults).toBe(true);
     expect('delete_account' in defaults).toBe(true);

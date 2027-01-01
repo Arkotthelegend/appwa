@@ -869,6 +869,7 @@ model PremiumProduct {
   scope         PremiumScope
   scopeKey      String?
   durationDays  Int?
+  sortOrder     Int @default(100)
   isActive      Boolean @default(false)
   version       Int @default(1)
   createdAt     DateTime @default(now())
@@ -876,6 +877,8 @@ model PremiumProduct {
   submissions   PaymentSubmission[]
   entitlements  UserEntitlement[]
   image         PremiumProductImage?
+
+  @@index([sortOrder])
 }
 
 model PremiumProductImage {

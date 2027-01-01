@@ -806,4 +806,18 @@
     <string name="custom_achievements_title">Competition Awards &amp; Achievements</string>
     <string name="custom_notes_empty_subject">No published notes in this subject yet.</string>
     <string name="custom_notes_default_subtitle">G10 – G12 study notes</string>
+    <string name="crop_profile_photo_title">Crop profile photo</string>
+    <string name="crop_profile_photo_hint">Drag and zoom to position your photo</string>
+    <string name="crop_zoom">Zoom</string>
+    <string name="crop_reset">Reset</string>
+    <string name="crop_save_photo">Save photo</string>
+    <string name="change_display_name">Change display name</string>
+    <string name="display_name_label">Display name</string>
+    <string name="display_name_hint">%1$d to %2$d characters</string>
+    <string name="display_name_counter">%1$d / %2$d</string>
+    <string name="display_name_too_short">Enter at least %1$d characters</string>
+    <string name="display_name_too_long">Use at most %1$d characters</string>
+    <string name="display_name_no_at">Display name cannot contain @</string>
+    <string name="display_name_save_error">Could not update your display name. Please try again.</string>
+    <string name="display_name_saved">Display name updated</string>
 </resources>

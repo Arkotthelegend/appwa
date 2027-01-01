@@ -34,6 +34,7 @@ import {
   EFFECTIVE_TYPE_ORDER,
   effectiveQuestionType,
   extractSubsection,
+  isEnglishSubject,
   userVisibleTags,
   wrongChoiceForBlank,
   type EffectiveQuestionType,
@@ -106,7 +107,7 @@ export function QuestionEditor({
   onReports: (questionId: string) => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const { t, lang, statusText, effectiveTypeText, difficultyText, localize } = useI18n();
+  const { t, lang, statusText, effectiveTypeLabel, difficultyText, localize } = useI18n();
   const binaryChoices = lang === 'en' ? ['True', 'False'] : trueFalseChoices;
   const [form, setForm] = useState(() => fields(revision, catalog, initialDefaults));
   const [effectiveType, setEffectiveType] = useState<EffectiveQuestionType>(() =>
@@ -133,6 +134,8 @@ export function QuestionEditor({
   const [history, setHistory] = useState(false);
   const [reviewNote, setReviewNote] = useState('');
   const [rankedOnly, setRankedOnly] = useState(initialRanked);
+  const selectedSubject = catalog.find((subject) => subject.topics.some((topic) => topic.id === form.topicId));
+  const englishQuestion = isEnglishSubject(selectedSubject);
   const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -457,7 +460,7 @@ export function QuestionEditor({
             {effectiveType === 'FILL_BLANK' ? (
               <div className="mt-2 p-3 rounded-lg border bg-emerald-50/80 border-emerald-200 text-emerald-900 text-sm flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-                  {t('fillBlankPreviewLabel')}
+                  {t(englishQuestion ? 'initialLetterPreviewLabel' : 'fillBlankPreviewLabel')}
                 </span>
                 <span className="font-semibold flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -580,7 +583,7 @@ export function QuestionEditor({
               >
                 {EFFECTIVE_TYPE_ORDER.map((value) => (
                   <option key={value} value={value}>
-                    {effectiveTypeText[value]}
+                    {effectiveTypeLabel(value, englishQuestion)}
                   </option>
                 ))}
               </select>
@@ -649,18 +652,18 @@ export function QuestionEditor({
           {/* Choices or Fill-in-the-Blank Answer */}
           {effectiveType === 'FILL_BLANK' ? (
             <label className="fill-blank-answer-box">
-              <span className="font-semibold">{t('fillBlankAnswerLabel')}</span>
+              <span className="font-semibold">{t(englishQuestion ? 'initialLetterAnswerLabel' : 'fillBlankAnswerLabel')}</span>
               <input
                 required
                 maxLength={400}
-                placeholder={t('fillBlankAnswerPlaceholder')}
+                placeholder={t(englishQuestion ? 'initialLetterAnswerPlaceholder' : 'fillBlankAnswerPlaceholder')}
                 value={blankAnswer}
                 onChange={(event) => {
                   setBlankAnswer(event.target.value);
                   setDirty(true);
                 }}
               />
-              <small className="text-xs text-slate-500">{t('fillBlankAnswerHelp')}</small>
+              <small className="text-xs text-slate-500">{t(englishQuestion ? 'initialLetterAnswerHelp' : 'fillBlankAnswerHelp')}</small>
             </label>
           ) : (
           <fieldset className="choices">

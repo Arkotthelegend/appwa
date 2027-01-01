@@ -8,7 +8,9 @@
     <string name="practice_tf">True / False</string>
     <string name="practice_multiple">Select multiple answers</string>
     <string name="practice_blank">Fill in the Blank</string>
+    <string name="practice_initial_letter">Initial Letter</string>
     <string name="blank_answer">Type the full word or phrase</string>
+    <string name="initial_letter_answer">Type the complete word (Initial Letter)</string>
     <string name="practice_size">This session · %1$d questions</string>
     <string name="grammar_locked">Self-check exercises require full Premium. Connect and refresh to check access.</string>
     <string name="exam_remind">Remind me</string>

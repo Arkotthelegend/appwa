@@ -1,5 +1,14 @@
 # Deployment
 
+## Premium package ordering, display name editing, photo crop & English Initial Letter
+
+Before deploying the matching API, Admin CMS, and Android releases, apply the additive migration `20270102000000_premium_product_sort_order` (adds `PremiumProduct.sortOrder INTEGER NOT NULL DEFAULT 100` and index `PremiumProduct_sortOrder_idx`):
+
+1. Run `npm run db:migrate` from `backend/` against the target `quiz` schema (safe additive column; older clients remain compatible).
+2. Deploy the API (adds `PATCH /v1/me` display name editing with 2–30 character cap, `POST /v1/admin/products/reorder`, `sortOrder` ordering on product routes, and updated `backend/src/app-text.json` with 818 paired strings).
+3. Deploy Admin CMS (`render` + `hosting:admin`) to enable **Display order** / **↑** **↓** package reordering and **Initial Letter** labels for English typed questions.
+4. Build and release the matching signed Android APK so learners receive interactive profile photo cropping, **Change display name** (2–30 chars), and **Initial Letter** labels for English typed practice.
+
 ## Specialist admin roles
 
 Before deploying the four-role RBAC update (`SUPER_ADMIN`, `QUESTION_EDITOR`, `QUESTION_AUTHOR`, `NOTES_ADMIN`), back up the database and verify at least one active `SUPER_ADMIN` can sign in. Apply migration `20261230000000_specialist_admin_roles` in the same maintenance window as the matching API and Admin CMS releases:

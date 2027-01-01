@@ -165,7 +165,7 @@ Use **Knowledge base** to create, edit in place (draft or published), and publis
 
 Open **Payments → Packages and recipients → New package**. Use a 7-, 30-, or 90-day template, choose **No expiry**, or enter a custom duration. **Use as template** copies an existing package into a hidden draft with a blank code. Set the price, access scope, and Myanmar and English descriptions.
 
-Add an optional PNG, JPEG, or WebP cover up to 1 MiB. Use the learner preview to check the cover, price and terms. Select **Show to learners** to publish the package when saving. Android lists active full Premium packages. Subject and question-pack offers remain available on the payment site.
+Add an optional PNG, JPEG, or WebP cover up to 1 MiB. Use **Display order** (`0–9999`, lower numbers appear first) or the **↑** / **↓** reorder buttons in the package list to control the exact display sequence in both Admin and Android/payment-web (avoiding alphabetical SKU order such as `1 Month`, `13 Months`, `3 Months`). Ties break by duration (ascending, no-expiry last), price, and SKU. Use the learner preview to check the cover, price and terms. Select **Show to learners** to publish the package when saving. Android lists active full Premium packages. Subject and question-pack offers remain available on the payment site.
 
 ## Android reference review
 
@@ -204,7 +204,7 @@ Open **Daily Exam** in the Competition workspace (`DailyExamAutomation.tsx`) to:
 
 In Catalog edit **Display order** for each subject and save. Lower numbers appear first in Android. Equal numbers sort by name. Existing subjects begin with Myanmar, English, Mathematics, Chemistry, Physics and the learner’s elective. New subjects default to 100.
 
-For an English initial-letter or typed-answer question, choose **Fill in the Blank (`ကွက်လပ်ဖြည့်`)** in the **Question Type** selector, enter a prompt cue such as “The sky is b___.”, and type the complete expected word “blue” into **Correct answer text**. Reed stores it compatibly as `SINGLE_CHOICE` tagged `fill-blank` with a placeholder distractor for choice-based clients and exams. Publish through the usual review process. Practice shows a text field and checks the full word. GitHub import supports `_blank.json`, `_initial.json`, and `_initial_letter.json` files directly as Fill-in-the-Blank drafts.
+For an English initial-letter or typed-answer question, the Admin Question Browser, Register badges, and Question Editor display **Initial Letter** automatically for English subjects (and **Fill in the Blank (`ကွက်လပ်ဖြည့်`)** for other subjects). Enter a prompt cue such as “The sky is b___.”, and type the complete expected word “blue” into the answer box. Reed stores it compatibly as `SINGLE_CHOICE` tagged `fill-blank` with a placeholder distractor for choice-based clients and exams. Publish through the usual review process. Practice shows a text field and checks the full word. GitHub import supports `_blank.json`, `_initial.json`, and `_initial_letter.json` files directly as typed drafts.
 
 ## Grammar notes
 

@@ -20,6 +20,12 @@ const pageSize = 20;
 const quoteScope = 'android-kpay-quote';
 const recipientSelect = { id: true, displayName: true, transferIdentifier: true } as const;
 const productImage = { image: { select: { productId: true } } } as const;
+const productOrder: Prisma.PremiumProductOrderByWithRelationInput[] = [
+  { sortOrder: 'asc' },
+  { durationDays: { sort: 'asc', nulls: 'last' } },
+  { priceMmk: 'asc' },
+  { sku: 'asc' },
+];
 function productWithImage<T extends { image: { productId: string } | null }>({ image, ...product }: T) {
   return { ...product, hasImage: image !== null };
 }
@@ -74,7 +80,7 @@ export class Payments {
 
   async products(activeOnly = true) {
     const rows = await this.db.premiumProduct.findMany({
-      where: activeOnly ? { isActive: true } : {}, orderBy: { sku: 'asc' }, take: 250, include: productImage,
+      where: activeOnly ? { isActive: true } : {}, orderBy: productOrder, take: 250, include: productImage,
     });
     return rows.map(productWithImage);
   }
@@ -116,9 +122,31 @@ export class Payments {
       const hasImage = await tx.premiumProductImage.count({ where: { productId: product.id } }) > 0;
       await paymentAudit(tx, actor, id ? 'product.update' : 'product.create', product.id, randomUUID(), {
         sku: product.sku, priceMmk: product.priceMmk, scope: product.scope, scopeKey: product.scopeKey,
-        durationDays: product.durationDays, isActive: product.isActive, version: product.version, hasImage,
+        durationDays: product.durationDays, sortOrder: product.sortOrder, isActive: product.isActive, version: product.version, hasImage,
       });
       return { ...product, hasImage };
+    });
+  }
+
+  async reorderProducts(actor: string, orderedIds: string[]) {
+    return this.db.serializable(async (tx) => {
+      requireCode(await codesFor(tx, actor), p.productManage);
+      const existing = await tx.premiumProduct.findMany({
+        where: { id: { in: orderedIds } },
+        select: { id: true },
+      });
+      if (existing.length !== orderedIds.length) {
+        throw new BadRequestException('Choose existing packages to reorder');
+      }
+      for (const [index, productId] of orderedIds.entries()) {
+        await tx.premiumProduct.update({
+          where: { id: productId },
+          data: { sortOrder: (index + 1) * 10, version: { increment: 1 } },
+        });
+      }
+      await paymentAudit(tx, actor, 'product.reorder', orderedIds[0]!, randomUUID(), { orderedIds });
+      const rows = await tx.premiumProduct.findMany({ orderBy: productOrder, take: 250, include: productImage });
+      return rows.map(productWithImage);
     });
   }
 
@@ -180,7 +208,7 @@ export class Payments {
   async referenceOptions(userId: string) {
     const [products, recipient, waveRecipient, now] = await Promise.all([
       this.db.premiumProduct.findMany({
-        where: { isActive: true, scope: 'ALL' }, orderBy: { sku: 'asc' }, take: 250, include: productImage,
+        where: { isActive: true, scope: 'ALL' }, orderBy: productOrder, take: 250, include: productImage,
       }),
       this.db.paymentRecipientAccount.findFirst({
         where: { isActive: true, provider: 'KPay' }, orderBy: { updatedAt: 'desc' }, select: recipientSelect,
@@ -195,13 +223,13 @@ export class Payments {
       select: { productId: true },
     })).map(({ productId }) => productId) : []);
     return { recipient, waveRecipient, products: await Promise.all(products.map(async (product) => {
-      const { id, version, name, priceMmk, durationDays, descriptionMm, descriptionEn, image } = product;
+      const { id, version, sortOrder, name, priceMmk, durationDays, descriptionMm, descriptionEn, image } = product;
       const alreadyPurchased = owned.has(id);
       const sign = (account: typeof recipient) => account && !alreadyPurchased ? this.cursors.sign({ owner: userId, scope: quoteScope,
         value: JSON.stringify({ productId: id, version, recipientId: account.id, snapshot: packageSnapshot(product) }),
         expiresAt: now.getTime() + day,
       }) : null;
-      return { id, version, name, priceMmk, durationDays, descriptionMm, descriptionEn, hasImage: image !== null, alreadyPurchased,
+      return { id, version, sortOrder, name, priceMmk, durationDays, descriptionMm, descriptionEn, hasImage: image !== null, alreadyPurchased,
         quote: await sign(recipient), waveQuote: await sign(waveRecipient) };
     })) };
   }

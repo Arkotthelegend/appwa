@@ -15,6 +15,13 @@ import { yangonDay } from './yangon-day';
 
 export type Identity = { id: string; displayName?: string; permissions?: string[]; superadmin?: boolean };
 
+export const DISPLAY_NAME_MIN_LENGTH = 2;
+export const DISPLAY_NAME_MAX_LENGTH = 30;
+
+export function normalizeDisplayName(raw: string): string {
+  return raw.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/gu, ' ').trim();
+}
+
 function resolveBuiltInRoles(roles: { roleCode: string }[]): { permissions: string[]; superadmin: boolean } | null {
   if (!roles.length) return { permissions: [], superadmin: false };
   const perms = new Set<string>();
@@ -115,7 +122,7 @@ export class FirebaseAuth {
     if (user.localId !== claims.data.sub || user.disabled || claims.data.auth_time < Number(user.validSince ?? 0)) {
       throw new UnauthorizedException('Sign in again');
     }
-    const displayName = user.displayName?.normalize().replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 48);
+    const displayName = user.displayName ? normalizeDisplayName(user.displayName).slice(0, DISPLAY_NAME_MAX_LENGTH) : undefined;
     const email = user.email?.trim();
     const identity = { uid: user.localId, ...(displayName && !displayName.includes('@') && { displayName }), ...(email && { email }) };
     if (this.lookupCache.size >= 5000) {
@@ -155,6 +162,32 @@ export class FirebaseAuth {
         return;
       }
       if (['INVALID_ID_TOKEN', 'TOKEN_EXPIRED', 'USER_DISABLED'].includes(code)) {
+        throw new UnauthorizedException('Sign in again');
+      }
+    }
+    if (!response.ok) throw new ServiceUnavailableException('Sign-in service is temporarily unavailable');
+    this.lookupCache.clear();
+  }
+
+  async updateDisplayName(idToken: string, displayName: string): Promise<void> {
+    const url = new URL('https://identitytoolkit.googleapis.com/v1/accounts:update');
+    url.searchParams.set('key', this.environment.FIREBASE_API_KEY);
+    let response: globalThis.Response;
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken, displayName, returnSecureToken: false }),
+        signal: AbortSignal.timeout(7000),
+        redirect: 'error',
+      });
+    } catch {
+      throw new ServiceUnavailableException('Sign-in service is temporarily unavailable');
+    }
+    if (response.status === 400 || response.status === 401) {
+      const error = await response.json().catch(() => null);
+      const code = error?.error?.message;
+      if (['INVALID_ID_TOKEN', 'TOKEN_EXPIRED', 'USER_NOT_FOUND', 'USER_DISABLED'].includes(code)) {
         throw new UnauthorizedException('Sign in again');
       }
     }

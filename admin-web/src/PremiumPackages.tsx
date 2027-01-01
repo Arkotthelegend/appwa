@@ -7,14 +7,14 @@ type Scope = 'ALL' | 'SUBJECT' | 'PACK';
 export type Product = {
   id: string; sku: string; name: string; descriptionMm: string; descriptionEn: string;
   scope: Scope; scopeKey: string | null; priceMmk: number; durationDays: number | null;
-  isActive: boolean; version: number; hasImage?: boolean;
+  sortOrder?: number; isActive: boolean; version: number; hasImage?: boolean;
 };
 type Draft = {
-  sku: string; name: string; price: string; days: string; scope: Scope; scopeKey: string;
+  sku: string; name: string; price: string; days: string; sortOrder: string; scope: Scope; scopeKey: string;
   descriptionMm: string; descriptionEn: string; isActive: boolean;
 };
 const blank: Draft = {
-  sku: '', name: '', price: '', days: '', scope: 'ALL', scopeKey: '', descriptionMm: '', descriptionEn: '', isActive: false,
+  sku: '', name: '', price: '', days: '', sortOrder: '100', scope: 'ALL', scopeKey: '', descriptionMm: '', descriptionEn: '', isActive: false,
 };
 const copy = {
   en: {
@@ -30,6 +30,8 @@ const copy = {
     publish: 'Show to learners', save: 'Save package', saving: 'Saving…', saved: 'Package saved.',
     cancel: 'Cancel', discard: 'Discard unsaved package changes?', loading: 'Loading packages…',
     webOnly: 'Subject and question pack offers appear on the payment website. Android shows full Premium packages.',
+    sortOrder: 'Display order', sortOrderHint: 'Lower numbers appear first (e.g. 10, 20, 30).',
+    moveUp: 'Move up', moveDown: 'Move down', reordered: 'Package order updated.',
     days: (value: string) => value + ' days',
   },
   my: {
@@ -45,6 +47,8 @@ const copy = {
     publish: 'သင်ယူသူများကို ပြရန်', save: 'အစီအစဉ် သိမ်းရန်', saving: 'သိမ်းနေပါသည်…', saved: 'အစီအစဉ် သိမ်းပြီးပါပြီ။',
     cancel: 'မလုပ်တော့ပါ', discard: 'မသိမ်းရသေးတဲ့ ပြောင်းလဲမှုတွေကို ပယ်မလား။', loading: 'အစီအစဉ်များ ဖွင့်နေပါသည်…',
     webOnly: 'ဘာသာရပ်နဲ့ မေးခွန်းအစု အစီအစဉ်တွေကို ငွေပေးချေမှု ဝက်ဘ်ဆိုက်မှာ ပြပါတယ်။ Android မှာ Premium အားလုံး အစီအစဉ်တွေကို ပြပါတယ်။',
+    sortOrder: 'ပြသမည့် အစီအစဉ်', sortOrderHint: 'ငယ်သောနံပါတ်က အရင်ပေါ်မည် (ဥပမာ 10, 20, 30)။',
+    moveUp: 'အပေါ်ရွှေ့ရန်', moveDown: 'အောက်ရွှေ့ရန်', reordered: 'အစီအစဉ် ပြောင်းပြီးပါပြီ။',
     days: (value: string) => value + ' ရက်',
   },
 } as const;
@@ -54,13 +58,14 @@ type Editor = { original?: Product; template?: Product; initial: Draft };
 function fromProduct(product: Product): Draft {
   return {
     sku: product.sku, name: product.name, price: String(product.priceMmk), days: String(product.durationDays ?? ''),
+    sortOrder: String(product.sortOrder ?? 100),
     scope: product.scope, scopeKey: product.scopeKey ?? '', descriptionMm: product.descriptionMm,
     descriptionEn: product.descriptionEn, isActive: product.isActive,
   };
 }
 
-export function PremiumPackages({ rows, subjects, onSave }: {
-  rows?: Product[]; subjects: Subject[]; onSave: (product: Product) => void;
+export function PremiumPackages({ rows, subjects, onSave, onReorder }: {
+  rows?: Product[]; subjects: Subject[]; onSave: (product: Product) => void; onReorder: (products: Product[]) => void;
 }) {
   const { lang, localize } = useI18n();
   const t = copy[lang];
@@ -75,7 +80,7 @@ export function PremiumPackages({ rows, subjects, onSave }: {
   const [imageError, setImageError] = useState(false);
   const [coverFailed, setCoverFailed] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState(false);
+  const [notice, setNotice] = useState<'saved' | 'reordered' | null>(null);
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
@@ -111,12 +116,35 @@ export function PremiumPackages({ rows, subjects, onSave }: {
 
   function open(row?: Product, duplicate = false) {
     if (dirty && !window.confirm(t.discard)) return;
-    const initial = row ? fromProduct(row) : blank;
-    const values = duplicate ? { ...initial, sku: '', isActive: false } : initial;
+    const suggestedOrder = rows?.length
+      ? Math.min(9990, Math.max(...rows.map((item) => item.sortOrder ?? 100)) + 10)
+      : 10;
+    const initial = row ? fromProduct(row) : { ...blank, sortOrder: String(suggestedOrder) };
+    const values = duplicate ? { ...initial, sku: '', sortOrder: String(suggestedOrder), isActive: false } : initial;
     setEditor({ original: duplicate ? undefined : row, template: duplicate ? row : undefined, initial: values });
     setDraft(values); setFile(undefined); setStoredImage(undefined); setRemove(false);
     if (uploadInput.current) uploadInput.current.value = '';
-    setCoverFailed(false); setImageError(false); setError(''); setNotice(false);
+    setCoverFailed(false); setImageError(false); setError(''); setNotice(null);
+  }
+
+  async function movePackage(index: number, delta: -1 | 1) {
+    if (!rows || busy) return;
+    const target = index + delta;
+    if (target < 0 || target >= rows.length) return;
+    const next = [...rows];
+    const [moved] = next.splice(index, 1);
+    if (!moved) return;
+    next.splice(target, 0, moved);
+    setBusy(true); setError(''); setNotice(null);
+    try {
+      const updated = await api<Product[]>('/admin/products/reorder', {
+        method: 'POST',
+        body: { orderedIds: next.map((item) => item.id) },
+      });
+      onReorder(updated);
+      setNotice('reordered');
+    } catch (failure) { setError(message(failure)); }
+    finally { setBusy(false); }
   }
 
   const change = <K extends keyof Draft>(field: K, value: Draft[K]) => setDraft((previous) => ({ ...previous, [field]: value }));
@@ -137,12 +165,14 @@ export function PremiumPackages({ rows, subjects, onSave }: {
       if (input instanceof HTMLElement) input.focus();
       return;
     }
-    setBusy(true); setError(''); setNotice(false);
+    setBusy(true); setError(''); setNotice(null);
     try {
       const original = editor.original;
       const fields = {
         sku: draft.sku.trim(), name: draft.name.trim(), priceMmk: Number(draft.price),
-        durationDays: draft.days ? Number(draft.days) : null, scope: draft.scope,
+        durationDays: draft.days ? Number(draft.days) : null,
+        sortOrder: draft.sortOrder.trim() === '' ? 100 : Number(draft.sortOrder),
+        scope: draft.scope,
         scopeKey: draft.scope === 'ALL' ? null : draft.scopeKey.trim(),
         descriptionMm: draft.descriptionMm.trim(), descriptionEn: draft.descriptionEn.trim(), isActive: draft.isActive,
         ...(original && { version: original.version, ...(remove && { removeImage: true }) }),
@@ -160,7 +190,7 @@ export function PremiumPackages({ rows, subjects, onSave }: {
       const saved = await api<Product>('/admin/products' + (original ? '/' + original.id : ''), {
         method: original ? 'PATCH' : 'POST', body,
       });
-      onSave(saved); setNotice(true); close();
+      onSave(saved); setNotice('saved'); close();
     } catch (failure) { setError(message(failure)); }
     finally { setBusy(false); }
   }
@@ -170,12 +200,20 @@ export function PremiumPackages({ rows, subjects, onSave }: {
       <h3 id="premium-packages-title">{t.title}</h3>
       <Button ref={createButton} type="button" disabled={busy} onClick={() => open()}>{t.create}</Button>
     </div>
-    {notice && <p role="status" className="notice">{t.saved}</p>}
+    {notice && <p role="status" className="notice">{notice === 'reordered' ? t.reordered : t.saved}</p>}
+    {error && !editor && <p role="alert" className="error">{localize(error)}</p>}
     {!rows && <p role="status">{t.loading}</p>}
     {rows?.length === 0 && !editor && <p>{t.empty}</p>}
-    {!!rows?.length && <ul className="package-list">{rows.map((row) => <li key={row.id}>
-      <div><strong>{row.name}</strong><span>{price(row.priceMmk)} · {row.isActive ? t.active : t.inactive}</span></div>
+    {!!rows?.length && <ul className="package-list">{rows.map((row, index) => <li key={row.id}>
+      <div>
+        <strong>{row.name}</strong>
+        <span>#{row.sortOrder ?? 100} · {row.durationDays ? t.days(number.format(row.durationDays)) : t.forever} · {price(row.priceMmk)} · {row.isActive ? t.active : t.inactive}</span>
+      </div>
       <div className="actions">
+        <Button type="button" variant="outline" size="sm" disabled={busy || index === 0}
+          aria-label={t.moveUp + ' ' + row.name} onClick={() => void movePackage(index, -1)}>↑</Button>
+        <Button type="button" variant="outline" size="sm" disabled={busy || index === rows.length - 1}
+          aria-label={t.moveDown + ' ' + row.name} onClick={() => void movePackage(index, 1)}>↓</Button>
         <Button type="button" variant="outline" disabled={busy} aria-label={t.edit + ' ' + row.name} onClick={() => open(row)}>{t.edit}</Button>
         <Button type="button" variant="outline" disabled={busy} aria-label={t.duplicate + ' ' + row.name}
           onClick={() => open(row, true)}>{t.duplicate}</Button>
@@ -199,6 +237,8 @@ export function PremiumPackages({ rows, subjects, onSave }: {
               type="number" min="1" max="100000000" required /></label>
             <label>{t.duration}<input name="days" value={draft.days} onChange={(e) => change('days', e.target.value)}
               type="number" min="1" max="3650" aria-describedby="package-duration-help" /><small id="package-duration-help">{t.expiryHint}</small></label>
+            <label>{t.sortOrder}<input name="sortOrder" value={draft.sortOrder} onChange={(e) => change('sortOrder', e.target.value)}
+              type="number" min="0" max="9999" aria-describedby="package-order-help" required /><small id="package-order-help">{t.sortOrderHint}</small></label>
             {(editor.original?.scope && editor.original.scope !== 'ALL') && <>
               <label>{t.scope}<select name="scope" value={draft.scope} onChange={(e) => {
                 setDraft({ ...draft, scope: e.target.value as Scope, scopeKey: '' });

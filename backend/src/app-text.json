@@ -287,6 +287,10 @@
     "en": "Change",
     "my": "ပြောင်းလဲရန်"
   },
+  "change_display_name": {
+    "en": "Change display name",
+    "my": "အမည်ပြောင်းရန်"
+  },
   "change_profile_photo": {
     "en": "Change profile photo",
     "my": "ကိုယ်ရေးပုံ ပြောင်းရန်"
@@ -530,6 +534,26 @@
   "create_account": {
     "en": "Create account",
     "my": "အကောင့်ဖွင့်ရန်"
+  },
+  "crop_profile_photo_hint": {
+    "en": "Drag and zoom to position your photo",
+    "my": "ပုံကို ဆွဲရွှေ့ပြီး ချဲ့/ချုံ့၍ ချိန်ညှိပါ"
+  },
+  "crop_profile_photo_title": {
+    "en": "Crop profile photo",
+    "my": "ပရိုဖိုင်ပုံ ချိန်ညှိရန်"
+  },
+  "crop_reset": {
+    "en": "Reset",
+    "my": "မူလအတိုင်း"
+  },
+  "crop_save_photo": {
+    "en": "Save photo",
+    "my": "ပုံသိမ်းမည်"
+  },
+  "crop_zoom": {
+    "en": "Zoom",
+    "my": "ချဲ့/ချုံ့ရန်"
   },
   "current_elo": {
     "en": "Elo rating · %1$d",
@@ -955,6 +979,38 @@
     "en": "Delete this question pack?",
     "my": "မေးခွန်းအစု ဖျက်မည်လား။"
   },
+  "display_name_counter": {
+    "en": "%1$d / %2$d",
+    "my": "%1$d / %2$d"
+  },
+  "display_name_hint": {
+    "en": "%1$d to %2$d characters",
+    "my": "အနည်းဆုံး %1$d လုံး၊ အများဆုံး %2$d လုံး"
+  },
+  "display_name_label": {
+    "en": "Display name",
+    "my": "ပြသမည့် အမည်"
+  },
+  "display_name_no_at": {
+    "en": "Display name cannot contain @",
+    "my": "အမည်တွင် @ မထည့်ပါနှင့်"
+  },
+  "display_name_save_error": {
+    "en": "Could not update your display name. Please try again.",
+    "my": "အမည် ပြောင်း၍မရပါ။ ပြန်စမ်းကြည့်ပါ။"
+  },
+  "display_name_saved": {
+    "en": "Display name updated",
+    "my": "အမည် ပြောင်းပြီးပါပြီ"
+  },
+  "display_name_too_long": {
+    "en": "Use at most %1$d characters",
+    "my": "အမည်ကို အများဆုံး စာလုံး %1$d လုံးအထိသာ ထည့်နိုင်ပါသည်"
+  },
+  "display_name_too_short": {
+    "en": "Enter at least %1$d characters",
+    "my": "အမည်ကို အနည်းဆုံး စာလုံး %1$d လုံး ထည့်ပါ"
+  },
   "download": {
     "en": "Download",
     "my": "ဒေါင်းလုဒ်လုပ်ရန်"
@@ -1350,6 +1406,10 @@
   "incorrect_answers": {
     "en": "Incorrect",
     "my": "အဖြေမှား"
+  },
+  "initial_letter_answer": {
+    "en": "Type the complete word (Initial Letter)",
+    "my": "Initial Letter စကားလုံးအပြည့်ရေးပါ"
   },
   "invalid_selection": {
     "en": "Check your selection and try again.",
@@ -2030,6 +2090,10 @@
   "practice_history": {
     "en": "Practice history",
     "my": "လေ့ကျင့်မှု မှတ်တမ်း"
+  },
+  "practice_initial_letter": {
+    "en": "Initial Letter",
+    "my": "Initial Letter"
   },
   "practice_leave_notice": {
     "en": "Leaving ends this practice session. Any answers you already submitted are saved.",

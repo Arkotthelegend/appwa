@@ -2,7 +2,14 @@ import 'reflect-metadata';
 import { ForbiddenException, ServiceUnavailableException, UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FirebaseAuth, FirebaseIdTokens, PermissionGuard, Requires } from '../src/auth';
+import {
+  DISPLAY_NAME_MAX_LENGTH,
+  FirebaseAuth,
+  FirebaseIdTokens,
+  normalizeDisplayName,
+  PermissionGuard,
+  Requires,
+} from '../src/auth';
 import type { Environment } from '../src/config';
 import { permissions } from '../src/permissions';
 
@@ -151,5 +158,83 @@ describe('backend permissions', () => {
     } as unknown as ExecutionContext;
     await expect(guard.canActivate(ctx)).resolves.toBe(true);
     expect(codes).not.toHaveBeenCalled();
+  });
+});
+
+describe('display name normalization and Firebase update', () => {
+  it('normalizes whitespace, strips control characters, and caps display name at 30 chars', async () => {
+    expect(normalizeDisplayName('  Su\t  Myat\n ')).toBe('Su Myat');
+    expect(normalizeDisplayName('\u200BKo\u0007  Lin')).toBe('Ko Lin');
+    expect(DISPLAY_NAME_MAX_LENGTH).toBe(30);
+
+    const longName = 'A'.repeat(45);
+    const uid = 'firebaseUserId0123456789';
+    const now = Math.floor(Date.now() / 1000);
+    const payload = {
+      iss: 'https://securetoken.google.com/' + config.FIREBASE_PROJECT_ID,
+      aud: config.FIREBASE_PROJECT_ID,
+      sub: uid,
+      exp: now + 3600,
+      iat: now - 5,
+      auth_time: now - 5,
+      firebase: { sign_in_provider: 'password' },
+    };
+    const token = 'test.' + Buffer.from(JSON.stringify(payload)).toString('base64url') + '.signature';
+    const fetchMock = vi.fn(async () => new Response(
+      JSON.stringify({ users: [{ localId: uid, displayName: longName, email: 'su@example.com' }] }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    ));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const verifier = new FirebaseAuth(config, {
+      verify: async (value) => JSON.parse(Buffer.from(value.split('.')[1]!, 'base64url').toString()),
+    } as FirebaseIdTokens);
+
+    const identity = await verifier.verify(token);
+    expect(identity.displayName).toBe('A'.repeat(30));
+  });
+
+  it('calls Firebase accounts:update and clears lookup cache on display name change', async () => {
+    const uid = 'firebaseUserId0123456789';
+    const now = Math.floor(Date.now() / 1000);
+    const payload = {
+      iss: 'https://securetoken.google.com/' + config.FIREBASE_PROJECT_ID,
+      aud: config.FIREBASE_PROJECT_ID,
+      sub: uid,
+      exp: now + 3600,
+      iat: now - 5,
+      auth_time: now - 5,
+      firebase: { sign_in_provider: 'password' },
+    };
+    const token = 'test.' + Buffer.from(JSON.stringify(payload)).toString('base64url') + '.signature';
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(
+        JSON.stringify({ users: [{ localId: uid, displayName: 'Old Name', email: 'su@example.com' }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ))
+      .mockResolvedValueOnce(new Response(
+        JSON.stringify({ localId: uid, displayName: 'New Name' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ))
+      .mockResolvedValueOnce(new Response(
+        JSON.stringify({ users: [{ localId: uid, displayName: 'New Name', email: 'su@example.com' }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const auth = new FirebaseAuth(config, {
+      verify: async (value) => JSON.parse(Buffer.from(value.split('.')[1]!, 'base64url').toString()),
+    } as FirebaseIdTokens);
+
+    expect((await auth.verify(token, true)).displayName).toBe('Old Name');
+    await auth.updateDisplayName(token, 'New Name');
+    const [updateUrl, updateInit] = fetchMock.mock.calls[1] as unknown as [URL, RequestInit];
+    expect(updateUrl.pathname).toBe('/v1/accounts:update');
+    expect(JSON.parse(String(updateInit.body))).toEqual({
+      idToken: token,
+      displayName: 'New Name',
+      returnSecureToken: false,
+    });
+    expect((await auth.verify(token, true)).displayName).toBe('New Name');
   });
 });

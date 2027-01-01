@@ -82,3 +82,10 @@ export function wrongChoiceForBlank(answer: string): string {
 export function sortNatural(values: string[]): string[] {
   return [...values].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 }
+
+export function isEnglishSubject(
+  subject?: { curriculumSubject?: CurriculumSubject | null; name?: string | null } | null,
+): boolean {
+  if (!subject) return false;
+  return subject.curriculumSubject === 'ENGLISH' || /\benglish\b/i.test(subject.name ?? '');
+}

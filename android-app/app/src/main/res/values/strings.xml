@@ -801,4 +801,18 @@
     <string name="custom_achievements_title">ပြိုင်ပွဲ ဆုတံဆိပ်နှင့် အောင်မြင်မှုများ</string>
     <string name="custom_notes_empty_subject">ဤဘာသာရပ်အတွက် ထုတ်ပြန်ထားသော မှတ်စု မရှိသေးပါ။</string>
     <string name="custom_notes_default_subtitle">G10 – G12 မှတ်စုများ</string>
+    <string name="crop_profile_photo_title">ပရိုဖိုင်ပုံ ချိန်ညှိရန်</string>
+    <string name="crop_profile_photo_hint">ပုံကို ဆွဲရွှေ့ပြီး ချဲ့/ချုံ့၍ ချိန်ညှိပါ</string>
+    <string name="crop_zoom">ချဲ့/ချုံ့ရန်</string>
+    <string name="crop_reset">မူလအတိုင်း</string>
+    <string name="crop_save_photo">ပုံသိမ်းမည်</string>
+    <string name="change_display_name">အမည်ပြောင်းရန်</string>
+    <string name="display_name_label">ပြသမည့် အမည်</string>
+    <string name="display_name_hint">အနည်းဆုံး %1$d လုံး၊ အများဆုံး %2$d လုံး</string>
+    <string name="display_name_counter">%1$d / %2$d</string>
+    <string name="display_name_too_short">အမည်ကို အနည်းဆုံး စာလုံး %1$d လုံး ထည့်ပါ</string>
+    <string name="display_name_too_long">အမည်ကို အများဆုံး စာလုံး %1$d လုံးအထိသာ ထည့်နိုင်ပါသည်</string>
+    <string name="display_name_no_at">အမည်တွင် @ မထည့်ပါနှင့်</string>
+    <string name="display_name_save_error">အမည် ပြောင်း၍မရပါ။ ပြန်စမ်းကြည့်ပါ။</string>
+    <string name="display_name_saved">အမည် ပြောင်းပြီးပါပြီ</string>
 </resources>

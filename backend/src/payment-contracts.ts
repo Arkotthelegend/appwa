@@ -15,8 +15,18 @@ export const snapshot = scopeFields.safeExtend({
   name: line(120), sku: packCode, durationDays: z.number().int().min(1).max(3650).nullable(),
   descriptionMm: note(1000), descriptionEn: note(1000), priceMmk: mmk,
 });
-export const product = snapshot.safeExtend({ isActive: z.boolean(), removeImage: z.literal(true).optional() });
+export const product = snapshot.safeExtend({
+  sortOrder: z.number().int().min(0).max(9999).default(100),
+  isActive: z.boolean(),
+  removeImage: z.literal(true).optional(),
+});
 export const productUpdate = product.safeExtend({ version: z.number().int().positive() });
+export const productReorder = z.strictObject({
+  orderedIds: z.array(id).min(1).max(250),
+}).refine((value) => new Set(value.orderedIds).size === value.orderedIds.length, {
+  path: ['orderedIds'],
+  message: 'Duplicate package IDs are not allowed',
+});
 export const draft = z.strictObject({ productId: id, requestId: id, version: z.number().int().positive() });
 const timestamp = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
 const reference = line(80).transform((value) => value.normalize('NFKC').toUpperCase().replace(/[\s-]/gu, ''))

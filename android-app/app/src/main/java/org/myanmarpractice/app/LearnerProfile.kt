@@ -1,6 +1,7 @@
 package org.myanmarpractice.app
 
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -24,15 +25,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
@@ -58,23 +63,64 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.io.IOException
 
 @Composable
 internal fun LearnerProfile(state: PracticeState, vm: PracticeViewModel) {
     val resolver = LocalContext.current.applicationContext.contentResolver
+    var pendingCropUri by remember { mutableStateOf<Uri?>(null) }
+    var cropBitmap by remember { mutableStateOf<Bitmap?>(null) }
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-        uri?.let { vm.uploadProfilePhoto(resolver, it) }
+        if (uri != null) pendingCropUri = uri
     }
+
+    LaunchedEffect(pendingCropUri) {
+        val uri = pendingCropUri ?: return@LaunchedEffect
+        val decoded = try {
+            loadProfilePhotoForCrop(resolver, uri)
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
+        if (decoded == null) {
+            pendingCropUri = null
+            vm.reportInvalidProfilePhoto()
+        } else {
+            cropBitmap = decoded
+        }
+    }
+
     LearnerProfileCard(
         state = state,
         choosePhoto = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
         removePhoto = vm::removeProfilePhoto,
         retryPhoto = vm::refreshProfilePhoto,
+        updateDisplayName = vm::updateDisplayName,
+        clearDisplayNameFeedback = vm::clearDisplayNameFeedback,
     )
     LearnerCustomAchievementsCard(state.customRewards)
     LearningProfileCard(state, vm)
+
+    val bitmapToCrop = cropBitmap
+    if (bitmapToCrop != null) {
+        ProfilePhotoCropDialog(
+            bitmap = bitmapToCrop,
+            busy = state.profilePhotoBusy,
+            onDismiss = {
+                pendingCropUri = null
+                cropBitmap = null
+            },
+            onConfirm = { crop ->
+                vm.uploadCroppedProfilePhoto(bitmapToCrop, crop)
+                pendingCropUri = null
+                cropBitmap = null
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -319,16 +365,25 @@ private fun CurriculumSelectorForm(
 
 @Composable
 internal fun LearnerProfileCard(
-    state: PracticeState, choosePhoto: () -> Unit, removePhoto: () -> Unit, retryPhoto: () -> Unit,
+    state: PracticeState,
+    choosePhoto: () -> Unit,
+    removePhoto: () -> Unit,
+    retryPhoto: () -> Unit,
+    updateDisplayName: (String, () -> Unit) -> Unit = { _, _ -> },
+    clearDisplayNameFeedback: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     var confirmRemoval by rememberSaveable(state.account?.id) { mutableStateOf(false) }
+    var editingName by rememberSaveable(state.account?.id) { mutableStateOf(false) }
+    var nameDraft by rememberSaveable(state.account?.id) { mutableStateOf("") }
+    var localNameError by rememberSaveable(state.account?.id) { mutableStateOf<Int?>(null) }
     val summary = state.summary
     val photo = state.profilePhoto
     var showPhoto by remember(state.account?.id, photo?.bitmap) { mutableStateOf(false) }
     val enabled = state.account != null && !state.offline && !state.profilePhotoBusy && !state.busy
+    val nameEnabled = state.account != null && !state.offline && !state.busy && !state.displayNameSaving
     val name = state.account?.displayName?.trim().orEmpty()
     val accent = if (colors.isReedDark) ReedPalette.DarkPrimary else ReedPalette.Primary
     val premium = state.access?.access == "PREMIUM"
@@ -406,8 +461,38 @@ internal fun LearnerProfileCard(
                 }
             }
 
-            // ── Profile photo controls ───────────────────────────
+            // ── Display name & profile photo controls ────────────
             Column(Modifier.fillMaxWidth().padding(horizontal = ReedLayout.inset, vertical = ReedLayout.gap)) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                        .clickable(enabled = nameEnabled, role = Role.Button) {
+                            clearDisplayNameFeedback()
+                            localNameError = null
+                            nameDraft = name.take(DISPLAY_NAME_MAX_LENGTH)
+                            editingName = true
+                        }
+                        .padding(vertical = ReedLayout.gap)
+                        .semantics(mergeDescendants = true) {},
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(ReedLayout.groupGap),
+                ) {
+                    Text(
+                        stringResource(R.string.change_display_name),
+                        Modifier.weight(1f),
+                        style = type.bodyLarge,
+                        color = if (nameEnabled) colors.onSurface else colors.onSurfaceVariant,
+                    )
+                    NavigationChevron()
+                }
+                state.displayNameNotice?.let { noticeRes ->
+                    Text(
+                        stringResource(noticeRes),
+                        Modifier.padding(bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        style = type.bodySmall,
+                        color = colors.primary,
+                    )
+                }
+                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.6f))
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 56.dp)
                         .clickable(enabled = enabled, role = Role.Button, onClick = choosePhoto)
@@ -458,6 +543,72 @@ internal fun LearnerProfileCard(
     if (showPhoto && photo != null) {
         val label = stringResource(R.string.profile_photo)
         StudyImagePreview(photo.bitmap, title = label, description = label, onDismiss = { showPhoto = false })
+    }
+
+    if (editingName) {
+        val normalized = normalizeDisplayName(nameDraft)
+        val activeError = localNameError ?: state.displayNameError
+        val submitName = {
+            val validation = when {
+                normalized.length < DISPLAY_NAME_MIN_LENGTH -> R.string.display_name_too_short
+                normalized.length > DISPLAY_NAME_MAX_LENGTH -> R.string.display_name_too_long
+                normalized.contains('@') -> R.string.display_name_no_at
+                else -> null
+            }
+            if (validation != null) {
+                localNameError = validation
+            } else {
+                localNameError = null
+                updateDisplayName(normalized) { editingName = false }
+            }
+        }
+        StudyDialog(
+            onDismissRequest = { if (!state.displayNameSaving) editingName = false },
+            title = { Text(stringResource(R.string.change_display_name)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = nameDraft,
+                        onValueChange = { raw ->
+                            val cleaned = raw.replace('\n', ' ').replace('\r', ' ').take(DISPLAY_NAME_MAX_LENGTH)
+                            nameDraft = cleaned
+                            localNameError = null
+                            if (state.displayNameError != null) clearDisplayNameFeedback()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.displayNameSaving,
+                        singleLine = true,
+                        isError = activeError != null,
+                        label = { Text(stringResource(R.string.display_name_label)) },
+                        supportingText = {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                val helper = when (activeError) {
+                                    R.string.display_name_too_short -> stringResource(activeError, DISPLAY_NAME_MIN_LENGTH)
+                                    R.string.display_name_too_long -> stringResource(activeError, DISPLAY_NAME_MAX_LENGTH)
+                                    null -> stringResource(R.string.display_name_hint, DISPLAY_NAME_MIN_LENGTH, DISPLAY_NAME_MAX_LENGTH)
+                                    else -> stringResource(activeError)
+                                }
+                                Text(helper, Modifier.weight(1f))
+                                Text(stringResource(R.string.display_name_counter, nameDraft.length, DISPLAY_NAME_MAX_LENGTH))
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { if (!state.displayNameSaving) submitName() }),
+                    )
+                    if (state.displayNameSaving) LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !state.displayNameSaving, onClick = submitName) {
+                    Text(stringResource(R.string.save_changes))
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !state.displayNameSaving, onClick = { editingName = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 
     if (confirmRemoval) {

@@ -32,7 +32,7 @@ Reed checks for an active exam first. Practice, statistics, history and Daily Ex
 On **Today**, directly below the **Today’s practice** card, tap **Choose a subject** to see subjects for your saved grade and combination. To change either, tap your photo and open **Learning Profile → Change**. Complete setup if prompted on first use.
 
 1. Choose a subject, then tap one chapter or unit. Grade 12 current practice omits Mathematics Chapter 2 and Economics Chapter 6. Past questions and earlier results remain available.
-2. Select **Multiple Choice (MCQ)**, **True / False**, **Select multiple answers** or **Fill in the Blank** where available. Mathematics skips this step when only MCQ is available. For typed blanks enter the full word or phrase, including any initial letter in the prompt.
+2. Select **Multiple Choice (MCQ)**, **True / False**, **Select multiple answers**, **Initial Letter** (for English typed prompts), or **Fill in the Blank** (for other subjects) where available. Mathematics skips this step when only MCQ is available. For typed blanks / Initial Letter items, enter the complete expected word or phrase.
 3. Choose **Whole chapter** or one listed subsection such as **1.1**, **1.2** or a named Myanmar lesson. Only sections containing accessible questions of the chosen type appear. Whole chapter includes questions without a subsection too.
 4. Check the session size and tap **Start practice**. Reed uses the available questions up to 50 per session. Back lets you revise one step at a time.
 
@@ -103,7 +103,9 @@ The leaderboard puts your rank and score together. On the first page, **Top rank
 
 On the Payments tab, the wallet card shows the selected recipient’s name above the recipient number. Verify both before transferring. **Copy** copies only the number.
 
-Open **Account → Profile → Add profile photo** (အကောင့် → ကိုယ်ရေးအချက်အလက် → ကိုယ်ရေးပုံ ထည့်ရန်) and pick an image. Reed saves a centered square crop to your account. Tap the profile picture to open it. Pinch or use **+** and **−** to zoom, and drag to move around the enlarged photo. Double-tap to zoom in or return to the full image. Tap **Close** (ပိတ်ရန်) or use Android Back to return to your profile. A photo already displayed on the profile can also be viewed offline. Use **Change profile photo** (ကိုယ်ရေးပုံ ပြောင်းရန်) to replace it or **Remove photo** (ပုံ ဖယ်ရန်) and confirm to restore the default icon. Connect to the internet to load or update the photo.
+Open **Account → Profile → Add profile photo** (အကောင့် → ကိုယ်ရေးအချက်အလက် → ကိုယ်ရေးပုံ ထည့်ရန်) and pick an image. Drag and pinch/slide to zoom inside the circular cropper, then tap **Save photo** (ပုံသိမ်းမည်) to upload your chosen square crop (or **Reset** to recenter). Tap the profile picture to open it. Pinch or use **+** and **−** to zoom, and drag to move around the enlarged photo. Double-tap to zoom in or return to the full image. Tap **Close** (ပိတ်ရန်) or use Android Back to return to your profile. A photo already displayed on the profile can also be viewed offline. Use **Change profile photo** (ကိုယ်ရေးပုံ ပြောင်းရန်) to replace it or **Remove photo** (ပုံ ဖယ်ရန်) and confirm to restore the default icon. Connect to the internet to load or update the photo.
+
+Use **Change display name** (အမည်ပြောင်းရန်) on the Profile card while online to update your learner name (**2 to 30 characters**, no `@`). The updated name syncs to Firebase Auth and `UserRating` standings; finalized immutable Daily Exam entries keep the name recorded at exam time.
 
 New and replacement photos are private. This build has no ranking photo switch. If a photo was already shared, replace or remove it to hide it when rankings refresh. [Leaderboard refresh behavior](LEADERBOARDS.md)
 

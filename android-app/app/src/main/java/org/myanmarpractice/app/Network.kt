@@ -21,6 +21,7 @@ import retrofit2.http.GET
 import retrofit2.http.HTTP
 import retrofit2.http.Header
 import retrofit2.http.Multipart
+import retrofit2.http.PATCH
 import retrofit2.http.Part
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -57,6 +58,15 @@ data class CurriculumProfile(
     val curriculumUpdatedAt: String? = null,
     val curriculumRequired: Boolean = true,
 )
+const val DISPLAY_NAME_MIN_LENGTH = 2
+const val DISPLAY_NAME_MAX_LENGTH = 30
+
+internal fun normalizeDisplayName(raw: String): String =
+    raw.replace(Regex("[\\p{Cc}\\p{Cf}]"), "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+
+data class UpdateDisplayNameRequest(val displayName: String)
 data class UpdateCurriculumRequest(val schoolGrade: String, val subjectCombination: String)
 data class DeleteAccountRequest(val confirm: Boolean = true)
 data class DeleteAccountResponse(val deleted: Boolean = false)
@@ -213,6 +223,12 @@ interface PracticeApi {
 
     @GET("v1/me")
     suspend fun account(@Header("Authorization") bearer: String): Account
+
+    @PATCH("v1/me")
+    suspend fun updateDisplayName(
+        @Header("Authorization") bearer: String,
+        @Body input: UpdateDisplayNameRequest,
+    ): Account
 
     @HTTP(method = "DELETE", path = "v1/me", hasBody = true)
     suspend fun deleteAccount(
@@ -543,7 +559,7 @@ class SessionStore @Inject constructor(
             if (register) throw SignInRejected(R.string.registration_finish_sign_in, error)
             throw error
         }
-        val displayName = account.displayName ?: login.email?.substringBefore('@')?.take(100)
+        val displayName = account.displayName ?: login.email?.substringBefore('@')?.take(DISPLAY_NAME_MAX_LENGTH)
         val verifiedAccount = account.copy(displayName = displayName)
         activate(login.idToken, login.expiresIn, SavedCredentials(login.refreshToken, login.localId, verifiedAccount))
         return verifiedAccount

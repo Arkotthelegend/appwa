@@ -244,6 +244,10 @@ export interface Translations {
   fillBlankAnswerPlaceholder: string;
   fillBlankAnswerHelp: string;
   fillBlankPreviewLabel: string;
+  initialLetterAnswerLabel: string;
+  initialLetterAnswerPlaceholder: string;
+  initialLetterAnswerHelp: string;
+  initialLetterPreviewLabel: string;
   subsectionLabel: string;
   subsectionPlaceholder: string;
   subsectionHelp: string;
@@ -527,6 +531,10 @@ const translations: Record<Language, Translations> = {
     fillBlankAnswerPlaceholder: 'ဥပမာ - spores',
     fillBlankAnswerHelp: 'လေ့လာသူများ ရိုက်ဖြေရမည့် စကားလုံး သို့မဟုတ် စကားစုအပြည့်ကို ထည့်ပါ။',
     fillBlankPreviewLabel: 'ရိုက်ဖြေရမည့် အဖြေမှန်',
+    initialLetterAnswerLabel: 'အဖြေမှန် စကားလုံး (Initial Letter)',
+    initialLetterAnswerPlaceholder: 'ဥပမာ - biodiversity',
+    initialLetterAnswerHelp: 'လေ့လာသူများ Initial Letter မေးခွန်းအတွက် စကားလုံးအပြည့် ရိုက်ဖြေရမည့် အဖြေမှန်ကို ထည့်ပါ။',
+    initialLetterPreviewLabel: 'ရိုက်ဖြေရမည့် Initial Letter အဖြေမှန်',
     subsectionLabel: 'အပိုင်းခွဲ (Subsection)',
     subsectionPlaceholder: 'ဥပမာ - 1.2',
     subsectionHelp: 'အခန်းအောက်ရှိ အပိုင်းခွဲ ရွေးပါ သို့မဟုတ် အသစ်ရိုက်ထည့်ပါ။',
@@ -799,6 +807,10 @@ const translations: Record<Language, Translations> = {
     fillBlankAnswerPlaceholder: 'e.g. spores',
     fillBlankAnswerHelp: 'Learners type this exact word or phrase in practice mode.',
     fillBlankPreviewLabel: 'Expected typed answer',
+    initialLetterAnswerLabel: 'Correct word (Initial Letter)',
+    initialLetterAnswerPlaceholder: 'e.g. biodiversity',
+    initialLetterAnswerHelp: 'Learners type the complete word matching the initial-letter prompt.',
+    initialLetterPreviewLabel: 'Expected Initial Letter answer',
     subsectionLabel: 'Subsection',
     subsectionPlaceholder: 'e.g. 1.2',
     subsectionHelp: 'Pick an existing subsection for this chapter or type a new one.',
@@ -951,6 +963,7 @@ interface I18nContextValue {
   statusText: Record<Status, string>;
   typeText: Record<QuestionType, string>;
   effectiveTypeText: Record<EffectiveQuestionType, string>;
+  effectiveTypeLabel: (type: EffectiveQuestionType, english?: boolean) => string;
   difficultyText: Record<Difficulty, string>;
   reportReason: Record<string, string>;
   reportStatus: Record<string, string>;
@@ -1018,6 +1031,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     statusText: localizedStatusText[lang],
     typeText: localizedTypeText[lang],
     effectiveTypeText: localizedEffectiveTypeText[lang],
+    effectiveTypeLabel: (type, english = false) =>
+      type === 'FILL_BLANK' && english ? 'Initial Letter' : localizedEffectiveTypeText[lang][type],
     difficultyText: localizedDifficultyText[lang],
     reportReason: localizedReportReason[lang],
     reportStatus: localizedReportStatus[lang],

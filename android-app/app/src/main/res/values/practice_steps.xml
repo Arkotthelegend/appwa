@@ -8,7 +8,9 @@
     <string name="practice_tf">မှား / မှန်</string>
     <string name="practice_multiple">အဖြေမှန်များ ရွေးပါ</string>
     <string name="practice_blank">ကွက်လပ်ဖြည့်</string>
+    <string name="practice_initial_letter">Initial Letter</string>
     <string name="blank_answer">စကားလုံး သို့မဟုတ် စကားစု အပြည့်ရေးပါ</string>
+    <string name="initial_letter_answer">Initial Letter စကားလုံးအပြည့်ရေးပါ</string>
     <string name="practice_size">ယခု လေ့ကျင့်မည့် မေးခွန်း %1$d ခု</string>
     <string name="grammar_locked">ကိုယ်တိုင်ဖြေဆိုရန် Premium အပြည့် လိုအပ်ပါသည်။ အင်တာနက်ချိတ်ပြီး ပြန်စစ်ပါ။</string>
     <string name="exam_remind">သတိပေးရန်</string>

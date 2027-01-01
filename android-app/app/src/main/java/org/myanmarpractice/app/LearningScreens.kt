@@ -1242,9 +1242,11 @@ internal fun LearningQuestion(run: LearningRun, state: PracticeState, vm: Practi
                 }
                 val selected = if (exam || item.feedback != null) item.selectedIds.toSet() else run.draft
                 if (!exam && item.revision.fillBlank && item.feedback == null) {
+                    val activeSubject = session.subject ?: state.setup.subject
+                    val answerLabel = if (activeSubject.isEnglishSubject()) R.string.initial_letter_answer else R.string.blank_answer
                     androidx.compose.material3.OutlinedTextField(value = run.typed, onValueChange = vm::typeAnswer,
                         modifier = Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
-                        label = { Text(stringResource(R.string.blank_answer)) })
+                        label = { Text(stringResource(answerLabel)) })
                 } else AnswerChoices(item, selected, enabled && item.feedback == null, animateSelection = !exam, onSelect = vm::select)
                 if (exam) {
                     SwitchRow(stringResource(R.string.mark_for_review), item.marked, enabled, highlight = true) { vm.mark() }

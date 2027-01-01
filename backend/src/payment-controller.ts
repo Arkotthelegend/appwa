@@ -276,6 +276,13 @@ export class PaymentAdminController {
     return stream(await this.payments.packageImage(read(id, product), false));
   }
 
+  @Post('products/reorder')
+  @Requires(p.productManage)
+  @BodyContract(input.productReorder)
+  reorderProducts(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.payments.reorderProducts(user.id, read(input.productReorder, body).orderedIds);
+  }
+
   @Post('products')
   @Requires(p.productManage)
   @BodyContract(input.product)

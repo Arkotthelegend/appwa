@@ -2,6 +2,7 @@ package org.myanmarpractice.app
 
 import android.content.ContentResolver
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.annotation.StringRes
 import android.os.SystemClock
@@ -88,6 +89,9 @@ data class PracticeState(
     val profilePhoto: ProfilePhoto? = null,
     val profilePhotoBusy: Boolean = false,
     @get:StringRes val profilePhotoError: Int? = null,
+    val displayNameSaving: Boolean = false,
+    @get:StringRes val displayNameError: Int? = null,
+    @get:StringRes val displayNameNotice: Int? = null,
     val access: AccountAccess? = null,
     val paymentReferenceUi: PaymentReferenceUi = PaymentReferenceUi(),
     val paymentNotices: List<PaymentNotice> = emptyList(),
@@ -525,6 +529,68 @@ class PracticeViewModel @Inject constructor(
             throw InvalidProfilePhoto()
         }
         repository.uploadProfilePhoto(owner, image)
+    }
+
+    fun uploadCroppedProfilePhoto(source: Bitmap, crop: ProfilePhotoCrop) = requestProfilePhoto(R.string.profile_photo_upload_error) { owner ->
+        val image = try {
+            encodeCroppedProfilePhoto(source, crop)
+        } catch (_: IOException) {
+            throw InvalidProfilePhoto()
+        }
+        repository.uploadProfilePhoto(owner, image)
+    }
+
+    fun reportInvalidProfilePhoto() {
+        mutable.update { it.copy(profilePhotoError = R.string.profile_photo_invalid) }
+    }
+
+    fun clearDisplayNameFeedback() {
+        mutable.update { it.copy(displayNameError = null, displayNameNotice = null) }
+    }
+
+    fun updateDisplayName(rawName: String, onSuccess: () -> Unit = {}) {
+        val current = mutable.value
+        val owner = current.account?.id ?: return
+        if (current.offline || current.busy || current.displayNameSaving) return
+        val normalized = normalizeDisplayName(rawName)
+        val validationError = when {
+            normalized.length < DISPLAY_NAME_MIN_LENGTH -> R.string.display_name_too_short
+            normalized.length > DISPLAY_NAME_MAX_LENGTH -> R.string.display_name_too_long
+            normalized.contains('@') -> R.string.display_name_no_at
+            else -> null
+        }
+        if (validationError != null) {
+            mutable.update { it.copy(displayNameError = validationError, displayNameNotice = null) }
+            return
+        }
+        mutable.update { it.copy(displayNameSaving = true, displayNameError = null, displayNameNotice = null) }
+        viewModelScope.launch {
+            try {
+                val updated = repository.updateDisplayName(owner, normalized)
+                mutable.update {
+                    if (it.account?.id == owner) {
+                        it.copy(account = updated, displayNameSaving = false, displayNameNotice = R.string.display_name_saved)
+                    } else it
+                }
+                onSuccess()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: SignInRequired) {
+                if (mutable.value.account?.id == owner && repository.localAccount() == null) {
+                    reset()
+                    mutable.update { it.copy(error = R.string.sign_in_again) }
+                } else {
+                    mutable.update { if (it.account?.id == owner) it.copy(displayNameSaving = false) else it }
+                }
+            } catch (error: Exception) {
+                val httpError = error as? HttpException
+                httpError?.response()?.errorBody()?.close()
+                val message = if (httpError?.code() == 429) R.string.rate_limited else R.string.display_name_save_error
+                mutable.update {
+                    if (it.account?.id == owner) it.copy(displayNameSaving = false, displayNameError = message) else it
+                }
+            }
+        }
     }
 
     fun removeProfilePhoto() = requestProfilePhoto(R.string.profile_photo_remove_error) {

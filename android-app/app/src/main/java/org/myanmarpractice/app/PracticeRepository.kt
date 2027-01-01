@@ -115,6 +115,22 @@ class PracticeRepository @Inject constructor(
         sessions.authorized(ownerId) { api.deleteAccount(it) }
     }
 
+    suspend fun updateDisplayName(ownerId: String, displayName: String): Account {
+        val account = sessions.authorized(ownerId) {
+            api.updateDisplayName(it, UpdateDisplayNameRequest(displayName))
+        }
+        val current = sessions.localAccount() ?: Account(ownerId, displayName)
+        val updated = current.copy(
+            displayName = account.displayName ?: displayName,
+            schoolGrade = account.schoolGrade ?: current.schoolGrade,
+            subjectCombination = account.subjectCombination ?: current.subjectCombination,
+            curriculumUpdatedAt = account.curriculumUpdatedAt ?: current.curriculumUpdatedAt,
+            curriculumRequired = account.curriculumRequired,
+        )
+        sessions.updateSavedAccount(updated)
+        return updated
+    }
+
     suspend fun updateCurriculum(ownerId: String, grade: SchoolGrade, combination: SubjectCombination): Account {
         val profile = sessions.authorized(ownerId) {
             api.updateCurriculum(it, UpdateCurriculumRequest(grade.wire, combination.wire))

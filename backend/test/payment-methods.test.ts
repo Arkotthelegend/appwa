@@ -5,7 +5,7 @@ import type { Database } from '../src/database';
 import { OfflineCursors } from '../src/offline-cursors';
 import { Payments } from '../src/payments';
 import { Entitlements } from '../src/entitlements';
-import { entitlementQuery, recipient, recipientUpdate } from '../src/payment-contracts';
+import { entitlementQuery, product, productReorder, recipient, recipientUpdate } from '../src/payment-contracts';
 
 it('keeps legacy options on KPay and binds Wave submissions to the signed Wave recipient', async () => {
   const owner = randomUUID();
@@ -96,4 +96,53 @@ it('accepts name/email search q in entitlementQuery and Entitlements.list', asyn
   const userId = randomUUID();
   await service.list(userId, 0, 'ignored');
   expect(findMany.mock.calls[1]![0].where).toEqual({ userId });
+});
+
+it('orders premium packages by sortOrder and supports reordering without duplicates', async () => {
+  const actor = randomUUID();
+  const idA = randomUUID();
+  const idB = randomUUID();
+  const idC = randomUUID();
+
+  expect(product.parse({
+    sku: 'M1', name: '1 Month', priceMmk: 3000, durationDays: 30,
+    scope: 'ALL', scopeKey: null, descriptionMm: 'MM', descriptionEn: 'EN', isActive: true,
+  }).sortOrder).toBe(100);
+  expect(productReorder.safeParse({ orderedIds: [idA, idA] }).success).toBe(false);
+  expect(productReorder.safeParse({ orderedIds: [idA, idB, idC] }).success).toBe(true);
+
+  const findMany = vi.fn().mockImplementation(async ({ where }: { where?: { id?: { in: string[] } } }) => {
+    if (where?.id?.in) return where.id.in.map((id) => ({ id }));
+    return [
+      { id: idB, sku: 'M1', sortOrder: 10, image: null },
+      { id: idC, sku: 'M3', sortOrder: 20, image: null },
+      { id: idA, sku: 'M13', sortOrder: 30, image: null },
+    ];
+  });
+  const update = vi.fn().mockResolvedValue({});
+  const auditCreate = vi.fn();
+  const db = {
+    serializable: (work: (tx: Database) => unknown) => work(db),
+    userRole: { findMany: async () => [{ roleCode: 'SUPER_ADMIN', role: { permissions: [{ permissionCode: 'product.manage' }] } }] },
+    premiumProduct: { findMany, update },
+    paymentAuditLog: { create: auditCreate },
+  } as unknown as Database;
+  const service = new Payments(db, {} as never, { now: async () => new Date() } as never, {} as never, new OfflineCursors(db));
+
+  await service.products(false);
+  expect(findMany.mock.calls[0]![0].orderBy).toEqual([
+    { sortOrder: 'asc' },
+    { durationDays: { sort: 'asc', nulls: 'last' } },
+    { priceMmk: 'asc' },
+    { sku: 'asc' },
+  ]);
+
+  const reordered = await service.reorderProducts(actor, [idB, idC, idA]);
+  expect(update.mock.calls.map(([args]) => [args.where.id, args.data.sortOrder])).toEqual([
+    [idB, 10],
+    [idC, 20],
+    [idA, 30],
+  ]);
+  expect(reordered.map((row) => row.id)).toEqual([idB, idC, idA]);
+  expect(auditCreate).toHaveBeenCalledTimes(1);
 });

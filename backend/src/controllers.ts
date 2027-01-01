@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Delete, Get, Header, Inject, Param, Patch, Post, Put, Query, ServiceUnavailableException,
+  Body, Controller, Delete, Get, Header, HttpException, Inject, Param, Patch, Post, Put, Query, ServiceUnavailableException,
   StreamableFile, UploadedFile, UseGuards, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -10,7 +10,10 @@ import { AccountDeletion } from './account-deletion';
 import { Administration } from './administration';
 import { Assets, imageUploadLimits, type UploadedImage } from './assets';
 import { audit } from './audit';
-import { Access, AuthGuard, BearerToken, codesFor, CurrentUser, type Identity, PermissionGuard, requireCode, Requires, RequiresAny } from './auth';
+import {
+  Access, AuthGuard, BearerToken, codesFor, CurrentUser, DISPLAY_NAME_MAX_LENGTH, DISPLAY_NAME_MIN_LENGTH,
+  FirebaseAuth, type Identity, normalizeDisplayName, PermissionGuard, requireCode, Requires, RequiresAny,
+} from './auth';
 import { BodyContract, topicInput, practiceSubjectQuery, read, startInput, subjectInput, subjectPatchInput } from './contracts';
 import { applicabilityFor, Curriculum, curriculumInput } from './curriculum';
 import { Database } from './database';
@@ -47,17 +50,28 @@ export class HealthController {
 }
 
 const deleteMeInput = z.strictObject({ confirm: z.literal(true) });
+const displayNameInput = z.strictObject({
+  displayName: z.string()
+    .transform(normalizeDisplayName)
+    .refine((value) => value.length >= DISPLAY_NAME_MIN_LENGTH, `Display name must be at least ${DISPLAY_NAME_MIN_LENGTH} characters`)
+    .refine((value) => value.length <= DISPLAY_NAME_MAX_LENGTH, `Display name must be at most ${DISPLAY_NAME_MAX_LENGTH} characters`)
+    .refine((value) => !value.includes('@'), 'Display name cannot contain @'),
+});
 
 @ApiTags('identity')
 @ApiBearerAuth()
 @UseGuards(AuthGuard)
 @Controller('v1')
 export class IdentityController {
+  private nameRateMinute = 0;
+  private readonly nameRateCounts = new Map<string, number>();
+
   constructor(
     @Inject(Access) private readonly access: Access,
     @Inject(Database) private readonly db: Database,
     @Inject(Curriculum) private readonly curriculum: Curriculum,
     @Inject(AccountDeletion) private readonly accountDeletion: AccountDeletion,
+    @Inject(FirebaseAuth) private readonly firebaseAuth: FirebaseAuth,
   ) {}
 
   @Get('me')
@@ -69,6 +83,35 @@ export class IdentityController {
       this.curriculum.getProfile(this.db, user.id),
     ]);
     return { id: user.id, displayName: user.displayName ?? null, ...staff, ...profile };
+  }
+
+  @Patch('me')
+  @BodyContract(displayNameInput)
+  async updateMe(@CurrentUser() user: Identity, @BearerToken() token: string, @Body() body: unknown) {
+    const minute = Math.floor(Date.now() / 60_000);
+    if (minute !== this.nameRateMinute) {
+      this.nameRateMinute = minute;
+      this.nameRateCounts.clear();
+    }
+    const previous = this.nameRateCounts.get(user.id) ?? 0;
+    if (previous >= 10 || (previous === 0 && this.nameRateCounts.size >= 4096)) {
+      throw new HttpException('Too many display name updates. Retry shortly.', 429);
+    }
+    this.nameRateCounts.set(user.id, previous + 1);
+
+    const { displayName } = read(displayNameInput, body);
+    await this.firebaseAuth.updateDisplayName(token, displayName);
+    await this.db.$transaction(async (tx) => {
+      await tx.appUser.update({ where: { id: user.id }, data: { displayName } });
+      await tx.userRating.updateMany({ where: { userId: user.id }, data: { displayName } });
+    });
+    const [staff, profile] = await Promise.all([
+      user.permissions !== undefined
+        ? Promise.resolve({ permissions: user.permissions, superadmin: user.superadmin === true })
+        : this.access.staff(user.id),
+      this.curriculum.getProfile(this.db, user.id),
+    ]);
+    return { id: user.id, displayName, ...staff, ...profile };
   }
 
   @Delete('me')

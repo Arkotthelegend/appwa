@@ -76,7 +76,7 @@ For Android, the login screen offers **Create account** when Email/Password is e
 
 ## Render Admin update
 
-The existing Render targets are [Reed API](https://reed-v0z7.onrender.com) and [Reed Admin](https://reed-admin.onrender.com). Verify migration status against the hosted database, then deploy the API before the Admin CMS. The Admin build uses the ticket-detail route and updated queue filters. Verify the new API responds before deploying Admin. [Admin API](API.md)
+The existing Render targets are [Reed API](https://reed-qj0p.onrender.com) and [Reed Admin](https://reed-admin-syuu.onrender.com). Verify migration status against the hosted database, then deploy the API before the Admin CMS. The Admin build uses the ticket-detail route and updated queue filters. Verify the new API responds before deploying Admin. [Admin API](API.md)
 
 For the account activity release, verify a hosted database backup and apply `20261119000000_account_activity` through Prisma before deploying the API and then Render Admin. The current Docker image starts the API directly. Confirm the counts and directory access with designated staff and learner accounts. [Account activity guide](ADMIN_CMS.md#account-activity-and-directory)
 

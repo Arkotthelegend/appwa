@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const apiBase = (process.env.REED_API_URL || 'https://reed-v0z7.onrender.com').replace(/\/+$/, '');
+const apiBase = (process.env.REED_API_URL || 'https://reed-qj0p.onrender.com').replace(/\/+$/, '');
 const token = process.env.REED_ADMIN_TOKEN;
 const output = process.argv[2] || 'android-app/app/src/main/assets/chapter1_bundle.json';
 

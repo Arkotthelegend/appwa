@@ -1,5 +1,16 @@
 # Reed development roadmap
 
+## Client infrastructure handover & Reed v1.0.9 build, January 1, 2027
+
+Migrated hosting ownership and active endpoints to the client's accounts with zero database schema changes or data loss:
+- **GitHub & Daily Exam scheduler (`Arkotthelegend/appwa`):** Pushed `main` (`138af68`) to `https://github.com/Arkotthelegend/appwa.git`, configured Actions secrets `REED_API_URL` (`https://reed-qj0p.onrender.com`) and `DAILY_EXAM_SCHEDULER_SECRET`, disabled the old `Daily Exam Autonomous Scheduler` workflow on `AungPhyoeNaing/reed`, and verified a live manual dispatch on `Arkotthelegend/appwa` (run `#2` `53133190732` succeeded in `2s` with `{"skipped":false,"eventDate":"2027-01-01","configEnabled":true,"preparedToday":[],"preparedTomorrow":[],"expiredEntriesCount":0,"finalizedOccurrences":[]}` after cold-start run `#1` `53132251390` woke the Free instance).
+- **Supabase (`gfdyftldrsvsqchrucnx`, `ap-southeast-1`):** Transferred project `reed` from `AungPhyoeNaing's Org` to `slenaepic221@gmail.com's Org` (Owner: `slenaepic221@gmail.com`, Administrator: `apnkta@gmail.com`) without changing database URLs or project ref.
+- **Client Render services (`slenaepic221@gmail.com`, `My Workspace`):**
+  - **API (`reed`, `srv-dcroj8lckfvc73djhq6g`):** Deployed `https://reed-qj0p.onrender.com` (Docker, Singapore, Free, health check `/health`, Auto-Deploy `Off`, `18` env vars migrated with deduplicated `CORS_ORIGINS` including `https://reed-admin-syuu.onrender.com`; deploy `dep-dcroku4s728c73dfv1g0`, `Live`). Live probes returned `/health/ready` `200 {"status":"ok"}` and unauthenticated `/v1/subjects` `401`.
+  - **Admin Static Site (`reed-admin`, `srv-dcrokl2jnfac739i86h0`):** Deployed `https://reed-admin-syuu.onrender.com` (`VITE_API_URL=https://reed-qj0p.onrender.com`, Auto-Deploy `Off`; deploy `dep-dcroklajnfac739i87g0`, `Live`, HTTP `200`).
+- **Firebase (`reed-774b9`, Spark plan):** Confirmed both `apnkta@gmail.com` and `slenaepic221@gmail.com` hold **Owner** role. Added `reed-admin-syuu.onrender.com` and `reed-774b9-payment.web.app` to Authorized domains (`6` total). Rebuilt and deployed both Hosting sites against `https://reed-qj0p.onrender.com`: `https://reed-774b9.web.app` (`200`) and `https://reed-774b9-payment.web.app` (`200`).
+- **Signed `Reed-1.0.9.apk` (`versionCode=10`, ready for OTA upload):** Built locally from `138af68` targeting `https://reed-qj0p.onrender.com/` (`APPLICATION_ID=org.reedlearning.app`, `FIREBASE_TELEMETRY_AVAILABLE=true`, `IN_APP_APK_UPDATE=true`, `KPAY_REFERENCE_SUBMISSION=true`). Saved at `C:\Users\stephen\.reed-signing\direct-release-1.0.9\Reed-1.0.9.apk` (`7,214,505` bytes, SHA-256 `6346f8e0ce5a5e82c0f7b6ea6d0607e0c4d1760ace71b1dd6571cd129a309d62`; `apksigner` v2 verified cert SHA-256 `d6931e614b59b7dcc14a410f45d4ddb6d74599cc3fdab7a5cf77d3d558f70ecd`). Upload to release storage and publish in **Admin → App settings → App updates** before retiring the old Render service.
+
 ## Shared server-side LRU cache & Bundled Free Chapter 1 (v1.0.8), December 31, 2026
 
 Implemented both Render/Supabase load- and cost-reduction optimizations with zero database schema migrations:

@@ -17,7 +17,7 @@ To include **Continue with Google**, set `PRACTICE_GOOGLE_WEB_CLIENT_ID` after r
 For a hosted debug APK to install on a phone, pass the Render origin as a command-line Gradle property so it takes precedence over the developer's loopback setting. With the hosted Firebase project and key configured locally, run this example from `android-app` and use a version code at least as high as the installed debug build.
 
 ~~~powershell
-.\gradlew.bat '-PPRACTICE_API_DEBUG=https://reed-v0z7.onrender.com' '-PPRACTICE_VERSION_CODE=28' '-PPRACTICE_VERSION_NAME=0.1.27' :app:testDebugUnitTest :app:assembleDebug
+.\gradlew.bat '-PPRACTICE_API_DEBUG=https://reed-qj0p.onrender.com' '-PPRACTICE_VERSION_CODE=28' '-PPRACTICE_VERSION_NAME=0.1.27' :app:testDebugUnitTest :app:assembleDebug
 ~~~
 
 Before installing, verify the generated debug `BuildConfig.API_URL` is the hosted HTTPS origin and that the Firebase project and API key are present. Keep a separately named copy of the verified APK because both debug configurations write to `app/build/outputs/apk/debug/app-debug.apk`.
@@ -43,7 +43,7 @@ Run **Platform CI** manually from the release candidate commit with signed beta 
 The `release` variant (`org.reedlearning.app`) enables R8 code shrinking, resource shrinking, and obfuscation using [proguard-rules.pro](../android-app/app/proguard-rules.pro) (keeping Gson DTO field names, Retrofit interfaces, Room entities/DAOs, and Hilt/WorkManager workers), full KPay/Wave payments, and in-app OTA APK self-updates (`REQUEST_INSTALL_PACKAGES` + `FileProvider`). To sign a local direct release APK, set all four settings together: `PRACTICE_RELEASE_KEYSTORE`, `PRACTICE_RELEASE_STORE_PASSWORD`, `PRACTICE_RELEASE_KEY_ALIAS`, and `PRACTICE_RELEASE_KEY_PASSWORD`. Build the APK with:
 
 ~~~powershell
-.\gradlew.bat '-PPRACTICE_API_RELEASE=https://reed-v0z7.onrender.com' '-PPRACTICE_VERSION_CODE=1' '-PPRACTICE_VERSION_NAME=1.0.0' :app:assembleRelease
+.\gradlew.bat '-PPRACTICE_API_RELEASE=https://reed-qj0p.onrender.com' '-PPRACTICE_VERSION_CODE=1' '-PPRACTICE_VERSION_NAME=1.0.0' :app:assembleRelease
 ~~~
 
 The APK is written to `app/build/outputs/apk/release/app-release.apk` and the R8 mapping file to `app/build/outputs/mapping/release/mapping.txt`. Compute its SHA-256 checksum (`Get-FileHash -Algorithm SHA256`), upload the APK to HTTPS object/release storage, and publish the version/URL/SHA-256 in **Admin → Administration → App updates**.

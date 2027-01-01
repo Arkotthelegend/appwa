@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  Filter,
+  Search,
   RotateCcw,
   Plus,
   Send,
@@ -23,9 +23,12 @@ import {
 import { Button } from './components/ui/button';
 import { useI18n } from './i18n';
 import { pickSearch, type QueueLocation } from './adminLocation';
+import { QuestionHierarchyBrowser } from './QuestionHierarchyBrowser';
+import type { NewQuestionDefaults } from './QuestionEditor';
+import { effectiveQuestionType, extractSubsection, type EffectiveQuestionType } from './questionFormat';
 
 const queues = ['DRAFT', 'IN_REVIEW', 'CHANGES_REQUESTED', 'APPROVED', 'PUBLISHED', 'ARCHIVED'] as const;
-const filterKeys = ['q', 'status', 'subjectId', 'topicId', 'type', 'difficulty', 'tag', 'readiness', 'schoolGrade', 'combination', 'bank'] as const;
+const filterKeys = ['q', 'status', 'curriculumSubject', 'schoolGrade', 'subjectId', 'topicId', 'type', 'subsection', 'readiness', 'bank'] as const;
 const batchLimit = 200;
 const batchActions = {
   submit: { label: 'batchSubmitBtn', complete: 'batchSubmittedNotice', confirm: null, icon: Send },
@@ -55,14 +58,13 @@ export function QuestionRegister({
   locked: boolean;
   selectedId?: string;
   revisionKey: number;
-  onNew: () => void;
+  onNew: (defaults?: NewQuestionDefaults) => void;
   onOpen: (id: string) => void;
   onBatch: () => void;
 }) {
-  const { t, statusText, typeText, difficultyText, lang, localize } = useI18n();
+  const { t, statusText, effectiveTypeText, lang, localize } = useI18n();
   const filters = pickSearch(search, filterKeys);
-  const [draftFilters, setDraftFilters] = useState(filters);
-  const moreFilters = useRef<HTMLDetailsElement>(null);
+  const [searchDraft, setSearchDraft] = useState(filters.q ?? '');
   const [list, setList] = useState<QuestionList>({ items: [], next: null });
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -105,38 +107,31 @@ export function QuestionRegister({
   }, [filterPath, revisionKey, retry]);
 
   useEffect(() => {
-    setDraftFilters(filters);
-    if (moreFilters.current && (filters.subjectId || filters.topicId || filters.type || filters.difficulty || filters.tag || filters.schoolGrade || filters.combination || filters.bank)) {
-      moreFilters.current.open = true;
-    }
-  }, [filterPath]);
+    setSearchDraft(filters.q ?? '');
+  }, [filters.q]);
 
-  function filter(event: FormEvent) {
+  function submitSearch(event: FormEvent) {
     event.preventDefault();
     setNotice('');
-    updateSearch(Object.fromEntries(filterKeys.map(key => [key, draftFilters[key]?.trim()])));
+    updateSearch({ q: searchDraft.trim() || undefined });
   }
 
-  function edit(key: string, value: string) {
-    setDraftFilters((previous) => ({ ...previous, [key]: value, ...(key === 'subjectId' && { topicId: '' }) }));
+  function applyHierarchy(patch: Record<string, string | undefined>) {
+    setNotice('');
+    updateSearch(patch);
   }
 
   function openQueue(status: Status | '') {
-    const selectQueue = (previous: Record<string, string>) => ({
-      ...previous, status, ...(status !== 'DRAFT' && { readiness: '' }),
-    });
     setNotice('');
-    setDraftFilters(selectQueue);
-    updateSearch(selectQueue(filters));
+    updateSearch({ status: status || undefined, ...(status !== 'DRAFT' && { readiness: undefined }) });
   }
 
   function clearFilters() {
-    setDraftFilters({});
+    setSearchDraft('');
     updateSearch(Object.fromEntries(filterKeys.map(key => [key, undefined])));
     setNotice('');
   }
 
-  const advancedCount = ['subjectId', 'topicId', 'type', 'difficulty', 'tag', 'schoolGrade', 'combination', 'bank'].filter(key => filters[key]).length;
   const hasFilters = Object.values(filters).some(Boolean);
 
   async function more() {
@@ -178,7 +173,6 @@ export function QuestionRegister({
     }
   }
 
-  const subjectTopics = catalog.find(({ id }) => id === draftFilters.subjectId)?.topics ?? [];
   const readinessLabels = { ready: t('readyDrafts'), needs_explanation: t('missingExplanation'), assigned: t('assignedDrafts') };
   const action = filters.status === 'IN_REVIEW' ? 'approve' : filters.status === 'APPROVED' ? 'publish' : 'submit';
   const batch = batchActions[action];
@@ -216,130 +210,74 @@ export function QuestionRegister({
         </div>
         {can('question.create') && <div className="actions">
           <Button size="sm" disabled={locked || batching || !Object.keys(topics).length}
-            id="register-new-question" onClick={onNew}>
+            id="register-new-question" onClick={() => onNew({
+              topicId: filters.topicId || undefined,
+              effectiveType: (filters.type as EffectiveQuestionType | undefined) || undefined,
+              subsection: filters.subsection || undefined,
+            })}>
             <Plus className="w-4 h-4" aria-hidden="true" />
             {t('newQuestionBtn')}
           </Button>
         </div>}
       </div>
-      <form onSubmit={filter} className="stack question-filters" autoComplete="off">
-        <fieldset className="filter-grid" disabled={locked || busy}>
-          <label>
-            <span>{t('searchLabel')}</span>
-            <div className="relative">
+      <div className="stack question-filters">
+        <form onSubmit={submitSearch} className="question-search-bar" autoComplete="off">
+          <fieldset className="question-search-fields" disabled={locked || busy}>
+            <label className="flex-1 min-w-[14rem]">
+              <span className="sr-only">{t('searchLabel')}</span>
               <input
                 type="search"
                 name="q"
                 maxLength={120}
                 placeholder={t('searchPlaceholder')}
-                value={draftFilters.q ?? ''}
-                onChange={(event) => edit('q', event.target.value)}
+                value={searchDraft}
+                onChange={(event) => setSearchDraft(event.target.value)}
               />
+            </label>
+
+            {filters.status === 'DRAFT' && (
+              <label className="min-w-[11rem]">
+                <span className="sr-only">{t('draftReadiness')}</span>
+                <select
+                  aria-label={t('draftReadiness')}
+                  value={filters.readiness ?? ''}
+                  onChange={(event) => applyHierarchy({ readiness: event.target.value || undefined })}
+                >
+                  <option value="">{t('draftReadiness')}: {t('allOption')}</option>
+                  {Object.entries(readinessLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+            )}
+
+            <div className="actions">
+              <Button type="submit" size="sm" variant="outline" disabled={locked || busy} className="gap-1.5">
+                <Search className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t('searchAccountsButton')}</span>
+              </Button>
+              {(hasFilters || searchDraft.trim()) && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={locked || busy}
+                  className="gap-1.5 text-slate-500"
+                  onClick={clearFilters}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t('clearFilterBtn')}</span>
+                </Button>
+              )}
             </div>
-          </label>
-
-          {filters.status === 'DRAFT' && <label><span>{t('draftReadiness')}</span>
-            <select value={draftFilters.readiness ?? ''} onChange={(event) => edit('readiness', event.target.value)}>
-              <option value="">{t('allOption')}</option>
-              {Object.entries(readinessLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>}
-        </fieldset>
-
-        <details className="question-more-filters" ref={moreFilters}>
-          <summary>{t('moreQuestionFilters')}{advancedCount > 0 && <span className="filter-count"> ({advancedCount})</span>}</summary>
-          <fieldset className="filter-grid" disabled={locked || busy}>
-            <label><span>{t('subjectLabel')}</span>
-              <select value={draftFilters.subjectId ?? ''} onChange={(event) => edit('subjectId', event.target.value)}>
-                <option value="">{t('allOption')}</option>
-                {catalog.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-              </select>
-            </label>
-            {subjectTopics.length > 0 && <label><span>{t('filterTopic')}</span>
-              <select value={draftFilters.topicId ?? ''} onChange={(event) => edit('topicId', event.target.value)}>
-                <option value="">{t('allOption')}</option>
-                {subjectTopics.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-              </select>
-            </label>}
-            <label>
-              <span>{t('typeLabel')}</span>
-              <select value={draftFilters.type ?? ''} onChange={(event) => edit('type', event.target.value)}>
-                <option value="">{t('allOption')}</option>
-                {Object.entries(typeText).map(([value, text]) => (
-                  <option key={value} value={value}>
-                    {text}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>{t('difficultyLabel')}</span>
-              <select value={draftFilters.difficulty ?? ''} onChange={(event) => edit('difficulty', event.target.value)}>
-                <option value="">{t('allOption')}</option>
-                {Object.entries(difficultyText).map(([value, text]) => (
-                  <option key={value} value={value}>
-                    {text}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              <span>{t('tagLabel')}</span>
-              <input
-                maxLength={45}
-                name="tag"
-                placeholder={t('tagPlaceholder')}
-                value={draftFilters.tag ?? ''}
-                onChange={(event) => edit('tag', event.target.value)}
-              />
-            </label>
-            <label>
-              <span>{localize('အတန်း')}</span>
-              <select value={draftFilters.schoolGrade ?? ''} onChange={(event) => edit('schoolGrade', event.target.value)}>
-                <option value="">{t('allOption')}</option>
-                <option value="G10">Grade 10</option>
-                <option value="G11">Grade 11</option>
-                <option value="G12">Grade 12</option>
-              </select>
-            </label>
-            <label>
-              <span>{localize('ဘာသာတွဲ')}</span>
-              <select value={draftFilters.combination ?? ''} onChange={(event) => edit('combination', event.target.value)}>
-                <option value="">{t('allOption')}</option>
-                <option value="BIO">BIO</option>
-                <option value="ECO">ECO</option>
-              </select>
-            </label>
-            {can('competition.manage') && <label>
-              <span>{localize('မေးခွန်းဘဏ်')}</span>
-              <select value={draftFilters.bank ?? ''} onChange={(event) => edit('bank', event.target.value)}>
-                <option value="">{t('allOption')}</option>
-                <option value="PUBLIC">{localize('ပုံမှန် လေ့ကျင့်မှု')}</option>
-                <option value="RANKED">{localize('အဆင့်သတ်မှတ် ပြိုင်ပွဲ')}</option>
-              </select>
-            </label>}
           </fieldset>
-        </details>
+        </form>
 
-        <div className="actions question-filter-tools">
-          <Button type="submit" size="sm" variant="outline" disabled={locked || busy} className="gap-1.5">
-            <Filter className="w-3.5 h-3.5" />
-            <span>{t('filterBtn')}</span>
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={locked || busy || (!hasFilters && !Object.values(draftFilters).some(Boolean))}
-            className="gap-1.5 text-slate-500"
-            onClick={clearFilters}
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>{t('clearFilterBtn')}</span>
-          </Button>
-        </div>
-      </form>
+        <QuestionHierarchyBrowser
+          catalog={catalog}
+          filters={filters}
+          disabled={locked || busy}
+          onChange={applyHierarchy}
+        />
+      </div>
 
       {notice && (
         <div className="notice flex items-center gap-2" ref={noticeTarget} tabIndex={-1} role="status">
@@ -402,6 +340,8 @@ export function QuestionRegister({
         <ul className={selectableCount ? 'question-list is-batchable' : 'question-list'}>
           {list.items.map((item) => {
             const batchable = eligibleIds.has(item.questionId);
+            const effType = effectiveQuestionType(item.type, item.tags);
+            const sub = extractSubsection(item.tags);
 
             return (
               <li key={item.questionId} className="register-row group">
@@ -435,11 +375,13 @@ export function QuestionRegister({
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700">
                       {topics[item.topicId] || item.topicId}
                     </span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">
-                      {typeText[item.type] || item.type}
-                    </span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">
-                      {difficultyText[item.difficulty] || item.difficulty}
+                    {sub && (
+                      <span className="subsection-badge">
+                        {sub}
+                      </span>
+                    )}
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${effType === 'FILL_BLANK' ? 'type-badge-fill-blank' : 'bg-slate-100 text-slate-600'}`}>
+                      {effectiveTypeText[effType]}
                     </span>
                     {!filters.status && <span className={'status ' + item.status}>
                       {statusText[item.status] || item.status}

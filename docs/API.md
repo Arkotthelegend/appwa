@@ -168,12 +168,12 @@ List endpoints that use `offset` return `items` and a nullable `next` offset. Re
 | `GET /v1/admin/dashboard` | Subject and question counts, revision totals by status, operational triage alerts (`pendingPayments`, `openTickets`, `unavailableDailyExams`), and account activity (excludes soft-deleted accounts) |
 
 Support endpoints (`/v1/support/context`, `/v1/support/faqs`, and `/v1/support/chat`) accept an optional `X-Reed-Distribution` header (`play` or `beta`, defaulting to `beta`). When set to `play`, responses omit external payment instructions (KPay, Wave, Buy Premium, private Android beta), suppress `OPEN_KPAY_PAYMENTS` notices, and return neutral consumption-only status wording.
-| `GET /v1/admin/catalog` | Subjects ordered by `sortOrder` then name, their topics, and published question counts (`publishedPublicCount`, `publishedRankedCount`) |
+| `GET /v1/admin/catalog` | Subjects ordered by `sortOrder` then name, their topics (ordered by `chapterNumber` then name, each with active non-archived `questionCount`, `typeCounts`, `subsections`, and `subsectionsByType`), and published question counts (`publishedPublicCount`, `publishedRankedCount`). Respects the caller's ranked-bank access. |
 | `POST /v1/admin/subjects` | Create a subject with `{ name }` |
 | `PATCH /v1/admin/subjects/:subjectId` | Rename a subject |
 | `POST /v1/admin/subjects/:subjectId/topics` | Create a topic with `{ name }` |
 | `PATCH /v1/admin/topics/:topicId` | Rename a topic |
-| `GET /v1/admin/questions?after=<UUID>` | Page of up to 50 questions and the next cursor |
+| `GET /v1/admin/questions?after=<UUID>` | Page of up to 50 questions and the next cursor. Supports `type=SINGLE_CHOICE\|FILL_BLANK\|TRUE_FALSE\|MULTIPLE_CHOICE` (`FILL_BLANK` matches `SINGLE_CHOICE` tagged `fill-blank`; `SINGLE_CHOICE` excludes `fill-blank`), `subsection=<value>` (matches `subsection:<value>` tag), `curriculumSubject`, `schoolGrade`, `subjectId`, `topicId`, `status`, `q`, `readiness`, `bank`, plus legacy `difficulty`, `tag`, and `combination`. |
 | `GET /v1/admin/questions/:questionId` | Latest revision, including draft options and grading key |
 | `POST /v1/admin/questions` | Create a draft |
 | `PUT /v1/admin/questions/:questionId` | Save full Phase 1 draft fields with its current `version` |

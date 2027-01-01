@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { api, auth, message, type Dashboard, type Revision, type Subject } from './api';
 import type { SearchChanges } from './adminLocation';
+import type { NewQuestionDefaults } from './QuestionEditor';
 import { Button } from './components/ui/button';
 import { githubImportLabels } from './githubImportLabels';
 import { AdminLoading } from './AdminLoading';
@@ -258,6 +259,7 @@ function Workspace({
   const page = search.get('desk') ?? 'dashboard';
   const [navOpen, setNavOpen] = useState(false);
   const [loadedEditor, setEditor] = useState<Revision>();
+  const [newQuestionDefaults, setNewQuestionDefaults] = useState<NewQuestionDefaults>();
   const dirtyEditor = useRef(false);
   const onDirtyChange = useCallback((dirty: boolean) => { dirtyEditor.current = dirty; }, []);
   const [revisionKey, setRevisionKey] = useState(0);
@@ -339,13 +341,15 @@ function Workspace({
     setError('');
     setNotice(undefined);
     setEditor(undefined);
+    setNewQuestionDefaults(undefined);
     if (page === 'questions' && !githubImportOpen) updateSearch({ record: id });
     else showPage('questions', { record: id });
   }
 
-  function newQuestion() {
+  function newQuestion(defaults?: NewQuestionDefaults) {
     registerOrigin.current = 'register-new-question';
     setNotice(undefined);
+    setNewQuestionDefaults(defaults);
     if (page === 'questions') updateSearch({ record: 'new' });
     else showPage('questions', { record: 'new' });
   }
@@ -353,6 +357,8 @@ function Workspace({
   function afterChange() {
     setRevisionKey((value) => value + 1);
     dashboardData.invalidate();
+    catalogData.invalidate();
+    if (activePage === 'questions') void catalogData.load(true).catch(() => { /* Keep existing catalog counts on transient failure. */ });
   }
 
   function saved(revision: Revision, warning?: string) {
@@ -667,7 +673,14 @@ function Workspace({
               <div role="status" aria-label={t('loading')} className="h-64 rounded-xl skeleton" />}
             {questionCatalogOpen && catalogData.data && <Catalog catalog={catalog} writable={can('catalog:write')}
               reload={() => catalogData.load(true)}
-              onOpenSubject={canReadQuestions ? (subjectId) => showPage('questions', { subjectId }) : undefined} />}
+              onOpenSubject={canReadQuestions ? (subjectId) => {
+                const matched = catalog.find((s) => s.id === subjectId);
+                showPage('questions', {
+                  subjectId,
+                  curriculumSubject: matched?.curriculumSubject ?? undefined,
+                  schoolGrade: matched?.schoolGrade ?? undefined,
+                });
+              } : undefined} />}
             {githubImportOpen && <GitHubQuestionImport
               catalog={catalog}
               canCatalog={can('catalog:write')}
@@ -703,15 +716,17 @@ function Workspace({
                 key={editor ? editor.questionId + ':' + editor.version : 'new'}
                 revision={editor}
                 initialRanked={record === 'new' && search.get('ranked') === 'true' && can('competition.manage')}
+                initialDefaults={record === 'new' ? newQuestionDefaults : undefined}
                 catalog={catalog}
                 can={can}
                 userId={account.id}
                 superadmin={account.superadmin === true}
                 onSaved={saved}
                 onDirtyChange={onDirtyChange}
-                onReports={(id) => { setEditor(undefined); showPage('support', { view: 'reports', questionId: id }); }}
+                onReports={(id) => { setEditor(undefined); setNewQuestionDefaults(undefined); showPage('support', { view: 'reports', questionId: id }); }}
                 onClose={() => {
                   setEditor(undefined);
+                  setNewQuestionDefaults(undefined);
                   updateSearch({ record: undefined });
                   setNotice(undefined);
                   requestAnimationFrame(() => {

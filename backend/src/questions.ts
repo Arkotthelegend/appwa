@@ -6,6 +6,7 @@ import { read } from './contracts';
 import { Database } from './database';
 import { invalidateCatalogCache } from './catalog-cache';
 import { ALL_CURRICULUM_SUBJECTS, allowedApplicabilities, SCHOOL_GRADES } from './curriculum';
+import { FILL_BLANK_TAG } from './github-import-content';
 import { canApproveQuestion, canPublishQuestion, canSelfApprove, permissions as p, rankedBankAccess } from './permissions';
 import type { z } from 'zod';
 import type { classification as classificationInput } from './payment-contracts';
@@ -80,9 +81,14 @@ export class Questions {
     `;
   }
 
-  async catalog() {
-    const [subjects, counts] = await Promise.all([
-      this.db.subject.findMany({ orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }], include: { topics: { orderBy: { name: 'asc' } } } }),
+  async catalog(actorId?: string) {
+    const showRanked = actorId ? rankedBankAccess(await codesFor(this.db, actorId)) : false;
+    type EffectiveType = 'SINGLE_CHOICE' | 'FILL_BLANK' | 'TRUE_FALSE' | 'MULTIPLE_CHOICE';
+    const [subjects, counts, topicStats] = await Promise.all([
+      this.db.subject.findMany({
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        include: { topics: { orderBy: [{ chapterNumber: 'asc' }, { name: 'asc' }] } },
+      }),
       this.db.$queryRaw<{ subjectId: string; publishedPublicCount: number; publishedRankedCount: number }[]>`
         SELECT t."subjectId",
           count(*) FILTER (WHERE NOT q."rankedOnly")::int AS "publishedPublicCount",
@@ -93,10 +99,74 @@ export class Questions {
         WHERE r.status = 'PUBLISHED'
         GROUP BY t."subjectId"
       `,
+      this.db.$queryRaw<{ topicId: string; effectiveType: EffectiveType; count: number; subsections: string[] }[]>`
+        SELECT
+          r."topicId",
+          CASE
+            WHEN r.type = 'SINGLE_CHOICE' AND ${FILL_BLANK_TAG} = ANY(r.tags) THEN 'FILL_BLANK'
+            ELSE r.type::text
+          END AS "effectiveType",
+          count(DISTINCT q.id)::int AS count,
+          COALESCE(
+            array_agg(DISTINCT substring(t FROM 12)) FILTER (WHERE t LIKE 'subsection:%' AND length(btrim(substring(t FROM 12))) > 0),
+            ARRAY[]::text[]
+          ) AS subsections
+        FROM "Question" q
+        JOIN "QuestionRevision" r ON r.id = q."headRevisionId"
+        LEFT JOIN LATERAL unnest(r.tags) AS t ON true
+        WHERE r.status <> 'ARCHIVED'
+          AND (${showRanked} OR NOT q."rankedOnly")
+        GROUP BY r."topicId", "effectiveType"
+      `,
     ]);
+    const sortNatural = (values: Iterable<string>) => [...values].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    const byTopic = new Map<string, {
+      questionCount: number;
+      typeCounts: Record<EffectiveType, number>;
+      subsections: Set<string>;
+      subsectionsByType: Record<EffectiveType, Set<string>>;
+    }>();
+    for (const stat of topicStats) {
+      let entry = byTopic.get(stat.topicId);
+      if (!entry) {
+        entry = {
+          questionCount: 0,
+          typeCounts: { SINGLE_CHOICE: 0, FILL_BLANK: 0, TRUE_FALSE: 0, MULTIPLE_CHOICE: 0 },
+          subsections: new Set<string>(),
+          subsectionsByType: {
+            SINGLE_CHOICE: new Set<string>(),
+            FILL_BLANK: new Set<string>(),
+            TRUE_FALSE: new Set<string>(),
+            MULTIPLE_CHOICE: new Set<string>(),
+          },
+        };
+        byTopic.set(stat.topicId, entry);
+      }
+      entry.questionCount += stat.count;
+      entry.typeCounts[stat.effectiveType] = (entry.typeCounts[stat.effectiveType] ?? 0) + stat.count;
+      for (const sub of stat.subsections ?? []) {
+        entry.subsections.add(sub);
+        entry.subsectionsByType[stat.effectiveType]?.add(sub);
+      }
+    }
     const bySubject = new Map(counts.map((row) => [row.subjectId, row]));
     return subjects.map((subject) => ({
       ...subject,
+      topics: subject.topics.map((topic) => {
+        const entry = byTopic.get(topic.id);
+        return {
+          ...topic,
+          questionCount: entry?.questionCount ?? 0,
+          typeCounts: entry?.typeCounts ?? { SINGLE_CHOICE: 0, FILL_BLANK: 0, TRUE_FALSE: 0, MULTIPLE_CHOICE: 0 },
+          subsections: entry ? sortNatural(entry.subsections) : [],
+          subsectionsByType: entry ? {
+            SINGLE_CHOICE: sortNatural(entry.subsectionsByType.SINGLE_CHOICE),
+            FILL_BLANK: sortNatural(entry.subsectionsByType.FILL_BLANK),
+            TRUE_FALSE: sortNatural(entry.subsectionsByType.TRUE_FALSE),
+            MULTIPLE_CHOICE: sortNatural(entry.subsectionsByType.MULTIPLE_CHOICE),
+          } : { SINGLE_CHOICE: [], FILL_BLANK: [], TRUE_FALSE: [], MULTIPLE_CHOICE: [] },
+        };
+      }),
       publishedPublicCount: bySubject.get(subject.id)?.publishedPublicCount ?? 0,
       publishedRankedCount: bySubject.get(subject.id)?.publishedRankedCount ?? 0,
     }));
@@ -133,7 +203,7 @@ export class Questions {
   }
 
   async list(query: QuestionQuery, actorId: string) {
-    const { after, q, status, type, difficulty, topicId, subjectId, tag, readiness, schoolGrade, curriculumSubject, combination, bank } = query;
+    const { after, q, status, type, difficulty, topicId, subjectId, tag, subsection, readiness, schoolGrade, curriculumSubject, combination, bank } = query;
     const { permissions: codes, superadmin } = await staffAccessFor(this.db, actorId);
     const showRanked = rankedBankAccess(codes);
     const rankedFilter = !showRanked ? { rankedOnly: false }
@@ -146,6 +216,17 @@ export class Questions {
       ...(combination ? { applicability: { in: allowedApplicabilities(combination) } } : {}),
     };
     const hasCurriculumFilter = Boolean(schoolGrade || curriculumSubject || combination);
+    const headAnd: Prisma.QuestionRevisionWhereInput[] = [];
+    if (type === 'FILL_BLANK') {
+      headAnd.push({ type: 'SINGLE_CHOICE', tags: { has: FILL_BLANK_TAG } });
+    } else if (type === 'SINGLE_CHOICE') {
+      headAnd.push({ type: 'SINGLE_CHOICE', NOT: { tags: { has: FILL_BLANK_TAG } } });
+    } else if (type) {
+      headAnd.push({ type });
+    }
+    if (subsection) headAnd.push({ tags: { has: 'subsection:' + subsection } });
+    if (tag) headAnd.push({ tags: { has: tag } });
+    if (q) headAnd.push({ OR: [{ prompt: { contains: q, mode: 'insensitive' } }, { tags: { has: q } }] });
     const activeAssignment = { status: { in: activeAssignmentStates } };
     const rows = await this.db.question.findMany({
       orderBy: { id: 'asc' }, take: 51,
@@ -154,11 +235,10 @@ export class Questions {
         ...(after ? { id: { gt: after } } : {}),
         ...(readiness && { assignments: readiness === 'assigned' ? { some: activeAssignment } : { none: activeAssignment } }),
         headRevision: { is: {
-          status, type, difficulty, topicId,
+          status, difficulty, topicId,
           ...(readiness === 'needs_explanation' && { explanation: '' }),
           ...((subjectId || hasCurriculumFilter) ? { topic: { ...(subjectId ? { subjectId } : {}), ...(hasCurriculumFilter ? { subject: curriculumFilter } : {}) } } : {}),
-          ...(tag ? { tags: { has: tag } } : {}),
-          ...(q ? { OR: [{ prompt: { contains: q, mode: 'insensitive' } }, { tags: { has: q } }] } : {}),
+          ...(headAnd.length ? { AND: headAnd } : {}),
         } },
       },
       select: { id: true, topicId: true, creatorId: true,

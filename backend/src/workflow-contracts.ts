@@ -69,10 +69,12 @@ export const batchInput = z.strictObject({
   items: z.array(z.strictObject({ questionId: id, version })).min(1).max(200)
     .refine((items) => new Set(items.map((item) => item.questionId)).size === items.length, 'Select each question only once'),
 });
+const adminQuestionType = z.enum(['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE', 'FILL_BLANK']);
 export const questionQuery = z.strictObject({
   after: id.optional(), q: contentText(120).optional(), topicId: id.optional(), subjectId: id.optional(),
-  status: z.enum(RevisionStatus).optional(), type: z.enum(QuestionType).optional(), difficulty: z.enum(Difficulty).optional(),
+  status: z.enum(RevisionStatus).optional(), type: adminQuestionType.optional(), difficulty: z.enum(Difficulty).optional(),
   tag: contentText(45).optional(),
+  subsection: contentText(34).optional(),
   readiness: z.enum(['ready', 'needs_explanation', 'assigned']).optional(),
   schoolGrade: z.enum(SchoolGrade).optional(),
   curriculumSubject: z.enum(CurriculumSubject).optional(),

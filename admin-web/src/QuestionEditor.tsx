@@ -29,6 +29,21 @@ import { AssetPreview, RichText, UploadField } from './ContentPreview';
 import { Button } from './components/ui/button';
 import { RevisionHistory } from './RevisionHistory';
 import { useI18n } from './i18n';
+import {
+  composeQuestionTags,
+  EFFECTIVE_TYPE_ORDER,
+  effectiveQuestionType,
+  extractSubsection,
+  userVisibleTags,
+  wrongChoiceForBlank,
+  type EffectiveQuestionType,
+} from './questionFormat';
+
+export type NewQuestionDefaults = {
+  topicId?: string;
+  effectiveType?: EffectiveQuestionType;
+  subsection?: string;
+};
 
 const defaultChoices = [
   { text: '', isCorrect: true },
@@ -39,13 +54,25 @@ const defaultChoices = [
 const choiceLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const trueFalseChoices = ['မှန်', 'မှား'];
 
-function fields(revision: Revision | null, catalog: Subject[]): FormData {
+function fields(revision: Revision | null, catalog: Subject[], initialDefaults?: NewQuestionDefaults): FormData {
+  const defaultEffType: EffectiveQuestionType = initialDefaults?.effectiveType ?? 'SINGLE_CHOICE';
+  const defaultType: QuestionType = defaultEffType === 'FILL_BLANK' ? 'SINGLE_CHOICE' : defaultEffType;
+  const fallbackTopicId = catalog.find((subject) => subject.topics.length)?.topics[0]?.id ?? '';
+  const validInitialTopic = initialDefaults?.topicId && catalog.some((s) => s.topics.some((t) => t.id === initialDefaults.topicId))
+    ? initialDefaults.topicId
+    : undefined;
   return {
-    topicId: revision?.topicId ?? catalog.find((subject) => subject.topics.length)?.topics[0]?.id ?? '',
+    topicId: revision?.topicId ?? validInitialTopic ?? fallbackTopicId,
     prompt: revision?.prompt ?? '',
     explanation: revision?.explanation ?? '',
-    options: revision?.options.map(({ text, isCorrect }) => ({ text, isCorrect })) ?? defaultChoices,
-    type: revision?.type ?? 'SINGLE_CHOICE',
+    options: revision?.options.map(({ text, isCorrect }) => ({ text, isCorrect }))
+      ?? (defaultType === 'TRUE_FALSE'
+        ? trueFalseChoices.map((text, index) => ({ text, isCorrect: index === 0 }))
+        : defaultChoices.map((choice, index) => ({
+            ...choice,
+            isCorrect: defaultType === 'MULTIPLE_CHOICE' ? index < 2 : index === 0,
+          }))),
+    type: revision?.type ?? defaultType,
     difficulty: revision?.difficulty ?? 'MEDIUM',
     tags: revision?.tags ?? [],
     references: revision?.references ?? [],
@@ -57,6 +84,7 @@ function fields(revision: Revision | null, catalog: Subject[]): FormData {
 export function QuestionEditor({
   revision,
   initialRanked = false,
+  initialDefaults,
   catalog,
   can,
   userId,
@@ -68,6 +96,7 @@ export function QuestionEditor({
 }: {
   revision: Revision | null;
   initialRanked?: boolean;
+  initialDefaults?: NewQuestionDefaults;
   catalog: Subject[];
   can: (permission: string) => boolean;
   userId: string;
@@ -77,10 +106,22 @@ export function QuestionEditor({
   onReports: (questionId: string) => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const { t, lang, statusText, typeText, difficultyText, localize } = useI18n();
+  const { t, lang, statusText, effectiveTypeText, difficultyText, localize } = useI18n();
   const binaryChoices = lang === 'en' ? ['True', 'False'] : trueFalseChoices;
-  const [form, setForm] = useState(() => fields(revision, catalog));
-  const [tags, setTags] = useState(form.tags.join(', '));
+  const [form, setForm] = useState(() => fields(revision, catalog, initialDefaults));
+  const [effectiveType, setEffectiveType] = useState<EffectiveQuestionType>(() =>
+    revision ? effectiveQuestionType(revision.type, revision.tags) : (initialDefaults?.effectiveType ?? 'SINGLE_CHOICE'),
+  );
+  const [blankAnswer, setBlankAnswer] = useState<string>(() => {
+    if (revision && effectiveQuestionType(revision.type, revision.tags) === 'FILL_BLANK') {
+      return revision.options.find((opt) => opt.isCorrect)?.text ?? '';
+    }
+    return '';
+  });
+  const [subsection, setSubsection] = useState<string>(() =>
+    revision ? extractSubsection(revision.tags) : (initialDefaults?.subsection ?? ''),
+  );
+  const [tags, setTags] = useState(() => userVisibleTags(revision?.tags ?? []).join(', '));
   const [refs, setRefs] = useState(form.references.join('\n'));
   const [image, setImage] = useState<ImageAsset | null>(revision?.image ?? null);
   const [explanationImage, setExplanationImage] = useState<ImageAsset | null>(revision?.explanationImage ?? null);
@@ -143,17 +184,46 @@ export function QuestionEditor({
     setDirty(true);
   }
 
-  function changeType(type: QuestionType) {
+  function changeEffectiveType(nextType: EffectiveQuestionType) {
+    const prevType = effectiveType;
+    setEffectiveType(nextType);
+    if (nextType === 'FILL_BLANK') {
+      if (!blankAnswer.trim() && prevType !== 'TRUE_FALSE') {
+        const currentCorrect = form.options.find((opt) => opt.isCorrect)?.text.trim() ?? '';
+        if (currentCorrect && currentCorrect !== '—') {
+          setBlankAnswer(currentCorrect);
+        }
+      }
+      change({ type: 'SINGLE_CHOICE' });
+      return;
+    }
+    if (nextType === 'TRUE_FALSE') {
+      change({
+        type: 'TRUE_FALSE',
+        options: trueFalseChoices.map((text, index) => ({ text, isCorrect: index === 0 })),
+      });
+      return;
+    }
+    if (prevType === 'FILL_BLANK') {
+      const seed = blankAnswer.trim();
+      const nextOptions = defaultChoices.map((choice, index) => ({
+        text: index === 0 && seed ? seed : '',
+        isCorrect: nextType === 'MULTIPLE_CHOICE' ? index < 2 : index === 0,
+      }));
+      change({ type: nextType, options: nextOptions });
+      return;
+    }
     const options =
-      type === 'TRUE_FALSE'
-        ? trueFalseChoices.map((text, index) => ({ text, isCorrect: index === 0 }))
-        : form.type === 'TRUE_FALSE'
-        ? defaultChoices
+      prevType === 'TRUE_FALSE'
+        ? defaultChoices.map((choice, index) => ({
+            ...choice,
+            isCorrect: nextType === 'MULTIPLE_CHOICE' ? index < 2 : index === 0,
+          }))
         : form.options.map((option, index) => ({
             ...option,
-            isCorrect: type === 'MULTIPLE_CHOICE' ? option.isCorrect || index < 2 : index === 0,
+            isCorrect: nextType === 'MULTIPLE_CHOICE' ? option.isCorrect || index < 2 : index === 0,
           }));
-    change({ type, options });
+    change({ type: nextType, options });
   }
 
   function updateChoice(index: number, text?: string) {
@@ -194,24 +264,46 @@ export function QuestionEditor({
     const submitter = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
     const submitForReview = submitter === 'submit-review' || submitter === 'direct-publish';
     const publishDirectly = submitter === 'direct-publish';
-    const normalized = form.options.map((option) => option.text.trim().normalize().toLowerCase());
-    const correct = form.options.filter((option) => option.isCorrect).length;
-    if (
-      !form.prompt.trim() ||
-      normalized.some((text) => !text) ||
-      new Set(normalized).size !== normalized.length ||
-      (form.type === 'MULTIPLE_CHOICE' ? correct < 2 : correct !== 1)
-    ) {
-      setError(
-        lang === 'en'
-          ? 'Fill in every choice with no duplicates and select the required number of correct answers.'
-          : 'အဖြေရွေးချယ်စရာ တစ်ခုစီကို ဖြည့်ပါ။ အဖြေတွေ ထပ်မနေစေဘဲ သတ်မှတ်ထားတဲ့ အရေအတွက်အတိုင်း အဖြေမှန် ရွေးပါ။',
-      );
-      return;
+    let optionsToSave = form.options;
+    let typeToSave: QuestionType = effectiveType === 'FILL_BLANK' ? 'SINGLE_CHOICE' : effectiveType;
+    if (effectiveType === 'FILL_BLANK') {
+      const trimmedAnswer = blankAnswer.trim();
+      if (!form.prompt.trim() || !trimmedAnswer) {
+        setError(
+          lang === 'en'
+            ? 'Enter both the question prompt and the correct answer text.'
+            : 'မေးခွန်းစာသားနှင့် အဖြေမှန်စာသားကို ဖြည့်ပါ။',
+        );
+        return;
+      }
+      optionsToSave = [
+        { text: trimmedAnswer, isCorrect: true },
+        { text: wrongChoiceForBlank(trimmedAnswer), isCorrect: false },
+      ];
+      typeToSave = 'SINGLE_CHOICE';
+    } else {
+      const normalized = form.options.map((option) => option.text.trim().normalize().toLowerCase());
+      const correct = form.options.filter((option) => option.isCorrect).length;
+      if (
+        !form.prompt.trim() ||
+        normalized.some((text) => !text) ||
+        new Set(normalized).size !== normalized.length ||
+        (typeToSave === 'MULTIPLE_CHOICE' ? correct < 2 : correct !== 1)
+      ) {
+        setError(
+          lang === 'en'
+            ? 'Fill in every choice with no duplicates and select the required number of correct answers.'
+            : 'အဖြေရွေးချယ်စရာ တစ်ခုစီကို ဖြည့်ပါ။ အဖြေတွေ ထပ်မနေစေဘဲ သတ်မှတ်ထားတဲ့ အရေအတွက်အတိုင်း အဖြေမှန် ရွေးပါ။',
+        );
+        return;
+      }
     }
+    const manualTags = tags.split(/[,၊]/).map((tag) => tag.trim()).filter(Boolean);
     const input = {
       ...form,
-      tags: tags.split(/[,၊]/).map((tag) => tag.trim()).filter(Boolean),
+      type: typeToSave,
+      options: optionsToSave,
+      tags: composeQuestionTags(manualTags, effectiveType, subsection),
       references: refs.split('\n').map((reference) => reference.trim()).filter(Boolean),
       explanation: form.explanation.trim(),
       changeSummary: form.changeSummary?.trim() || undefined,
@@ -362,28 +454,40 @@ export function QuestionEditor({
           <div className="bg-card p-4 rounded-lg border border-slate-200/80 shadow-2xs stack">
             <RichText text={form.prompt} />
             <AssetPreview image={image} />
-            <div className="grid gap-2 mt-2">
-              {form.options.map((option, index) => (
-                <div
-                  key={index}
-                  className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-sm ${
-                    option.isCorrect
-                      ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900 font-medium'
-                      : 'bg-slate-50 border-slate-200/80 text-slate-700'
-                  }`}
-                >
-                  <span
-                    className={`w-5 h-5 rounded flex items-center justify-center text-xs font-bold ${
-                      option.isCorrect ? 'bg-emerald-50 text-emerald-900' : 'bg-slate-200 text-slate-600'
+            {effectiveType === 'FILL_BLANK' ? (
+              <div className="mt-2 p-3 rounded-lg border bg-emerald-50/80 border-emerald-200 text-emerald-900 text-sm flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                  {t('fillBlankPreviewLabel')}
+                </span>
+                <span className="font-semibold flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{blankAnswer.trim() || t('emptyChoiceNotice')}</span>
+                </span>
+              </div>
+            ) : (
+              <div className="grid gap-2 mt-2">
+                {form.options.map((option, index) => (
+                  <div
+                    key={index}
+                    className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-sm ${
+                      option.isCorrect
+                        ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900 font-medium'
+                        : 'bg-slate-50 border-slate-200/80 text-slate-700'
                     }`}
                   >
-                    {choiceLetters[index] ?? index + 1}
-                  </span>
-                  <span className="flex-1">{(form.type === 'TRUE_FALSE' ? binaryChoices[index] : option.text) || t('emptyChoiceNotice')}</span>
-                  {option.isCorrect && <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
-                </div>
-              ))}
-            </div>
+                    <span
+                      className={`w-5 h-5 rounded flex items-center justify-center text-xs font-bold ${
+                        option.isCorrect ? 'bg-emerald-50 text-emerald-900' : 'bg-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {choiceLetters[index] ?? index + 1}
+                    </span>
+                    <span className="flex-1">{(effectiveType === 'TRUE_FALSE' ? binaryChoices[index] : option.text) || t('emptyChoiceNotice')}</span>
+                    {option.isCorrect && <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
+                  </div>
+                ))}
+              </div>
+            )}
             {form.explanation && (
               <div className="mt-3 pt-3 border-t border-slate-100">
                 <span className="text-xs font-semibold text-slate-500 block mb-1">{t('explanationPreviewLabel')}</span>
@@ -407,6 +511,24 @@ export function QuestionEditor({
       {revision?.question.rankedOnly && (
         <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
           {t('rankedCompetitionNotice')}
+        </div>
+      )}
+
+      {revision && ['PUBLISHED', 'ARCHIVED'].includes(revision.status) && ownerCanEdit && !hasAssignment && (
+        <div className="published-edit-callout" role="status">
+          <p className="text-sm font-medium">
+            {t(revision.status === 'PUBLISHED' ? 'publishedEditBanner' : 'archivedEditBanner')}
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            disabled={busy}
+            onClick={() => transition('revise')}
+            className="gap-1.5 shrink-0"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t('editPublishedBtn')}</span>
+          </Button>
         </div>
       )}
 
@@ -453,28 +575,34 @@ export function QuestionEditor({
             <label>
               <span>{t('questionTypeLabel')}</span>
               <select
-                value={form.type}
-                onChange={(event) => changeType(event.target.value as QuestionType)}
+                value={effectiveType}
+                onChange={(event) => changeEffectiveType(event.target.value as EffectiveQuestionType)}
               >
-                {Object.entries(typeText).map(([value, text]) => (
+                {EFFECTIVE_TYPE_ORDER.map((value) => (
                   <option key={value} value={value}>
-                    {text}
+                    {effectiveTypeText[value]}
                   </option>
                 ))}
               </select>
             </label>
             <label>
-              <span>{t('questionDifficultyLabel')}</span>
-              <select
-                value={form.difficulty}
-                onChange={(event) => change({ difficulty: event.target.value as FormData['difficulty'] })}
-              >
-                {Object.entries(difficultyText).map(([value, text]) => (
-                  <option key={value} value={value}>
-                    {text}
-                  </option>
+              <span>{t('subsectionLabel')}</span>
+              <input
+                list="editor-subsection-suggestions"
+                maxLength={34}
+                placeholder={t('subsectionPlaceholder')}
+                value={subsection}
+                onChange={(event) => {
+                  setSubsection(event.target.value);
+                  setDirty(true);
+                }}
+              />
+              <datalist id="editor-subsection-suggestions">
+                {(catalog.flatMap((s) => s.topics).find((topic) => topic.id === form.topicId)?.subsections ?? []).map((sub) => (
+                  <option key={sub} value={sub} />
                 ))}
-              </select>
+              </datalist>
+              <small className="text-xs text-slate-500">{t('subsectionHelp')}</small>
             </label>
           </div>
 
@@ -518,12 +646,28 @@ export function QuestionEditor({
             />
           )}
 
-          {/* Choices Options Builder */}
+          {/* Choices or Fill-in-the-Blank Answer */}
+          {effectiveType === 'FILL_BLANK' ? (
+            <label className="fill-blank-answer-box">
+              <span className="font-semibold">{t('fillBlankAnswerLabel')}</span>
+              <input
+                required
+                maxLength={400}
+                placeholder={t('fillBlankAnswerPlaceholder')}
+                value={blankAnswer}
+                onChange={(event) => {
+                  setBlankAnswer(event.target.value);
+                  setDirty(true);
+                }}
+              />
+              <small className="text-xs text-slate-500">{t('fillBlankAnswerHelp')}</small>
+            </label>
+          ) : (
           <fieldset className="choices">
             <div className="flex items-center justify-between pb-1">
               <legend className="text-sm font-semibold text-slate-800">{t('answerChoicesLegend')}</legend>
               <span className="text-xs text-slate-500">
-                {form.type === 'MULTIPLE_CHOICE' ? t('multipleChoiceHelp') : t('singleChoiceHelp')}
+                {effectiveType === 'MULTIPLE_CHOICE' ? t('multipleChoiceHelp') : t('singleChoiceHelp')}
               </span>
             </div>
 
@@ -533,7 +677,7 @@ export function QuestionEditor({
                 <div className={`choice ${option.isCorrect ? 'correct' : ''}`} key={index}>
                   <div className="flex items-center gap-2">
                     <input
-                      type={form.type === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'}
+                      type={effectiveType === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'}
                       name="correct"
                       checked={option.isCorrect}
                       aria-label={'Option ' + (index + 1) + ' correct'}
@@ -543,14 +687,14 @@ export function QuestionEditor({
                   </div>
                   <input
                     aria-label={'Option ' + (index + 1)}
-                    value={form.type === 'TRUE_FALSE' ? binaryChoices[index] : option.text}
+                    value={effectiveType === 'TRUE_FALSE' ? binaryChoices[index] : option.text}
                     required
                     maxLength={400}
                     placeholder={t('choicePlaceholder', { letter })}
-                    readOnly={form.type === 'TRUE_FALSE'}
+                    readOnly={effectiveType === 'TRUE_FALSE'}
                     onChange={(event) => updateChoice(index, event.target.value)}
                   />
-                  {editable && form.type !== 'TRUE_FALSE' && (
+                  {editable && effectiveType !== 'TRUE_FALSE' && (
                     <Button
                       type="button"
                       variant="ghost"
@@ -567,7 +711,7 @@ export function QuestionEditor({
               );
             })}
 
-            {editable && form.type !== 'TRUE_FALSE' && (
+            {editable && effectiveType !== 'TRUE_FALSE' && (
               <Button
                 type="button"
                 variant="outline"
@@ -581,6 +725,7 @@ export function QuestionEditor({
               </Button>
             )}
           </fieldset>
+          )}
 
           <label>
             <div className="flex items-center justify-between">
@@ -608,50 +753,73 @@ export function QuestionEditor({
             />
           )}
 
-          <div className="field-grid">
-            <label>
-              <span>{t('tagsLabel')}</span>
-              {form.type === 'SINGLE_CHOICE' && <small className="block">
-                {lang === 'en' ? 'For typed practice, add the fill-blank tag and mark the full word or phrase as correct.'
-                  : 'စကားလုံးအပြည့် ရိုက်ဖြေစေရန် fill-blank tag ထည့်ပါ။ အဖြေမှန်တွင် စကားလုံးအပြည့်ရေးပါ။'}
-              </small>}
-              <input
-                maxLength={560}
-                placeholder={t('tagsPlaceholder')}
-                value={tags}
-                onChange={(event) => {
-                  setTags(event.target.value);
-                  setDirty(true);
-                }}
-              />
-            </label>
+          <details className="inline-box question-optional-fields">
+            <summary>
+              {t('optionalFieldsLabel')}
+              {(tags.trim() || refs.trim()) && (
+                <span className="hierarchy-count ml-2">
+                  {[tags.trim() ? tags.split(/[,၊]/).filter((v) => v.trim()).length : 0,
+                    refs.trim() ? refs.split('\n').filter((v) => v.trim()).length : 0].reduce((a, b) => a + b, 0)}
+                </span>
+              )}
+            </summary>
+            <div className="stack mt-3">
+              <div className="field-grid">
+                <label>
+                  <span>{t('questionDifficultyLabel')}</span>
+                  <select
+                    value={form.difficulty}
+                    onChange={(event) => change({ difficulty: event.target.value as FormData['difficulty'] })}
+                  >
+                    {Object.entries(difficultyText).map(([value, text]) => (
+                      <option key={value} value={value}>
+                        {text}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-            {editable && (
+                {editable && (
+                  <label>
+                    <span>{t('changeSummaryLabel')}</span>
+                    <input
+                      maxLength={400}
+                      placeholder={t('changeSummaryPlaceholder')}
+                      value={form.changeSummary ?? ''}
+                      onChange={(event) => change({ changeSummary: event.target.value })}
+                    />
+                  </label>
+                )}
+              </div>
+
               <label>
-                <span>{t('changeSummaryLabel')}</span>
+                <span>{t('tagsLabel')}</span>
                 <input
-                  maxLength={400}
-                  placeholder={t('changeSummaryPlaceholder')}
-                  value={form.changeSummary ?? ''}
-                  onChange={(event) => change({ changeSummary: event.target.value })}
+                  maxLength={560}
+                  placeholder={t('tagsPlaceholder')}
+                  value={tags}
+                  onChange={(event) => {
+                    setTags(event.target.value);
+                    setDirty(true);
+                  }}
                 />
               </label>
-            )}
-          </div>
 
-          <label>
-            <span>{t('referencesLabel')}</span>
-            <textarea
-              rows={2}
-              maxLength={5010}
-              placeholder={t('referencesPlaceholder')}
-              value={refs}
-              onChange={(event) => {
-                setRefs(event.target.value);
-                setDirty(true);
-              }}
-            />
-          </label>
+              <label>
+                <span>{t('referencesLabel')}</span>
+                <textarea
+                  rows={2}
+                  maxLength={5010}
+                  placeholder={t('referencesPlaceholder')}
+                  value={refs}
+                  onChange={(event) => {
+                    setRefs(event.target.value);
+                    setDirty(true);
+                  }}
+                />
+              </label>
+            </div>
+          </details>
         </fieldset>
         </Details>
 

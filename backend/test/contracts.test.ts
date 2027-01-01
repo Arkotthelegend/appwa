@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { draftInput, questionInput } from '../src/contracts';
 import { gradeChoices, gradeOption } from '../src/practice';
-import { patchInput } from '../src/workflow-contracts';
+import { patchInput, questionQuery } from '../src/workflow-contracts';
 
 const base = {
   topicId: randomUUID(),
@@ -39,6 +39,19 @@ describe('question validation', () => {
   });
   it('preserves unmentioned fields in partial edits', () => {
     expect(patchInput.parse({ version: 2, prompt: ' ပြင်ဆင်ပြီး ' })).toEqual({ version: 2, prompt: 'ပြင်ဆင်ပြီး' });
+  });
+});
+
+describe('admin question query filters', () => {
+  it('accepts FILL_BLANK type and subsection filter', () => {
+    expect(questionQuery.parse({ type: 'FILL_BLANK', subsection: '1.2' })).toEqual({
+      type: 'FILL_BLANK',
+      subsection: '1.2',
+    });
+    expect(questionQuery.parse({ type: 'SINGLE_CHOICE' })).toEqual({ type: 'SINGLE_CHOICE' });
+  });
+  it('rejects overly long subsection filter values', () => {
+    expect(questionQuery.safeParse({ subsection: 'x'.repeat(35) }).success).toBe(false);
   });
 });
 

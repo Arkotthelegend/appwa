@@ -207,7 +207,7 @@ export class AdminController {
 
   @Get('catalog')
   @Requires(p.read)
-  catalog() { return this.questions.catalog(); }
+  catalog(@CurrentUser() user: Identity) { return this.questions.catalog(user.id); }
 
   @Get('catalog/summary')
   @Requires(p.read)

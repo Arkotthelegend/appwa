@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Difficulty, QuestionType, Status } from './api';
+import type { EffectiveQuestionType } from './questionFormat';
 import { localizeAdminCopy, type CopyParameters } from './adminCopy';
 
 export type Language = 'my' | 'en';
@@ -163,6 +164,14 @@ export interface Translations {
   clearSelection: string;
   moreQuestionFilters: string;
   filterTopic: string;
+  browseSubjectLabel: string;
+  browseGradeLabel: string;
+  browseChapterLabel: string;
+  browseTypeLabel: string;
+  browseSubsectionLabel: string;
+  browseOtherSubjects: string;
+  clearPathBtn: string;
+  rankedBankBadge: string;
 
   // Question Editor Studio
   editorEditTitle: string;
@@ -231,6 +240,17 @@ export interface Translations {
   addExplanationBeforeReview: string;
   returnedFeedback: string;
   reviewFields: string;
+  fillBlankAnswerLabel: string;
+  fillBlankAnswerPlaceholder: string;
+  fillBlankAnswerHelp: string;
+  fillBlankPreviewLabel: string;
+  subsectionLabel: string;
+  subsectionPlaceholder: string;
+  subsectionHelp: string;
+  optionalFieldsLabel: string;
+  publishedEditBanner: string;
+  archivedEditBanner: string;
+  editPublishedBtn: string;
 
   // Catalog
   catalogTitle: string;
@@ -426,6 +446,14 @@ const translations: Record<Language, Translations> = {
     clearSelection: 'ရွေးချယ်မှု ဖယ်ရန်',
     moreQuestionFilters: 'နောက်ထပ် စစ်ထုတ်ရန်',
     filterTopic: 'ခေါင်းစဉ်',
+    browseSubjectLabel: 'ဘာသာရပ်',
+    browseGradeLabel: 'အတန်း',
+    browseChapterLabel: 'အခန်း',
+    browseTypeLabel: 'မေးခွန်း အမျိုးအစား',
+    browseSubsectionLabel: 'အပိုင်းခွဲ',
+    browseOtherSubjects: 'အခြား',
+    clearPathBtn: 'ရှင်းရန်',
+    rankedBankBadge: 'ပြိုင်ပွဲ မေးခွန်းဘဏ်',
 
     // Question Editor Studio
     editorEditTitle: 'မေးခွန်း ပြင်ဆင်ရန်',
@@ -495,6 +523,17 @@ const translations: Record<Language, Translations> = {
     addExplanationBeforeReview: 'စစ်ဆေးရန် မပို့ခင် ရှင်းလင်းချက် ဖြည့်ပါ။',
     returnedFeedback: 'ပြင်ဆင်ရန် စစ်ဆေးသူ မှတ်ချက်',
     reviewFields: 'မေးခွန်း အသေးစိတ်',
+    fillBlankAnswerLabel: 'အဖြေမှန် စာသား',
+    fillBlankAnswerPlaceholder: 'ဥပမာ - spores',
+    fillBlankAnswerHelp: 'လေ့လာသူများ ရိုက်ဖြေရမည့် စကားလုံး သို့မဟုတ် စကားစုအပြည့်ကို ထည့်ပါ။',
+    fillBlankPreviewLabel: 'ရိုက်ဖြေရမည့် အဖြေမှန်',
+    subsectionLabel: 'အပိုင်းခွဲ (Subsection)',
+    subsectionPlaceholder: 'ဥပမာ - 1.2',
+    subsectionHelp: 'အခန်းအောက်ရှိ အပိုင်းခွဲ ရွေးပါ သို့မဟုတ် အသစ်ရိုက်ထည့်ပါ။',
+    optionalFieldsLabel: 'အခြားအချက်အလက်များ (မဖြစ်မနေ မလို)',
+    publishedEditBanner: 'ဤမေးခွန်းကို ထုတ်ဝေထားပါသည်။ ပြင်ဆင်ရန် မူကြမ်းအသစ် ဖွင့်ပါ။',
+    archivedEditBanner: 'ဤမေးခွန်းကို မှတ်တမ်းသိမ်းထားပါသည်။ ပြင်ဆင်ရန် မူကြမ်းအသစ် ဖွင့်ပါ။',
+    editPublishedBtn: 'မေးခွန်း ပြင်ဆင်ရန် (မူကြမ်းဖွင့်)',
 
     // Catalog
     catalogTitle: 'ဘာသာရပ်နှင့် ခေါင်းစဉ်များ',
@@ -688,6 +727,14 @@ const translations: Record<Language, Translations> = {
     clearSelection: 'Clear selection',
     moreQuestionFilters: 'More filters',
     filterTopic: 'Topic',
+    browseSubjectLabel: 'Subject',
+    browseGradeLabel: 'Grade',
+    browseChapterLabel: 'Chapter',
+    browseTypeLabel: 'Type',
+    browseSubsectionLabel: 'Subsection',
+    browseOtherSubjects: 'Other',
+    clearPathBtn: 'Clear',
+    rankedBankBadge: 'Ranked bank',
 
     // Question Editor Studio
     editorEditTitle: 'Question Editor',
@@ -748,6 +795,17 @@ const translations: Record<Language, Translations> = {
     addExplanationBeforeReview: 'Add an explanation before submitting for review.',
     returnedFeedback: 'Reviewer feedback',
     reviewFields: 'Question details',
+    fillBlankAnswerLabel: 'Correct answer text',
+    fillBlankAnswerPlaceholder: 'e.g. spores',
+    fillBlankAnswerHelp: 'Learners type this exact word or phrase in practice mode.',
+    fillBlankPreviewLabel: 'Expected typed answer',
+    subsectionLabel: 'Subsection',
+    subsectionPlaceholder: 'e.g. 1.2',
+    subsectionHelp: 'Pick an existing subsection for this chapter or type a new one.',
+    optionalFieldsLabel: 'Optional details',
+    publishedEditBanner: 'This question is live. Open a new draft to make changes.',
+    archivedEditBanner: 'This question is archived. Open a new draft to edit and republish.',
+    editPublishedBtn: 'Edit question (new draft)',
     archiveConfirm: 'Are you sure you want to archive this question and remove it from active practice?',
     unsavedWarning: 'You have unsaved changes. Discard them?',
     assignWriterTitle: 'Assign Explanation Writer',
@@ -812,15 +870,30 @@ export const localizedStatusText: Record<Language, Record<Status, string>> = {
   },
 };
 
+export const localizedEffectiveTypeText: Record<Language, Record<EffectiveQuestionType, string>> = {
+  my: {
+    SINGLE_CHOICE: 'အဖြေမှန် တစ်ခုရွေး (MCQ)',
+    FILL_BLANK: 'ကွက်လပ်ဖြည့်',
+    TRUE_FALSE: 'မှန် / မှား',
+    MULTIPLE_CHOICE: 'အဖြေမှန် အများရွေး',
+  },
+  en: {
+    SINGLE_CHOICE: 'Multiple Choice (MCQ)',
+    FILL_BLANK: 'Fill in the Blank',
+    TRUE_FALSE: 'True / False',
+    MULTIPLE_CHOICE: 'Multi-Select (2+)',
+  },
+};
+
 export const localizedTypeText: Record<Language, Record<QuestionType, string>> = {
   my: {
-    SINGLE_CHOICE: 'အဖြေတစ်ခုရွေး',
-    MULTIPLE_CHOICE: 'အဖြေများရွေး',
+    SINGLE_CHOICE: 'အဖြေမှန် တစ်ခုရွေး (MCQ)',
+    MULTIPLE_CHOICE: 'အဖြေမှန် အများရွေး',
     TRUE_FALSE: 'မှန် / မှား',
   },
   en: {
-    SINGLE_CHOICE: 'Single Choice',
-    MULTIPLE_CHOICE: 'Multiple Choice',
+    SINGLE_CHOICE: 'Multiple Choice (MCQ)',
+    MULTIPLE_CHOICE: 'Multi-Select (2+)',
     TRUE_FALSE: 'True / False',
   },
 };
@@ -877,6 +950,7 @@ interface I18nContextValue {
   t: (key: keyof Translations, params?: Record<string, string | number>) => string;
   statusText: Record<Status, string>;
   typeText: Record<QuestionType, string>;
+  effectiveTypeText: Record<EffectiveQuestionType, string>;
   difficultyText: Record<Difficulty, string>;
   reportReason: Record<string, string>;
   reportStatus: Record<string, string>;
@@ -943,6 +1017,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     t,
     statusText: localizedStatusText[lang],
     typeText: localizedTypeText[lang],
+    effectiveTypeText: localizedEffectiveTypeText[lang],
     difficultyText: localizedDifficultyText[lang],
     reportReason: localizedReportReason[lang],
     reportStatus: localizedReportStatus[lang],

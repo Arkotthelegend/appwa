@@ -105,13 +105,13 @@ Superadmins can use **View accounts** or **Accounts & Audit** in the sidebar. **
 
 ## Questions and approvals
 
-1. Pick a subject and topic, question type and difficulty. Add the Myanmar Unicode stem and answer choices. True/false choices are **မှန်** and **မှား**. Multiple-answer questions require at least two correct options.
-2. Add an explanation, tags, HTTPS references or diagrams as needed. Preview Markdown and KaTeX math in the browser. Use `$x^2$` for inline math and `$$…$$` for display math. Android also recognizes `\(…\)` and `\[…\]` and supports chemistry such as `$\ce{2H2 + O2 -> 2H2O}$` offline. Keep delimiters in the published text. Repeated underscores inside formulas display as a blank. Provide a short alt description for each PNG, JPEG or WebP diagram.
-3. Check for duplicate stems, preview, and save. Review submission and publication work with or without an explanation. You can assign a draft to an explanation writer when needed. The register supports search, filters and batch submission of up to 200 current drafts with version checks.
-4. A reviewer can request changes with a note or approve and publish in one step (**Approve and publish** / **အတည်ပြုပြီး ထုတ်ဝေရန်**). **Superadmin** and **Question Editor** (`question.self_approve`) can approve and publish any revision, including their own edits. **Question Author** (`question.publish_own`) can save, approve, and publish their own created public questions directly without waiting for another reviewer, but cannot edit, approve, or publish other users' questions. To correct a live question, open a new draft. The current publication stays available until the replacement goes live. Use the revision history to compare the snapshots.
+1. Pick a subject and topic, question type (**Multiple Choice (MCQ)**, **Fill in the Blank**, **True / False**, or **Multi-Select (2+)**), and optional **Subsection** (with autocomplete suggestions from the chapter). Add the Myanmar Unicode stem and answer choices. True/false choices are **မှန်** and **မှား**. Multiple-answer questions require at least two correct options. **Fill in the Blank (`ကွက်လပ်ဖြည့်`)** uses a single **Correct answer text** input (stored compatibly as `SINGLE_CHOICE` with the `fill-blank` tag and a placeholder distractor).
+2. Expand **Optional details** for **Difficulty** (defaults to `MEDIUM`), extra **Tags**, **Change summary**, or HTTPS **References**, or attach diagrams as needed. Internal `fill-blank` and `subsection:*` tags are managed by their dedicated fields and hidden from raw tags. Preview Markdown and KaTeX math in the browser. Use `$x^2$` for inline math and `$$…$$` for display math. Android also recognizes `\(…\)` and `\[…\]` and supports chemistry such as `$\ce{2H2 + O2 -> 2H2O}$` offline. Keep delimiters in the published text. Repeated underscores inside formulas display as a blank. Provide a short alt description for each PNG, JPEG or WebP diagram.
+3. Check for duplicate stems, preview, and save. Review submission and publication work with or without an explanation. You can assign a draft to an explanation writer when needed. The register supports instant text search, a hierarchical drill-down browser, and batch submission of up to 200 current drafts with version checks.
+4. A reviewer can request changes with a note or approve and publish in one step (**Approve and publish** / **အတည်ပြုပြီး ထုတ်ဝေရန်**). **Superadmin** and **Question Editor** (`question.self_approve`) can approve and publish any revision, including their own edits. **Question Author** (`question.publish_own`) can save, approve, and publish their own created public questions directly without waiting for another reviewer, but cannot edit, approve, or publish other users' questions. To correct a live or archived question, click **Edit question (new draft)** at the top of the editor. The current publication stays available until the replacement goes live. Use the revision history to compare the snapshots.
 5. Archive to remove the question from new practice. Existing attempts and reports keep their exact revision.
 
-On narrow screens, use the **Question queues** dropdown to switch queues. Open **More filters** for subject, topic, type, difficulty, and tags. The queue can load while subject and topic choices are still being fetched.
+Use the **Hierarchical Browser** directly below Search to narrow questions in one click: **Subject → Grade → Chapter → Type → Subsection**. Live counts reflect non-archived head revisions visible to your role, and clicking **+ New Question** pre-fills the currently selected chapter, question type, and subsection. On narrow screens, use the **Question queues** dropdown to switch status queues. Unused **Difficulty**, **Tag**, **Combination**, and **Question Bank** dropdowns are removed from the default register (links carrying `?bank=RANKED` show a dismissible **Ranked bank** chip).
 
 ### Bulk question actions
 
@@ -126,7 +126,7 @@ Select individual rows or use **Select** to fill the selection from loaded eligi
 
 ## Practice classification
 
-Use the same chapter topic for its subsections. A tag such as `subsection:1.2` or `subsection:ကဗျာ` makes the question available under that section as well as the whole chapter. The importer includes the mapped subsection on new drafts when the complete tag fits the 45-character limit. Check longer labels manually. Existing revisions are unchanged.
+Use the same chapter topic for its subsections. Enter the subsection label (for example `1.2` or `ကဗျာ`) in the dedicated **Subsection** field of the question editor; Reed stores it as `subsection:<value>` so it is available under both the section and the whole chapter. The importer includes the mapped subsection on new drafts when the complete tag fits the 45-character limit. Check longer labels manually. Existing revisions are unchanged.
 
 For Grade 12 past papers, use a separate topic such as **Past Questions — Chapter 1** and the exact tag `past-question`. Preserve the chapter number for access control. The tag separates published past questions from current practice. A title alone does not classify new questions.
 
@@ -191,7 +191,7 @@ Use **Sales by plan** to see purchase counts and MMK totals. Select a plan to se
 ## Curriculum mapping and filters
 
 - **Catalog & Curriculum Matrix (`Questions → Catalog` / `Catalog.tsx`):** Integrated as a tab inside the Questions workspace (removing separate Catalog and Explanations sidebar items). Displays a 3×7 Grade × Subject coverage matrix with published public and ranked MCQ counts (`GET /v1/admin/catalog`) and 1-click subject filtering, alongside subject/topic CRUD and unmapped slot warnings.
-- **Question Register (`QuestionRegister.tsx`) & GitHub Import (`GitHubQuestionImport.tsx`):** Filter the question register by Grade, Combination, and Bank (`public` vs `ranked`), and optionally tag newly created subjects during GitHub import confirmation.
+- **Question Register (`QuestionRegister.tsx`), Hierarchical Browser (`QuestionHierarchyBrowser.tsx`) & GitHub Import (`GitHubQuestionImport.tsx`):** Drill down by **Subject → Grade → Chapter → Type → Subsection** with live per-topic counts (`GET /v1/admin/catalog`) and URL-synced state (`?curriculumSubject=...&schoolGrade=...&subjectId=...&topicId=...&type=...&subsection=...`). Clicking a subject cell in the curriculum coverage matrix opens Questions pre-drilled into that Subject and Grade. GitHub import confirmation optionally tags newly created subjects.
 
 ## Daily Exam automation
 
@@ -204,7 +204,7 @@ Open **Daily Exam** in the Competition workspace (`DailyExamAutomation.tsx`) to:
 
 In Catalog edit **Display order** for each subject and save. Lower numbers appear first in Android. Equal numbers sort by name. Existing subjects begin with Myanmar, English, Mathematics, Chemistry, Physics and the learner’s elective. New subjects default to 100.
 
-For an English initial-letter question, author a single-choice question with a cue such as “The sky is b___.” Mark the complete word “blue” correct, provide a plausible distractor for choice-based clients and exams, and add the exact tag `fill-blank`. Publish through the usual review process. Practice shows a text field and checks the full word. Untagged questions remain MCQs. The GitHub importer still defers raw blank files.
+For an English initial-letter or typed-answer question, choose **Fill in the Blank (`ကွက်လပ်ဖြည့်`)** in the **Question Type** selector, enter a prompt cue such as “The sky is b___.”, and type the complete expected word “blue” into **Correct answer text**. Reed stores it compatibly as `SINGLE_CHOICE` tagged `fill-blank` with a placeholder distractor for choice-based clients and exams. Publish through the usual review process. Practice shows a text field and checks the full word. GitHub import supports `_blank.json`, `_initial.json`, and `_initial_letter.json` files directly as Fill-in-the-Blank drafts.
 
 ## Grammar notes
 

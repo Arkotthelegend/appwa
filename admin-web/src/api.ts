@@ -36,6 +36,18 @@ export type SubjectCombination = 'BIO' | 'ECO';
 export type CurriculumSubject = 'MYANMAR' | 'ENGLISH' | 'MATHEMATICS' | 'PHYSICS' | 'CHEMISTRY' | 'BIOLOGY' | 'ECONOMICS';
 export type CurriculumApplicability = 'COMMON' | 'BIO' | 'ECO';
 export type ImageAsset = { id: string; alt: string };
+export type TopicTypeCounts = {
+  SINGLE_CHOICE: number;
+  FILL_BLANK: number;
+  TRUE_FALSE: number;
+  MULTIPLE_CHOICE: number;
+};
+export type TopicSubsectionsByType = {
+  SINGLE_CHOICE: string[];
+  FILL_BLANK: string[];
+  TRUE_FALSE: string[];
+  MULTIPLE_CHOICE: string[];
+};
 export type Subject = {
   sortOrder?: number;
   id: string;
@@ -45,7 +57,15 @@ export type Subject = {
   applicability?: CurriculumApplicability | null;
   publishedPublicCount?: number;
   publishedRankedCount?: number;
-  topics: { id: string; name: string; chapterNumber?: number | null }[];
+  topics: {
+    id: string;
+    name: string;
+    chapterNumber?: number | null;
+    questionCount?: number;
+    typeCounts?: TopicTypeCounts;
+    subsections?: string[];
+    subsectionsByType?: TopicSubsectionsByType;
+  }[];
 };
 export type DailyExamSlot = 'MYANMAR' | 'ENGLISH' | 'MATHEMATICS' | 'PHYSICS' | 'CHEMISTRY' | 'ELECTIVE';
 export type DailyExamConfig = {

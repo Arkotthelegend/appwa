@@ -1459,10 +1459,6 @@
     "en": "Latest exam result",
     "my": "နောက်ဆုံး စာမေးပွဲရလဒ်"
   },
-  "latest_rating_change": {
-    "en": "Latest Elo change: %1$s",
-    "my": "နောက်ဆုံး Elo ပြောင်းလဲမှု %1$s"
-  },
   "latest_rating_history": {
     "en": "Latest Elo changes",
     "my": "နောက်ဆုံး Elo မှတ်တမ်း"
@@ -1566,10 +1562,6 @@
   "my_rank": {
     "en": "My rank: #%1$s",
     "my": "သင့်အဆင့် #%1$s"
-  },
-  "my_ranks": {
-    "en": "My ranks",
-    "my": "သင့်အဆင့်များ"
   },
   "my_reports": {
     "en": "My reports",

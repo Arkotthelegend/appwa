@@ -34,12 +34,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SheetValue
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -183,7 +177,9 @@ internal fun SupportChatScreen(
                     }
                 }
                 items(turns, key = { it.id }) { turn ->
-                    ChatTurnCard(turn, turn.id == turns.lastOrNull()?.id && pending == null, !state.busy, vm::requestSupport)
+                    ChatTurnCard(turn, turn.id == turns.lastOrNull()?.id && pending == null, !state.busy) {
+                        vm.requestSupport(fromChat = true)
+                    }
                 }
                 if (!isEmpty && showStatus) item(key = "status") { ChatStatus(state, language, vm) }
                 if (pending != null) {
@@ -205,7 +201,7 @@ internal fun SupportChatScreen(
                 Text(stringResource(R.string.everyday_ai_premium), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.bodySmall)
             }
-            StaffContact(state, compact, vm::refreshTickets, vm::moreTickets, vm::sendTicket, vm::retry)
+            StaffContact(enabled = !state.busy, compact = compact) { vm.requestSupport(fromChat = true) }
             ChatComposer(draft, maxInput, canSend, { draft = it.take(1000) }, compact, assistActive = everydayChat && everydayAvailable, send = ::sendDraft)
         }
     }
@@ -657,55 +653,25 @@ internal fun ChatComposer(draft: String, maxInput: Int, canSend: Boolean, change
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 internal fun StaffContact(
-    state: PracticeState,
+    enabled: Boolean,
     compact: Boolean,
-    refresh: () -> Unit,
-    loadMore: () -> Unit,
-    send: (TicketInput, () -> Unit) -> Unit,
-    retry: () -> Unit,
+    onOpenStaffSupport: () -> Unit,
 ) {
-    var showStaff by rememberSaveable { mutableStateOf(false) }
-    val staffForm = rememberSaveableStateHolder()
-    val busy by rememberUpdatedState(state.busy)
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     if (!compact) {
         TextButton(
             modifier = Modifier.fillMaxWidth(),
-            enabled = !busy,
+            enabled = enabled,
             onClick = {
                 focus.clearFocus()
                 keyboard?.hide()
-                showStaff = true
-                if (!state.offline) refresh()
+                onOpenStaffSupport()
             },
         ) {
             PracticeSymbol(PracticeIcon.Chat, Modifier.size(18.dp))
             Text(stringResource(R.string.support_staff), Modifier.padding(start = 8.dp))
-        }
-    }
-    if (showStaff) ModalBottomSheet(
-        onDismissRequest = { showStaff = false },
-        dragHandle = {
-            TextButton(onClick = { showStaff = false }, enabled = !busy) { Text(stringResource(R.string.close)) }
-        },
-        sheetState = rememberModalBottomSheetState(
-            skipPartiallyExpanded = true,
-            confirmValueChange = { !busy || it != SheetValue.Hidden },
-        ),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ReedLayout.inset),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            LearningStatus(state, retry)
-            staffForm.SaveableStateProvider("request") {
-                SupportRequestForm(true, state.busy, state.offline, send)
-            }
-            SupportRequestHistory(state.tickets, state.nextTicket != null, !state.busy && !state.offline,
-                refresh = refresh, loadMore = loadMore)
         }
     }
 }

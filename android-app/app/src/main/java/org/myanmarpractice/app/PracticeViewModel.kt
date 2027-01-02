@@ -104,6 +104,7 @@ data class PracticeState(
     val premiumSubjects: List<PremiumSubject> = emptyList(),
     val support: SupportContext? = null,
     val supportFromOfflineResult: Boolean = false,
+    val supportFromChat: Boolean = false,
     @get:StringRes val supportSection: Int = R.string.section_topics,
     val supportChat: SupportChatUi = SupportChatUi(),
     val tickets: List<SupportTicket> = emptyList(),
@@ -950,7 +951,6 @@ class PracticeViewModel @Inject constructor(
                             copy(history = it.items.filterNot { item -> item.mode == Mode.PRACTICE && item.status == SessionStatus.ACTIVE })
                         }
                     }
-                    launch { loadCard(owner, { competitions.profile() }) { copy(competitive = competitive.copy(profile = it)) } }
                     launch {
                         loadCard(owner, { competitions.dailyExamToday() }) {
                             copy(dailyExam = dailyExam.copy(today = it, todayAnchorElapsedMs = SystemClock.elapsedRealtime()))
@@ -1723,13 +1723,29 @@ class PracticeViewModel @Inject constructor(
         }
     }
 
-    fun openDailyExamResult(day: String? = null) = requireCurriculumThen {
+    fun openDailyExamResult(day: String? = null, fromHistory: Boolean = false) = requireCurriculumThen {
         perform {
             mutable.update {
-                it.copy(screen = Screen.DailyExamResult, dailyExam = it.dailyExam.copy(result = null, resultDate = day, error = null))
+                it.copy(
+                    screen = Screen.DailyExamResult,
+                    dailyExam = it.dailyExam.copy(result = null, resultDate = day, resultFromHistory = fromHistory, error = null),
+                )
             }
             val res = competitions.dailyExamResult(day)
             mutable.update { it.copy(dailyExam = it.dailyExam.copy(result = res), offline = false) }
+        }
+    }
+
+    fun backFromDailyExamResult() {
+        if (mutable.value.dailyExam.resultFromHistory) {
+            mutable.update {
+                it.copy(
+                    screen = Screen.CompetitionHistory,
+                    dailyExam = it.dailyExam.copy(resultFromHistory = false),
+                )
+            }
+        } else {
+            home()
         }
     }
 
@@ -1780,30 +1796,35 @@ class PracticeViewModel @Inject constructor(
         }
     }
 
+    fun openDailyExamHistory() {
+        mutable.update { it.copy(screen = Screen.CompetitionHistory, error = null, canRetry = false) }
+        if (offlineSettings.connected()) {
+            loadDailyExamHistory(more = false)
+        }
+    }
+
     fun competitionHub() = requireCurriculumThen {
         perform {
             mutable.update { it.copy(screen = Screen.CompetitionHub, run = null) }
             if (!offlineSettings.connected()) return@perform
             coroutineScope {
                 val customDeferred = async { runCatching { competitions.customCompetitions().items }.getOrDefault(emptyList()) }
-                val profile = async { competitions.profile() }
-                val daily = async { competitions.rank(BoardKind.DAILY) }
-                val weekly = async { competitions.rank(BoardKind.WEEKLY) }
                 val dailyExamDeferred = async { runCatching { competitions.dailyExamToday() }.getOrNull() }
+                val dailyHistoryDeferred = async { runCatching { competitions.dailyExamHistory(20, 0) }.getOrNull() }
                 val customList = customDeferred.await()
-                val changes = CompetitionUi(
-                    profile = profile.await(),
-                    daily = daily.await(),
-                    weekly = weekly.await(),
-                    customCompetitions = customList,
-                )
                 val dailySummary = dailyExamDeferred.await()
+                val dailyHistoryPage = dailyHistoryDeferred.await()
                 val anchor = SystemClock.elapsedRealtime()
                 mutable.update {
                     it.copy(
-                        competitive = changes,
+                        competitive = it.competitive.copy(customCompetitions = customList),
                         offline = false,
-                        dailyExam = if (dailySummary != null) it.dailyExam.copy(today = dailySummary, todayAnchorElapsedMs = anchor) else it.dailyExam,
+                        dailyExam = it.dailyExam.copy(
+                            today = dailySummary ?: it.dailyExam.today,
+                            todayAnchorElapsedMs = if (dailySummary != null) anchor else it.dailyExam.todayAnchorElapsedMs,
+                            history = dailyHistoryPage?.items ?: it.dailyExam.history,
+                            nextHistory = if (dailyHistoryPage != null) dailyHistoryPage.next else it.dailyExam.nextHistory,
+                        ),
                     )
                 }
             }
@@ -2638,14 +2659,15 @@ class PracticeViewModel @Inject constructor(
 
     fun support() = openSupport()
 
-    fun requestSupport() = openSupport(R.string.section_new_request)
+    fun requestSupport(fromChat: Boolean = false) = openSupport(R.string.section_new_request, fromChat = fromChat)
 
-    private fun openSupport(@StringRes section: Int? = null) = perform {
+    private fun openSupport(@StringRes section: Int? = null, fromChat: Boolean = false) = perform {
         if (mutable.value.screen != Screen.Support) telemetry.event(ReedTelemetry.Event.SUPPORT_OPENED)
         val owner = owner()
         mutable.update {
             it.copy(screen = Screen.Support,
                 supportSection = section ?: if (it.screen == Screen.Support) it.supportSection else R.string.section_topics,
+                supportFromChat = if (it.screen == Screen.Support) it.supportFromChat else fromChat,
                 supportFromOfflineResult = when (it.screen) {
                 Screen.Results -> it.offlineRun
                 Screen.Support, Screen.SupportChat -> it.supportFromOfflineResult
@@ -2661,9 +2683,15 @@ class PracticeViewModel @Inject constructor(
     }
 
     fun backFromSupport() {
-        if (mutable.value.supportFromOfflineResult) {
-            perform { mutable.update { it.copy(screen = Screen.Results, supportFromOfflineResult = false) } }
-        } else home()
+        when {
+            mutable.value.supportFromOfflineResult -> {
+                perform { mutable.update { it.copy(screen = Screen.Results, supportFromOfflineResult = false) } }
+            }
+            mutable.value.supportFromChat -> {
+                mutable.update { it.copy(screen = Screen.SupportChat, supportFromChat = false) }
+            }
+            else -> home()
+        }
     }
 
     fun openSupportChat(appLanguage: String, fromAccount: Boolean? = null) = perform {

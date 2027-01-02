@@ -128,6 +128,101 @@ class HomeNavigationTest {
         compose.onNodeWithText("Old questions").performClick().assertIsSelected()
     }
 
+    @Test fun competitionRankingsShowsDailyExamAndHidesLegacyEloAndLeaderboard() {
+        val actions = mutableListOf<String>()
+        val summary = DailyExamSummary(
+            serverNow = "2027-01-02T15:00:00Z",
+            eventDate = "2027-01-02",
+            grade = "G12",
+            combination = "BIO",
+            status = "COMPLETED",
+            startsAt = "2027-01-02T11:35:00Z",
+            entryClosesAt = "2027-01-02T11:55:00Z",
+            endsAt = "2027-01-02T12:15:00Z",
+            durationSeconds = 900,
+            questionCount = 20,
+            hasParticipated = true,
+            score = 18,
+            rank = 3,
+            rankingStatus = "FINAL",
+            leaderboardReady = true,
+        )
+        val reward = CustomCompetitionReward(
+            id = "reward-1",
+            submissionId = "sub-1",
+            competitionId = "comp-1",
+            competitionTitle = "Essay Cup",
+            tier = "FIRST",
+            achievementLabel = "First Prize",
+            awardedAt = "2027-01-01T00:00:00Z",
+        )
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                androidx.compose.foundation.layout.Column {
+                    CompetitionRankingsSection(
+                        dailySummary = summary,
+                        customRewards = listOf(reward),
+                        enabled = true,
+                        onOpenDailyLeaderboard = { actions += "daily_board" },
+                        onOpenDailyHistory = { actions += "daily_history" },
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("18 / 20").assertExists()
+        compose.onNodeWithText("#3").assertExists()
+        compose.onNodeWithText("First Prize").assertExists()
+        compose.onNodeWithText("Daily Leaderboard").performClick()
+        compose.onNodeWithText("Competition history").performClick()
+        compose.onNodeWithText("Leaderboard").assertDoesNotExist()
+        compose.onNodeWithText("Competition profile").assertDoesNotExist()
+        compose.onNodeWithText("Weekly").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf("daily_board", "daily_history"), actions) }
+    }
+
+    @Test fun dailyExamHistoryListRendersEntriesAndOpensResult() {
+        val opened = mutableListOf<String>()
+        var loadedMore = false
+        val items = listOf(
+            DailyExamHistoryItem(
+                eventDate = "2027-01-02",
+                occurrenceId = "occ-2",
+                grade = "G12",
+                combination = "BIO",
+                status = "COMPLETED",
+                score = 17,
+                maxScore = 20,
+                correct = 17,
+                total = 20,
+                durationSeconds = 420,
+                rank = 2,
+                rankingStatus = "FINAL",
+            ),
+        )
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                androidx.compose.foundation.layout.Column {
+                    DailyExamHistoryList(
+                        items = items,
+                        customRewards = emptyList(),
+                        hasMore = true,
+                        enabled = true,
+                        onOpenResult = { opened += it },
+                        onLoadMore = { loadedMore = true },
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("17 / 20").assertExists()
+        compose.onNodeWithText("#2 · Final").assertExists()
+        compose.onNodeWithText("17 / 20").performClick()
+        compose.onNodeWithText("Load more").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf("2027-01-02"), opened)
+            assertTrue(loadedMore)
+        }
+    }
+
     private fun selectTabs(rail: Boolean) {
         compose.setContent {
             PracticeTheme(AppLanguage.English) {

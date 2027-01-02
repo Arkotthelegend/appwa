@@ -75,7 +75,7 @@ private fun rememberTargetCountdown(targetIso: String?, serverNowIso: String?, a
 }
 
 @Composable
-private fun curriculumSubtitle(gradeWire: String?, combinationWire: String?): String? {
+internal fun curriculumSubtitle(gradeWire: String?, combinationWire: String?): String? {
     val grade = SchoolGrade.fromWire(gradeWire) ?: return null
     val combo = SubjectCombination.fromWire(combinationWire) ?: return null
     return "${stringResource(grade.label)} • ${stringResource(combo.shortLabel)}"

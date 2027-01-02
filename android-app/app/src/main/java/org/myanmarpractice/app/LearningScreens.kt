@@ -197,7 +197,6 @@ internal fun LearningHome(
                     }
                     HomeLinks(!state.busy, listOf(
                         HomeLink(R.string.daily_leaderboard_title, R.drawable.reed_3d_daily_leaderboard) { vm.openDailyExamLeaderboard() },
-                        HomeLink(R.string.leaderboard, R.drawable.reed_3d_trophy) { vm.competitionBoard(fromAccount = true) },
                     ))
                 }
                 R.string.section_settings -> AccountSettingsCard(

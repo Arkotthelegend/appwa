@@ -314,7 +314,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('support chat with PostgreSQL 
     ['en', 'How do I downlod offine questions?', /Study.*Find packs/s],
     ['my', 'အော့ ဖ် လိုင်း မေးခွန်း ဘယ်လို ဒေါင်းလုပ် လုပ်မလဲ', /လေ့လာရန်.*ဒေါင်းလုဒ်လုပ်ရန်/s],
     ['en', 'Where can I see my progress?', /Study.*Your progress/s],
-    ['my', 'Leaderboard ဘယ်မှာကြည့်ရမလဲ', /အကောင့်.*အဆင့်စာရင်း/s],
+    ['my', 'Leaderboard ဘယ်မှာကြည့်ရမလဲ', /အကောင့်.*နေ့စဉ် အဆင့်ဇယား/s],
     ['en', 'Where can I find ranked competitions?', /Study.*Ranked competitions/s],
     ['en', 'Where do I open Help?', /Account.*Help.*New request/s],
     ['en', 'Where can I check my account access?', /Subscriptions.*Current plan/],

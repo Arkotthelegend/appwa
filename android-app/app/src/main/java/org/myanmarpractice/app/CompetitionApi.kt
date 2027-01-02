@@ -260,6 +260,7 @@ data class DailyExamUi(
     val confirmStartOpen: Boolean = false,
     val result: DailyExamResult? = null,
     val resultDate: String? = null,
+    val resultFromHistory: Boolean = false,
     val leaderboardRequest: DailyExamLeaderboardRequest = DailyExamLeaderboardRequest(),
     val leaderboard: DailyExamLeaderboard? = null,
     val reconnecting: Boolean = false,

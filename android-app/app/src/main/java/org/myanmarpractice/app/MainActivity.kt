@@ -346,7 +346,7 @@ private fun PracticeApp(
             Screen.CurriculumSetup -> viewModel.cancelCurriculumSetup()
             Screen.Subjects, Screen.Home, Screen.Login -> viewModel.home()
             Screen.DailyExamDetails -> viewModel.home()
-            Screen.DailyExamResult -> viewModel.home()
+            Screen.DailyExamResult -> viewModel.backFromDailyExamResult()
             Screen.DailyExamLeaderboard -> viewModel.home()
             Screen.Topics, Screen.OfflineSetup -> viewModel.previousPracticeStep()
             Screen.Setup -> viewModel.editTopics()

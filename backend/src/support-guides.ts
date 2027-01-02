@@ -33,8 +33,8 @@ export const supportGuides = {
     title: { en: 'What’s new in Reed', my: 'Reed ရဲ့ လုပ်ဆောင်ချက်အသစ်များ' },
     feature: /^(?:what s new|what is new|new features|recent changes)$|\b(?:what(?: s| is) new in (?:reed|the (?:reed )?app)|reed (?:new features|recent changes)|new reed features|what changed (?:in|on) (?:reed|the (?:reed )?app|(?:the )?today tab)|what(?: s| is) on (?:the )?today tab)\b|reed.{0,16}(?:ဘာအသစ်|ဘာတွေ\s*ပြောင်း|လုပ်ဆောင်ချက်\s*အသစ်)/u,
     answer: {
-      en: 'On Today, the gold Daily Exam card shows the schedule and the action available now. Tap your photo at the top to open Profile. The trophy beside your name shows your Elo when available. Tap Today’s practice for daily statistics, Choose a subject directly below it, or Timed exam below. Find recent sessions in Study → History, and open Notes → Grammar for free notes and Premium self-checks. In Account → Profile, the calendar opens Daily Leaderboard and the trophy opens Leaderboard.',
-      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အချိန်ဇယားနဲ့ လက်ရှိ သုံးနိုင်တဲ့ ခလုတ်ကို ပြပါတယ်။ အပေါ်က ကိုယ်ရေးပုံကို နှိပ်ရင် Profile ပွင့်ပါတယ်။ Elo ရှိရင် နာမည်ဘေးက ဆုဖလားပုံနဲ့အတူ ပြပါတယ်။ ယနေ့ လေ့ကျင့်မှုမှာ စာရင်းအင်းကြည့်နိုင်ပြီး သူ့အောက်မှာ ဘာသာရပ် ရွေးပါ နဲ့ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်ပါတယ်။ အရင်လေ့ကျင့်မှုတွေကို လေ့လာရန် → မှတ်တမ်းမှာ ကြည့်ပါ။ မှတ်စု → Grammar မှာ မှတ်စုကို အခမဲ့ဖတ်နိုင်ပြီး ကိုယ်တိုင်ဖြေဆိုဖို့ Premium အပြည့်လိုပါတယ်။ အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ပြက္ခဒိန်ပုံက နေ့စဉ် အဆင့်ဇယားကို ဖွင့်ပြီး ဖလားပုံက အဆင့်စာရင်းကို ဖွင့်ပါတယ်။',
+      en: 'On Today, the gold Daily Exam card shows the schedule and the action available now. Tap your photo at the top to open Profile. Tap Today’s practice for daily statistics, Choose a subject directly below it, or Timed exam below. Find recent sessions in Study → History, and open Notes → Grammar for free notes and Premium self-checks. In Account → Profile, the calendar opens Daily Leaderboard.',
+      my: 'ယနေ့မှာ ရွှေရောင် နေ့စဉ် စာမေးပွဲကတ်က အချိန်ဇယားနဲ့ လက်ရှိ သုံးနိုင်တဲ့ ခလုတ်ကို ပြပါတယ်။ အပေါ်က ကိုယ်ရေးပုံကို နှိပ်ရင် Profile ပွင့်ပါတယ်။ ယနေ့ လေ့ကျင့်မှုမှာ စာရင်းအင်းကြည့်နိုင်ပြီး သူ့အောက်မှာ ဘာသာရပ် ရွေးပါ နဲ့ အချိန်ကန့်သတ် စာမေးပွဲ ဖြေနိုင်ပါတယ်။ အရင်လေ့ကျင့်မှုတွေကို လေ့လာရန် → မှတ်တမ်းမှာ ကြည့်ပါ။ မှတ်စု → Grammar မှာ မှတ်စုကို အခမဲ့ဖတ်နိုင်ပြီး ကိုယ်တိုင်ဖြေဆိုဖို့ Premium အပြည့်လိုပါတယ်။ အကောင့် → ကိုယ်ရေးအချက်အလက်မှာ ပြက္ခဒိန်ပုံက နေ့စဉ် အဆင့်ဇယားကို ဖွင့်ပါတယ်။',
     },
     related: ['dailyExam', 'grammarNotes', 'learningProfile', 'practiceHistory'],
   },
@@ -143,8 +143,8 @@ export const supportGuides = {
     title: { en: 'Daily Leaderboard', my: 'နေ့စဉ် အဆင့်ဇယား' },
     feature: /\b(?:daily (?:exam )?(?:leaderboards?|standings|rankings?|rank|results?)|calendar (?:leaderboard|ranking) icon)\b|နေ့စဉ်\s*(?:စာမေးပွဲ\s*)?(?:အဆင့်ဇယား|အဆင့်စာရင်း|ရလဒ်)/u,
     answer: {
-      en: 'Open Account → Profile → Daily Leaderboard using the calendar with a gold podium. It shows Daily Exam standings for the selected grade and exam date. Biology and Economics learners rank together within their grade. Today’s standings show as calculating until 9:00 PM Myanmar time, and the previous day’s published standings remain visible until the next Daily Exam starts. For weekly or Elo rankings, open Leaderboard using the trophy.',
-      my: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → နေ့စဉ် အဆင့်ဇယားကို နှိပ်ပါ။ ရွှေရောင် ဆုစင်ပါတဲ့ ပြက္ခဒိန်ပုံကို ရှာပါ။ ရွေးထားတဲ့ ရက်နဲ့ အတန်းအတွက် နေ့စဉ် စာမေးပွဲရလဒ်ကို ပြပါတယ်။ အတန်းတူရင် Bio တွဲနဲ့ Eco တွဲကို အတူ အဆင့်သတ်မှတ်ပါတယ်။ ယနေ့ အဆင့်ဇယားကို မြန်မာစံတော်ချိန် ည ၉:၀၀ နာရီအထိ တွက်ချက်နေကြောင်း ပြပြီး နောက်နေ့ နေ့စဉ် စာမေးပွဲ မစမီအထိ ယခင်ရက်က ထုတ်ပြန်ပြီးသား အဆင့်ဇယားကို ဆက်ပြထားပါမယ်။ အပတ်စဉ် ဒါမှမဟုတ် Elo အဆင့်တွေကို ဖလားပုံပါတဲ့ အဆင့်စာရင်းမှာ ကြည့်ပါ။',
+      en: 'Open Account → Profile → Daily Leaderboard using the calendar with a gold podium. It shows Daily Exam standings for the selected grade and exam date. Biology and Economics learners rank together within their grade. Today’s standings show as calculating until 9:00 PM Myanmar time, and the previous day’s published standings remain visible until the next Daily Exam starts. You can also open it under Study → Ranked competitions → Rankings.',
+      my: 'အကောင့် → ကိုယ်ရေးအချက်အလက် → နေ့စဉ် အဆင့်ဇယားကို နှိပ်ပါ။ ရွှေရောင် ဆုစင်ပါတဲ့ ပြက္ခဒိန်ပုံကို ရှာပါ။ ရွေးထားတဲ့ ရက်နဲ့ အတန်းအတွက် နေ့စဉ် စာမေးပွဲရလဒ်ကို ပြပါတယ်။ အတန်းတူရင် Bio တွဲနဲ့ Eco တွဲကို အတူ အဆင့်သတ်မှတ်ပါတယ်။ ယနေ့ အဆင့်ဇယားကို မြန်မာစံတော်ချိန် ည ၉:၀၀ နာရီအထိ တွက်ချက်နေကြောင်း ပြပြီး နောက်နေ့ နေ့စဉ် စာမေးပွဲ မစမီအထိ ယခင်ရက်က ထုတ်ပြန်ပြီးသား အဆင့်ဇယားကို ဆက်ပြထားပါမယ်။ လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများ → အဆင့်များထဲကနေလည်း ဖွင့်နိုင်ပါတယ်။',
     },
     related: ['dailyExam', 'leaderboard'],
   },
@@ -153,8 +153,8 @@ export const supportGuides = {
     title: { en: 'Leaderboard', my: 'အဆင့်စာရင်း' },
     feature: /\b(?:leaderboard|standings)\b|အဆင့်စာရင်း|အဆင့်ဇယား/u,
     answer: {
-      en: 'Open Account → Profile → Leaderboard using the trophy for weekly and Elo rankings. You can also find it under Study → Ranked competitions → Rankings.',
-      my: 'အပတ်စဉ်နဲ့ Elo အဆင့်တွေကို အကောင့် → ကိုယ်ရေးအချက်အလက် → အဆင့်စာရင်းမှာ ဖလားပုံကို နှိပ်ပြီး ကြည့်ပါ။ လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများ → အဆင့်များထဲကနေလည်း ဖွင့်နိုင်ပါတယ်။',
+      en: 'Open Account → Profile → Daily Leaderboard to see Daily Exam standings by grade and exam date. You can also open Daily Leaderboard and your competition history under Study → Ranked competitions → Rankings.',
+      my: 'အတန်းနဲ့ ရက်အလိုက် နေ့စဉ် စာမေးပွဲ အဆင့်တွေကို အကောင့် → ကိုယ်ရေးအချက်အလက် → နေ့စဉ် အဆင့်ဇယားမှာ ကြည့်ပါ။ လေ့လာရန် → အဆင့်သတ်မှတ် ပြိုင်ပွဲများ → အဆင့်များထဲကနေလည်း နေ့စဉ် အဆင့်ဇယားနဲ့ ပြိုင်ပွဲမှတ်တမ်းကို ဖွင့်နိုင်ပါတယ်။',
     },
     related: ['ranked'],
   },
@@ -223,8 +223,8 @@ export const supportGuides = {
     title: { en: 'Help and support', my: 'အကူအညီ' },
     feature: /\b(?:help|support|support chat|support ticket|contact reed)\b|အကူအညီ|ဆက်သွယ်/u,
     answer: {
-      en: 'In Support chat, tap Message staff & view replies above the text box. Send feedback or report an error, then check below the form for replies. You can also open Account → Support → Help → New request to message the Reed team. Open Requests to check replies.',
-      my: 'အကူအညီ စကားပြောခန်းမှာ စာရေးကွက်အပေါ်က အဖွဲ့ထံ စာပို့ရန်နှင့် အကြောင်းပြန်ချက်များ ကြည့်ရန်ကို နှိပ်ပါ။ အကြံပြုချက် သို့မဟုတ် အမှားကို ပို့ပြီး ဖောင်အောက်မှာ အကြောင်းပြန်ချက်ကို ကြည့်ပါ။ အကောင့် → အကူအညီရယူရန် → အကူအညီ → တောင်းဆိုမှုအသစ်မှာလည်း Reed အဖွဲ့ထံ စာပို့နိုင်ပါတယ်။ အကြောင်းပြန်ချက်ကို တောင်းဆိုမှုများမှာ ကြည့်ပါ။',
+      en: 'In Support chat, tap Message staff & view replies above the text box to open Help → New request. Send feedback or report an error there, and check Requests for replies. You can also open Account → Support → Help → New request directly to message the Reed team.',
+      my: 'အကူအညီ စကားပြောခန်းမှာ စာရေးကွက်အပေါ်က အဖွဲ့ထံ စာပို့ရန်နှင့် အကြောင်းပြန်ချက်များ ကြည့်ရန်ကို နှိပ်ပြီး အကူအညီ → တောင်းဆိုမှုအသစ်ကို ဖွင့်နိုင်ပါတယ်။ အကြံပြုချက် သို့မဟုတ် အမှားကို ပို့ပြီး တောင်းဆိုမှုများမှာ အကြောင်းပြန်ချက်ကို ကြည့်ပါ။ အကောင့် → အကူအညီရယူရန် → အကူအညီ → တောင်းဆိုမှုအသစ်ကနေလည်း Reed အဖွဲ့ထံ တိုက်ရိုက် စာပို့နိုင်ပါတယ်။',
     },
     related: ['signin', 'access'],
   },

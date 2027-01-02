@@ -123,7 +123,7 @@ internal fun AccountAccessScreen(state: PracticeState, vm: PracticeViewModel, se
     Action(stringResource(R.string.check_access_again), !state.busy, click = vm::accountAccess)
 }
 
-private enum class HelpTopic(
+internal enum class HelpTopic(
     @get:StringRes val title: Int,
     @get:StringRes val answer: Int,
     @get:StringRes val keywords: Int,
@@ -165,37 +165,19 @@ internal fun SupportScreen(state: PracticeState, vm: PracticeViewModel, section:
 
     when (section) {
         R.string.section_topics -> {
-            SupportChatEntry(enabled = !state.busy) {
-                vm.openSupportChat(language, fromAccount = false)
-            }
-
-            StudyPanel {
-                Section(stringResource(R.string.help_topics))
-                OutlinedTextField(
-                    value = question,
-                    onValueChange = { question = it.take(120) },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.help_search)) },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
-                )
-                val topics = HelpTopic.entries.map { topic ->
-                    val usesSyncGuidance = state.supportFromOfflineResult && topic == HelpTopic.APP
-                    val published = state.support?.faqs?.firstOrNull { it.category == topic.name && it.language == language }
-                    val answer = published?.answer?.takeUnless { usesSyncGuidance } ?: stringResource(topic.answer)
-                    Triple(topic, stringResource(topic.title), answer)
-                }.filter { (topic, title, answer) ->
-                    matchesHelpTopic(question, title, answer, stringResource(topic.keywords))
-                }
-                if (topics.isEmpty()) Text(stringResource(R.string.help_no_match), style = MaterialTheme.typography.bodyMedium)
-                topics.forEach { (topic, title, answer) ->
-                    val expanded = expandedTopic == topic || (topics.size == 1 && showSingleMatch)
-                    HelpTopicItem(topic, title, answer, expanded, state, vm::support) {
-                        showSingleMatch = false
-                        expandedTopic = if (expanded) null else topic
-                    }
-                }
-            }
+            SupportTopicsSection(
+                state = state,
+                language = language,
+                question = question,
+                onQuestionChange = { question = it },
+                expandedTopic = expandedTopic,
+                showSingleMatch = showSingleMatch,
+                onToggleTopic = { topic, expanded ->
+                    showSingleMatch = false
+                    expandedTopic = if (expanded) null else topic
+                },
+                onRefresh = vm::support,
+            )
         }
         R.string.section_requests -> {
             SupportRequestHistory(state.tickets, state.nextTicket != null, !state.busy && !state.offline,
@@ -211,6 +193,45 @@ internal fun SupportScreen(state: PracticeState, vm: PracticeViewModel, section:
                     }
                     Text(stringResource(R.string.beta_diagnostics_description), style = MaterialTheme.typography.bodySmall)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SupportTopicsSection(
+    state: PracticeState,
+    language: String,
+    question: String,
+    onQuestionChange: (String) -> Unit,
+    expandedTopic: HelpTopic?,
+    showSingleMatch: Boolean,
+    onToggleTopic: (HelpTopic, Boolean) -> Unit,
+    onRefresh: () -> Unit,
+) {
+    StudyPanel {
+        Section(stringResource(R.string.help_topics))
+        OutlinedTextField(
+            value = question,
+            onValueChange = { onQuestionChange(it.take(120)) },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.help_search)) },
+            singleLine = true,
+            shape = MaterialTheme.shapes.medium,
+        )
+        val topics = HelpTopic.entries.map { topic ->
+            val usesSyncGuidance = state.supportFromOfflineResult && topic == HelpTopic.APP
+            val published = state.support?.faqs?.firstOrNull { it.category == topic.name && it.language == language }
+            val answer = published?.answer?.takeUnless { usesSyncGuidance } ?: stringResource(topic.answer)
+            Triple(topic, stringResource(topic.title), answer)
+        }.filter { (topic, title, answer) ->
+            matchesHelpTopic(question, title, answer, stringResource(topic.keywords))
+        }
+        if (topics.isEmpty()) Text(stringResource(R.string.help_no_match), style = MaterialTheme.typography.bodyMedium)
+        topics.forEach { (topic, title, answer) ->
+            val expanded = expandedTopic == topic || (topics.size == 1 && showSingleMatch)
+            HelpTopicItem(topic, title, answer, expanded, state, onRefresh) {
+                onToggleTopic(topic, expanded)
             }
         }
     }

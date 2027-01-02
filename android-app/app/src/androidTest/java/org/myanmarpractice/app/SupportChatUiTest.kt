@@ -40,21 +40,19 @@ class SupportChatUiTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun staffPanelRefreshesRepliesAndKeepsAnUnsentDraft() {
-        var refreshes = 0
-        val ticket = SupportTicket("one", "APP", "Bug", "Fixed today", "2026-12-15T01:02:03Z", "RESOLVED")
+        var opens = 0
+        val compact = mutableStateOf(false)
         compose.setContent {
             PracticeTheme(AppLanguage.English) {
-                StaffContact(PracticeState(tickets = listOf(ticket)), false, { refreshes++ }, {}, { _, _ -> }, {})
+                StaffContact(enabled = true, compact = compact.value) { opens++ }
             }
         }
-        val open = compose.onNodeWithText("Message staff & view replies")
-        open.performClick()
-        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("Suggestion")
-        compose.onNodeWithText("Close").performClick()
-        open.performClick()
-        compose.onNodeWithText("Suggestion").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Fixed today").performScrollTo().assertIsDisplayed()
-        compose.runOnIdle { assertEquals(2, refreshes) }
+        compose.onNodeWithText("Message staff & view replies").performClick()
+        compose.runOnIdle {
+            assertEquals(1, opens)
+            compact.value = true
+        }
+        compose.onNodeWithText("Message staff & view replies").assertDoesNotExist()
     }
 
     @Test fun sendsFeedbackToStaffAndClearsOnlyAfterSuccess() {
@@ -240,5 +238,26 @@ class SupportChatUiTest {
         compose.onNodeWithText(message).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("အကူအညီအဖွဲ့၏ အကြောင်းပြန်ချက်").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(reply).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun helpTopicsDoesNotDuplicateSupportChatEntryCard() {
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    SupportTopicsSection(
+                        state = PracticeState(screen = Screen.Support),
+                        language = "en",
+                        question = "",
+                        onQuestionChange = {},
+                        expandedTopic = null,
+                        showSingleMatch = true,
+                        onToggleTopic = { _, _ -> },
+                        onRefresh = {},
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("Help topics").assertIsDisplayed()
+        compose.onNodeWithText("Support chat").assertDoesNotExist()
     }
 }

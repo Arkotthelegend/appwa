@@ -1,5 +1,18 @@
 # Reed development roadmap
 
+## Duplicate navigation cleanup: Rankings & Support UI, January 2, 2027
+
+Cleaned up duplicate and empty legacy learner navigation in the Android app (uncommitted; not yet released):
+- **Must-fix — Legacy Ranked Leaderboard / Elo / Season UI removed & Daily Exam history wired (`LearningScreens.kt`, `CompetitionScreens.kt`, `CompetitionApi.kt`, `DailyExamScreens.kt`, `PracticeViewModel.kt`, `MainActivity.kt`):**
+  - Removed the duplicate legacy **Leaderboard** link from **Account → Profile** and removed the legacy `competitions.profile()` dashboard fetch on Home startup.
+  - Replaced empty legacy **My ranks** / **Weekly** / **Elo** / **League** / **Competition profile** panels inside **Study → Ranked competitions → Rankings** with `CompetitionRankingsSection` showing today's Daily Exam score/rank summary, **Daily Leaderboard**, earned Custom Competition rewards, and **Competition history**.
+  - Wired **Competition history** (`DailyExamHistoryList`) to `GET /v1/daily-exam/history`, opening historical Daily Exam results with Back returning to **Competition history** (`resultFromHistory`).
+- **Nice-to-fix — Unified Support Chat & Help ticket flow (`AccountAccess.kt`, `SupportChatScreen.kt`, `PracticeViewModel.kt`):**
+  - Removed the duplicate **Support chat** entry card from **Help → Topics** (already displayed above **Help** in **Account → Support**).
+  - Replaced the duplicate `ModalBottomSheet` in `StaffContact` with direct navigation to **Help → New request** (`requestSupport(fromChat = true)`), returning cleanly to **Support chat** on Back (`supportFromChat`).
+- **Docs & guides:** Updated `docs/ANDROID_APP.md`, `backend/src/support-guides.ts`, `backend/test/support-local.test.ts`, and `backend/test/support-chat.test.ts`. Synced `backend/src/app-text.json` via `python scripts/app-text.py` (`816` paired strings; removed unreferenced `latest_rating_change` and `my_ranks`).
+- **Verification (January 2, 2027):** `backend` `npm run lint`, `npm test` (`24 passed | 7 skipped` before fixing `app-text.json` and `"Reed အဖွဲ့"` in `support-guides.ts`; targeted rerun passed `support-local.test.ts` `145/145` and `app-text.test.ts` `4/4`), and `npm run build` passed. `android-app` `:app:compileDebugKotlin`, `:app:compileDebugAndroidTestKotlin`, and `:app:testDebugUnitTest` passed (`BUILD SUCCESSFUL in 3m 42s`). On-device `connectedDebugAndroidTest` was skipped because no Android device was connected via `adb`.
+
 ## Production rollout: Reed v1.0.12 (`b0af01c`), January 2, 2027
 
 All changes from the profile photo cropper fix, Study Notes upgrades (KaTeX, inline images, built-in custom sections), Admin formula parity (`mhchem` + multi-delimiter), P0 CI test fixes, and `CustomCompetitionImage` hardening are **LIVE** (zero database migrations required):

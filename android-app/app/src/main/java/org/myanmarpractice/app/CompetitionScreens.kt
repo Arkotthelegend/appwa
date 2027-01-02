@@ -118,23 +118,56 @@ private fun CompetitionHub(state: PracticeState, vm: PracticeViewModel, section:
         DailyExamTodayCard(state, vm::openDailyExamDetails, vm::joinDailyExam, vm::openDailyExamLeaderboard)
         CustomCompetitionsSection(state, vm, enabled)
     } else {
-        StudyPanel {
-            Section(stringResource(R.string.my_ranks))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                RankTotal(stringResource(R.string.board_daily), ui.daily)
-                RankTotal(stringResource(R.string.board_weekly), ui.weekly)
-            }
-            ui.profile?.recent?.firstOrNull()?.let {
-                Text(stringResource(R.string.latest_rating_change, signed(it.delta)), style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        StudyLink(stringResource(R.string.daily_leaderboard_title), !state.busy) { vm.openDailyExamLeaderboard() }
-        StudyLink(stringResource(R.string.leaderboard), !state.busy) { vm.competitionBoard() }
-        ui.profile?.let { LeagueCard(it) }
-        StudyLink(stringResource(R.string.competition_profile), !state.busy, onClick = vm::competitionProfile)
-        StudyLink(stringResource(R.string.competition_history), !state.busy, tone = StudyTone.Neutral) { vm.competitionHistory(false) }
+        CompetitionRankingsSection(
+            dailySummary = state.dailyExam.today,
+            customRewards = state.customRewards,
+            enabled = !state.busy,
+            onOpenDailyLeaderboard = { vm.openDailyExamLeaderboard() },
+            onOpenDailyHistory = vm::openDailyExamHistory,
+        )
     }
     Action(stringResource(R.string.reload), !state.busy, click = vm::competitionHub)
+}
+
+@Composable
+internal fun CompetitionRankingsSection(
+    dailySummary: DailyExamSummary?,
+    customRewards: List<CustomCompetitionReward>,
+    enabled: Boolean,
+    onOpenDailyLeaderboard: () -> Unit,
+    onOpenDailyHistory: () -> Unit,
+) {
+    if (dailySummary?.hasParticipated == true) {
+        StudyPanel {
+            Section(stringResource(R.string.daily_exam_title))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                dailySummary.score?.let { score ->
+                    Column {
+                        Text(stringResource(R.string.daily_exam_your_score), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("$score / ${dailySummary.questionCount}", style = MaterialTheme.typography.titleLarge)
+                    }
+                }
+                when {
+                    dailySummary.leaderboardReady == false -> {
+                        StudyTag(stringResource(R.string.daily_exam_calculating_badge), StudyTone.Warning)
+                    }
+                    dailySummary.rank != null -> {
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(stringResource(R.string.daily_exam_your_rank), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("#${dailySummary.rank}", style = MaterialTheme.typography.titleLarge)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    StudyLink(stringResource(R.string.daily_leaderboard_title), enabled, onClick = onOpenDailyLeaderboard)
+    if (customRewards.isNotEmpty()) {
+        LearnerCustomAchievementsCard(customRewards)
+    }
+    StudyLink(stringResource(R.string.competition_history), enabled, tone = StudyTone.Neutral, onClick = onOpenDailyHistory)
 }
 
 @Composable
@@ -534,18 +567,78 @@ private fun CompetitionHistory(state: PracticeState, vm: PracticeViewModel, rati
         page.items.forEach { RatingCard(it) }
         if (page.next != null) Action(stringResource(R.string.more), !state.busy) { vm.competitionHistory(true, true) }
     } else {
-        if (state.customRewards.isNotEmpty()) {
-            LearnerCustomAchievementsCard(state.customRewards)
-        }
-        val page = state.competitive.history ?: return
-        if (page.items.isEmpty() && state.customRewards.isEmpty()) StudyPanel { Text(stringResource(R.string.no_competition_history)) }
-        page.items.forEach {
-            StudyLink("${it.event.title} · ${it.score?.let { score -> stringResource(R.string.score_points, score) } ?: phase(it.status)}",
-                !state.busy, tone = StudyTone.Neutral) {
-                if (it.status == "IN_PROGRESS") vm.competitionDetails(it.event.id) else vm.openCompetitionResult(it.event.id)
+        DailyExamHistoryList(
+            items = state.dailyExam.history,
+            customRewards = state.customRewards,
+            hasMore = state.dailyExam.nextHistory != null,
+            enabled = !state.busy,
+            onOpenResult = { eventDate -> vm.openDailyExamResult(eventDate, fromHistory = true) },
+            onLoadMore = { vm.loadDailyExamHistory(more = true) },
+        )
+    }
+}
+
+@Composable
+internal fun DailyExamHistoryList(
+    items: List<DailyExamHistoryItem>,
+    customRewards: List<CustomCompetitionReward>,
+    hasMore: Boolean,
+    enabled: Boolean,
+    onOpenResult: (String) -> Unit,
+    onLoadMore: () -> Unit,
+) {
+    if (customRewards.isNotEmpty()) {
+        LearnerCustomAchievementsCard(customRewards)
+    }
+    if (items.isEmpty() && customRewards.isEmpty()) {
+        StudyPanel { Text(stringResource(R.string.no_competition_history)) }
+        return
+    }
+    items.forEach { item ->
+        val subtitle = curriculumSubtitle(item.grade, item.combination)
+        val scoreLabel = item.score?.let { "$it / ${item.maxScore}" } ?: phase(item.status)
+        val title = if (subtitle != null) "${item.eventDate} · $subtitle" else item.eventDate
+        if (item.score != null) {
+            Surface(
+                onClick = { onOpenResult(item.eventDate) },
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surface,
+                border = panelEdge(),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(title, style = MaterialTheme.typography.titleSmall)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(scoreLabel, style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            item.rank?.let { rank ->
+                                val isFinal = item.rankingStatus == "FINAL"
+                                StudyTag(
+                                    "#$rank · ${stringResource(if (isFinal) R.string.rank_final else R.string.rank_provisional)}",
+                                    if (isFinal) StudyTone.Success else StudyTone.Warning,
+                                )
+                            }
+                        }
+                    }
+                    NavigationChevron()
+                }
+            }
+        } else {
+            StudyPanel {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(scoreLabel, style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (page.next != null) Action(stringResource(R.string.more), !state.busy) { vm.competitionHistory(false, true) }
+    }
+    if (hasMore) {
+        Action(stringResource(R.string.more), enabled, click = onLoadMore)
     }
 }
 

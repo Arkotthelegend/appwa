@@ -1,5 +1,14 @@
 # Reed development roadmap
 
+## Multi-role admin assignments, January 2, 2027
+
+Enabled Superadmins to assign any combination of **1 to 3 specialist admin roles** (`QUESTION_EDITOR`, `QUESTION_AUTHOR`, `NOTES_ADMIN`) to a single staff account and change or revoke roles at any time, with **Option A exclusivity** (`SUPER_ADMIN` supersedes specialist roles so it appears alone):
+- **Database (`backend/prisma/schema.prisma`, `backend/prisma/migrations/20270102010000_multi_admin_roles/migration.sql`):** Dropped `@@unique([userId])` (`UserRole_userId_key`) while preserving `@@id([userId, roleCode])`. Updated `backend/prisma/bootstrap-super-admin.ts` (`deleteMany` + `create`) and `backend/prisma/grant-admin.ts` duplicate message.
+- **Backend API (`backend/src/workflow-contracts.ts`, `backend/src/administration.ts`, `backend/src/controllers.ts`):** Added `PUT /v1/admin/users/:userId/roles` (`{ roleCodes }`) for atomic multi-role updates and updated `POST`/`DELETE` role endpoints for cumulative specialist grants, single-role revokes, Option A `SUPER_ADMIN` exclusivity, and `admin.role.grant` / `admin.role.update` / `admin.role.revoke` audit logging. Existing `auth.ts` permission union handles combined permissions automatically.
+- **Admin Web (`admin-web/src/AccountsAuditDesk.tsx`, `admin-web/src/i18n.tsx`, `admin-web/src/styles.css`):** Displayed all assigned role badges per account, replaced the single-role dropdown with a bilingual checkbox drawer (specialist roles 1–3 + exclusive `SUPER_ADMIN` section), wired `AdminDialog` confirmations for saving and removing all roles, added `admin.role.update` audit label, and formatted role-array audit detail chips.
+- **Docs:** Updated `docs/AUTHENTICATION.md`, `docs/ADMIN_CMS.md`, `docs/API.md`, and `docs/DATABASE.md`.
+- **Verification (January 2, 2027):** Passed `backend` `npm run build` (`prisma generate` v6.19.0 + `tsc -p tsconfig.build.json`), `npm run lint` (`tsc --noEmit`, including updated `test/vertical-slice.test.ts`), and `npx vitest run test/admin-roles.test.ts test/administration-pagination.test.ts test/study-notes.test.ts` (`3/3` files, `24/24` tests). Passed `admin-web` `npm run build` (`tsc --noEmit && vite build`, `built in 9.89s`, `AccountsAuditDesk-B6yiIJm3.js`, `index-CoWhMPF7.js`). Not yet pushed, migrated in production, or deployed. DB integration tests (`vertical-slice.test.ts`) were not run against a live PostgreSQL instance in this session.
+
 ## Admin Notes: Full Block Editor, January 2, 2027
 
 Replaced the separate `Reading note` textarea + manual `[image:N]` marker workflow and separate `Images` list in **Admin → Notes** (`admin-web`) with a Notion/Medium-style **Full Block Editor** (zero backend or Android APK changes required; **LIVE** in `f1635e9`):

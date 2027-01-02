@@ -105,6 +105,9 @@ export const explanationInput = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('cancel'), version, note }),
 ]);
 export const roleInput = z.strictObject({ roleCode: z.enum(assignableRoles) });
+export const rolesInput = z.strictObject({
+  roleCodes: z.array(z.enum(assignableRoles)).max(assignableRoles.length),
+});
 export const assigneeQuery = z.strictObject({ kind: z.enum(['explanation', 'report']), after: id.optional() });
 export const answerInput = z.union([
   z.strictObject({ text: contentText(400) }),

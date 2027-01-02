@@ -18,8 +18,8 @@ async function main() {
     if (!(await tx.appUser.findUnique({ where: { id: userId }, select: { id: true } }))) {
       throw new Error('The intended account must sign in once before bootstrap.');
     }
-    await tx.userRole.upsert({ where: { userId }, create: { userId, roleCode: 'SUPER_ADMIN' },
-      update: { roleCode: 'SUPER_ADMIN' } });
+    await tx.userRole.deleteMany({ where: { userId } });
+    await tx.userRole.create({ data: { userId, roleCode: 'SUPER_ADMIN' } });
     await audit(tx, userId, 'admin.role.bootstrap', 'user', userId, { roleCode: 'SUPER_ADMIN', source: 'database_operator' });
   });
   console.log('First Super Admin assigned.');

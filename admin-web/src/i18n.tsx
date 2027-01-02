@@ -109,6 +109,22 @@ export interface Translations {
   grantRole: string;
   revokeRole: string;
   confirmRevokeRole: string;
+  specialistRolesLabel: string;
+  specialistRolesHint: string;
+  fullAccessRoleLabel: string;
+  superadminExclusiveHint: string;
+  questionEditorDesc: string;
+  questionAuthorDesc: string;
+  notesAdminDesc: string;
+  superadminDesc: string;
+  saveRoles: string;
+  removeAllRoles: string;
+  confirmSaveRolesTitle: string;
+  confirmSaveRolesDesc: string;
+  confirmRemoveAllRolesTitle: string;
+  confirmRemoveAllRolesDesc: string;
+  selectedRolesSummary: string;
+  noStaffRolesSelected: string;
   noRecords: string;
   paginationLabel: string;
   showingRange: string;
@@ -381,7 +397,7 @@ const translations: Record<Language, Translations> = {
     searchAccounts: 'အမည်၊ အီးမေးလ် သို့မဟုတ် ID ဖြင့် ရှာရန်',
     searchAccountsButton: 'ရှာရန်',
     clearAccountSearch: 'ရှာဖွေမှု ရှင်းရန်',
-    manageAccountRole: 'အကောင့်တာဝန် စီမံရန်',
+    manageAccountRole: 'အကောင့်တာဝန်များ စီမံရန်',
     confirmAccountRole: 'ဤအကောင့်ကို {role} အဖြစ် သတ်မှတ်မလား။',
     superadminRole: 'အထက်အဆင့် စီမံသူ',
     questionEditorRole: 'မေးခွန်းပြုပြင်သူ',
@@ -394,6 +410,22 @@ const translations: Record<Language, Translations> = {
     grantRole: 'ခွင့်ပြုရန်',
     revokeRole: '{role} တာဝန်ကို ရုပ်သိမ်းရန်',
     confirmRevokeRole: '{role} တာဝန်ကို ရုပ်သိမ်းမည်လား။',
+    specialistRolesLabel: 'သီးသန့် စီမံသူ တာဝန်များ (၁ ခုမှ ၃ ခုထိ ပေါင်းခန့်နိုင်သည်)',
+    specialistRolesHint: 'လိုချင်သော တာဝန်များကို အမှန်ခြစ်၍ အကောင့်တစ်ခုတည်းတွင် အတူတကွ ခန့်အပ်နိုင်ပါသည်။',
+    fullAccessRoleLabel: 'စနစ်အပြည့်အစုံ စီမံခွင့်',
+    superadminExclusiveHint: 'အထက်အဆင့် စီမံသူကို ရွေးလိုက်ပါက တခြား သီးသန့်တာဝန်များကို အလိုအလျောက် ဖယ်ရှားပြီး Superadmin တစ်ခုတည်းအဖြစ် သတ်မှတ်ပါမည်။',
+    questionEditorDesc: 'ရှိပြီးသား မေးခွန်းများ ပြင်ဆင်/အတည်ပြု/ထုတ်ဝေ/သိမ်းဆည်းခြင်းနှင့် တိုင်ကြားချက်များ ဖြေရှင်းခြင်း',
+    questionAuthorDesc: 'မေးခွန်းအသစ် ထည့်သွင်းခြင်း၊ GitHub Import နှင့် ကိုယ်ထည့်သော မေးခွန်းများ ထုတ်ဝေခြင်း',
+    notesAdminDesc: 'ဘာသာရပ် မှတ်စုများနှင့် သဒ္ဒါ မှတ်စုများကို ရေးသား/ပြင်ဆင်/ထုတ်ပြန်ခြင်း',
+    superadminDesc: 'ငွေပေးချေမှု၊ ပြိုင်ပွဲ၊ အကူအညီ၊ ဆက်တင်နှင့် အကောင့်တာဝန် စီမံခန့်ခွဲမှုအပါအဝင် အားလုံး',
+    saveRoles: 'တာဝန်များ သိမ်းဆည်းရန်',
+    removeAllRoles: 'တာဝန်အားလုံး ဖယ်ရှားရန်',
+    confirmSaveRolesTitle: 'အကောင့်တာဝန်များကို အတည်ပြုမလား။',
+    confirmSaveRolesDesc: 'ဤအကောင့်၏ စီမံခွင့်များကို အောက်ပါအတိုင်း ချက်ချင်း ပြောင်းလဲသတ်မှတ်ပါမည်။',
+    confirmRemoveAllRolesTitle: 'စီမံသူ တာဝန်အားလုံးကို ဖယ်ရှားမလား။',
+    confirmRemoveAllRolesDesc: 'ဤအကောင့်၏ စီမံသူတာဝန်အားလုံးကို ရုပ်သိမ်းပြီး လေ့လာသူ (Learner) အဖြစ် ပြန်ထားပါမည်။',
+    selectedRolesSummary: 'သတ်မှတ်မည့် တာဝန်များ',
+    noStaffRolesSelected: 'စီမံသူတာဝန် မရှိ (လေ့လာသူ)',
     noRecords: 'မှတ်တမ်း မရှိသေးပါ။',
     paginationLabel: 'စာမျက်နှာ ရွေးချယ်မှု',
     showingRange: '{from}–{to} / စုစုပေါင်း {total}',
@@ -667,7 +699,7 @@ const translations: Record<Language, Translations> = {
     searchAccounts: 'Search by name, email, or ID',
     searchAccountsButton: 'Search',
     clearAccountSearch: 'Clear search',
-    manageAccountRole: 'Manage role',
+    manageAccountRole: 'Manage roles',
     confirmAccountRole: 'Set this account’s role to {role}?',
     superadminRole: 'Superadmin',
     questionEditorRole: 'Question Editor',
@@ -680,6 +712,22 @@ const translations: Record<Language, Translations> = {
     grantRole: 'Grant role',
     revokeRole: 'Revoke {role}',
     confirmRevokeRole: 'Revoke the {role} role from this account?',
+    specialistRolesLabel: 'Specialist roles (combine 1 to 3)',
+    specialistRolesHint: 'Check any combination of specialist roles to grant their combined permissions.',
+    fullAccessRoleLabel: 'Full access role',
+    superadminExclusiveHint: 'Selecting Superadmin replaces specialist roles and shows Superadmin only, because it already includes every permission.',
+    questionEditorDesc: 'Edit, approve, publish, and archive existing questions; manage explanations and resolve question reports.',
+    questionAuthorDesc: 'Create new public questions manually or via GitHub Import and publish own questions.',
+    notesAdminDesc: 'Create, edit, publish, and archive Subject notes and Grammar notes.',
+    superadminDesc: 'Full access to every desk, including payments, competitions, support, settings, and role management.',
+    saveRoles: 'Save roles',
+    removeAllRoles: 'Remove all roles',
+    confirmSaveRolesTitle: 'Save role changes?',
+    confirmSaveRolesDesc: 'This updates the account’s admin permissions immediately.',
+    confirmRemoveAllRolesTitle: 'Remove all admin roles?',
+    confirmRemoveAllRolesDesc: 'All staff roles will be revoked and this account will become a Learner immediately.',
+    selectedRolesSummary: 'New roles',
+    noStaffRolesSelected: 'No staff roles (Learner)',
     noRecords: 'No records yet.',
     paginationLabel: 'Pagination',
     showingRange: 'Showing {from}–{to} of {total}',

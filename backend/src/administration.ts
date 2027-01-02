@@ -10,6 +10,12 @@ const defaultPageSize = 50;
 const minPageSize = 5;
 const maxPageSize = 100;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function normalizeRoleSet(roleCodes: readonly RoleCode[]): RoleCode[] {
+  const unique = [...new Set(roleCodes)];
+  if (unique.includes('SUPER_ADMIN')) return ['SUPER_ADMIN'];
+  return unique.sort((a, b) => a.localeCompare(b));
+}
 const userSelect = { id: true, createdAt: true, roles: { select: { roleCode: true }, orderBy: { roleCode: 'asc' } } } as const;
 const directorySelect = {
   ...userSelect,
@@ -172,28 +178,82 @@ export class Administration {
     return userPage(rows);
   }
 
+  private async applyRoleSet(
+    tx: Prisma.TransactionClient,
+    actorId: string,
+    userId: string,
+    computeNext: (previousRoles: RoleCode[]) => RoleCode[],
+    actionFor: (previousRoles: RoleCode[], nextRoles: RoleCode[]) => 'admin.role.grant' | 'admin.role.revoke' | 'admin.role.update',
+    extraAudit?: Record<string, unknown>,
+  ) {
+    requireCode(await codesFor(tx, actorId), p.manageAdmin);
+    if (!(await tx.appUser.findUnique({ where: { id: userId }, select: { id: true } }))) throw new NotFoundException('User must sign in first');
+    const currentRows = await tx.userRole.findMany({ where: { userId }, select: { roleCode: true }, orderBy: { roleCode: 'asc' } });
+    const previousRoles = currentRows.map((row) => row.roleCode as RoleCode);
+    const nextRoles = normalizeRoleSet(computeNext(previousRoles));
+    if (previousRoles.includes('SUPER_ADMIN') || nextRoles.includes('SUPER_ADMIN')) {
+      const actorSuper = await tx.userRole.findUnique({
+        where: { userId_roleCode: { userId: actorId, roleCode: 'SUPER_ADMIN' } },
+        select: { roleCode: true },
+      });
+      if (!actorSuper) throw new ForbiddenException('Superadmin required');
+    }
+    const prevSet = new Set(previousRoles);
+    const nextSet = new Set(nextRoles);
+    const added = nextRoles.filter((code) => !prevSet.has(code));
+    const removed = previousRoles.filter((code) => !nextSet.has(code));
+    if (added.length === 0 && removed.length === 0) {
+      return { userId, roles: previousRoles.map((roleCode) => ({ roleCode })) };
+    }
+    if (removed.length > 0) {
+      await tx.userRole.deleteMany({ where: { userId, roleCode: { in: removed } } });
+    }
+    if (added.length > 0) {
+      await tx.userRole.createMany({ data: added.map((roleCode) => ({ userId, roleCode })), skipDuplicates: true });
+    }
+    await audit(tx, actorId, actionFor(previousRoles, nextRoles), 'user', userId, {
+      ...extraAudit,
+      added,
+      removed,
+      previousRoles,
+      roles: nextRoles,
+    });
+    return { userId, roles: nextRoles.map((roleCode) => ({ roleCode })) };
+  }
+
+  setRoles(actorId: string, userId: string, roleCodes: readonly RoleCode[]) {
+    if (userId === actorId) throw new ForbiddenException('Another administrator must change your role');
+    return this.db.serializable((tx) => this.applyRoleSet(
+      tx,
+      actorId,
+      userId,
+      () => [...roleCodes],
+      (previousRoles, nextRoles) => (
+        nextRoles.length === 0
+          ? 'admin.role.revoke'
+          : previousRoles.length === 0
+            ? 'admin.role.grant'
+            : 'admin.role.update'
+      ),
+    ), true);
+  }
+
   changeRole(actorId: string, userId: string, roleCode: RoleCode, grant: boolean) {
     if (userId === actorId) throw new ForbiddenException('Another administrator must change your role');
-    return this.db.serializable(async (tx) => {
-      requireCode(await codesFor(tx, actorId), p.manageAdmin);
-      if (!(await tx.appUser.findUnique({ where: { id: userId }, select: { id: true } }))) throw new NotFoundException('User must sign in first');
-      const previous = await tx.userRole.findUnique({ where: { userId }, select: { roleCode: true } });
-      if (roleCode === 'SUPER_ADMIN' || previous?.roleCode === 'SUPER_ADMIN') {
-        const actor = await tx.userRole.findUnique({ where: { userId: actorId }, select: { roleCode: true } });
-        if (actor?.roleCode !== 'SUPER_ADMIN') throw new ForbiddenException('Superadmin required');
-      }
-      if (grant && previous?.roleCode !== roleCode) {
-        await tx.userRole.upsert({ where: { userId }, create: { userId, roleCode }, update: { roleCode } });
-        await audit(tx, actorId, 'admin.role.grant', 'user', userId, { roleCode, previousRole: previous?.roleCode ?? null });
-        return { userId, roles: [{ roleCode }] };
-      }
-      if (!grant && previous?.roleCode === roleCode) {
-        await tx.userRole.delete({ where: { userId } });
-        await audit(tx, actorId, 'admin.role.revoke', 'user', userId, { roleCode });
-        return { userId, roles: [] };
-      }
-      return { userId, roles: previous ? [previous] : [] };
-    }, true);
+    return this.db.serializable((tx) => this.applyRoleSet(
+      tx,
+      actorId,
+      userId,
+      (previousRoles) => {
+        if (grant) {
+          if (roleCode === 'SUPER_ADMIN') return ['SUPER_ADMIN'];
+          return [...previousRoles.filter((code) => code !== 'SUPER_ADMIN'), roleCode];
+        }
+        return previousRoles.filter((code) => code !== roleCode);
+      },
+      () => (grant ? 'admin.role.grant' : 'admin.role.revoke'),
+      { roleCode },
+    ), true);
   }
 
   private async attachTargetUsers<T extends { entity: string; entityId: string }>(

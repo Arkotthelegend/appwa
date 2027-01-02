@@ -29,7 +29,7 @@ async function grant() {
     process.exitCode = 1;
     return;
   }
-  console.log(granted === 'assigned' ? `Assigned ${roleCode} to the supplied app account.` : 'The supplied app account already has a staff role.');
+  console.log(granted === 'assigned' ? `Assigned ${roleCode} to the supplied app account.` : 'The supplied app account already has this role.');
 }
 
 grant().catch((error: unknown) => {

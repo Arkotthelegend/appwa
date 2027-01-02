@@ -204,8 +204,9 @@ Support endpoints (`/v1/support/context`, `/v1/support/faqs`, and `/v1/support/c
 | `POST /v1/admin/reports/:id/resolve` | Close an open report with a resolution |
 | `GET /v1/admin/users?admins=true&q=<name-email-or-uuid>&page=1&pageSize=20` | Admin and Superadmin directory with optional case-insensitive name/email or exact UUID search, `lastActiveDay`/`schoolGrade`/`subjectCombination` metadata, staff filter, numbered pagination (`page`, `pageSize`, `total`, `totalPages`), and legacy `after=<UUID>` cursor support |
 | `GET /v1/admin/roles` | List roles and their permissions |
-| `POST /v1/admin/users/:id/roles` | Assign `SUPER_ADMIN`, `QUESTION_EDITOR`, `QUESTION_AUTHOR`, or `NOTES_ADMIN` to another registered user (Superadmin only) |
-| `DELETE /v1/admin/users/:id/roles/:roleId` | Revoke a role by its code |
+| `PUT /v1/admin/users/:id/roles` | Atomically replace another registered user's role set with `{ roleCodes: [...] }`. Allows 1–3 specialist roles (`QUESTION_EDITOR`, `QUESTION_AUTHOR`, `NOTES_ADMIN`), exclusive `SUPER_ADMIN` (supersedes specialist roles), or `[]` to revoke all staff roles. Logs `admin.role.grant`, `admin.role.update`, or `admin.role.revoke` (Superadmin only for `SUPER_ADMIN` changes; no self-changes). |
+| `POST /v1/admin/users/:id/roles` | Grant a single role (`{ roleCode }`) to another registered user. Specialist roles add cumulatively; granting `SUPER_ADMIN` replaces specialist roles, and granting a specialist role to a `SUPER_ADMIN` replaces `SUPER_ADMIN` (Superadmin only for `SUPER_ADMIN` changes). |
+| `DELETE /v1/admin/users/:id/roles/:roleId` | Revoke a single role by its code while preserving any other assigned specialist roles |
 | `GET /v1/admin/assignees?kind=explanation\|report` | Find eligible assignees with display names and emails |
 | `GET /v1/admin/audit-logs?entity=<name>&q=<query>&page=1&pageSize=20` | Read append-only administrative audit events with optional `entity` filter, `q` text search (`action`, `entity`, `entityId`, actor name/email, or exact `actorId` UUID), actor profile details, batched `targetUser` resolution on `user` entries, numbered pagination (`page`, `pageSize`, `total`, `totalPages`), and legacy `after=<UUID>` cursor support |
 | `POST /v1/admin/assets` | Upload multipart `image` plus `alt` text |

@@ -30,6 +30,10 @@ Migration `20261221000000_subject_order` adds `Subject.sortOrder` and assigns th
 
 Migration `20261212000000_grammar_notes` adds standalone `GrammarTopic` and `GrammarItem` tables (plus `GrammarGroup` and `GrammarTopicStatus` enums) completely decoupled from `Subject`, `Topic`, `Question`, `PracticeSession`, and `QuestionBank` reset scripts. Run `npm run db:seed-grammar-notes` from `backend/` on an empty catalog to load 86 topics and 2,527 distinct exercises from `backend/prisma/grammar_notes.json`. Review existing CMS changes first because seeding updates notes and ordering. The default `scripts/export-grammar-notes.mjs` export writes the complete server seed and a separate Android asset containing only public notes and counts.
 
+## Multi-role admin assignments
+
+Migration `20270102010000_multi_admin_roles` drops the single-role unique index `UserRole_userId_key` from `UserRole` while keeping the composite primary key `(userId, roleCode)`. This allows an account to hold multiple specialist roles (`QUESTION_EDITOR`, `QUESTION_AUTHOR`, `NOTES_ADMIN`) simultaneously; the API enforces Option A exclusivity so `SUPER_ADMIN` supersedes specialist roles. No data backfill is required. [Migration](../backend/prisma/migrations/20270102010000_multi_admin_roles/migration.sql)
+
 ## Two admin roles and Google sign-in FAQ
 
 Migration `20261204010000_two_admin_roles` consolidates non-Superadmin legacy staff roles into `ADMIN`, removes legacy role rows, enforces one staff role per account via unique `UserRole(userId)`, and excludes payment permissions from `ADMIN`. [Migration](../backend/prisma/migrations/20261204010000_two_admin_roles/migration.sql) · [Rollout](DEPLOYMENT.md#two-admin-roles-and-account-directory)

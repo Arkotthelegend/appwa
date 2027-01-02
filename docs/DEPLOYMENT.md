@@ -1,5 +1,14 @@
 # Deployment
 
+## Multi-role admin assignments
+
+Apply migration `20270102010000_multi_admin_roles` before deploying the matching API and Admin CMS releases:
+
+1. From `backend/`, run `npm run db:migrate` against the target `quiz` schema (drops the single-role unique index `UserRole_userId_key` while keeping `(userId, roleCode)` as the composite primary key; no data backfill is required).
+2. Manually deploy Render API `reed` (`srv-dcroj8lckfvc73djhq6g`, `https://reed-qj0p.onrender.com`) from `Arkotthelegend/appwa` `main` and verify `/health/ready` returns `200`.
+3. Deploy Admin CMS: manually deploy Render static site `reed-admin` (`srv-dcrokl2jnfac739i86h0`, `https://reed-admin-syuu.onrender.com`) and deploy Firebase `hosting:admin` (`reed-774b9`, `https://reed-774b9.web.app`).
+4. No Android APK or Payment Web changes are required.
+
 ## Premium package ordering, display name editing, photo crop & English Initial Letter
 
 Before deploying the matching API, Admin CMS, and Android releases, apply the additive migration `20270102000000_premium_product_sort_order` (adds `PremiumProduct.sortOrder INTEGER NOT NULL DEFAULT 100` and index `PremiumProduct_sortOrder_idx`):

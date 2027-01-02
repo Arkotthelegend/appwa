@@ -21,6 +21,7 @@ import {
   type PersonSummary,
   type UserRow,
 } from './api';
+import { AdminDialog, type AdminDialogState } from './AdminDialog';
 import { Button } from './components/ui/button';
 import { PAGE_SIZE_OPTIONS, PaginationBar } from './PaginationBar';
 import { type QueueLocation } from './adminLocation';
@@ -378,6 +379,31 @@ function AccountDirectory({
   );
 }
 
+const ROLE_ORDER = ['SUPER_ADMIN', 'QUESTION_EDITOR', 'QUESTION_AUTHOR', 'NOTES_ADMIN'] as const;
+const SPECIALIST_ROLES = ['QUESTION_EDITOR', 'QUESTION_AUTHOR', 'NOTES_ADMIN'] as const;
+
+function sortRoles(codes: readonly string[]): string[] {
+  const rank = new Map<string, number>(ROLE_ORDER.map((code, index) => [code, index]));
+  return [...new Set(codes)].sort((a, b) => (rank.get(a) ?? 99) - (rank.get(b) ?? 99) || a.localeCompare(b));
+}
+
+function sameRoles(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((code, index) => code === b[index]);
+}
+
+function roleBadgeClass(code: string): string {
+  return code === 'SUPER_ADMIN'
+    ? 'is-superadmin'
+    : code === 'QUESTION_EDITOR'
+      ? 'is-question-editor'
+      : code === 'QUESTION_AUTHOR'
+        ? 'is-question-author'
+        : code === 'NOTES_ADMIN'
+          ? 'is-notes-admin'
+          : 'is-admin';
+}
+
 function AccountRow({
   user,
   self,
@@ -394,11 +420,20 @@ function AccountRow({
   onAudit?: (queryTerm: string) => void;
 }) {
   const { t, lang, formatDate, localize } = useI18n();
-  const [assigned, setAssigned] = useState(user.roles[0]?.roleCode);
+  const propRoles = sortRoles(user.roles.map((r) => r.roleCode));
+  const propRolesKey = propRoles.join(',');
+  const [assignedRoles, setAssignedRoles] = useState<string[]>(propRoles);
+  const [draftRoles, setDraftRoles] = useState<string[]>(propRoles);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [role, setRole] = useState('');
+  const [dialog, setDialog] = useState<AdminDialogState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const next = propRolesKey ? propRolesKey.split(',') : [];
+    setAssignedRoles(next);
+    if (!drawerOpen) setDraftRoles(next);
+  }, [propRolesKey, drawerOpen]);
 
   const person = personDisplay(user, user.id);
   const lastActive = formatLastActive(user.lastActiveDay, lang);
@@ -409,7 +444,6 @@ function AccountRow({
 
   const path = '/admin/users/' + user.id + '/roles';
   const canEdit = !self && superadmin;
-  const grantable = superadmin ? ['QUESTION_EDITOR', 'QUESTION_AUTHOR', 'NOTES_ADMIN', 'SUPER_ADMIN'] : [];
   const roleName = (code: string) =>
     code === 'SUPER_ADMIN'
       ? t('superadminRole')
@@ -420,30 +454,64 @@ function AccountRow({
           : code === 'NOTES_ADMIN'
             ? t('notesAdminRole')
             : t('adminRole');
-  const avatarClass = assigned === 'SUPER_ADMIN'
-    ? 'is-superadmin'
-    : assigned === 'QUESTION_EDITOR'
-      ? 'is-question-editor'
-      : assigned === 'QUESTION_AUTHOR'
-        ? 'is-question-author'
-        : assigned === 'NOTES_ADMIN'
-          ? 'is-notes-admin'
-          : assigned
-            ? 'is-admin'
-            : 'is-learner';
+  const roleDesc = (code: string) =>
+    code === 'SUPER_ADMIN'
+      ? t('superadminDesc')
+      : code === 'QUESTION_EDITOR'
+        ? t('questionEditorDesc')
+        : code === 'QUESTION_AUTHOR'
+          ? t('questionAuthorDesc')
+          : t('notesAdminDesc');
 
-  async function change(grant: boolean, code: string) {
+  const avatarClass = assignedRoles.includes('SUPER_ADMIN')
+    ? 'is-superadmin'
+    : assignedRoles.length > 1
+      ? 'is-multi-role'
+      : assignedRoles.length === 1
+        ? roleBadgeClass(assignedRoles[0]!)
+        : 'is-learner';
+
+  const hasChanges = !sameRoles(draftRoles, assignedRoles);
+  const draftSummary = draftRoles.length > 0
+    ? draftRoles.map(roleName).join(' · ')
+    : t('noStaffRolesSelected');
+
+  function toggleSpecialistRole(code: string) {
+    setDraftRoles((previous) => {
+      const withoutSuper = previous.filter((item) => item !== 'SUPER_ADMIN');
+      return sortRoles(
+        withoutSuper.includes(code)
+          ? withoutSuper.filter((item) => item !== code)
+          : [...withoutSuper, code],
+      );
+    });
+  }
+
+  function toggleSuperadmin(checked: boolean) {
+    setDraftRoles(checked ? ['SUPER_ADMIN'] : []);
+  }
+
+  function toggleDrawer() {
+    setError('');
+    setDrawerOpen((open) => {
+      if (!open) setDraftRoles(assignedRoles);
+      return !open;
+    });
+  }
+
+  async function saveRoles(nextRoles: string[]) {
     setBusy(true);
     setError('');
     try {
-      const result = await api<{ roles: UserRow['roles'] }>(grant ? path : path + '/' + code, {
-        method: grant ? 'POST' : 'DELETE',
-        body: grant ? { roleCode: code } : undefined,
+      const result = await api<{ roles: UserRow['roles'] }>(path, {
+        method: 'PUT',
+        body: { roleCodes: nextRoles },
       });
-      setAssigned(result.roles[0]?.roleCode);
-      setRole('');
+      const saved = sortRoles(result.roles.map((r) => r.roleCode));
+      setAssignedRoles(saved);
+      setDraftRoles(saved);
       setDrawerOpen(false);
-      if (!result.roles.length) onRemoved?.();
+      if (saved.length === 0) onRemoved?.();
     } catch (failure) {
       setError(message(failure));
     } finally {
@@ -497,9 +565,17 @@ function AccountRow({
         </div>
 
         <div className="account-actions">
-          <span className={'role-badge ' + avatarClass}>
-            {assigned ? roleName(assigned) : t('learnerRole')}
-          </span>
+          <div className="role-badge-list">
+            {assignedRoles.length > 0 ? (
+              assignedRoles.map((code) => (
+                <span key={code} className={'role-badge ' + roleBadgeClass(code)}>
+                  {roleName(code)}
+                </span>
+              ))
+            ) : (
+              <span className="role-badge is-learner">{t('learnerRole')}</span>
+            )}
+          </div>
           <div className="account-action-buttons">
             {superadmin && onEntitlements && (
               <Button
@@ -529,7 +605,7 @@ function AccountRow({
                 size="sm"
                 variant={drawerOpen ? 'subtle' : 'outline'}
                 aria-expanded={drawerOpen}
-                onClick={() => setDrawerOpen((open) => !open)}
+                onClick={toggleDrawer}
               >
                 <SlidersHorizontal size={14} aria-hidden="true" />
                 <span>{t('manageAccountRole')}</span>
@@ -542,53 +618,123 @@ function AccountRow({
       {canEdit && drawerOpen && (
         <div className="account-role-drawer">
           <form
-            className="actions"
+            className="role-picker-form"
             onSubmit={(event: FormEvent) => {
               event.preventDefault();
-              if (role && window.confirm(t('confirmAccountRole', { role: roleName(role) }))) {
-                void change(true, role);
-              }
+              if (!hasChanges || busy) return;
+              const targetRoles = [...draftRoles];
+              setDialog({
+                title: targetRoles.length > 0 ? t('confirmSaveRolesTitle') : t('confirmRemoveAllRolesTitle'),
+                description: targetRoles.length > 0 ? t('confirmSaveRolesDesc') : t('confirmRemoveAllRolesDesc'),
+                summary: (person.primary || user.id) + ' — ' + draftSummary,
+                confirmLabel: targetRoles.length > 0 ? t('saveRoles') : t('removeAllRoles'),
+                tone: targetRoles.length === 0 ? 'destructive' : 'default',
+                onConfirm: () => {
+                  void saveRoles(targetRoles);
+                },
+              });
             }}
           >
-            {grantable.some((code) => code !== assigned) && (
-              <>
-                <label>
-                  {t('newRole')}
-                  <select value={role} onChange={(event) => setRole(event.target.value)}>
-                    <option value="">{t('chooseRole')}</option>
-                    {grantable
-                      .filter((code) => code !== assigned)
-                      .map((code) => (
-                        <option value={code} key={code}>{roleName(code)}</option>
-                      ))}
-                  </select>
-                </label>
-                <Button type="submit" size="sm" disabled={busy || !role}>
-                  <UserCheck size={14} aria-hidden="true" />
-                  <span>{t('grantRole')}</span>
-                </Button>
-              </>
-            )}
-            {assigned && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => {
-                  if (window.confirm(t('confirmRevokeRole', { role: roleName(assigned) }))) {
-                    void change(false, assigned);
-                  }
-                }}
+            <div className="role-picker-section">
+              <div className="role-picker-heading">{t('specialistRolesLabel')}</div>
+              <p className="role-picker-hint">{t('specialistRolesHint')}</p>
+              <div className="role-picker-grid">
+                {SPECIALIST_ROLES.map((code) => {
+                  const checked = draftRoles.includes(code);
+                  return (
+                    <label
+                      key={code}
+                      className={'role-picker-option' + (checked ? ' is-checked' : '')}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={busy}
+                        onChange={() => toggleSpecialistRole(code)}
+                      />
+                      <span className="role-picker-option-copy">
+                        <span className="role-picker-option-title">{roleName(code)}</span>
+                        <span className="role-picker-option-desc">{roleDesc(code)}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="role-picker-divider" aria-hidden="true" />
+
+            <div className="role-picker-section">
+              <div className="role-picker-heading">{t('fullAccessRoleLabel')}</div>
+              <p className="role-picker-hint">{t('superadminExclusiveHint')}</p>
+              <label
+                className={'role-picker-option' + (draftRoles.includes('SUPER_ADMIN') ? ' is-checked' : '')}
               >
-                {t('revokeRole', { role: roleName(assigned) })}
-              </Button>
-            )}
+                <input
+                  type="checkbox"
+                  checked={draftRoles.includes('SUPER_ADMIN')}
+                  disabled={busy}
+                  onChange={(event) => toggleSuperadmin(event.target.checked)}
+                />
+                <span className="role-picker-option-copy">
+                  <span className="role-picker-option-title">{roleName('SUPER_ADMIN')}</span>
+                  <span className="role-picker-option-desc">{roleDesc('SUPER_ADMIN')}</span>
+                </span>
+              </label>
+            </div>
+
+            <div className="role-drawer-footer">
+              <div className="role-drawer-summary">
+                <strong>{t('selectedRolesSummary')}:</strong> {draftSummary}
+              </div>
+              <div className="role-drawer-actions">
+                <Button type="submit" size="sm" disabled={busy || !hasChanges}>
+                  <UserCheck size={14} aria-hidden="true" />
+                  <span>{t('saveRoles')}</span>
+                </Button>
+                {assignedRoles.length > 0 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => {
+                      setDialog({
+                        title: t('confirmRemoveAllRolesTitle'),
+                        description: t('confirmRemoveAllRolesDesc'),
+                        summary: (person.primary || user.id) + ' — ' + t('noStaffRolesSelected'),
+                        confirmLabel: t('removeAllRoles'),
+                        tone: 'destructive',
+                        onConfirm: () => {
+                          void saveRoles([]);
+                        },
+                      });
+                    }}
+                  >
+                    {t('removeAllRoles')}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => {
+                    setDraftRoles(assignedRoles);
+                    setDrawerOpen(false);
+                    setError('');
+                  }}
+                >
+                  {lang === 'en' ? 'Cancel' : 'မလုပ်တော့ပါ'}
+                </Button>
+              </div>
+            </div>
           </form>
         </div>
       )}
 
       {error && <p className="error account-row-error" role="alert">{localize(error)}</p>}
+      <AdminDialog state={dialog} onClose={() => setDialog(null)} />
     </li>
   );
 }
@@ -637,6 +783,7 @@ const auditEntityMap = new Map(auditEntities.map(([code, en, my]) => [code, { en
 
 const auditActions: Record<string, { en: string; my: string; tone: Tone }> = {
   'admin.role.grant': { en: 'Granted role', my: 'တာဝန် ခွင့်ပြုခဲ့သည်', tone: 'info' },
+  'admin.role.update': { en: 'Updated roles', my: 'တာဝန်များ ပြင်ဆင်ခဲ့သည်', tone: 'info' },
   'admin.role.revoke': { en: 'Revoked role', my: 'တာဝန် ရုပ်သိမ်းခဲ့သည်', tone: 'warning' },
   'app_text.publish': { en: 'Published app text', my: 'အက်ပ်စာသား ထုတ်ပြန်ခဲ့သည်', tone: 'success' },
   'app_text.draft': { en: 'Saved app text draft', my: 'အက်ပ်စာသား မူကြမ်းသိမ်းခဲ့သည်', tone: 'neutral' },
@@ -688,6 +835,11 @@ function describeAction(action: string, lang: 'en' | 'my'): { label: string; ton
 
 function formatDetailValue(value: unknown): string {
   if (value === null || value === undefined) return '—';
+  if (Array.isArray(value)) {
+    if (value.length === 0) return '—';
+    const joined = value.map((item) => (typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean' ? String(item) : JSON.stringify(item))).join(', ');
+    return joined.length > 80 ? joined.slice(0, 80) + '…' : joined;
+  }
   if (typeof value === 'boolean') return value ? 'true' : 'false';
   if (typeof value === 'number') return String(value);
   if (typeof value === 'string') return value.length > 80 ? value.slice(0, 80) + '…' : value;

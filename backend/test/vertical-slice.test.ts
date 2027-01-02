@@ -411,46 +411,64 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('admin-to-learner workflow wit
     await api.post(batch).set(...root).send({ items: [regularItem] }).expect(201, { published: 1 });
   }, 30_000);
 
-  it('assigns one specialist role and guards changes to Superadmin access', async () => {
+  it('assigns multiple specialist roles, enforces exclusive Superadmin, and audits changes', async () => {
     const api = request(app!.getHttpServer());
     const root = authHeaders('root');
     const editorRole = authHeaders('explainer');
     const target = '/v1/admin/users/' + accounts.stranger + '/roles';
     await api.post(target).set(...editorRole).send({ roleCode: 'QUESTION_AUTHOR' }).expect(403);
+    await api.put(target).set(...editorRole).send({ roleCodes: ['QUESTION_AUTHOR', 'NOTES_ADMIN'] }).expect(403);
     await api.post('/v1/admin/users/' + accounts.root + '/roles').set(...root).send({ roleCode: 'QUESTION_EDITOR' }).expect(403);
+    await api.put('/v1/admin/users/' + accounts.root + '/roles').set(...root).send({ roleCodes: ['QUESTION_EDITOR'] }).expect(403);
     const learner = authHeaders('stranger');
 
+    // Cumulative specialist grants via POST
     await api.post(target).set(...root).send({ roleCode: 'QUESTION_AUTHOR' }).expect(201)
       .expect({ userId: accounts.stranger, roles: [{ roleCode: 'QUESTION_AUTHOR' }] });
     await api.get('/v1/admin/questions').set(...learner).expect(200);
     await api.get('/v1/admin/notes').set(...learner).expect(403);
-    await api.get('/v1/admin/reports').set(...learner).expect(403);
-    await api.get('/v1/admin/payments').set(...learner).expect(403);
-
-    await api.post(target).set(...root).send({ roleCode: 'QUESTION_EDITOR' }).expect(201)
-      .expect({ userId: accounts.stranger, roles: [{ roleCode: 'QUESTION_EDITOR' }] });
-    await api.get('/v1/admin/reports').set(...learner).expect(200);
-    await api.get('/v1/admin/explanation-assignments').set(...learner).expect(200);
-    await api.get('/v1/admin/notes').set(...learner).expect(403);
-    await api.get('/v1/admin/payments').set(...learner).expect(403);
 
     await api.post(target).set(...root).send({ roleCode: 'NOTES_ADMIN' }).expect(201)
-      .expect({ userId: accounts.stranger, roles: [{ roleCode: 'NOTES_ADMIN' }] });
+      .expect({ userId: accounts.stranger, roles: [{ roleCode: 'NOTES_ADMIN' }, { roleCode: 'QUESTION_AUTHOR' }] });
+    await api.get('/v1/admin/questions').set(...learner).expect(200);
     await api.get('/v1/admin/notes').set(...learner).expect(200);
     await api.get('/v1/admin/grammar-notes/topics').set(...learner).expect(200);
-    await api.get('/v1/admin/questions').set(...learner).expect(403);
     await api.get('/v1/admin/reports').set(...learner).expect(403);
     await api.get('/v1/admin/payments').set(...learner).expect(403);
 
-    await api.post(target).set(...root).send({ roleCode: 'SUPER_ADMIN' }).expect(201)
+    // Replace with all 3 specialist roles via PUT
+    await api.put(target).set(...root).send({ roleCodes: ['QUESTION_EDITOR', 'QUESTION_AUTHOR', 'NOTES_ADMIN'] }).expect(200)
+      .expect({
+        userId: accounts.stranger,
+        roles: [{ roleCode: 'NOTES_ADMIN' }, { roleCode: 'QUESTION_AUTHOR' }, { roleCode: 'QUESTION_EDITOR' }],
+      });
+    await api.get('/v1/admin/questions').set(...learner).expect(200);
+    await api.get('/v1/admin/reports').set(...learner).expect(200);
+    await api.get('/v1/admin/explanation-assignments').set(...learner).expect(200);
+    await api.get('/v1/admin/notes').set(...learner).expect(200);
+    await api.get('/v1/admin/payments').set(...learner).expect(403);
+
+    // Single-role DELETE preserves the remaining specialist roles
+    await api.delete(target + '/NOTES_ADMIN').set(...root).expect(200)
+      .expect({ userId: accounts.stranger, roles: [{ roleCode: 'QUESTION_AUTHOR' }, { roleCode: 'QUESTION_EDITOR' }] });
+    await api.get('/v1/admin/notes').set(...learner).expect(403);
+    await api.get('/v1/admin/reports').set(...learner).expect(200);
+
+    // Option A: SUPER_ADMIN supersedes specialist roles
+    await api.put(target).set(...root).send({ roleCodes: ['SUPER_ADMIN', 'NOTES_ADMIN'] }).expect(200)
       .expect({ userId: accounts.stranger, roles: [{ roleCode: 'SUPER_ADMIN' }] });
     await api.get('/v1/admin/payments').set(...learner).expect(200);
     await api.delete(target + '/SUPER_ADMIN').set(...editorRole).expect(403);
-    await api.delete(target + '/SUPER_ADMIN').set(...root).expect(200);
+
+    // Clearing all roles via PUT
+    await api.put(target).set(...root).send({ roleCodes: [] }).expect(200)
+      .expect({ userId: accounts.stranger, roles: [] });
     await api.get('/v1/admin/notes').set(...learner).expect(403);
     await api.get('/v1/admin/explanation-assignments').set(...learner).expect(403);
     const history = (await api.get('/v1/admin/audit-logs').set(...root).expect(200)).body.items;
-    expect(history.map((entry: { action: string }) => entry.action)).toEqual(expect.arrayContaining(['admin.role.grant', 'admin.role.revoke']));
+    expect(history.map((entry: { action: string }) => entry.action)).toEqual(
+      expect.arrayContaining(['admin.role.grant', 'admin.role.update', 'admin.role.revoke']),
+    );
     await expect(db.adminAuditLog.update({ where: { id: history[0].id }, data: { action: 'altered' } })).rejects.toThrow();
   }, 30_000);
 

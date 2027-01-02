@@ -28,7 +28,7 @@ import { yangonDay } from './yangon-day';
 import {
   answerInput, assigneeQuery, assignmentInput, assignmentQuery, assignReportInput, batchInput, contentText, decisionInput,
   duplicateInput, explanationInput, id, pageQuery, patchInput, putInput, questionInput, questionQuery,
-  reportInput, reportQuery, resolveReportInput, roleInput, transitionInput, type QuestionAction,
+  reportInput, reportQuery, resolveReportInput, roleInput, rolesInput, transitionInput, type QuestionAction,
 } from './workflow-contracts';
 
 @Controller()
@@ -542,6 +542,13 @@ export class WorkflowController {
   @Get('roles')
   @Requires(p.manageAdmin)
   roles() { return this.admin.roles(); }
+
+  @Put('users/:userId/roles')
+  @Requires(p.manageAdmin)
+  @BodyContract(rolesInput)
+  setRoles(@CurrentUser() user: Identity, @Param('userId') userId: string, @Body() body: unknown) {
+    return this.admin.setRoles(user.id, read(id, userId), read(rolesInput, body).roleCodes);
+  }
 
   @Post('users/:userId/roles')
   @Requires(p.manageAdmin)

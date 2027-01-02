@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -12,9 +12,7 @@ import {
   ChevronRight,
   CornerDownLeft,
   Eye,
-  FileText,
   FolderPlus,
-  ImagePlus,
   Info,
   Pencil,
   Plus,
@@ -24,7 +22,6 @@ import {
   Search,
   Settings2,
   Trash2,
-  Upload,
   X,
 } from 'lucide-react';
 import { ApiError, api, message } from './api';
@@ -32,7 +29,8 @@ import type { SearchChanges } from './adminLocation';
 import { useI18n } from './i18n';
 import { Button } from './components/ui/button';
 import { visiblePages } from './PaginationBar';
-import NotesPreview, { NoteRichText, hasMathSyntax, parseInlineImageMarker } from './NotesPreview';
+import NotesPreview, { NoteRichText, hasMathSyntax } from './NotesPreview';
+import NoteBlockEditor from './NoteBlockEditor';
 
 const builtInSections = {
   poetry: ['Poetry', 'ကဗျာ'],
@@ -141,48 +139,6 @@ const slugForSection = (labelEn: string, labelMy: string, usedKeys: Set<string>)
   }
   return `section-${Date.now().toString(36).slice(-6)}`;
 };
-
-const rewriteImageMarkers = (
-  blocks: { type: string; text: string }[],
-  pictureCount: number,
-  mapIndex: (idx: number) => number | null,
-) =>
-  blocks.reduce<{ type: string; text: string }[]>((acc, block) => {
-    const idx = parseInlineImageMarker(block.text, pictureCount);
-    if (idx === null) {
-      acc.push(block);
-      return acc;
-    }
-    const nextIdx = mapIndex(idx);
-    if (nextIdx !== null) {
-      acc.push({ ...block, text: `[image:${nextIdx + 1}]` });
-    }
-    return acc;
-  }, []);
-
-const rewriteImageMarkersOnSwap = (
-  blocks: { type: string; text: string }[],
-  pictureCount: number,
-  fromIdx: number,
-  toIdx: number,
-) =>
-  rewriteImageMarkers(blocks, pictureCount, (idx) => {
-    if (idx === fromIdx) return toIdx;
-    if (fromIdx < toIdx && idx > fromIdx && idx <= toIdx) return idx - 1;
-    if (fromIdx > toIdx && idx >= toIdx && idx < fromIdx) return idx + 1;
-    return idx;
-  });
-
-const rewriteImageMarkersOnRemove = (
-  blocks: { type: string; text: string }[],
-  pictureCount: number,
-  removedIdx: number,
-) =>
-  rewriteImageMarkers(blocks, pictureCount, (idx) => {
-    if (idx === removedIdx) return null;
-    if (idx > removedIdx) return idx - 1;
-    return idx;
-  });
 
 const toSlug = (value: string) =>
   value
@@ -1128,15 +1084,13 @@ export default function NotesDesk({
   const [loadingList, setLoadingList] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState(false);
 
   const [error, setError] = useState('');
   const [errorIsConflict, setErrorIsConflict] = useState(false);
   const [notice, setNotice] = useState('');
   const [invalidTarget, setInvalidTarget] = useState<InvalidTarget | null>(null);
   const [preview, setPreview] = useState(false);
-  const [readingExpanded, setReadingExpanded] = useState(false);
-  const [draggingImage, setDraggingImage] = useState(false);
+  const [editorResetCount, setEditorResetCount] = useState(0);
   const [mobileView, setMobileView] = useState<'list' | 'editor'>(initialTopicParam ? 'editor' : 'list');
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
 
@@ -1145,14 +1099,10 @@ export default function NotesDesk({
   const [cardPage, setCardPage] = useState(0);
   const [editingIndex, setEditingIndex] = useState<number>();
   const [focusCardIndex, setFocusCardIndex] = useState<number | null>(null);
-  const [focusPictureIndex, setFocusPictureIndex] = useState<number | null>(null);
 
-  const fileRef = useRef<HTMLInputElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
-  const readingRef = useRef<HTMLTextAreaElement>(null);
   const detailAbortRef = useRef<AbortController | null>(null);
   const cardPromptRefs = useRef(new Map<number, HTMLTextAreaElement>());
-  const pictureCaptionRefs = useRef(new Map<number, HTMLInputElement>());
   const updateSearchRef = useRef(updateSearch);
   updateSearchRef.current = updateSearch;
 
@@ -1185,7 +1135,7 @@ export default function NotesDesk({
     );
   }, []);
 
-  const applyDetail = useCallback((detail?: Detail, nextReadingOpen?: boolean) => {
+  const applyDetail = useCallback((detail?: Detail) => {
     setEditingIndex(undefined);
     setSelected(detail);
     setNote(detail?.working);
@@ -1196,12 +1146,7 @@ export default function NotesDesk({
     setError('');
     setErrorIsConflict(false);
     setNotice('');
-    if (detail) {
-      const sec = sectionOf(detail.working.group);
-      setReadingExpanded(nextReadingOpen ?? (sec === 'dialogues' || detail.working.noteBlocks.length > 0));
-    } else {
-      setReadingExpanded(nextReadingOpen ?? false);
-    }
+    setEditorResetCount((n) => n + 1);
   }, []);
 
   const loadTopic = useCallback(
@@ -1327,17 +1272,6 @@ export default function NotesDesk({
     }
   }, [focusCardIndex, cardPage, note?.items.length]);
 
-  // Focus invalid picture caption input when validation jumps to it
-  useEffect(() => {
-    if (focusPictureIndex === null) return;
-    const el = pictureCaptionRefs.current.get(focusPictureIndex);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el.focus();
-      setFocusPictureIndex(null);
-    }
-  }, [focusPictureIndex, note?.pictures.length]);
-
   // Derived subject stats
   const subjectStats = useMemo(() => {
     const counts: Record<string, { total: number; draft: number; published: number; archived: number }> = {};
@@ -1425,16 +1359,6 @@ export default function NotesDesk({
     [note],
   );
 
-  const placedImageIndices = useMemo(() => {
-    const placed = new Set<number>();
-    if (!note) return placed;
-    for (const block of note.noteBlocks) {
-      const idx = parseInlineImageMarker(block.text, note.pictures.length);
-      if (idx !== null) placed.add(idx);
-    }
-    return placed;
-  }, [note]);
-
   const textPayloadBytes = useMemo(() => {
     if (!note) return 0;
     const textOnly = {
@@ -1488,7 +1412,7 @@ export default function NotesDesk({
     guardUnsaved(() => {
       const firstSection = validSubjectSections[0]?.key ?? 'definitions';
       const nextGroup = groupOf(grade || 'G10', subject, firstSection);
-      applyDetail(undefined, firstSection === 'dialogues');
+      applyDetail(undefined);
       setNote({
         group: nextGroup,
         title: '',
@@ -1623,11 +1547,6 @@ export default function NotesDesk({
       setPreview(false);
       if (bad.kind === 'title') {
         requestAnimationFrame(() => titleInputRef.current?.focus());
-      } else if (bad.kind === 'reading') {
-        setReadingExpanded(true);
-        requestAnimationFrame(() => readingRef.current?.focus());
-      } else if (bad.kind === 'picture') {
-        setFocusPictureIndex(bad.index);
       } else if (bad.kind === 'card') {
         jumpToCard(bad.index, true);
       }
@@ -1709,91 +1628,6 @@ export default function NotesDesk({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   });
-
-  function addImageFile(image: File) {
-    if (!note || !canWrite) return;
-    if (note.pictures.length >= maxImages) {
-      setError(t(`Up to ${maxImages} images per topic.`, `အခန်းတစ်ခုလျှင် ပုံ ${numberFmt.format(maxImages)} ပုံအထိသာ ထည့်နိုင်ပါသည်။`));
-      return;
-    }
-    if (image.size > maxImageBytes || !['image/png', 'image/jpeg', 'image/webp'].includes(image.type)) {
-      setError(t('Choose a PNG, JPEG or WebP image up to 1 MiB.', '၁ MiB အထိ PNG၊ JPEG သို့မဟုတ် WebP ပုံကို ရွေးပါ။'));
-      return;
-    }
-    const reader = new FileReader();
-    setUploadingImage(true);
-    setError('');
-    reader.onload = () => {
-      const nextIndex = note.pictures.length;
-      change({ pictures: [...note.pictures, { data: String(reader.result), caption: '' }] });
-      setFocusPictureIndex(nextIndex);
-    };
-    reader.onerror = () => setError(t('Cannot read the image file.', 'ပုံဖိုင်ကို ဖတ်မရပါ။'));
-    reader.onloadend = () => setUploadingImage(false);
-    reader.readAsDataURL(image);
-  }
-
-  function handleDropImage(event: DragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    setDraggingImage(false);
-    if (!canWrite || uploadingImage) return;
-    const dropped = event.dataTransfer.files?.[0];
-    if (dropped) addImageFile(dropped);
-  }
-
-  function movePicture(index: number, delta: number) {
-    if (!note) return;
-    const dest = index + delta;
-    if (dest < 0 || dest >= note.pictures.length) return;
-    const next = note.pictures.slice();
-    const [moved] = next.splice(index, 1);
-    next.splice(dest, 0, moved!);
-    const nextBlocks = rewriteImageMarkersOnSwap(note.noteBlocks, note.pictures.length, index, dest);
-    change({ pictures: next, noteBlocks: nextBlocks });
-  }
-
-  function insertImageInNote(pictureIndex: number) {
-    if (!note || !canWrite) return;
-    const marker = `[image:${pictureIndex + 1}]`;
-    setReadingExpanded(true);
-    const textarea = readingRef.current;
-    const currentText = note.noteBlocks.map((b) => b.text).join('\n');
-    let nextText: string;
-    let cursorAfter: number;
-    if (textarea && document.activeElement === textarea) {
-      const start = textarea.selectionStart ?? currentText.length;
-      const end = textarea.selectionEnd ?? start;
-      const before = currentText.slice(0, start);
-      const after = currentText.slice(end);
-      const prefix = before.length > 0 && !before.endsWith('\n') ? '\n' : '';
-      const suffix = after.length > 0 && !after.startsWith('\n') ? '\n' : '';
-      const insertion = `${prefix}${marker}${suffix}`;
-      nextText = before + insertion + after;
-      cursorAfter = before.length + insertion.length;
-    } else {
-      const trimmedEnd = currentText.length > 0 && !currentText.endsWith('\n') ? '\n' : '';
-      nextText = `${currentText}${trimmedEnd}${marker}`;
-      cursorAfter = nextText.length;
-    }
-    const nextLines = nextText.split('\n');
-    const nextBlocks = nextLines.map((lineText, idx) => ({
-      type: note.noteBlocks[idx]?.type ?? 'paragraph',
-      text: lineText,
-    }));
-    change({ noteBlocks: nextBlocks });
-    setNotice(
-      t(
-        `Inserted ${marker} into the reading note. Move that line anywhere you want the image to appear.`,
-        `${marker} ကို စာသားထဲသို့ ထည့်ပြီးပါပြီ။ ပုံပေါ်စေချင်သော နေရာသို့ ထိုစာကြောင်းကို ရွှေ့နိုင်ပါသည်။`,
-      ),
-    );
-    requestAnimationFrame(() => {
-      const el = readingRef.current;
-      if (!el) return;
-      el.focus();
-      el.setSelectionRange(cursorAfter, cursorAfter);
-    });
-  }
 
   async function handleAddQuickSection() {
     if (!note || savingSection) return;
@@ -1902,16 +1736,6 @@ export default function NotesDesk({
     change({ items: next });
     if (editingIndex === index) setEditingIndex(undefined);
     else if (editingIndex !== undefined && editingIndex > index) setEditingIndex(editingIndex - 1);
-  }
-
-  function handleReadingChange(rawValue: string) {
-    if (!note) return;
-    const lines = rawValue.split('\n');
-    const nextBlocks = lines.map((text, idx) => ({
-      type: note.noteBlocks[idx]?.type ?? 'paragraph',
-      text,
-    }));
-    change({ noteBlocks: nextBlocks });
   }
 
   const cardSectionCopy = (() => {
@@ -2522,7 +2346,7 @@ export default function NotesDesk({
                             onChange={(e) => {
                               const nextType = e.target.value as Section;
                               change({ group: groupOf(level, targetSubject, nextType) });
-                              if (nextType === 'dialogues') setReadingExpanded(true);
+                              if (nextType === 'dialogues') setEditorResetCount((n) => n);
                             }}
                           >
                             {targetSections.map((s) => (
@@ -2606,234 +2430,27 @@ export default function NotesDesk({
                       </div>
                     </section>
 
-                    {/* 2. Reading Note / Dialogue */}
-                    <section className="notes-section">
-                      {!readingExpanded && note.noteBlocks.length === 0 && type !== 'dialogues' ? (
-                        <div className="notes-collapsible-bar">
-                          <div className="flex items-center gap-2 text-sm text-slate-600">
-                            <FileText size={16} aria-hidden="true" />
-                            <span>
-                              <strong className="text-ink">{t('Reading note', 'ဖတ်ရန် မှတ်စု')}</strong>
-                              {' · '}
-                              {t('Optional', 'ထည့်လိုပါက')}
-                            </span>
-                          </div>
-                          {canWrite && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                setReadingExpanded(true);
-                                requestAnimationFrame(() => readingRef.current?.focus());
-                              }}
-                            >
-                              <Plus size={14} aria-hidden="true" />
-                              <span>{t('Add reading note', 'ဖတ်ရန် မှတ်စုထည့်ရန်')}</span>
-                            </Button>
-                          )}
-                        </div>
-                      ) : (
-                        <>
-                          <div className="notes-section-head">
-                            <div>
-                              <h3 className="notes-section-title">
-                                {type === 'dialogues'
-                                  ? t('Dialogue · one turn per line', 'စကားပြော · တစ်ကြောင်းစီရေးပါ')
-                                  : t('Reading note', 'ဖတ်ရန် မှတ်စု')}
-                              </h3>
-                              <p className="text-xs text-slate-500 mt-0.5">
-                                {type === 'dialogues'
-                                  ? t('Format each turn as Speaker: message to display as chat bubbles.', 'စကားပြောသူ: စာသား ပုံစံဖြင့် ရေးပါ။')
-                                  : t('One paragraph per line. Use $...$ for formulas and [image:1] (or "Insert in note") to place an image anywhere.', 'တစ်ကြောင်းလျှင် စာပိုဒ်တစ်ခု ရေးပါ။ ပုံသေနည်းအတွက် $...$ သုံးပြီး ပုံထားလိုသောနေရာတွင် [image:1] (သို့မဟုတ် "စာထဲသို့ ထည့်ရန်") ကို သုံးနိုင်သည်။')}
-                              </p>
-                            </div>
-                            <span className={`text-xs tabular-nums ${readingTooLong ? 'text-rose-700 font-semibold' : 'text-slate-500'}`}>
-                              {numberFmt.format(nonEmptyReadingLines)} / {numberFmt.format(maxReadingLines)} {t('lines', 'ကြောင်း')}
-                            </span>
-                          </div>
-                          <textarea
-                            ref={readingRef}
-                            rows={Math.min(14, Math.max(4, note.noteBlocks.length + 1))}
-                            aria-label={type === 'dialogues' ? t('Dialogue turns', 'စကားပြော စာကြောင်းများ') : t('Reading note text', 'ဖတ်ရန် မှတ်စုစာသား')}
-                            aria-invalid={invalidTarget?.kind === 'reading' || readingTooLong}
-                            placeholder={
-                              type === 'dialogues'
-                                ? t('A: Where did you go on your holiday?\nB: I went to Bagan.', 'A: မင်္ဂလာပါ။\nB: မင်္ဂလာပါခင်ဗျာ။')
-                                : t('Enter reading note paragraphs…', 'ဖတ်ရန် မှတ်စု ရေးပါ…')
-                            }
-                            value={note.noteBlocks.map((b) => b.text).join('\n')}
-                            onChange={(e) => handleReadingChange(e.target.value)}
-                          />
-                        </>
-                      )}
-                    </section>
-
-                    {/* 3. Images */}
-                    <section className="notes-section">
-                      <div className="notes-section-head">
-                        <h3 className="notes-section-title">
-                          {t('Images', 'ပုံများ')} ({note.pictures.length}/{maxImages})
-                        </h3>
-                        <span className="text-xs text-slate-500">
-                          {t('PNG, JPEG, WebP · max 1 MiB each', 'PNG၊ JPEG၊ WebP · တစ်ပုံလျှင် ၁ MiB အထိ')}
-                        </span>
-                      </div>
-
-                      {note.pictures.length > 0 && (
-                        <div className="notes-picture-list">
-                          {note.pictures.map((pic, i) => {
-                            const picInvalid = invalidTarget?.kind === 'picture' && invalidTarget.index === i;
-                            return (
-                              <div
-                                key={i}
-                                className={`notes-picture-row ${picInvalid ? 'is-invalid' : ''}`}
-                              >
-                                <div className="notes-picture-thumb">
-                                  <img src={pic.data} alt={pic.caption || t(`Image ${i + 1}`, `ပုံ ${numberFmt.format(i + 1)}`)} />
-                                </div>
-                                <div className="notes-picture-fields">
-                                  <label>
-                                    <span className="flex items-center justify-between gap-2">
-                                      <span>{t(`Image ${i + 1} caption`, `ပုံ ${numberFmt.format(i + 1)} ရှင်းလင်းချက်`)}</span>
-                                      <span className={`text-xs tabular-nums ${pic.caption.length >= 240 ? 'text-rose-700' : 'text-slate-500'}`}>
-                                        {pic.caption.length}/240
-                                      </span>
-                                    </span>
-                                    <input
-                                      ref={(el) => {
-                                        if (el) pictureCaptionRefs.current.set(i, el);
-                                        else pictureCaptionRefs.current.delete(i);
-                                      }}
-                                      maxLength={240}
-                                      aria-invalid={picInvalid}
-                                      placeholder={t('Describe this picture for learners', 'သင်ယူသူများအတွက် ပုံရှင်းလင်းချက် ရေးပါ')}
-                                      value={pic.caption}
-                                      onChange={(e) =>
-                                        change({
-                                          pictures: note.pictures.map((item, j) =>
-                                            j === i ? { ...item, caption: e.target.value } : item,
-                                          ),
-                                        })
-                                      }
-                                    />
-                                  </label>
-                                  <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                                      {placedImageIndices.has(i)
-                                        ? t(`Placed inline · [image:${i + 1}]`, `စာထဲတွင်ထားပြီး · [image:${i + 1}]`)
-                                        : t(`Top of note · [image:${i + 1}]`, `အပေါ်ဆုံးတွင် · [image:${i + 1}]`)}
-                                    </span>
-                                    {canWrite && (
-                                      <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => insertImageInNote(i)}
-                                      >
-                                        <CornerDownLeft size={13} aria-hidden="true" />
-                                        <span>{t('Insert in note', 'စာထဲသို့ ထည့်ရန်')}</span>
-                                      </Button>
-                                    )}
-                                  </div>
-                                </div>
-                                {canWrite && (
-                                  <div className="notes-picture-actions">
-                                    {note.pictures.length > 1 && (
-                                      <>
-                                        <button
-                                          type="button"
-                                          className="notes-icon-btn"
-                                          disabled={i === 0}
-                                          aria-label={t('Move image up', 'ပုံကို အပေါ်ရွှေ့ရန်')}
-                                          title={t('Move up', 'အပေါ်ရွှေ့ရန်')}
-                                          onClick={() => movePicture(i, -1)}
-                                        >
-                                          <ArrowUp size={15} aria-hidden="true" />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          className="notes-icon-btn"
-                                          disabled={i === note.pictures.length - 1}
-                                          aria-label={t('Move image down', 'ပုံကို အောက်ရွှေ့ရန်')}
-                                          title={t('Move down', 'အောက်ရွှေ့ရန်')}
-                                          onClick={() => movePicture(i, 1)}
-                                        >
-                                          <ArrowDown size={15} aria-hidden="true" />
-                                        </button>
-                                      </>
-                                    )}
-                                    <button
-                                      type="button"
-                                      className="notes-icon-btn is-danger"
-                                      aria-label={t('Remove picture', 'ပုံဖယ်ရန်')}
-                                      title={t('Remove picture', 'ပုံဖယ်ရန်')}
-                                      onClick={() =>
-                                        change({
-                                          pictures: note.pictures.filter((_, j) => i !== j),
-                                          noteBlocks: rewriteImageMarkersOnRemove(note.noteBlocks, note.pictures.length, i),
-                                        })
-                                      }
-                                    >
-                                      <Trash2 size={15} aria-hidden="true" />
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {canWrite && note.pictures.length < maxImages && (
-                        <div
-                          className={`notes-dropzone ${draggingImage ? 'is-dragging' : ''}`}
-                          onDragOver={(e) => {
-                            e.preventDefault();
-                            setDraggingImage(true);
-                          }}
-                          onDragLeave={() => setDraggingImage(false)}
-                          onDrop={handleDropImage}
-                        >
-                          <input
-                            type="file"
-                            ref={fileRef}
-                            className="sr-only"
-                            tabIndex={-1}
-                            accept="image/png,image/jpeg,image/webp"
-                            onChange={(e) => {
-                              const picked = e.target.files?.[0];
-                              if (picked) addImageFile(picked);
-                              e.target.value = '';
-                            }}
-                          />
-                          <div className="notes-dropzone-text">
-                            {draggingImage ? (
-                              <Upload size={18} className="text-primary shrink-0" aria-hidden="true" />
-                            ) : (
-                              <ImagePlus size={18} className="text-slate-500 shrink-0" aria-hidden="true" />
-                            )}
-                            <span>
-                              {uploadingImage
-                                ? t('Reading image…', 'ပုံဖတ်နေသည်…')
-                                : draggingImage
-                                  ? t('Drop image to attach', 'ပုံထည့်ရန် ချပါ')
-                                  : t('Drag & drop an image here, or choose a file', 'ပုံကို ဤနေရာသို့ ဆွဲချပါ သို့မဟုတ် ဖိုင်ရွေးပါ')}
-                            </span>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={uploadingImage}
-                            onClick={() => fileRef.current?.click()}
-                          >
-                            <ImagePlus size={14} aria-hidden="true" />
-                            <span>{t('Add image', 'ပုံထည့်ရန်')}</span>
-                          </Button>
-                        </div>
-                      )}
-                    </section>
+                    {/* 2. Unified Content Block Editor (Text + Images) */}
+                    <NoteBlockEditor
+                      resetKey={`${selected?.id ?? 'new'}:${editorResetCount}`}
+                      noteBlocks={note.noteBlocks}
+                      pictures={note.pictures}
+                      isDialogue={type === 'dialogues'}
+                      canWrite={canWrite}
+                      lang={lang}
+                      maxImages={maxImages}
+                      maxImageBytes={maxImageBytes}
+                      maxReadingLines={maxReadingLines}
+                      invalidTarget={
+                        invalidTarget?.kind === 'reading' || invalidTarget?.kind === 'picture'
+                          ? invalidTarget
+                          : null
+                      }
+                      onChange={(nextBlocks, nextPictures) =>
+                        change({ noteBlocks: nextBlocks, pictures: nextPictures })
+                      }
+                      onError={(msg) => setError(msg)}
+                    />
 
                     {/* 4. Study Cards / Vocabulary */}
                     <section className="notes-section">

@@ -4,8 +4,9 @@ import { RichText } from './ContentPreview';
 import { hasMathSyntax } from './formulaText';
 import { visiblePages } from './PaginationBar';
 import { Button } from './components/ui/button';
+import { parseInlineImageMarker } from './noteBlocks';
 
-export { hasMathSyntax };
+export { hasMathSyntax, parseInlineImageMarker };
 
 export type PreviewNote = {
   title: string;
@@ -15,16 +16,7 @@ export type PreviewNote = {
   pictures: { data: string; caption: string }[];
 };
 
-const inlineImageMarkerPattern = /^\s*\[image:(\d+)\]\s*$/i;
 const previewPageSize = 20;
-
-export function parseInlineImageMarker(text: string, pictureCount: number): number | null {
-  const match = inlineImageMarkerPattern.exec(text);
-  if (!match) return null;
-  const idx = Number.parseInt(match[1]!, 10) - 1;
-  if (!Number.isInteger(idx) || idx < 0 || idx >= pictureCount) return null;
-  return idx;
-}
 
 export function NoteRichText({ text, className = '' }: { text: string; className?: string }) {
   if (!text) return null;

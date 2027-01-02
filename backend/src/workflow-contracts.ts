@@ -70,6 +70,20 @@ export const batchInput = z.strictObject({
     .refine((items) => new Set(items.map((item) => item.questionId)).size === items.length, 'Select each question only once'),
 });
 const adminQuestionType = z.enum(['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE', 'FILL_BLANK']);
+export const bulkCreateInput = z.strictObject({
+  items: z.array(questionInput).min(1).max(100),
+  rankedOnly: z.boolean().default(false),
+  mode: z.enum(['DRAFT', 'SUBMIT_REVIEW', 'PUBLISH']).default('DRAFT'),
+  skipDuplicates: z.boolean().default(false),
+});
+export const bulkDuplicateInput = z.strictObject({
+  topicId: id,
+  rankedOnly: z.boolean().default(false),
+  items: z.array(z.strictObject({
+    prompt: contentText(3000),
+    effectiveType: adminQuestionType.default('SINGLE_CHOICE'),
+  })).min(1).max(100),
+});
 export const questionQuery = z.strictObject({
   after: id.optional(), q: contentText(120).optional(), topicId: id.optional(), subjectId: id.optional(),
   status: z.enum(RevisionStatus).optional(), type: adminQuestionType.optional(), difficulty: z.enum(Difficulty).optional(),
@@ -116,6 +130,8 @@ export const answerInput = z.union([
 ]);
 
 export type QuestionInput = z.infer<typeof questionInput>;
+export type BulkCreateInput = z.infer<typeof bulkCreateInput>;
+export type BulkDuplicateInput = z.infer<typeof bulkDuplicateInput>;
 export type QuestionQuery = z.infer<typeof questionQuery>;
 export type QuestionPatch = z.infer<typeof patchInput>;
 export type QuestionAction = z.infer<typeof transitionInput>['action'];

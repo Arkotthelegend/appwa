@@ -6,12 +6,19 @@ import { read } from './contracts';
 import { Database } from './database';
 import { invalidateCatalogCache } from './catalog-cache';
 import { ALL_CURRICULUM_SUBJECTS, allowedApplicabilities, SCHOOL_GRADES } from './curriculum';
-import { FILL_BLANK_TAG } from './github-import-content';
+import { effectiveType, FILL_BLANK_TAG } from './github-import-content';
 import { canApproveQuestion, canPublishQuestion, canSelfApprove, permissions as p, rankedBankAccess } from './permissions';
 import type { z } from 'zod';
 import type { classification as classificationInput } from './payment-contracts';
 import { readableSql } from './entitlements';
-import { questionInput, type QuestionAction, type QuestionInput, type QuestionPatch, type QuestionQuery } from './workflow-contracts';
+import {
+  questionInput, type BulkCreateInput, type BulkDuplicateInput, type QuestionAction, type QuestionInput, type QuestionPatch,
+  type QuestionQuery,
+} from './workflow-contracts';
+
+const normalizePrompt = (value: string) => value.normalize().trim().replace(/\s+/gu, ' ').toLowerCase();
+const promptDedupKey = (topicId: string, type: Prisma.QuestionRevisionCreateInput['type'] | 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'TRUE_FALSE', tags: string[] | undefined, prompt: string) =>
+  JSON.stringify([topicId, effectiveType({ type: type ?? 'SINGLE_CHOICE', tags }), normalizePrompt(prompt)]);
 
 const asset = { select: { id: true, alt: true, mime: true } } as const;
 export const activeAssignmentStates: ExplanationStatus[] = ['ASSIGNED', 'CHANGES_REQUESTED', 'SUBMITTED'];
@@ -273,6 +280,32 @@ export class Questions {
     });
   }
 
+  async bulkDuplicates(input: BulkDuplicateInput, actorId: string) {
+    const codes = await codesFor(this.db, actorId);
+    if (input.rankedOnly) this.requireBank(codes);
+    const existing = await this.db.question.findMany({
+      where: {
+        topicId: input.topicId,
+        rankedOnly: input.rankedOnly,
+        headRevision: { is: { status: { not: 'ARCHIVED' } } },
+      },
+      select: { id: true, headRevision: { select: { prompt: true, type: true, tags: true } } },
+    });
+    const byKey = new Map<string, string>();
+    for (const q of existing) {
+      if (!q.headRevision) continue;
+      const key = JSON.stringify([effectiveType(q.headRevision), normalizePrompt(q.headRevision.prompt)]);
+      if (!byKey.has(key)) byKey.set(key, q.id);
+    }
+    const matches: { index: number; existingQuestionId: string }[] = [];
+    for (const [index, item] of input.items.entries()) {
+      const key = JSON.stringify([item.effectiveType, normalizePrompt(item.prompt)]);
+      const existingQuestionId = byKey.get(key);
+      if (existingQuestionId) matches.push({ index, existingQuestionId });
+    }
+    return { matches };
+  }
+
   async get(questionId: string, actorId: string) {
     const latest = await this.head(this.db, questionId);
     if (latest.question.rankedOnly) this.requireBank(await codesFor(this.db, actorId));
@@ -318,6 +351,169 @@ export class Questions {
       return this.head(tx, questionId);
     }).then((result) => {
       invalidateCatalogCache();
+      return result;
+    });
+  }
+
+  bulkCreate(input: BulkCreateInput, actorId: string) {
+    return this.db.serializable(async (tx) => {
+      const { permissions: codes, superadmin } = await staffAccessFor(tx, actorId);
+      requireCode(codes, p.create);
+      if (input.rankedOnly) requireCode(codes, p.competition);
+      if (input.mode === 'SUBMIT_REVIEW' || input.mode === 'PUBLISH') {
+        if (!codes.includes(p.editAny) && !codes.includes(p.editOwn)) {
+          throw new ForbiddenException('Editing permission required');
+        }
+      }
+      if (input.mode === 'PUBLISH') {
+        if (!canApproveQuestion(codes, actorId, actorId) ||
+            !canPublishQuestion(codes, actorId, actorId) ||
+            !canSelfApprove(codes, superadmin)) {
+          throw new ForbiddenException('Permission required');
+        }
+      }
+
+      const uniqueTopicIds = [...new Set(input.items.map((item) => item.topicId))];
+      const topics = await tx.topic.findMany({ where: { id: { in: uniqueTopicIds } }, select: { id: true } });
+      if (topics.length !== uniqueTopicIds.length) {
+        throw new BadRequestException('Choose a valid topic');
+      }
+
+      const assetIds = [...new Set(input.items.flatMap((item) => [item.imageId, item.explanationImageId])
+        .filter((value): value is string => Boolean(value)))];
+      if (assetIds.length && await tx.questionAsset.count({ where: { id: { in: assetIds }, ownerId: actorId } }) !== assetIds.length) {
+        throw new BadRequestException('Choose an image uploaded by this account');
+      }
+
+      const skipped: { index: number; reason: 'already_exists' | 'duplicate_in_batch'; existingQuestionId?: string }[] = [];
+      let toCreate: { index: number; item: QuestionInput }[] = [];
+
+      if (input.skipDuplicates) {
+        const existing = await tx.question.findMany({
+          where: {
+            topicId: { in: uniqueTopicIds },
+            rankedOnly: input.rankedOnly,
+            headRevision: { is: { status: { not: 'ARCHIVED' } } },
+          },
+          select: { id: true, topicId: true, headRevision: { select: { prompt: true, type: true, tags: true } } },
+        });
+        const existingKeys = new Map<string, string>();
+        for (const q of existing) {
+          if (!q.headRevision) continue;
+          const key = promptDedupKey(q.topicId, q.headRevision.type, q.headRevision.tags, q.headRevision.prompt);
+          if (!existingKeys.has(key)) existingKeys.set(key, q.id);
+        }
+        const seenInBatch = new Set<string>();
+        for (const [index, item] of input.items.entries()) {
+          const key = promptDedupKey(item.topicId, item.type, item.tags, item.prompt);
+          const existingQuestionId = existingKeys.get(key);
+          if (existingQuestionId) {
+            skipped.push({ index, reason: 'already_exists', existingQuestionId });
+          } else if (seenInBatch.has(key)) {
+            skipped.push({ index, reason: 'duplicate_in_batch' });
+          } else {
+            seenInBatch.add(key);
+            toCreate.push({ index, item });
+          }
+        }
+      } else {
+        toCreate = input.items.map((item, index) => ({ index, item }));
+      }
+
+      if (input.mode === 'PUBLISH' && toCreate.length > 0) {
+        const prompts = toCreate.map(({ item }) => item.prompt);
+        const oppositeBank = !input.rankedOnly;
+        const duplicate = await tx.$queryRaw<{ id: string }[]>`
+          SELECT r.id FROM "QuestionRevision" r JOIN "Question" q ON q.id = r."questionId"
+          WHERE q."rankedOnly" = ${oppositeBank} AND r."publishedAt" IS NOT NULL
+            AND lower(regexp_replace(trim(r.prompt), '[[:space:]]+', ' ', 'g')) IN (
+              SELECT lower(regexp_replace(trim(p), '[[:space:]]+', ' ', 'g')) FROM unnest(${prompts}::text[]) AS p
+            )
+          LIMIT 1
+        `;
+        if (duplicate.length) throw new ConflictException('A historically published question in the other bank has the same prompt');
+      }
+
+      const now = new Date();
+      const created: { index: number; questionId: string; revisionId: string; status: 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED' }[] = [];
+      const reviewDecisions: Prisma.ReviewDecisionCreateManyInput[] = [];
+      const auditRows: Prisma.AdminAuditLogCreateManyInput[] = [];
+
+      for (const { index, item } of toCreate) {
+        const question = await tx.question.create({
+          data: { topicId: item.topicId, creatorId: actorId, rankedOnly: input.rankedOnly },
+        });
+        const status = input.mode === 'DRAFT' ? 'DRAFT' : input.mode === 'SUBMIT_REVIEW' ? 'IN_REVIEW' : 'PUBLISHED';
+        const version = input.mode === 'DRAFT' ? 1 : input.mode === 'SUBMIT_REVIEW' ? 2 : 3;
+        const revision = await tx.questionRevision.create({
+          data: {
+            ...writeContent({ ...item, changeSummary: item.changeSummary ?? 'မေးခွန်းအသစ် ဖန်တီးသည်။' }),
+            questionId: question.id,
+            number: 1,
+            status,
+            version,
+            authorId: actorId,
+            editorId: actorId,
+            explanationAuthorId: item.explanation || item.explanationImageId ? actorId : null,
+            ...(input.mode === 'PUBLISH' && {
+              approvedAt: now,
+              reviewerId: actorId,
+              publisherId: actorId,
+              publishedAt: now,
+            }),
+          },
+        });
+        await tx.question.update({
+          where: { id: question.id },
+          data: {
+            headRevisionId: revision.id,
+            ...(input.mode === 'PUBLISH' && { publishedRevisionId: revision.id }),
+          },
+        });
+
+        auditRows.push({
+          actorId,
+          action: 'question.create',
+          entity: 'question',
+          entityId: question.id,
+          data: { revisionId: revision.id, rankedOnly: input.rankedOnly, bulk: true },
+        });
+        if (input.mode === 'SUBMIT_REVIEW') {
+          reviewDecisions.push({ revisionId: revision.id, actorId, action: 'SUBMITTED', note: '' });
+          auditRows.push({
+            actorId, action: 'question.submit', entity: 'question', entityId: question.id,
+            data: { revisionId: revision.id, bulk: true },
+          });
+        } else if (input.mode === 'PUBLISH') {
+          reviewDecisions.push(
+            { revisionId: revision.id, actorId, action: 'SUBMITTED', note: '' },
+            { revisionId: revision.id, actorId, action: 'APPROVED', note: '' },
+          );
+          auditRows.push(
+            {
+              actorId, action: 'question.submit', entity: 'question', entityId: question.id,
+              data: { revisionId: revision.id, bulk: true },
+            },
+            {
+              actorId, action: 'question.approve', entity: 'question', entityId: question.id,
+              data: { revisionId: revision.id, selfApproval: true, bulk: true },
+            },
+            {
+              actorId, action: 'question.publish', entity: 'question', entityId: question.id,
+              data: { revisionId: revision.id, bulk: true },
+            },
+          );
+        }
+
+        created.push({ index, questionId: question.id, revisionId: revision.id, status });
+      }
+
+      if (reviewDecisions.length) await tx.reviewDecision.createMany({ data: reviewDecisions });
+      if (auditRows.length) await tx.adminAuditLog.createMany({ data: auditRows });
+
+      return { created, skipped, createdCount: created.length, skippedCount: skipped.length };
+    }).then((result) => {
+      if (result.createdCount > 0) invalidateCatalogCache();
       return result;
     });
   }

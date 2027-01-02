@@ -26,7 +26,8 @@ import { Questions } from './questions';
 import { Reports } from './reports';
 import { yangonDay } from './yangon-day';
 import {
-  answerInput, assigneeQuery, assignmentInput, assignmentQuery, assignReportInput, batchInput, contentText, decisionInput,
+  answerInput, assigneeQuery, assignmentInput, assignmentQuery, assignReportInput, batchInput, bulkCreateInput,
+  bulkDuplicateInput, contentText, decisionInput,
   duplicateInput, explanationInput, id, pageQuery, patchInput, putInput, questionInput, questionQuery,
   reportInput, reportQuery, resolveReportInput, roleInput, rolesInput, transitionInput, type QuestionAction,
 } from './workflow-contracts';
@@ -364,6 +365,20 @@ export class AdminController {
   @BodyContract(batchInput)
   async batchPublish(@CurrentUser() user: Identity, @Body() body: unknown) {
     return { published: await this.questions.batchTransition(read(batchInput, body).items, 'publish', user.id) };
+  }
+
+  @Post('questions/bulk-duplicate-check')
+  @Requires(p.questionRead)
+  @BodyContract(bulkDuplicateInput)
+  bulkDuplicates(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.questions.bulkDuplicates(read(bulkDuplicateInput, body), user.id);
+  }
+
+  @Post('questions/bulk')
+  @Requires(p.create)
+  @BodyContract(bulkCreateInput)
+  bulkCreate(@CurrentUser() user: Identity, @Body() body: unknown) {
+    return this.questions.bulkCreate(read(bulkCreateInput, body), user.id);
   }
 
   @Get('questions/:questionId')

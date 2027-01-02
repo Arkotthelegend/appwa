@@ -3,6 +3,7 @@ import {
   Search,
   RotateCcw,
   Plus,
+  Layers,
   Send,
   Check,
   Upload,
@@ -25,6 +26,7 @@ import { useI18n } from './i18n';
 import { pickSearch, type QueueLocation } from './adminLocation';
 import { QuestionHierarchyBrowser } from './QuestionHierarchyBrowser';
 import type { NewQuestionDefaults } from './QuestionEditor';
+import { bulkQuestionLabels } from './bulkQuestionLabels';
 import { effectiveQuestionType, extractSubsection, isEnglishSubject, type EffectiveQuestionType } from './questionFormat';
 
 const queues = ['DRAFT', 'IN_REVIEW', 'CHANGES_REQUESTED', 'APPROVED', 'PUBLISHED', 'ARCHIVED'] as const;
@@ -48,6 +50,7 @@ export function QuestionRegister({
   search,
   updateSearch,
   onNew,
+  onBulkNew,
   onOpen,
   onBatch,
 }: QueueLocation & {
@@ -59,6 +62,7 @@ export function QuestionRegister({
   selectedId?: string;
   revisionKey: number;
   onNew: (defaults?: NewQuestionDefaults) => void;
+  onBulkNew?: (defaults?: NewQuestionDefaults) => void;
   onOpen: (id: string) => void;
   onBatch: () => void;
 }) {
@@ -212,6 +216,22 @@ export function QuestionRegister({
           ))}
         </div>
         {can('question.create') && <div className="actions">
+          {onBulkNew && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={locked || batching || !Object.keys(topics).length}
+              id="register-bulk-add"
+              onClick={() => onBulkNew({
+                topicId: filters.topicId || undefined,
+                effectiveType: (filters.type as EffectiveQuestionType | undefined) || undefined,
+                subsection: filters.subsection || undefined,
+              })}
+            >
+              <Layers className="w-4 h-4" aria-hidden="true" />
+              {bulkQuestionLabels[lang].openButton}
+            </Button>
+          )}
           <Button size="sm" disabled={locked || batching || !Object.keys(topics).length}
             id="register-new-question" onClick={() => onNew({
               topicId: filters.topicId || undefined,

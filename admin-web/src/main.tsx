@@ -30,6 +30,7 @@ import { api, auth, message, type Dashboard, type Revision, type Subject } from 
 import type { SearchChanges } from './adminLocation';
 import type { NewQuestionDefaults } from './QuestionEditor';
 import { Button } from './components/ui/button';
+import { bulkQuestionLabels } from './bulkQuestionLabels';
 import { githubImportLabels } from './githubImportLabels';
 import { AdminLoading } from './AdminLoading';
 import { AdminNotificationCenter } from './AdminNotifications';
@@ -48,6 +49,7 @@ const People = lazy(() => import('./AccountsAuditDesk').then(({ People }) => ({ 
 const CompetitionDesk = lazy(() => import('./CompetitionDesk').then(({ CompetitionDesk }) => ({ default: CompetitionDesk })));
 const PaymentDesk = lazy(() => import('./PaymentDesk').then(({ PaymentDesk }) => ({ default: PaymentDesk })));
 const QuestionEditor = lazy(() => import('./QuestionEditor').then(({ QuestionEditor }) => ({ default: QuestionEditor })));
+const BulkQuestionCreator = lazy(() => import('./BulkQuestionCreator').then(({ BulkQuestionCreator }) => ({ default: BulkQuestionCreator })));
 const GitHubQuestionImport = lazy(() => import('./GitHubQuestionImport').then(({ GitHubQuestionImport }) => ({ default: GitHubQuestionImport })));
 const AppSettingsDesk = lazy(() => import('./AppSettingsDesk'));
 const AnnouncementsDesk = lazy(() => import('./AnnouncementsDesk'));
@@ -342,7 +344,7 @@ function Workspace({
     setNotice(undefined);
     setEditor(undefined);
     setNewQuestionDefaults(undefined);
-    if (page === 'questions' && !githubImportOpen) updateSearch({ record: id });
+    if (page === 'questions' && !githubImportOpen && !bulkCreateOpen && !questionCatalogOpen) updateSearch({ record: id });
     else showPage('questions', { record: id });
   }
 
@@ -350,8 +352,17 @@ function Workspace({
     registerOrigin.current = 'register-new-question';
     setNotice(undefined);
     setNewQuestionDefaults(defaults);
-    if (page === 'questions') updateSearch({ record: 'new' });
+    if (page === 'questions' && !githubImportOpen && !bulkCreateOpen && !questionCatalogOpen) updateSearch({ record: 'new' });
     else showPage('questions', { record: 'new' });
+  }
+
+  function openBulkCreate(defaults?: NewQuestionDefaults) {
+    registerOrigin.current = 'register-bulk-add';
+    setNotice(undefined);
+    setEditor(undefined);
+    setNewQuestionDefaults(defaults);
+    const ranked = search.get('ranked') === 'true' ? 'true' : undefined;
+    showPage('questions', { view: 'bulk', ranked });
   }
 
   function afterChange() {
@@ -446,8 +457,9 @@ function Workspace({
     ...(canReadQuestions ? { questions: dashboardData.data.awaitingReview + (dashboardData.data.approved ?? 0) } : {}),
   } : {};
   const githubImportOpen = activePage === 'questions' && search.get('import') === 'github' && can('question.create');
+  const bulkCreateOpen = activePage === 'questions' && search.get('view') === 'bulk' && can('question.create');
   const questionCatalogOpen = (activePage === 'questions' && search.get('view') === 'catalog' && (can('catalog:write') || canReadQuestions)) || activePage === 'catalog';
-  const record = hasWorkspace && activePage === 'questions' && !githubImportOpen && !questionCatalogOpen ? search.get('record') : null;
+  const record = hasWorkspace && activePage === 'questions' && !githubImportOpen && !bulkCreateOpen && !questionCatalogOpen ? search.get('record') : null;
   const editor = record === 'new' && can('question.create') ? null
     : record && loadedEditor?.questionId === record ? loadedEditor : undefined;
   const queueLocation = { search, updateSearch };
@@ -642,8 +654,12 @@ function Workspace({
                 {canReadQuestions && (
                   <button
                     type="button"
-                    aria-current={!questionCatalogOpen && !githubImportOpen ? 'page' : undefined}
-                    onClick={() => showPage('questions')}
+                    aria-current={!questionCatalogOpen && !bulkCreateOpen && !githubImportOpen ? 'page' : undefined}
+                    onClick={() => {
+                      if (dirtyEditor.current && !window.confirm(t('unsavedWarning'))) return;
+                      dirtyEditor.current = false;
+                      showPage('questions');
+                    }}
                   >
                     {t('navQuestions')}
                   </button>
@@ -652,7 +668,11 @@ function Workspace({
                   <button
                     type="button"
                     aria-current={questionCatalogOpen ? 'page' : undefined}
-                    onClick={() => showPage('questions', { view: 'catalog' })}
+                    onClick={() => {
+                      if (dirtyEditor.current && !window.confirm(t('unsavedWarning'))) return;
+                      dirtyEditor.current = false;
+                      showPage('questions', { view: 'catalog' });
+                    }}
                   >
                     {t('navCatalog')}
                   </button>
@@ -660,8 +680,25 @@ function Workspace({
                 {can('question.create') && (
                   <button
                     type="button"
+                    aria-current={bulkCreateOpen ? 'page' : undefined}
+                    onClick={() => {
+                      if (dirtyEditor.current && !window.confirm(t('unsavedWarning'))) return;
+                      dirtyEditor.current = false;
+                      openBulkCreate();
+                    }}
+                  >
+                    {bulkQuestionLabels[lang].tabLabel}
+                  </button>
+                )}
+                {can('question.create') && (
+                  <button
+                    type="button"
                     aria-current={githubImportOpen ? 'page' : undefined}
-                    onClick={() => showPage('questions', { import: 'github' })}
+                    onClick={() => {
+                      if (dirtyEditor.current && !window.confirm(t('unsavedWarning'))) return;
+                      dirtyEditor.current = false;
+                      showPage('questions', { import: 'github' });
+                    }}
                   >
                     {githubImportLabels[lang].title}
                   </button>
@@ -698,7 +735,28 @@ function Workspace({
               onDrafts={(topicId) => showPage('questions', { status: 'DRAFT', topicId })}
               onQuestion={open}
             />}
-            {activePage === 'questions' && !githubImportOpen && !questionCatalogOpen && <div className={editor === undefined ? 'question-desk' : 'question-desk with-editor'}>
+            {(bulkCreateOpen && !catalogData.data && !catalogData.error) &&
+              <div role="status" aria-label={t('loading')} className="h-64 rounded-xl skeleton" />}
+            {bulkCreateOpen && catalogData.data && <BulkQuestionCreator
+              catalog={catalog}
+              can={can}
+              superadmin={account.superadmin === true}
+              initialDefaults={newQuestionDefaults}
+              initialRanked={search.get('ranked') === 'true' && can('competition.manage')}
+              onBack={() => {
+                setNewQuestionDefaults(undefined);
+                updateSearch({ view: undefined, ranked: undefined });
+                requestAnimationFrame(() => document.getElementById('register-bulk-add')?.focus());
+              }}
+              onChange={() => {
+                afterChange();
+                void catalogData.load(true).catch(() => { /* Keep existing catalog counts on transient failure. */ });
+              }}
+              onOpenQuestion={open}
+              onViewQueue={(topicId, status) => showPage('questions', { topicId, status })}
+              onDirtyChange={onDirtyChange}
+            />}
+            {activePage === 'questions' && !bulkCreateOpen && !githubImportOpen && !questionCatalogOpen && <div className={editor === undefined ? 'question-desk' : 'question-desk with-editor'}>
               <QuestionRegister
                 {...queueLocation}
                 catalog={catalog}
@@ -709,6 +767,7 @@ function Workspace({
                 selectedId={editor?.questionId}
                 revisionKey={revisionKey}
                 onNew={newQuestion}
+                onBulkNew={openBulkCreate}
                 onOpen={open}
                 onBatch={afterChange}
               />

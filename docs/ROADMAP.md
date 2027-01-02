@@ -1,8 +1,16 @@
 # Reed development roadmap
 
+## Production rollout: Reed v1.0.13 (`4fba8fd`), January 2, 2027
+
+Shipped the duplicate navigation cleanup (removed dead legacy Ranked Leaderboard / Elo / Season UI, wired Daily Exam history in Rankings, and unified Support chat & Help ticket flows; zero database migrations and no `admin-web` changes required):
+- **Git (`Arkotthelegend/appwa` `main`):** Pushed `4fba8fd` (`17` files changed, `385` insertions, `158` deletions).
+- **Render API (`reed`, `srv-dcroj8lckfvc73djhq6g`, `https://reed-qj0p.onrender.com`):** Deployed `4fba8fd` (`dep-dcsa6i7lot8c739dcb20`, `Live` in `56.3s`) for synced `app-text.json` (`816` paired strings) and updated `support-guides.ts`.
+- **Signed `Reed-1.0.13.apk` (`versionCode=14`, `minVersionCode=2`) is LIVE:** Built from `4fba8fd` (`C:\Users\stephen\.reed-signing\direct-release-1.0.13\Reed-1.0.13.apk`, `7,339,115` bytes, SHA-256 `3d090a2999e5c45df79644cc2b6dc8a1d799d0493d59d1a965799da88516103f`, `apksigner` cert SHA-256 `d6931e614b59b7dcc14a410f45d4ddb6d74599cc3fdab7a5cf77d3d558f70ecd`), published at `https://github.com/Arkotthelegend/reference/releases/tag/v1.0.13` (`Latest`, asset `HTTP 302`), and live via **Admin → App settings → App updates** (`updatedAt: "2027-01-02T07:29:27.163Z"`).
+- **Live probes:** `/health/ready` → `200 {"status":"ok"}`, `/v1/app-release` → `200` (`versionCode: 14`, `versionName: "1.0.13"`, `minVersionCode: 2`, matching SHA-256), `HEAD /v1/app-release/download` → `302` to `Reed-1.0.13.apk`, `HEAD` on GitHub asset URL → `302`.
+
 ## Duplicate navigation cleanup: Rankings & Support UI, January 2, 2027
 
-Cleaned up duplicate and empty legacy learner navigation in the Android app (uncommitted; not yet released):
+Cleaned up duplicate and empty legacy learner navigation in the Android app (rolled out in `4fba8fd` / `v1.0.13`):
 - **Must-fix — Legacy Ranked Leaderboard / Elo / Season UI removed & Daily Exam history wired (`LearningScreens.kt`, `CompetitionScreens.kt`, `CompetitionApi.kt`, `DailyExamScreens.kt`, `PracticeViewModel.kt`, `MainActivity.kt`):**
   - Removed the duplicate legacy **Leaderboard** link from **Account → Profile** and removed the legacy `competitions.profile()` dashboard fetch on Home startup.
   - Replaced empty legacy **My ranks** / **Weekly** / **Elo** / **League** / **Competition profile** panels inside **Study → Ranked competitions → Rankings** with `CompetitionRankingsSection` showing today's Daily Exam score/rank summary, **Daily Leaderboard**, earned Custom Competition rewards, and **Competition history**.

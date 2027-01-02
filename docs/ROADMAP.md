@@ -2,11 +2,12 @@
 
 ## Admin Notes: Full Block Editor, January 2, 2027
 
-Replaced the separate `Reading note` textarea + manual `[image:N]` marker workflow and separate `Images` list in **Admin → Notes** (`admin-web`) with a Notion/Medium-style **Full Block Editor** (zero backend or Android APK changes required; local / uncommitted):
+Replaced the separate `Reading note` textarea + manual `[image:N]` marker workflow and separate `Images` list in **Admin → Notes** (`admin-web`) with a Notion/Medium-style **Full Block Editor** (zero backend or Android APK changes required; **LIVE** in `f1635e9`):
 - **Pure block model & lossless serialization (`admin-web/src/noteBlocks.ts`, shared with `NotesPreview.tsx`):** Added `deserializeToEditorBlocks`, `serializeEditorBlocks`, `splitTextBlockAtCursor`, `moveEditorBlock`, and `removeEditorBlock`. Top-of-note images omit `[image:N]` markers (saving line budget and keeping full backwards compatibility with older APKs); inline images after text emit standalone `[image:N]` lines automatically; deleting an image between two text blocks merges the prose seamlessly.
 - **Visual editor (`admin-web/src/NoteBlockEditor.tsx`, `NotesDesk.tsx`, `styles.css`):** Unified stream of **Text** and **Image** block cards with between-block **`+ Text` / `+ Image`** bars, cursor-preserving **Insert image** button (`onMouseDown` preventDefault + per-block selection tracking), direct **Ctrl+V clipboard image paste** and file drag-and-drop splitting text blocks at the cursor, **Replace** button on image blocks, drag-and-drop + **↑ / ↓** block reordering, and live inline KaTeX formula previews under math text blocks and captions.
 - **Docs:** Updated `docs/ADMIN_CMS.md`.
 - **Verification (January 2, 2027):** Passed `8/8` Node 24 assertions on `admin-web/src/noteBlocks.ts`, `admin-web` `npm run lint` (`tsc --noEmit`), and `npm run build` (`built in 6.92s`, `NotesDesk-Yp0FP5u5.js`).
+- **Live deployment (`f1635e9`, January 2, 2027):** Pushed `f1635e9` to `Arkotthelegend/appwa` `main`. Deployed Firebase Hosting `hosting:admin` (`reed-774b9`, `115` files, `43` uploaded, `index-T8-y0LR9.js` / `NotesDesk-j_T3ltT8.js` → `HTTP 200`). Deployed Render static site `reed-admin` (`srv-dcrokl2jnfac739i86h0`, deploy `dep-dcsaqkqvcj2c739i7tr0`, `Live` in `27.2s`, `index-Cpfx_Vxm.js` / `NotesDesk-B3Nor5x5.js` → `HTTP 200`, confirmed Full Block Editor present). Backend `reed` API and Android APK required no changes.
 
 ## Production rollout: Reed v1.0.13 (`4fba8fd`), January 2, 2027
 

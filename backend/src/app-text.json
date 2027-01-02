@@ -547,13 +547,13 @@
     "en": "Reset",
     "my": "မူလအတိုင်း"
   },
+  "crop_rotate": {
+    "en": "Rotate 90°",
+    "my": "၉၀° လှည့်ရန်"
+  },
   "crop_save_photo": {
     "en": "Save photo",
     "my": "ပုံသိမ်းမည်"
-  },
-  "crop_zoom": {
-    "en": "Zoom",
-    "my": "ချဲ့/ချုံ့ရန်"
   },
   "current_elo": {
     "en": "Elo rating · %1$d",

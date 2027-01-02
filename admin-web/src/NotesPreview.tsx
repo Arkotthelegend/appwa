@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, Monitor, Search, Smartphone, X } from 'lucide-react';
 import { RichText } from './ContentPreview';
+import { hasMathSyntax } from './formulaText';
 import { visiblePages } from './PaginationBar';
 import { Button } from './components/ui/button';
+
+export { hasMathSyntax };
 
 export type PreviewNote = {
   title: string;
@@ -12,11 +15,15 @@ export type PreviewNote = {
   pictures: { data: string; caption: string }[];
 };
 
-const mathPattern = /(?:\$[^$\n]+\$|\\\(|\\\[)/;
+const inlineImageMarkerPattern = /^\s*\[image:(\d+)\]\s*$/i;
 const previewPageSize = 20;
 
-export function hasMathSyntax(text: string): boolean {
-  return mathPattern.test(text);
+export function parseInlineImageMarker(text: string, pictureCount: number): number | null {
+  const match = inlineImageMarkerPattern.exec(text);
+  if (!match) return null;
+  const idx = Number.parseInt(match[1]!, 10) - 1;
+  if (!Number.isInteger(idx) || idx < 0 || idx >= pictureCount) return null;
+  return idx;
 }
 
 export function NoteRichText({ text, className = '' }: { text: string; className?: string }) {
@@ -80,6 +87,18 @@ export default function NotesPreview({
   const nonEmptyBlocks = useMemo(
     () => note.noteBlocks.filter((b) => b.text.trim().length > 0),
     [note.noteBlocks],
+  );
+  const placedPictureIndices = useMemo(() => {
+    const placed = new Set<number>();
+    for (const block of nonEmptyBlocks) {
+      const idx = parseInlineImageMarker(block.text, note.pictures.length);
+      if (idx !== null) placed.add(idx);
+    }
+    return placed;
+  }, [nonEmptyBlocks, note.pictures.length]);
+  const topPictures = useMemo(
+    () => note.pictures.map((pic, i) => ({ pic, i })).filter(({ i }) => !placedPictureIndices.has(i)),
+    [note.pictures, placedPictureIndices],
   );
   const isDialogue = section === 'dialogues';
   const firstSpeaker = useMemo(() => {
@@ -187,15 +206,15 @@ export default function NotesPreview({
           )}
         </header>
 
-        {note.pictures.length > 0 && (
+        {topPictures.length > 0 && (
           <div className="notes-preview-pictures">
-            {note.pictures.map((pic, i) => (
+            {topPictures.map(({ pic, i }) => (
               <figure key={i} className="notes-preview-figure">
                 <div className="notes-preview-img-box">
                   <img src={pic.data} alt={pic.caption || t('Topic illustration', 'အခန်းပုံ')} />
                 </div>
                 {pic.caption.trim() && (
-                  <figcaption>{pic.caption}</figcaption>
+                  <figcaption><NoteRichText text={pic.caption} /></figcaption>
                 )}
               </figure>
             ))}
@@ -208,6 +227,20 @@ export default function NotesPreview({
             aria-label={isDialogue ? t('Dialogue', 'စကားပြော') : t('Reading note', 'ဖတ်ရန် မှတ်စု')}
           >
             {nonEmptyBlocks.map((block, i) => {
+              const inlinePicIdx = parseInlineImageMarker(block.text, note.pictures.length);
+              if (inlinePicIdx !== null) {
+                const pic = note.pictures[inlinePicIdx]!;
+                return (
+                  <figure key={i} className="notes-preview-figure my-3">
+                    <div className="notes-preview-img-box">
+                      <img src={pic.data} alt={pic.caption || t('Topic illustration', 'အခန်းပုံ')} />
+                    </div>
+                    {pic.caption.trim() && (
+                      <figcaption><NoteRichText text={pic.caption} /></figcaption>
+                    )}
+                  </figure>
+                );
+              }
               if (isDialogue) {
                 const colonIdx = block.text.indexOf(':');
                 if (colonIdx > 0 && colonIdx < 48) {

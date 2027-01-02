@@ -1,4 +1,4 @@
-import { BadRequestException, Body, ConflictException, Controller, Delete, Get, Inject, NotFoundException, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, Get, Inject, NotFoundException, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
@@ -15,8 +15,18 @@ import bundled from './bundled-notes.json';
 // Bundled IDs include slashes and Myanmar text. Use a stable URL-safe key and keep the Android ID intact.
 const books = new Map(bundled.map(topic => [createHash('sha256').update(topic.id).digest('hex'), topic]));
 export const BUILT_IN_SUBJECT_KEYS = new Set(['my', 'phy', 'chem', 'eco', 'en', 'grammar']);
+export const BUILT_IN_NOTE_SUBJECTS = new Set(['my', 'phy', 'chem', 'eco', 'en']);
+const BUILT_IN_SECTIONS_STATUS = 'BUILTIN_SECTIONS';
+const BUILT_IN_DEFAULT_SECTIONS: Record<string, Set<string>> = {
+  my: new Set(['poetry', 'prose', 'play', 'figures']),
+  phy: new Set(['definitions', 'formulas']),
+  chem: new Set(['definitions']),
+  eco: new Set(['definitions']),
+  en: new Set(['dialogues', 'qa']),
+};
 const BUILT_IN_GROUP_REGEX = /^G1[012]\/(poetry|prose|play|figures|phy\/(definitions|formulas)|chem\/definitions|eco\/definitions|en\/(dialogues|qa))$/;
-const CUSTOM_GROUP_REGEX = /^G1[012]\/([a-z][a-z0-9-]{1,31})\/([a-z][a-z0-9-]{1,31})$/;
+const VALID_GRADE_REGEX = /^G1[012]$/;
+const SLUG_REGEX = /^[a-z][a-z0-9-]{1,31}$/;
 
 const text = z.string().trim().min(1).max(4000).refine(v => !v.includes('\0'));
 const optionalSubtitle = z.string().trim().max(160).refine(v => !v.includes('\0')).default('');
@@ -33,16 +43,43 @@ export const noteContent = z.strictObject({
   pictures: z.array(picture).max(3).default([]),
 }).refine(n => n.items.length + n.noteBlocks.length + n.pictures.length > 0, 'Add content first');
 
+export function parseNoteGroup(group: string): {
+  grade: string;
+  subjectKey: string;
+  sectionKey: string;
+  isBuiltInSubject: boolean;
+} | null {
+  const parts = group.split('/');
+  if (parts.length === 2) {
+    const [grade, sectionKey] = parts;
+    if (!grade || !sectionKey || !VALID_GRADE_REGEX.test(grade) || !SLUG_REGEX.test(sectionKey)) return null;
+    if (BUILT_IN_SUBJECT_KEYS.has(sectionKey)) return null;
+    return { grade, subjectKey: 'my', sectionKey, isBuiltInSubject: true };
+  }
+  if (parts.length === 3) {
+    const [grade, subjectKey, sectionKey] = parts;
+    if (!grade || !subjectKey || !sectionKey) return null;
+    if (!VALID_GRADE_REGEX.test(grade) || !SLUG_REGEX.test(subjectKey) || !SLUG_REGEX.test(sectionKey)) return null;
+    if (subjectKey === 'my' || subjectKey === 'grammar' || sectionKey === 'grammar') return null;
+    return {
+      grade,
+      subjectKey,
+      sectionKey,
+      isBuiltInSubject: BUILT_IN_NOTE_SUBJECTS.has(subjectKey),
+    };
+  }
+  return null;
+}
+
 export const saveNoteContent = z.strictObject({
   title: text.pipe(z.string().max(200)),
   group: z.string().refine(value => {
     if (BUILT_IN_GROUP_REGEX.test(value)) return true;
-    const match = CUSTOM_GROUP_REGEX.exec(value);
-    return !!match && !BUILT_IN_SUBJECT_KEYS.has(match[1]!);
+    return parseNoteGroup(value) !== null;
   }, 'Choose a valid grade, subject, and section.'),
   items: z.array(z.strictObject({ q: text, a: text })).max(300).default([]),
   noteBlocks: z.array(noteBlockInput).max(200).default([]),
-  pictures: z.array(picture).max(3).default([]),
+  pictures: z.array(picture).max(6).default([]),
 }).refine(n => n.items.length + n.noteBlocks.length + n.pictures.length > 0, 'Add content first');
 
 export const customSectionInput = z.strictObject({
@@ -77,6 +114,14 @@ export const updateSubjectInput = z.strictObject({
   sections: sectionsListSchema,
   status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']),
   sortOrder: z.number().int().min(0).max(9999),
+});
+
+export const updateBuiltInSectionsInput = z.strictObject({
+  version: z.number().int().nonnegative(),
+  sections: z.array(customSectionInput).max(12).refine(
+    list => new Set(list.map(s => s.key)).size === list.length,
+    'Section keys must be unique.',
+  ),
 });
 
 const change = z.strictObject({
@@ -117,11 +162,9 @@ function parseSections(raw: unknown): CustomNoteSection[] {
 }
 
 function customSubjectOfGroup(group: string): { subjectKey: string; sectionKey: string } | null {
-  const parts = group.split('/');
-  if (parts.length !== 3) return null;
-  const subjectKey = parts[1]!;
-  if (BUILT_IN_SUBJECT_KEYS.has(subjectKey)) return null;
-  return { subjectKey, sectionKey: parts[2]! };
+  const parsed = parseNoteGroup(group);
+  if (!parsed || parsed.isBuiltInSubject) return null;
+  return { subjectKey: parsed.subjectKey, sectionKey: parsed.sectionKey };
 }
 
 @ApiTags('study notes')
@@ -129,9 +172,27 @@ function customSubjectOfGroup(group: string): { subjectKey: string; sectionKey: 
 export class NotesController {
   private manifestCache: { value: { id: string; liveVersion: number | null }[]; expiresAt: number } | null = null;
   private subjectsCache: { value: { key: string; titleEn: string; titleMy: string; subtitleEn: string; subtitleMy: string; sections: CustomNoteSection[]; sortOrder: number; version: number }[]; expiresAt: number } | null = null;
+  private builtinSectionsCache: { value: Record<string, CustomNoteSection[]>; expiresAt: number } | null = null;
   private readonly noteCache = new Map<string, { value: { version: number; topicId: string; topic: (Content & { id: string }) | null }; expiresAt: number }>();
 
   constructor(@Inject(Database) private readonly db: Database) {}
+
+  @Get('notes/builtin-sections')
+  async publishedBuiltInSections(): Promise<Record<string, CustomNoteSection[]>> {
+    const now = Date.now();
+    if (this.builtinSectionsCache && this.builtinSectionsCache.expiresAt > now) {
+      return this.builtinSectionsCache.value;
+    }
+    const rows = await this.db.studyNoteSubject.findMany({
+      where: { status: BUILT_IN_SECTIONS_STATUS, key: { in: [...BUILT_IN_NOTE_SUBJECTS] } },
+      select: { key: true, sections: true },
+    });
+    const value: Record<string, CustomNoteSection[]> = {};
+    for (const key of BUILT_IN_NOTE_SUBJECTS) value[key] = [];
+    for (const row of rows) value[row.key] = parseSections(row.sections);
+    this.builtinSectionsCache = { value, expiresAt: now + 60_000 };
+    return value;
+  }
 
   @Get('notes/subjects')
   async publishedSubjects() {
@@ -176,6 +237,109 @@ export class NotesController {
     return value;
   }
 
+  @Get('admin/notes/builtin-sections')
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, PermissionGuard)
+  @Requires(p.noteRead)
+  async listBuiltInSections(): Promise<Record<string, { version: number; sections: CustomNoteSection[] }>> {
+    const rows = await this.db.studyNoteSubject.findMany({
+      where: { status: BUILT_IN_SECTIONS_STATUS, key: { in: [...BUILT_IN_NOTE_SUBJECTS] } },
+      select: { key: true, version: true, sections: true },
+    });
+    const map: Record<string, { version: number; sections: CustomNoteSection[] }> = {};
+    for (const key of BUILT_IN_NOTE_SUBJECTS) {
+      map[key] = { version: 0, sections: [] };
+    }
+    for (const row of rows) {
+      map[row.key] = { version: row.version, sections: parseSections(row.sections) };
+    }
+    return map;
+  }
+
+  @Put('admin/notes/builtin-sections/:key')
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, PermissionGuard)
+  @Requires(p.noteRead, p.noteManage)
+  @BodyContract(updateBuiltInSectionsInput)
+  async updateBuiltInSections(
+    @CurrentUser() actor: Identity,
+    @Param('key') rawKey: string,
+    @Body() body: unknown,
+  ) {
+    const key = read(slugSchema, rawKey);
+    if (!BUILT_IN_NOTE_SUBJECTS.has(key)) {
+      throw new BadRequestException('Choose a valid built-in note subject.');
+    }
+    const input = read(updateBuiltInSectionsInput, body);
+    const defaultSections = BUILT_IN_DEFAULT_SECTIONS[key] ?? new Set<string>();
+    for (const section of input.sections) {
+      if (section.key === 'grammar' || defaultSections.has(section.key)) {
+        throw new BadRequestException(`Section key "${section.key}" is reserved.`);
+      }
+      if (key === 'my' && BUILT_IN_SUBJECT_KEYS.has(section.key)) {
+        throw new BadRequestException(`Section key "${section.key}" is reserved.`);
+      }
+    }
+
+    const existing = await this.db.studyNoteSubject.findUnique({
+      where: { key },
+      select: { key: true, status: true, version: true },
+    });
+    if (existing && existing.status !== BUILT_IN_SECTIONS_STATUS) {
+      throw new ConflictException('Subject key conflicts with a custom subject.');
+    }
+    if ((existing?.version ?? 0) !== input.version) {
+      throw new ConflictException('Reload sections before saving.');
+    }
+
+    const nextKeys = new Set(input.sections.map(s => s.key));
+    const allNotes = await this.db.studyNote.findMany({ select: { group: true } });
+    const removedUsed = allNotes.some(row => {
+      const parsed = parseNoteGroup(row.group);
+      if (!parsed || !parsed.isBuiltInSubject || parsed.subjectKey !== key) return false;
+      if (defaultSections.has(parsed.sectionKey)) return false;
+      return !nextKeys.has(parsed.sectionKey);
+    });
+    if (removedUsed) {
+      throw new ConflictException('Move or archive notes in a section before removing it.');
+    }
+
+    return this.db.serializable(async tx => {
+      const saved = input.version === 0
+        ? await tx.studyNoteSubject.create({
+          data: {
+            key,
+            titleEn: key,
+            titleMy: key,
+            subtitleEn: '',
+            subtitleMy: '',
+            sections: input.sections,
+            status: BUILT_IN_SECTIONS_STATUS,
+            sortOrder: 9999,
+            version: 1,
+          },
+          select: { key: true, version: true, sections: true },
+        })
+        : await tx.studyNoteSubject.update({
+          where: { key, version: input.version },
+          data: {
+            sections: input.sections,
+            version: { increment: 1 },
+          },
+          select: { key: true, version: true, sections: true },
+        }).catch(error => {
+          if (error?.code === 'P2025') throw new ConflictException('Reload sections before saving.');
+          throw error;
+        });
+      await audit(tx, actor.id, 'note.builtin_sections.update', 'StudyNoteSubject', key, {
+        version: saved.version,
+        sections: input.sections,
+      });
+      this.builtinSectionsCache = null;
+      return { key: saved.key, version: saved.version, sections: parseSections(saved.sections) };
+    });
+  }
+
   @Get('admin/notes/subjects')
   @ApiBearerAuth()
   @UseGuards(AuthGuard, PermissionGuard)
@@ -183,6 +347,7 @@ export class NotesController {
   async listSubjects() {
     const [subjects, noteGroups] = await Promise.all([
       this.db.studyNoteSubject.findMany({
+        where: { status: { not: BUILT_IN_SECTIONS_STATUS } },
         orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
         select: subjectAdminSelect,
       }),
@@ -357,15 +522,30 @@ export class NotesController {
   async save(@CurrentUser() actor: Identity, @Body() body: unknown) {
     const input = read(change, body);
     if (!BUILT_IN_GROUP_REGEX.test(input.note.group)) {
-      const custom = customSubjectOfGroup(input.note.group);
-      if (!custom) throw new BadRequestException('Choose a valid custom subject and section.');
-      const subject = await this.db.studyNoteSubject.findUnique({
-        where: { key: custom.subjectKey },
-        select: { key: true, sections: true },
-      });
-      const validSection = subject ? parseSections(subject.sections).some(s => s.key === custom.sectionKey) : false;
-      if (!subject || !validSection) {
-        throw new BadRequestException('Choose a valid custom subject and section.');
+      const parsed = parseNoteGroup(input.note.group);
+      if (!parsed) throw new BadRequestException('Choose a valid subject and section.');
+      if (parsed.isBuiltInSubject) {
+        const subject = await this.db.studyNoteSubject.findUnique({
+          where: { key: parsed.subjectKey },
+          select: { key: true, status: true, sections: true },
+        });
+        const validSection = subject?.status === BUILT_IN_SECTIONS_STATUS
+          ? parseSections(subject.sections).some(s => s.key === parsed.sectionKey)
+          : false;
+        if (!validSection) {
+          throw new BadRequestException('Choose a valid section for this subject.');
+        }
+      } else {
+        const subject = await this.db.studyNoteSubject.findUnique({
+          where: { key: parsed.subjectKey },
+          select: { key: true, status: true, sections: true },
+        });
+        const validSection = subject && subject.status !== BUILT_IN_SECTIONS_STATUS
+          ? parseSections(subject.sections).some(s => s.key === parsed.sectionKey)
+          : false;
+        if (!validSection) {
+          throw new BadRequestException('Choose a valid custom subject and section.');
+        }
       }
     }
     const id = input.id ?? randomUUID();

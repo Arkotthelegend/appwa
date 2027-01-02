@@ -87,6 +87,8 @@ data class PracticeState(
     val canRetry: Boolean = false,
     val account: Account? = null,
     val profilePhoto: ProfilePhoto? = null,
+    val profilePhotoDraft: Bitmap? = null,
+    val profilePhotoPreparing: Boolean = false,
     val profilePhotoBusy: Boolean = false,
     @get:StringRes val profilePhotoError: Int? = null,
     val displayNameSaving: Boolean = false,
@@ -180,6 +182,7 @@ class PracticeViewModel @Inject constructor(
     private val pendingNoticeAcknowledgements = mutableSetOf<String>()
     private val pendingRewardAcknowledgements = mutableSetOf<String>()
     private var profilePhotoRequest: Job? = null
+    private var profilePhotoDecodeJob: Job? = null
     private var profilePhotoReading = false
     private var offlineAccessWatch: Job? = null
     private var updateCheckJob: Job? = null
@@ -480,6 +483,7 @@ class PracticeViewModel @Inject constructor(
         dashboardRequest?.cancel()
         dashboardCards?.cancel()
         profilePhotoRequest?.cancel()
+        profilePhotoDecodeJob?.cancel()
         mutable.value.account?.let {
             repository.signOut(it.id)
             offlineWork.cancelAccount(it.id)
@@ -507,6 +511,7 @@ class PracticeViewModel @Inject constructor(
         dashboardRequest?.cancel()
         dashboardCards?.cancel()
         profilePhotoRequest?.cancel()
+        profilePhotoDecodeJob?.cancel()
         offlineWork.cancelAccount(accountId)
         runCatching { downloads.clearAccount(accountId) }
         runCatching { practicePool.clearOwner(accountId) }
@@ -531,10 +536,68 @@ class PracticeViewModel @Inject constructor(
         repository.uploadProfilePhoto(owner, image)
     }
 
+    fun openProfilePhotoCrop(resolver: ContentResolver, uri: Uri) {
+        val current = mutable.value
+        val owner = current.account?.id ?: return
+        if (current.offline || current.profilePhotoBusy || current.busy) return
+        profilePhotoDecodeJob?.cancel()
+        mutable.update {
+            if (it.account?.id == owner) {
+                it.copy(profilePhotoPreparing = true, profilePhotoError = null, profilePhotoDraft = null)
+            } else it
+        }
+        profilePhotoDecodeJob = viewModelScope.launch {
+            try {
+                val bitmap = loadProfilePhotoForCrop(resolver, uri)
+                mutable.update {
+                    if (it.account?.id == owner) {
+                        it.copy(profilePhotoDraft = bitmap, profilePhotoPreparing = false)
+                    } else it
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                mutable.update {
+                    if (it.account?.id == owner) {
+                        it.copy(profilePhotoPreparing = false, profilePhotoError = R.string.profile_photo_invalid)
+                    } else it
+                }
+            }
+        }
+    }
+
+    fun dismissProfilePhotoCrop() {
+        val current = mutable.value
+        if (current.profilePhotoBusy) return
+        profilePhotoDecodeJob?.cancel()
+        mutable.update {
+            it.copy(profilePhotoDraft = null, profilePhotoPreparing = false, profilePhotoError = null)
+        }
+    }
+
+    fun confirmProfilePhotoCrop(crop: ProfilePhotoCrop) {
+        val draft = mutable.value.profilePhotoDraft ?: return
+        requestProfilePhoto(
+            errorLabel = R.string.profile_photo_upload_error,
+            clearDraftOnSuccess = true,
+        ) { owner ->
+            val image = try {
+                encodeCroppedProfilePhoto(draft, crop)
+            } catch (_: IOException) {
+                throw InvalidProfilePhoto()
+            } catch (_: OutOfMemoryError) {
+                throw InvalidProfilePhoto()
+            }
+            repository.uploadProfilePhoto(owner, image)
+        }
+    }
+
     fun uploadCroppedProfilePhoto(source: Bitmap, crop: ProfilePhotoCrop) = requestProfilePhoto(R.string.profile_photo_upload_error) { owner ->
         val image = try {
             encodeCroppedProfilePhoto(source, crop)
         } catch (_: IOException) {
+            throw InvalidProfilePhoto()
+        } catch (_: OutOfMemoryError) {
             throw InvalidProfilePhoto()
         }
         repository.uploadProfilePhoto(owner, image)
@@ -603,7 +666,12 @@ class PracticeViewModel @Inject constructor(
         requestProfilePhoto(R.string.profile_photo_sharing_error) { repository.setRankingPhotoVisibility(it, photo, shared) }
     }
 
-    private fun requestProfilePhoto(@StringRes errorLabel: Int, readOnly: Boolean = false, request: suspend (String) -> ProfilePhoto?) {
+    private fun requestProfilePhoto(
+        @StringRes errorLabel: Int,
+        readOnly: Boolean = false,
+        clearDraftOnSuccess: Boolean = false,
+        request: suspend (String) -> ProfilePhoto?,
+    ) {
         val current = mutable.value
         val owner = current.account?.id ?: return
         if (current.offline || (current.profilePhotoBusy && (readOnly || !profilePhotoReading))) return
@@ -614,7 +682,14 @@ class PracticeViewModel @Inject constructor(
         profilePhotoRequest = viewModelScope.launch {
             try {
                 val photo = request(owner)
-                mutable.update { if (it.account?.id == owner) it.copy(profilePhoto = photo) else it }
+                mutable.update {
+                    if (it.account?.id == owner) {
+                        it.copy(
+                            profilePhoto = photo,
+                            profilePhotoDraft = if (clearDraftOnSuccess) null else it.profilePhotoDraft,
+                        )
+                    } else it
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: SignInRequired) {
@@ -2947,6 +3022,7 @@ class PracticeViewModel @Inject constructor(
         pendingNoticeAcknowledgements.clear()
         pendingRewardAcknowledgements.clear()
         profilePhotoRequest?.cancel()
+        profilePhotoDecodeJob?.cancel()
         offlineAccessWatch?.cancel()
         pendingCommitFlush?.cancel()
         localPoolRun = null

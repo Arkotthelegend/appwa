@@ -1,7 +1,6 @@
 package org.myanmarpractice.app
 
 import android.graphics.Bitmap
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -37,7 +36,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
@@ -66,32 +64,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.io.IOException
 
 @Composable
 internal fun LearnerProfile(state: PracticeState, vm: PracticeViewModel) {
     val resolver = LocalContext.current.applicationContext.contentResolver
-    var pendingCropUri by remember { mutableStateOf<Uri?>(null) }
-    var cropBitmap by remember { mutableStateOf<Bitmap?>(null) }
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-        if (uri != null) pendingCropUri = uri
-    }
-
-    LaunchedEffect(pendingCropUri) {
-        val uri = pendingCropUri ?: return@LaunchedEffect
-        val decoded = try {
-            loadProfilePhotoForCrop(resolver, uri)
-        } catch (_: IOException) {
-            null
-        } catch (_: SecurityException) {
-            null
-        }
-        if (decoded == null) {
-            pendingCropUri = null
-            vm.reportInvalidProfilePhoto()
-        } else {
-            cropBitmap = decoded
-        }
+        if (uri != null) vm.openProfilePhotoCrop(resolver, uri)
     }
 
     LearnerProfileCard(
@@ -105,20 +83,15 @@ internal fun LearnerProfile(state: PracticeState, vm: PracticeViewModel) {
     LearnerCustomAchievementsCard(state.customRewards)
     LearningProfileCard(state, vm)
 
-    val bitmapToCrop = cropBitmap
+    val bitmapToCrop = state.profilePhotoDraft
     if (bitmapToCrop != null) {
         ProfilePhotoCropDialog(
             bitmap = bitmapToCrop,
             busy = state.profilePhotoBusy,
-            onDismiss = {
-                pendingCropUri = null
-                cropBitmap = null
-            },
-            onConfirm = { crop ->
-                vm.uploadCroppedProfilePhoto(bitmapToCrop, crop)
-                pendingCropUri = null
-                cropBitmap = null
-            },
+            offline = state.offline,
+            errorRes = state.profilePhotoError,
+            onDismiss = vm::dismissProfilePhotoCrop,
+            onConfirm = vm::confirmProfilePhotoCrop,
         )
     }
 }
@@ -381,8 +354,9 @@ internal fun LearnerProfileCard(
     var localNameError by rememberSaveable(state.account?.id) { mutableStateOf<Int?>(null) }
     val summary = state.summary
     val photo = state.profilePhoto
+    val photoBusy = state.profilePhotoBusy || state.profilePhotoPreparing
     var showPhoto by remember(state.account?.id, photo?.bitmap) { mutableStateOf(false) }
-    val enabled = state.account != null && !state.offline && !state.profilePhotoBusy && !state.busy
+    val enabled = state.account != null && !state.offline && !photoBusy && !state.busy
     val nameEnabled = state.account != null && !state.offline && !state.busy && !state.displayNameSaving
     val name = state.account?.displayName?.trim().orEmpty()
     val accent = if (colors.isReedDark) ReedPalette.DarkPrimary else ReedPalette.Primary
@@ -523,7 +497,7 @@ internal fun LearnerProfileCard(
                     }
                 }
 
-                if (state.profilePhotoBusy) {
+                if (photoBusy) {
                     LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
                 }
                 val notice = if (state.offline) R.string.profile_photo_online else state.profilePhotoError

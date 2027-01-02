@@ -175,4 +175,110 @@ describe('free study notes', () => {
     expect(rolePermissions.NOTES_ADMIN).toContain(permissions.noteRead);
     expect(rolePermissions.NOTES_ADMIN).toContain(permissions.noteManage);
   });
+
+  it('supports custom sections on built-in subjects without leaking them into custom subjects', async () => {
+    const subjects = new Map<string, any>();
+    const notes = new Map<string, any>();
+    const auditLog = vi.fn();
+
+    const db = {
+      studyNoteSubject: {
+        findMany: async ({ where }: any) => {
+          const all = [...subjects.values()];
+          if (where?.status === 'PUBLISHED') return all.filter(s => s.status === 'PUBLISHED');
+          if (where?.status?.not) return all.filter(s => s.status !== where.status.not);
+          if (where?.status) {
+            return all.filter(s => s.status === where.status && (!where.key?.in || where.key.in.includes(s.key)));
+          }
+          return all;
+        },
+        findUnique: async ({ where }: any) => subjects.get(where.key) ?? null,
+        create: async ({ data }: any) => {
+          const row = { ...data, createdAt: new Date(), updatedAt: new Date() };
+          subjects.set(data.key, row);
+          return row;
+        },
+        update: async ({ where, data }: any) => {
+          const cur = subjects.get(where.key);
+          if (!cur || cur.version !== where.version) throw Object.assign(new Error('stale'), { code: 'P2025' });
+          const next = {
+            ...cur,
+            ...data,
+            version: typeof data.version === 'object' ? cur.version + data.version.increment : data.version,
+            updatedAt: new Date(),
+          };
+          subjects.set(where.key, next);
+          return next;
+        },
+      },
+      studyNote: {
+        findMany: async () => [...notes.values()],
+        findUnique: async ({ where }: any) => notes.get(where.id) ?? null,
+        create: async ({ data }: any) => {
+          notes.set(data.id, data);
+          return data;
+        },
+      },
+      adminAuditLog: { create: auditLog },
+      serializable: (fn: (tx: any) => Promise<any>) => fn(db),
+    } as unknown as Database;
+
+    const api = new NotesController(db);
+    const actor = { id: 'notes-admin' };
+
+    // Reject reserved section keys
+    await expect(api.updateBuiltInSections(actor, 'en', {
+      version: 0,
+      sections: [{ key: 'grammar', labelEn: 'Grammar', labelMy: 'သဒ္ဒါ' }],
+    })).rejects.toThrow(BadRequestException);
+    await expect(api.updateBuiltInSections(actor, 'en', {
+      version: 0,
+      sections: [{ key: 'dialogues', labelEn: 'Dialogues', labelMy: 'စကားပြော' }],
+    })).rejects.toThrow(BadRequestException);
+
+    // Add custom sections for English and Myanmar
+    const enSections = await api.updateBuiltInSections(actor, 'en', {
+      version: 0,
+      sections: [
+        { key: 'poems', labelEn: 'Poems', labelMy: 'ကဗျာများ' },
+        { key: 'essays', labelEn: 'Essays & Letters', labelMy: 'စာစီစာကုံးနှင့် စာ' },
+      ],
+    });
+    expect(enSections.version).toBe(1);
+    expect(enSections.sections).toHaveLength(2);
+
+    const mySections = await api.updateBuiltInSections(actor, 'my', {
+      version: 0,
+      sections: [{ key: 'essays', labelEn: 'Essays', labelMy: 'စာစီစာကုံး' }],
+    });
+    expect(mySections.version).toBe(1);
+
+    // Built-in extension rows must NOT leak into custom subjects lists
+    expect(await api.publishedSubjects()).toEqual([]);
+    expect(await api.listSubjects()).toEqual([]);
+    const publicBuiltin = await api.publishedBuiltInSections();
+    expect(publicBuiltin.en).toHaveLength(2);
+    expect(publicBuiltin.my).toHaveLength(1);
+
+    // Save notes into custom sections on built-in subjects
+    const enNote = await api.save(actor, {
+      version: 0,
+      status: 'PUBLISHED',
+      note: { group: 'G12/en/poems', title: 'Daffodils', noteBlocks: [{ type: 'paragraph', text: 'I wandered lonely as a cloud.' }] },
+    });
+    expect(enNote.group).toBe('G12/en/poems');
+
+    const myNote = await api.save(actor, {
+      version: 0,
+      status: 'PUBLISHED',
+      note: { group: 'G12/essays', title: 'Essay 1', noteBlocks: [{ type: 'paragraph', text: 'Sample essay' }] },
+    });
+    expect(myNote.group).toBe('G12/essays');
+
+    // Reject removing a custom section that still holds notes
+    await expect(api.updateBuiltInSections(actor, 'en', {
+      version: 1,
+      sections: [{ key: 'essays', labelEn: 'Essays & Letters', labelMy: 'စာစီစာကုံးနှင့် စာ' }],
+    })).rejects.toThrow(ConflictException);
+  });
 });

@@ -98,7 +98,7 @@ internal fun QuestionText(text: String, modifier: Modifier = Modifier, style: Te
 }
 
 internal object FormulaViewPool {
-    private const val MAX_POOL_SIZE = 10
+    private const val MAX_POOL_SIZE = 16
     private val pool = ArrayDeque<FormulaView>()
 
     fun acquire(context: Context): FormulaView {

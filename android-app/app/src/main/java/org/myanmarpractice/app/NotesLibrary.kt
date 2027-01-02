@@ -256,7 +256,9 @@ internal fun CustomSubjectNotesScreen(
             results.forEach { topic ->
                 val preview = if (query.isNotEmpty()) {
                     topic.items.firstOrNull { it.q.contains(query, true) }?.q
-                        ?: topic.noteBlocks.firstOrNull { it.text.contains(query, true) }?.text
+                        ?: topic.noteBlocks.firstOrNull {
+                            parseInlineImageIndex(it.text, topic.pictures.size) == null && it.text.contains(query, true)
+                        }?.text
                 } else if (topic.group.endsWith("/definitions")) {
                     topic.items.take(2).joinToString("  ·  ") { it.q }
                 } else null
@@ -292,12 +294,19 @@ internal enum class NoteSection(val key: String, val label: Int) {
 }
 
 internal fun GrammarTopic.matchesNote(query: String): Boolean =
-    title.contains(query, true) || pictures.any { it.caption.contains(query, true) } || items.any { it.q.contains(query, true) } || noteBlocks.any { it.text.contains(query, true) }
+    title.contains(query, true) ||
+        pictures.any { it.caption.contains(query, true) } ||
+        items.any { it.q.contains(query, true) } ||
+        noteBlocks.any { parseInlineImageIndex(it.text, pictures.size) == null && it.text.contains(query, true) }
 
 @Composable
 internal fun GradedNotes(book: NoteBook, catalog: GrammarCatalog, profileGrade: SchoolGrade?,
     topicId: String?, openTopic: (String) -> Unit, modifier: Modifier) {
     val updates = LocalStudyNotes.current
+    val bookSubjectKey = if (book == NoteBook.Myanmar) "my" else book.subject?.key
+    val builtinCustomSections = if (bookSubjectKey != null) {
+        LocalBuiltinNoteSections.current[bookSubjectKey].orEmpty()
+    } else emptyList()
     val merged = remember(book, catalog, updates) { mergeNotes(catalog, updates, book == NoteBook.Myanmar) }
     val grades = remember(book, merged) {
         merged.topics.filter { topic ->
@@ -314,19 +323,32 @@ internal fun GradedNotes(book: NoteBook, catalog: GrammarCatalog, profileGrade: 
     }
     val grade = selectedGrade.takeIf { it in available } ?: available.first()
     val groups = grades.getValue(grade.wire).groupBy { it.group.substringAfterLast('/') }
-    val sections = NoteSection.entries.filter { it.key in groups }
-    if (sections.isEmpty()) return
-    var section by rememberSaveable(book, grade) { mutableStateOf(sections.first()) }
-    var search by rememberSaveable(book, grade, section) { mutableStateOf("") }
+    val sectionKeys = remember(groups.keys, builtinCustomSections) {
+        val defaultKeys = NoteSection.entries.map { it.key }
+        val builtInSet = defaultKeys.toSet()
+        val ordered = mutableListOf<String>()
+        defaultKeys.filterTo(ordered) { it in groups }
+        builtinCustomSections.map { it.key }.filterTo(ordered) { it in groups && it !in builtInSet && it !in ordered }
+        groups.keys.filter { it !in ordered }.sorted().forEach(ordered::add)
+        ordered.toList()
+    }
+    if (sectionKeys.isEmpty()) return
+    var sectionKey by rememberSaveable(book, grade) { mutableStateOf(sectionKeys.first()) }
+    var search by rememberSaveable(book, grade, sectionKey) { mutableStateOf("") }
     val pages = rememberSaveableStateHolder()
     val focus = LocalFocusManager.current
-    val active = section.takeIf { it in sections } ?: sections.first()
+    val activeKey = sectionKey.takeIf { it in sectionKeys } ?: sectionKeys.first()
+    val builtinSectionMap = NoteSection.entries.associate { it.key to stringResource(it.label) }
+    val customSectionMap = builtinCustomSections.associate { it.key to it.localizedLabel() }
+    val labelForSection: (String) -> String = { key ->
+        builtinSectionMap[key] ?: customSectionMap[key] ?: humanizeSectionKey(key)
+    }
     val query = search.trim()
     if (topicId != null) {
         NoteDetailScreen(topicId, merged, modifier, book = book, query = query)
         return
     }
-    val topics = groups.getValue(active.key)
+    val topics = groups.getValue(activeKey)
     pages.SaveableStateProvider(book.name) {
         ScreenColumn(modifier, study = true) {
             BookHeading(book, stringResource(book.title))
@@ -335,13 +357,13 @@ internal fun GradedNotes(book: NoteBook, catalog: GrammarCatalog, profileGrade: 
                     focus.clearFocus()
                     selectedGrade = it
                 }
-                if (sections.size > 1) {
-                    Chips(sections, { it == active }, { stringResource(it.label) }, enabled = true, tone = StudyTone.Slate) {
+                if (sectionKeys.size > 1) {
+                    Chips(sectionKeys, { it == activeKey }, { labelForSection(it) }, enabled = true, tone = StudyTone.Slate) {
                         focus.clearFocus()
-                        section = it
+                        sectionKey = it
                     }
                 } else {
-                    Text(stringResource(active.label), style = MaterialTheme.typography.titleMedium)
+                    Text(labelForSection(activeKey), style = MaterialTheme.typography.titleMedium)
                 }
             }
             OutlinedTextField(value = search, onValueChange = { search = it.take(100) },
@@ -355,7 +377,9 @@ internal fun GradedNotes(book: NoteBook, catalog: GrammarCatalog, profileGrade: 
             results.forEach { topic ->
                 val preview = if (query.isNotEmpty()) {
                     topic.items.firstOrNull { it.q.contains(query, true) }?.q
-                        ?: topic.noteBlocks.firstOrNull { it.text.contains(query, true) }?.text
+                        ?: topic.noteBlocks.firstOrNull {
+                            parseInlineImageIndex(it.text, topic.pictures.size) == null && it.text.contains(query, true)
+                        }?.text
                 } else if (topic.group.endsWith("/definitions")) {
                     topic.items.take(2).joinToString("  ·  ") { it.q }
                 } else null
@@ -370,7 +394,7 @@ internal fun GradedNotes(book: NoteBook, catalog: GrammarCatalog, profileGrade: 
                                 Text(preview, style = MaterialTheme.typography.bodyMedium, maxLines = 2,
                                     overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text(if (topic.items.isEmpty() && active != NoteSection.Dialogues) stringResource(R.string.grammar_tab_note)
+                            Text(if (topic.items.isEmpty() && activeKey != NoteSection.Dialogues.key) stringResource(R.string.grammar_tab_note)
                                 else if (topic.items.isEmpty()) pluralStringResource(R.plurals.notes_turns, topic.noteBlocks.size, topic.noteBlocks.size)
                                 else pluralStringResource(R.plurals.mm_card_count, topic.items.size, topic.items.size),
                                 color = book.tone.colors().ink, style = MaterialTheme.typography.labelLarge)

@@ -125,4 +125,96 @@ class ProfilePhotoTest {
             file.delete()
         }
     }
+
+    @Test fun encodeCroppedProfilePhotoPreservesAspectRatioRotatesAndFlattensAlpha() = runBlocking {
+        // 1600x900 landscape split into Red (left), Green (center), Blue (right)
+        val landscape = Bitmap.createBitmap(1600, 900, Bitmap.Config.ARGB_8888)
+        Canvas(landscape).apply {
+            val paint = Paint()
+            paint.color = Color.RED
+            drawRect(0f, 0f, 533f, 900f, paint)
+            paint.color = Color.GREEN
+            drawRect(533f, 0f, 1066f, 900f, paint)
+            paint.color = Color.BLUE
+            drawRect(1066f, 0f, 1600f, 900f, paint)
+        }
+        val rightCropBytes = encodeCroppedProfilePhoto(landscape, ProfilePhotoCrop(centerX = 1f, centerY = 0.5f, zoom = 1f))
+        val rightCrop = BitmapFactory.decodeByteArray(rightCropBytes, 0, rightCropBytes.size)
+        assertEquals(512, rightCrop.width)
+        assertEquals(512, rightCrop.height)
+        assertTrue(Color.blue(rightCrop.getPixel(400, 256)) > 200)
+        assertTrue(Color.green(rightCrop.getPixel(64, 256)) > 180)
+        assertTrue(rightCropBytes.size < 1_048_576)
+
+        // Rotated 90° CW: left red band moves to the top of the oriented 900x1600 frame
+        val rotatedBytes = encodeCroppedProfilePhoto(
+            landscape,
+            ProfilePhotoCrop(centerX = 0.5f, centerY = 0f, zoom = 1f, rotationDegrees = 90),
+        )
+        val rotated = BitmapFactory.decodeByteArray(rotatedBytes, 0, rotatedBytes.size)
+        assertEquals(512, rotated.width)
+        assertEquals(512, rotated.height)
+        assertTrue(Color.red(rotated.getPixel(256, 64)) > 200)
+        assertTrue(Color.green(rotated.getPixel(256, 448)) > 180)
+
+        // Portrait 900x1600 cropped near bottom yields pure blue region without stretching
+        val portrait = Bitmap.createBitmap(900, 1600, Bitmap.Config.ARGB_8888)
+        Canvas(portrait).apply {
+            val paint = Paint()
+            paint.color = Color.RED
+            drawRect(0f, 0f, 900f, 800f, paint)
+            paint.color = Color.BLUE
+            drawRect(0f, 800f, 900f, 1600f, paint)
+        }
+        val bottomBytes = encodeCroppedProfilePhoto(portrait, ProfilePhotoCrop(centerX = 0.5f, centerY = 1f, zoom = 1f))
+        val bottom = BitmapFactory.decodeByteArray(bottomBytes, 0, bottomBytes.size)
+        assertEquals(512, bottom.width)
+        assertEquals(512, bottom.height)
+        assertTrue(Color.blue(bottom.getPixel(256, 256)) > 200)
+
+        // Transparent bitmap flattens to neutral #EEEEEE instead of black
+        val transparent = Bitmap.createBitmap(600, 600, Bitmap.Config.ARGB_8888)
+        val flattenedBytes = encodeCroppedProfilePhoto(transparent, ProfilePhotoCrop())
+        val flattened = BitmapFactory.decodeByteArray(flattenedBytes, 0, flattenedBytes.size)
+        val pixel = flattened.getPixel(256, 256)
+        assertTrue(Color.red(pixel) > 220 && Color.green(pixel) > 220 && Color.blue(pixel) > 220)
+    }
+
+    @Test fun cropDialogSupportsZoomRotateResetAndProducesSquareCrop() = runBlocking {
+        val landscape = Bitmap.createBitmap(1600, 900, Bitmap.Config.ARGB_8888)
+        Canvas(landscape).apply {
+            val paint = Paint()
+            paint.color = Color.RED
+            drawRect(0f, 0f, 533f, 900f, paint)
+            paint.color = Color.GREEN
+            drawRect(533f, 0f, 1066f, 900f, paint)
+            paint.color = Color.BLUE
+            drawRect(1066f, 0f, 1600f, 900f, paint)
+        }
+        var captured: ProfilePhotoCrop? = null
+        compose.setContent {
+            PracticeTheme(AppLanguage.English) {
+                ProfilePhotoCropDialog(
+                    bitmap = landscape,
+                    busy = false,
+                    onDismiss = {},
+                    onConfirm = { captured = it },
+                )
+            }
+        }
+        compose.onNodeWithText("Reset").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Zoom in").performClick()
+        compose.onNodeWithText("Rotate 90°").performClick()
+        compose.onNodeWithText("Reset").assertIsEnabled()
+        compose.onNodeWithText("Save photo").performClick()
+        compose.waitForIdle()
+        val crop = requireNotNull(captured)
+        assertTrue("Expected zoom > 1.1f, got ${crop.zoom}", crop.zoom > 1.1f)
+        assertEquals(90, crop.rotationDegrees)
+        val encoded = encodeCroppedProfilePhoto(landscape, crop)
+        val decoded = BitmapFactory.decodeByteArray(encoded, 0, encoded.size)
+        assertEquals(512, decoded.width)
+        assertEquals(512, decoded.height)
+        assertTrue(encoded.size < 1_048_576)
+    }
 }

@@ -805,6 +805,7 @@
     <string name="crop_profile_photo_hint">ပုံကို ဆွဲရွှေ့ပြီး ချဲ့/ချုံ့၍ ချိန်ညှိပါ</string>
     <string name="crop_zoom">ချဲ့/ချုံ့ရန်</string>
     <string name="crop_reset">မူလအတိုင်း</string>
+    <string name="crop_rotate">၉၀° လှည့်ရန်</string>
     <string name="crop_save_photo">ပုံသိမ်းမည်</string>
     <string name="change_display_name">အမည်ပြောင်းရန်</string>
     <string name="display_name_label">ပြသမည့် အမည်</string>

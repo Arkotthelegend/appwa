@@ -462,9 +462,9 @@ export function QuestionEditor({
                 <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
                   {t(englishQuestion ? 'initialLetterPreviewLabel' : 'fillBlankPreviewLabel')}
                 </span>
-                <span className="font-semibold flex items-center gap-1.5">
+                <span className="font-semibold flex items-center gap-1.5 min-w-0">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{blankAnswer.trim() || t('emptyChoiceNotice')}</span>
+                  {blankAnswer.trim() ? <RichText text={blankAnswer.trim()} /> : <span>{t('emptyChoiceNotice')}</span>}
                 </span>
               </div>
             ) : (
@@ -485,7 +485,13 @@ export function QuestionEditor({
                     >
                       {choiceLetters[index] ?? index + 1}
                     </span>
-                    <span className="flex-1">{(effectiveType === 'TRUE_FALSE' ? binaryChoices[index] : option.text) || t('emptyChoiceNotice')}</span>
+                    <span className="flex-1 min-w-0">
+                      {effectiveType === 'TRUE_FALSE'
+                        ? binaryChoices[index]
+                        : option.text.trim()
+                          ? <RichText text={option.text} />
+                          : t('emptyChoiceNotice')}
+                    </span>
                     {option.isCorrect && <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
                   </div>
                 ))}

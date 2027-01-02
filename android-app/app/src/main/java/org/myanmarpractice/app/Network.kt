@@ -209,6 +209,9 @@ interface PracticeApi {
     @GET("v1/notes/subjects")
     suspend fun noteSubjects(): List<CustomNoteSubject>
 
+    @GET("v1/notes/builtin-sections")
+    suspend fun builtinNoteSections(): Map<String, List<CustomNoteSection>>
+
     @GET("v1/notes")
     suspend fun notesManifest(): List<NoteVersion>
 

@@ -10,6 +10,12 @@ import {
 
 const LOCAL_SOURCE_DIR = 'C:\\Users\\stephen\\Documents\\ChatGPT\\New project\\reference';
 
+function hasPinnedLocalClone(): boolean {
+  if (!existsSync(LOCAL_SOURCE_DIR)) return false;
+  const run = spawnSync('git', ['-C', LOCAL_SOURCE_DIR, 'rev-parse', 'HEAD'], { encoding: 'utf8' });
+  return run.status === 0 && run.stdout.trim() === PINNED_SOURCE_COMMIT;
+}
+
 describe('question-bank migration CLI', () => {
   it.each([
     ['--dry-run --inspect-db --apply --publish', 'Dry runs cannot be combined'],
@@ -90,7 +96,7 @@ describe('question-bank migration classifier', () => {
     });
   });
 
-  it.skipIf(!existsSync(LOCAL_SOURCE_DIR))('produces an exact, deterministic dry-run manifest against the pinned local clone', () => {
+  it.skipIf(!hasPinnedLocalClone())('produces an exact, deterministic dry-run manifest against the pinned local clone', () => {
     const sets = loadGrammarTopicSets(LOCAL_SOURCE_DIR);
     expect(sets.currentGrammarIds.size).toBe(55);
     expect(sets.oldGrammarIds.size).toBe(31);

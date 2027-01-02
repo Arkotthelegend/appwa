@@ -2,6 +2,7 @@
 
 package org.myanmarpractice.app
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -46,16 +48,36 @@ private fun TopicReader(
     query: String, modifier: Modifier, grammar: Boolean,
 ) {
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
     val grade = SchoolGrade.entries.find { topic.group.startsWith(it.wire + "/") }
-    val section = NoteSection.entries.find { topic.group.endsWith("/" + it.key) }
-    val customSection = customSubject?.sections?.find { topic.group.endsWith("/" + it.key) }
+    val rawSectionKey = topic.group.substringAfterLast('/').takeIf { it.isNotBlank() }
+    val section = NoteSection.entries.find { it.key == rawSectionKey }
+    val customSection = customSubject?.sections?.find { it.key == rawSectionKey }
+    val bookSubjectKey = if (book == NoteBook.Myanmar) "my" else book.subject?.key
+    val builtinCustomSection = if (customSubject == null && bookSubjectKey != null) {
+        LocalBuiltinNoteSections.current[bookSubjectKey]?.find { it.key == rawSectionKey }
+    } else null
     val headingArt = if (customSubject != null) R.drawable.reed_3d_books else book.art
     val headingTone = customSubject?.tone() ?: book.tone
     val bookTitle = customSubject?.localizedTitle() ?: stringResource(book.title)
-    val sectionTitle = customSection?.localizedLabel() ?: section?.let { stringResource(it.label) }
-    val context = if (grade != null && sectionTitle != null) {
+    val sectionTitle = customSection?.localizedLabel()
+        ?: builtinCustomSection?.localizedLabel()
+        ?: section?.let { stringResource(it.label) }
+        ?: rawSectionKey?.let(::humanizeSectionKey)
+    val contextLabel = if (grade != null && sectionTitle != null) {
         listOf(bookTitle, stringResource(grade.label), sectionTitle).joinToString(" · ")
     } else bookTitle
+    val pictureFile = topic.pictures.firstOrNull()?.data
+    val pictureBitmaps by produceState<List<Bitmap?>>(emptyList(), pictureFile) {
+        value = if (pictureFile == null) emptyList() else NotesCache(context).pictureBitmaps(pictureFile)
+    }
+    var zoomedPicture by remember(topic.id) { mutableStateOf<Pair<Bitmap, String>?>(null) }
+    val placedPictureIndices = remember(topic.noteBlocks, topic.pictures.size) {
+        topic.noteBlocks.mapNotNull { parseInlineImageIndex(it.text, topic.pictures.size) }.toSet()
+    }
+    val topPictureIndices = remember(topic.pictures.size, placedPictureIndices) {
+        topic.pictures.indices.filter { it !in placedPictureIndices }
+    }
     val locked = grammar && topic.items.isEmpty() && topic.exerciseCount > 0
     val hasReading = topic.noteBlocks.isNotEmpty()
     val hasTabs = hasReading && topic.items.isNotEmpty()
@@ -91,8 +113,15 @@ private fun TopicReader(
             ) {
                 item(key = "heading") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BookHeading(headingArt, headingTone, topic.title, context)
-                        NotePictures(topic.pictures)
+                        BookHeading(headingArt, headingTone, topic.title, contextLabel)
+                        topPictureIndices.forEach { picIndex ->
+                            val pic = topic.pictures[picIndex]
+                            NotePictureCard(
+                                bitmap = pictureBitmaps.getOrNull(picIndex),
+                                caption = pic.caption,
+                                onOpen = { bmp -> zoomedPicture = bmp to cleanNoteText(pic.caption) },
+                            )
+                        }
                         topic.rule?.takeIf { it.isNotBlank() }?.let { StudyTag(it, StudyTone.Slate) }
                         if (hasTabs) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -134,10 +163,29 @@ private fun TopicReader(
                     }
                 } else {
                     itemsIndexed(topic.noteBlocks, key = { index, _ -> "line-" + index }) { _, block ->
-                        if (dialogue && ':' in block.text) {
+                        val inlinePicIdx = parseInlineImageIndex(block.text, topic.pictures.size)
+                        if (inlinePicIdx != null) {
+                            val pic = topic.pictures[inlinePicIdx]
+                            NotePictureCard(
+                                bitmap = pictureBitmaps.getOrNull(inlinePicIdx),
+                                caption = pic.caption,
+                                onOpen = { bmp -> zoomedPicture = bmp to cleanNoteText(pic.caption) },
+                            )
+                        } else if (dialogue && ':' in block.text) {
                             DialogueTurn(block.text, firstSpeaker)
                         } else if (dialogue) {
-                            Text(block.text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            val cleaned = cleanNoteText(block.text)
+                            if (hasFormula(cleaned)) {
+                                QuestionText(
+                                    cleaned,
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.onSurface,
+                                    ),
+                                )
+                            } else {
+                                Text(cleaned, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            }
                         } else {
                             GrammarNoteBlockView(block)
                         }
@@ -158,11 +206,16 @@ private fun TopicReader(
             }
         }
     }
+    zoomedPicture?.let { (bmp, caption) ->
+        val label = caption.ifBlank { topic.title }
+        StudyImagePreview(bmp, title = label, description = label, onDismiss = { zoomedPicture = null })
+    }
 }
 
 @Composable
 private fun DialogueTurn(text: String, firstSpeaker: String?) {
     val speaker = text.substringBefore(':').trim()
+    val message = cleanNoteText(text.substringAfter(':'))
     val first = speaker == firstSpeaker
     val colors = MaterialTheme.colorScheme
     val tone = if (first) StudyTone.Information.colors() else StudyTone.Slate.colors()
@@ -171,7 +224,11 @@ private fun DialogueTurn(text: String, firstSpeaker: String?) {
         Column(Modifier.background(tone.fill, MaterialTheme.shapes.large).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(speaker, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = tone.ink)
-            Text(text.substringAfter(':').trim(), style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+            if (hasFormula(message)) {
+                QuestionText(message, style = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface))
+            } else {
+                Text(message, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+            }
         }
     }
 }

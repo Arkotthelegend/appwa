@@ -12,7 +12,12 @@ export function RevisionSnapshot({ revision }: { revision: Revision }) {
     {revision.changeSummary && <p>{revision.changeSummary}</p>}
     <RichText text={revision.prompt} />
     <AssetPreview image={revision.image} />
-    <ol className="answer-preview">{revision.options.map((option, i) => <li key={i}>{option.text}{option.isCorrect ? ' ✓' : ''}</li>)}</ol>
+    <ol className="answer-preview">{revision.options.map((option, i) => (
+      <li key={i} className="flex items-start gap-1.5">
+        <span className="min-w-0 flex-1"><RichText text={option.text} /></span>
+        {option.isCorrect ? <span className="shrink-0">✓</span> : null}
+      </li>
+    ))}</ol>
     <RichText text={revision.explanation} />
     <AssetPreview image={revision.explanationImage} />
     {revision.tags.length > 0 && <p>{revision.tags.join('၊ ')}</p>}

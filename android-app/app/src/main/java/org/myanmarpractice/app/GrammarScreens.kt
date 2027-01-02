@@ -409,15 +409,27 @@ internal fun GrammarPaginationBar(
 @Composable
 internal fun GrammarNoteBlockView(block: GrammarNoteBlock) {
     val colors = MaterialTheme.colorScheme
+    val cleaned = cleanNoteText(block.text)
     when (block.type) {
         "heading" -> {
-            Text(
-                text = block.text,
-                modifier = Modifier.padding(top = 6.dp),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.primary,
-            )
+            if (hasFormula(cleaned)) {
+                QuestionText(
+                    text = cleaned,
+                    modifier = Modifier.padding(top = 6.dp),
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.primary,
+                    ),
+                )
+            } else {
+                Text(
+                    text = cleaned,
+                    modifier = Modifier.padding(top = 6.dp),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.primary,
+                )
+            }
         }
         "example" -> {
             Row(
@@ -433,14 +445,24 @@ internal fun GrammarNoteBlockView(block: GrammarNoteBlock) {
                         .fillMaxHeight()
                         .background(colors.primary),
                 )
-                Text(
-                    text = styledSegmentsText(parseBoldSegments(block.text), SpanStyle(fontWeight = FontWeight.SemiBold)),
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurface,
-                )
+                if (hasFormula(cleaned)) {
+                    QuestionText(
+                        text = cleaned,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        style = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
+                    )
+                } else {
+                    Text(
+                        text = styledSegmentsText(parseBoldSegments(cleaned), SpanStyle(fontWeight = FontWeight.SemiBold)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurface,
+                    )
+                }
             }
         }
         "bullet" -> {
@@ -455,20 +477,35 @@ internal fun GrammarNoteBlockView(block: GrammarNoteBlock) {
                     color = colors.primary,
                     fontWeight = FontWeight.Bold,
                 )
+                if (hasFormula(cleaned)) {
+                    QuestionText(
+                        text = cleaned,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
+                    )
+                } else {
+                    Text(
+                        text = styledSegmentsText(parseBoldSegments(cleaned), SpanStyle(fontWeight = FontWeight.SemiBold)),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurface,
+                    )
+                }
+            }
+        }
+        else -> {
+            if (hasFormula(cleaned)) {
+                QuestionText(
+                    text = cleaned,
+                    style = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
+                )
+            } else {
                 Text(
-                    text = styledSegmentsText(parseBoldSegments(block.text), SpanStyle(fontWeight = FontWeight.SemiBold)),
-                    modifier = Modifier.weight(1f),
+                    text = styledSegmentsText(parseBoldSegments(cleaned), SpanStyle(fontWeight = FontWeight.SemiBold)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurface,
                 )
             }
-        }
-        else -> {
-            Text(
-                text = styledSegmentsText(parseBoldSegments(block.text), SpanStyle(fontWeight = FontWeight.SemiBold)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurface,
-            )
         }
     }
 }

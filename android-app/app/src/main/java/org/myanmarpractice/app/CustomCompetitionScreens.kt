@@ -332,17 +332,26 @@ internal fun CustomCompetitionDetailScreen(state: PracticeState, vm: PracticeVie
             val submitting = state.competitive.customSubmitting
             val canEdit = online && !submitting && !processingImage
 
-            fun processUris(uris: List<Uri>) {
+            fun processUris(uris: List<Uri>, deleteTempAfter: Boolean = false) {
                 val remainingSlots = maxSubmissionImages - images.size
-                if (remainingSlots <= 0 || uris.isEmpty()) return
+                if (remainingSlots <= 0 || uris.isEmpty()) {
+                    if (deleteTempAfter) uris.forEach { deleteCompetitionCaptureFile(context, it) }
+                    return
+                }
                 val batch = uris.take(remainingSlots)
+                val overflow = if (deleteTempAfter && uris.size > remainingSlots) uris.drop(remainingSlots) else emptyList()
+                overflow.forEach { deleteCompetitionCaptureFile(context, it) }
                 scope.launch {
                     processingImage = true
                     localError = null
                     try {
                         for (uri in batch) {
-                            val prepared = prepareCustomCompetitionImage(context.contentResolver, uri)
-                            images.add(prepared)
+                            try {
+                                val prepared = prepareCustomCompetitionImage(context.contentResolver, uri)
+                                images.add(prepared)
+                            } finally {
+                                if (deleteTempAfter) deleteCompetitionCaptureFile(context, uri)
+                            }
                         }
                     } catch (_: Exception) {
                         localError = R.string.custom_comp_image_invalid
@@ -355,8 +364,12 @@ internal fun CustomCompetitionDetailScreen(state: PracticeState, vm: PracticeVie
             val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { captured ->
                 val uri = pendingCameraUri
                 pendingCameraUri = null
-                if (captured && uri != null) {
-                    processUris(listOf(uri))
+                if (uri != null) {
+                    if (captured) {
+                        processUris(listOf(uri), deleteTempAfter = true)
+                    } else {
+                        deleteCompetitionCaptureFile(context, uri)
+                    }
                 }
             }
 
@@ -431,6 +444,7 @@ internal fun CustomCompetitionDetailScreen(state: PracticeState, vm: PracticeVie
                                 pendingCameraUri = uri
                                 runCatching { cameraLauncher.launch(uri) }.onFailure {
                                     pendingCameraUri = null
+                                    deleteCompetitionCaptureFile(context, uri)
                                     localError = R.string.custom_comp_camera_error
                                 }
                             }

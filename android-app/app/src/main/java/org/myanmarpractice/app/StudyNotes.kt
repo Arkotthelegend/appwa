@@ -1,22 +1,36 @@
 package org.myanmarpractice.app
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.AtomicFile
 import android.util.Base64
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
+import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 
 data class NoteVersion(
     @SerializedName("id") val id: String,
@@ -58,6 +72,20 @@ data class CustomNoteSubject(
 
 internal val LocalStudyNotes = compositionLocalOf { emptyList<NoteUpdate>() }
 internal val LocalCustomNoteSubjects = compositionLocalOf { emptyList<CustomNoteSubject>() }
+internal val LocalBuiltinNoteSections = compositionLocalOf { emptyMap<String, List<CustomNoteSection>>() }
+
+private val inlineImageMarkerRegex = Regex("""^\s*\[image:(\d+)]\s*$""", RegexOption.IGNORE_CASE)
+
+internal fun parseInlineImageIndex(text: String, pictureCount: Int): Int? {
+    val match = inlineImageMarkerRegex.matchEntire(text) ?: return null
+    val index = match.groupValues[1].toIntOrNull()?.minus(1) ?: return null
+    return index.takeIf { it in 0 until pictureCount }
+}
+
+internal fun humanizeSectionKey(key: String): String =
+    key.split('-', '_')
+        .filter { it.isNotBlank() }
+        .joinToString(" ") { part -> part.replaceFirstChar { it.titlecase(Locale.ENGLISH) } }
 
 internal fun mergeNotes(base: GrammarCatalog, updates: List<NoteUpdate>, myanmar: Boolean): GrammarCatalog {
     if (updates.isEmpty()) return base
@@ -74,9 +102,40 @@ internal class NotesCache(private val directory: File) {
     private val gson = Gson()
     private val index = AtomicFile(File(directory, "index"))
     private val subjectsFile = AtomicFile(File(directory, "subjects"))
+    private val builtinSectionsFile = AtomicFile(File(directory, "builtin_sections"))
     private var loaded: List<NoteVersion>? = null
     private var current = emptyList<NoteUpdate>()
     private var currentSubjects = emptyList<CustomNoteSubject>()
+    private var currentBuiltinSections = emptyMap<String, List<CustomNoteSection>>()
+
+    private fun validSections(items: List<CustomNoteSection>): List<CustomNoteSection> =
+        items.filter { it.key.isNotBlank() && (it.labelEn.isNotBlank() || it.labelMy.isNotBlank()) }
+
+    suspend fun loadBuiltinSections(): Map<String, List<CustomNoteSection>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val type = object : TypeToken<Map<String, List<CustomNoteSection>>>() {}.type
+            val raw: Map<String, List<CustomNoteSection>>? =
+                gson.fromJson(builtinSectionsFile.readFully().decodeToString(), type)
+            currentBuiltinSections = raw.orEmpty()
+                .mapValues { (_, list) -> validSections(list) }
+                .filterValues { it.isNotEmpty() }
+        }
+        currentBuiltinSections
+    }
+
+    suspend fun refreshBuiltinSections(
+        fetch: suspend () -> Map<String, List<CustomNoteSection>>,
+    ): Map<String, List<CustomNoteSection>> = withContext(Dispatchers.IO) {
+        directory.mkdirs()
+        val cleaned = fetch()
+            .mapValues { (_, list) -> validSections(list) }
+            .filterValues { it.isNotEmpty() }
+        if (cleaned != currentBuiltinSections) {
+            builtinSectionsFile.save(gson.toJson(cleaned))
+            currentBuiltinSections = cleaned
+        }
+        currentBuiltinSections
+    }
 
     private fun validSubjects(items: List<CustomNoteSubject>): List<CustomNoteSubject> =
         items.filter { subject ->
@@ -164,14 +223,71 @@ internal class NotesCache(private val directory: File) {
         }
     }
 
-    suspend fun pictures(filename: String) = withContext(Dispatchers.IO) {
+    suspend fun pictureBitmaps(filename: String): List<Bitmap?> = withContext(Dispatchers.IO) {
         require(filename.matches(Regex("[a-f0-9-]+[.]json")))
         runCatching {
             read(File(directory, filename)).topic?.pictures.orEmpty().map {
                 val bytes = Base64.decode(it.data.substringAfter(','), Base64.DEFAULT)
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             }
         }.getOrDefault(emptyList())
+    }
+
+    suspend fun pictures(filename: String): List<ImageBitmap?> =
+        pictureBitmaps(filename).map { it?.asImageBitmap() }
+}
+
+@Composable
+internal fun NotePictureCard(
+    bitmap: Bitmap?,
+    caption: String,
+    onOpen: ((Bitmap) -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    val imageBitmap = remember(bitmap) { bitmap?.asImageBitmap() }
+    val cleanedCaption = cleanNoteText(caption)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.surfaceContainerLow,
+        border = panelEdge(),
+    ) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (bitmap != null && imageBitmap != null) {
+                val openModifier = if (onOpen == null) Modifier else Modifier.clickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.view_profile_photo),
+                ) { onOpen(bitmap) }
+                Image(
+                    bitmap = imageBitmap,
+                    contentDescription = cleanedCaption.ifBlank { null },
+                    contentScale = ContentScale.FillWidth,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.White)
+                        .then(openModifier),
+                )
+            }
+            if (cleanedCaption.isNotBlank()) {
+                val captionModifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp, top = if (imageBitmap == null) 10.dp else 0.dp, bottom = 10.dp)
+                if (hasFormula(cleanedCaption)) {
+                    QuestionText(
+                        cleanedCaption,
+                        modifier = captionModifier,
+                        style = MaterialTheme.typography.bodySmall.copy(color = colors.onSurfaceVariant),
+                    )
+                } else {
+                    Text(
+                        cleanedCaption,
+                        modifier = captionModifier,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -179,11 +295,10 @@ internal class NotesCache(private val directory: File) {
 internal fun NotePictures(pictures: List<NotePicture>) {
     val context = LocalContext.current
     val file = pictures.firstOrNull()?.data ?: return
-    val images by produceState<List<ImageBitmap?>>(emptyList(), file) {
-        value = NotesCache(context).pictures(file)
+    val images by produceState<List<Bitmap?>>(emptyList(), file) {
+        value = NotesCache(context).pictureBitmaps(file)
     }
     pictures.forEachIndexed { i, picture ->
-        images.getOrNull(i)?.let { Image(it, contentDescription = null, modifier = Modifier.fillMaxWidth()) }
-        Text(picture.caption)
+        NotePictureCard(images.getOrNull(i), picture.caption)
     }
 }

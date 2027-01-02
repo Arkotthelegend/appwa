@@ -258,7 +258,7 @@ class LearningScreensTest {
                 Column(Modifier.width(320.dp)) {
                     PracticeHeader(state.copy(competitive = state.competitive.copy(
                         profile = CompetitiveProfile(null, 1570, 1, null, emptyList(), emptyList()))),
-                        {}, {}, {})
+                        {}, {}, {}, {})
                 }
             }
         }
@@ -285,7 +285,7 @@ class LearningScreensTest {
                         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                             PracticeHeader(state.copy(screen = Screen.Home, account = Account("id", "Su"),
                                 competitive = state.competitive.copy(profile = CompetitiveProfile(null, 1234, 1, null, emptyList(), emptyList()))),
-                                { dark = !dark }, { profileOpened = true }, {})
+                                { dark = !dark }, { profileOpened = true }, {}, {})
                             ScreenColumn(Modifier.weight(1f)) {
                                 TodayPracticeActions(state, { modes.add(it) }, {}, {}) {
                                     DailyExamTodayCard(state, { dailyOpened = true }, {}, {})

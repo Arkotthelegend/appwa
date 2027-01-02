@@ -24,7 +24,7 @@ class StudyNotesTest {
                 LearnerProfileCard(PracticeState(account = Account("learner", "May Thida"),
                     access = AccountAccess("PREMIUM", "2027-12-16T00:00:00Z", true, emptyList()),
                     summary = LearningSummary(120, 96, 24, 90, null, 0.8, 14, 6, 10, 3)),
-                    {}, {}, {}, Modifier.testTag("profile"))
+                    {}, {}, {}, modifier = Modifier.testTag("profile"))
             }
         }
         fun brightness(): Float {
@@ -58,5 +58,81 @@ class StudyNotesTest {
         val hidden = offline.refresh(listOf(version.copy(version = 2))) { NoteUpdate(2, topic.id, null) }
         assertTrue(mergeNotes(base, hidden, true).topics.isEmpty())
         assertEquals(hidden, NotesCache(dir).load())
+    }
+
+    @Test fun englishNotesRenderCustomBuiltinSectionChipsAndTopics() {
+        val poemTopic = GrammarTopic(
+            id = "en-poem-1",
+            group = "G12/en/poems",
+            title = "Daffodils",
+            noteBlocks = listOf(GrammarNoteBlock("paragraph", "I wandered lonely as a cloud.")),
+        )
+        val update = NoteUpdate(version = 1, topicId = poemTopic.id, topic = poemTopic)
+        val builtinSections = mapOf(
+            "en" to listOf(CustomNoteSection(key = "poems", labelEn = "Poems", labelMy = "ကဗျာများ")),
+        )
+        compose.setContent {
+            PracticeTheme(
+                AppLanguage.English,
+                notes = listOf(update),
+                builtinNoteSections = builtinSections,
+            ) {
+                GradedNotes(
+                    book = NoteBook.English,
+                    catalog = GrammarCatalog(topics = listOf(
+                        GrammarTopic(
+                            id = "en-dlg-1",
+                            group = "G12/en/dialogues",
+                            title = "At the station",
+                            noteBlocks = listOf(GrammarNoteBlock("paragraph", "A: Hello")),
+                        ),
+                    )),
+                    profileGrade = SchoolGrade.G12,
+                    topicId = null,
+                    openTopic = {},
+                    modifier = Modifier,
+                )
+            }
+        }
+        compose.onNodeWithText("Poems").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Daffodils").assertIsDisplayed()
+    }
+
+    @Test fun noteDetailRendersInlineImageAndKatexFormulaBetweenParagraphs() {
+        val formula = "\$i^2=-1\$; if \$x^2=-n\$ then \$x=\\pm\\sqrt{n}\\,i\$"
+        val topic = GrammarTopic(
+            id = "math-ch1",
+            group = "G12/math/summary",
+            title = "Chapter 1",
+            pictures = listOf(NotePicture(caption = "Diagram caption", data = "00000000-0000-0000-0000-000000000000-1.json")),
+            noteBlocks = listOf(
+                GrammarNoteBlock("paragraph", "Top paragraph"),
+                GrammarNoteBlock("paragraph", "[image:1]"),
+                GrammarNoteBlock("paragraph", formula),
+                GrammarNoteBlock("paragraph", "Bottom paragraph"),
+            ),
+        )
+        val customMath = CustomNoteSubject(
+            key = "math",
+            titleEn = "Math",
+            titleMy = "သင်္ချာ",
+            sections = listOf(CustomNoteSection(key = "summary", labelEn = "Summary", labelMy = "အကျဉ်းချုပ်")),
+        )
+        compose.setContent {
+            PracticeTheme(AppLanguage.English, customNoteSubjects = listOf(customMath)) {
+                NoteDetailScreen(
+                    topicId = topic.id,
+                    catalog = GrammarCatalog(topics = listOf(topic)),
+                    modifier = Modifier,
+                    customSubject = customMath,
+                )
+            }
+        }
+        val topBounds = compose.onNodeWithText("Top paragraph").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val captionBounds = compose.onNodeWithText("Diagram caption").assertIsDisplayed().getUnclippedBoundsInRoot()
+        compose.onNodeWithContentDescription(formula).assertExists()
+        val bottomBounds = compose.onNodeWithText("Bottom paragraph").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("Expected inline image below top paragraph", topBounds.bottom <= captionBounds.top)
+        assertTrue("Expected inline image above bottom paragraph", captionBounds.bottom <= bottomBounds.top)
     }
 }

@@ -31,7 +31,10 @@ Public `GET /v1/notes/subjects` returns published custom note subjects ordered b
 - `POST /v1/admin/notes/subjects` creates a custom subject with 1–12 unique section slugs (`key` must not collide with built-ins `my`, `phy`, `chem`, `eco`, `en`, `grammar`).
 - `PATCH /v1/admin/notes/subjects/:key` updates subject metadata, status, sort order, and sections with optimistic `version` locking (`409` on stale version or when removing a section that still has notes).
 - `DELETE /v1/admin/notes/subjects/:key` deletes an empty custom subject (`409` if any `StudyNote` still references it).
-- `POST /v1/admin/notes` accepts built-in groups or custom 3-segment groups `G10|G11|G12/<subjectKey>/<sectionKey>` that match an existing `StudyNoteSubject` and one of its configured sections.
+- Public `GET /v1/notes/builtin-sections` returns custom section arrays configured for built-in note subjects (`{ my: [...], phy: [...], chem: [...], eco: [...], en: [...] }`, cached 60s; never returned from `/v1/notes/subjects` so older APKs stay compatible).
+- `GET /v1/admin/notes/builtin-sections` (`note.read`) returns `{ [key]: { version, sections } }` for all five built-in subjects.
+- `PUT /v1/admin/notes/builtin-sections/:key` (`note.read` + `note.manage`) saves up to 12 custom sections for a built-in subject with optimistic `version` locking (`400` for reserved keys like `grammar` or built-in defaults, `409` on stale version or when removing a section that still has notes).
+- `POST /v1/admin/notes` accepts up to **6** pictures (`pictures.max(6)`) and built-in groups, built-in custom section groups (`G10-G12/<section>` for `my`, `G10-G12/<subject>/<section>` for `phy`/`chem`/`eco`/`en`), or custom 3-segment groups `G10|G11|G12/<subjectKey>/<sectionKey>` matching configured sections.
 
 ## Direct APK releases (OTA self-updater)
 

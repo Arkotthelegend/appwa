@@ -179,6 +179,7 @@ class MainActivity : ComponentActivity() {
             var appText by remember { mutableStateOf(AppText()) }
             var notes by remember { mutableStateOf(emptyList<NoteUpdate>()) }
             var customNoteSubjects by remember { mutableStateOf(emptyList<CustomNoteSubject>()) }
+            var builtinNoteSections by remember { mutableStateOf(emptyMap<String, List<CustomNoteSection>>()) }
             val refreshRemoteContent: suspend () -> Unit = {
                 coroutineScope {
                     launch {
@@ -191,6 +192,15 @@ class MainActivity : ComponentActivity() {
                             throw cancelled
                         } catch (_: Exception) {
                             // Keep the last cached custom subjects list through network or storage failures.
+                        }
+                    }
+                    launch {
+                        try {
+                            builtinNoteSections = notesCache.refreshBuiltinSections(appTextApi::builtinNoteSections)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            // Keep the last cached built-in custom sections map through network or storage failures.
                         }
                     }
                     launch {
@@ -208,6 +218,7 @@ class MainActivity : ComponentActivity() {
                 appText = appTextCache.load()
                 notes = notesCache.load()
                 customNoteSubjects = notesCache.loadSubjects()
+                builtinNoteSections = notesCache.loadBuiltinSections()
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     while (true) {
                         refreshRemoteContent()
@@ -216,7 +227,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             PracticeTheme(AppLanguage.English, dark = darkTheme, appText = appText, notes = notes,
-                customNoteSubjects = customNoteSubjects) {
+                customNoteSubjects = customNoteSubjects, builtinNoteSections = builtinNoteSections) {
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) {
                     if (playWelcome) {

@@ -32,7 +32,7 @@ import type { SearchChanges } from './adminLocation';
 import { useI18n } from './i18n';
 import { Button } from './components/ui/button';
 import { visiblePages } from './PaginationBar';
-import NotesPreview, { NoteRichText, hasMathSyntax } from './NotesPreview';
+import NotesPreview, { NoteRichText, hasMathSyntax, parseInlineImageMarker } from './NotesPreview';
 
 const builtInSections = {
   poetry: ['Poetry', 'ကဗျာ'],
@@ -111,16 +111,78 @@ type InvalidTarget =
 
 const endpoint = '/admin/notes';
 const subjectsEndpoint = '/admin/notes/subjects';
+const builtinSectionsEndpoint = '/admin/notes/builtin-sections';
 const grades = ['G10', 'G11', 'G12'] as const;
 const cardPageSizes = [10, 20, 50] as const;
 const maxCards = 300;
 const maxReadingLines = 200;
-const maxImages = 3;
+const maxImages = 6;
 const maxImageBytes = 1048576;
 const maxTextBytes = 256 * 1024;
 const warnTextBytes = 180 * 1024;
 const maxCustomSections = 12;
 const slugPattern = /^[a-z][a-z0-9-]{1,31}$/;
+
+const slugForSection = (labelEn: string, labelMy: string, usedKeys: Set<string>): string => {
+  const candidates = [toSlug(labelEn), toSlug(labelMy)];
+  for (const raw of candidates) {
+    if (!raw || !/^[a-z]/.test(raw) || raw.length < 2) continue;
+    const base = raw.slice(0, 28);
+    if (!usedKeys.has(base) && slugPattern.test(base)) return base;
+    for (let n = 2; n < 100; n++) {
+      const suffix = `-${n}`;
+      const next = `${base.slice(0, 32 - suffix.length)}${suffix}`;
+      if (!usedKeys.has(next) && slugPattern.test(next)) return next;
+    }
+  }
+  for (let n = 1; n < 1000; n++) {
+    const fallback = `section-${n}`;
+    if (!usedKeys.has(fallback)) return fallback;
+  }
+  return `section-${Date.now().toString(36).slice(-6)}`;
+};
+
+const rewriteImageMarkers = (
+  blocks: { type: string; text: string }[],
+  pictureCount: number,
+  mapIndex: (idx: number) => number | null,
+) =>
+  blocks.reduce<{ type: string; text: string }[]>((acc, block) => {
+    const idx = parseInlineImageMarker(block.text, pictureCount);
+    if (idx === null) {
+      acc.push(block);
+      return acc;
+    }
+    const nextIdx = mapIndex(idx);
+    if (nextIdx !== null) {
+      acc.push({ ...block, text: `[image:${nextIdx + 1}]` });
+    }
+    return acc;
+  }, []);
+
+const rewriteImageMarkersOnSwap = (
+  blocks: { type: string; text: string }[],
+  pictureCount: number,
+  fromIdx: number,
+  toIdx: number,
+) =>
+  rewriteImageMarkers(blocks, pictureCount, (idx) => {
+    if (idx === fromIdx) return toIdx;
+    if (fromIdx < toIdx && idx > fromIdx && idx <= toIdx) return idx - 1;
+    if (fromIdx > toIdx && idx >= toIdx && idx < fromIdx) return idx + 1;
+    return idx;
+  });
+
+const rewriteImageMarkersOnRemove = (
+  blocks: { type: string; text: string }[],
+  pictureCount: number,
+  removedIdx: number,
+) =>
+  rewriteImageMarkers(blocks, pictureCount, (idx) => {
+    if (idx === removedIdx) return null;
+    if (idx > removedIdx) return idx - 1;
+    return idx;
+  });
 
 const toSlug = (value: string) =>
   value
@@ -154,6 +216,252 @@ const isNoteNonEmpty = (note: Note) =>
   note.noteBlocks.some((b) => b.text.trim().length > 0) ||
   note.items.length > 0 ||
   note.pictures.length > 0;
+
+type BuiltInSectionsRecord = { version: number; sections: CustomNoteSection[] };
+
+function BuiltInSectionsDialog({
+  open,
+  subjectKey,
+  subjectTitle,
+  defaultSections,
+  record,
+  lang,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  subjectKey: string;
+  subjectTitle: string;
+  defaultSections: CustomNoteSection[];
+  record: BuiltInSectionsRecord;
+  lang: 'en' | 'my';
+  onClose: () => void;
+  onSaved: (next: BuiltInSectionsRecord) => void;
+}) {
+  const t = (en: string, my: string) => (lang === 'en' ? en : my);
+  const [sections, setSections] = useState<CustomNoteSection[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!open) return;
+    setSections(record.sections.map((s) => ({ ...s })));
+    setError('');
+  }, [open, record]);
+
+  if (!open) return null;
+
+  const reservedKeys = new Set([
+    ...defaultSections.map((s) => s.key),
+    'grammar',
+    ...(subjectKey === 'my' ? [...reservedSubjectKeys] : []),
+  ]);
+
+  function addRow() {
+    if (sections.length >= maxCustomSections) return;
+    const used = new Set([...reservedKeys, ...sections.map((s) => s.key)]);
+    setSections((prev) => [...prev, { key: slugForSection('', '', used), labelEn: '', labelMy: '' }]);
+  }
+
+  function moveRow(index: number, delta: number) {
+    const dest = index + delta;
+    if (dest < 0 || dest >= sections.length) return;
+    const next = sections.slice();
+    const [moved] = next.splice(index, 1);
+    next.splice(dest, 0, moved!);
+    setSections(next);
+  }
+
+  async function save() {
+    const used = new Set(reservedKeys);
+    const cleaned: CustomNoteSection[] = [];
+    for (let i = 0; i < sections.length; i++) {
+      const s = sections[i]!;
+      const labelEn = (s.labelEn.trim() || s.labelMy.trim()).slice(0, 80);
+      const labelMy = (s.labelMy.trim() || s.labelEn.trim()).slice(0, 80);
+      if (!labelEn) {
+        setError(t(`Enter a name for custom section ${i + 1}.`, `ကဏ္ဍ ${i + 1} အမည် ဖြည့်ပါ။`));
+        return;
+      }
+      const existingKey = s.key.trim().toLowerCase();
+      const key =
+        slugPattern.test(existingKey) && !used.has(existingKey)
+          ? existingKey
+          : slugForSection(labelEn, labelMy, used);
+      used.add(key);
+      cleaned.push({ key, labelEn, labelMy });
+    }
+    setSaving(true);
+    setError('');
+    try {
+      const saved = await api<{ key: string; version: number; sections: CustomNoteSection[] }>(
+        `${builtinSectionsEndpoint}/${subjectKey}`,
+        { method: 'PUT', body: { version: record.version, sections: cleaned } },
+      );
+      onSaved({ version: saved.version, sections: saved.sections });
+      onClose();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div
+      className="notes-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t(`Manage sections for ${subjectTitle}`, `${subjectTitle} ကဏ္ဍများ စီမံရန်`)}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !saving) onClose();
+      }}
+    >
+      <div className="notes-modal notes-subject-modal">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="notes-modal-title">
+              {t(`Sections · ${subjectTitle}`, `ကဏ္ဍများ · ${subjectTitle}`)}
+            </h3>
+            <p className="text-sm text-slate-500 mt-1">
+              {t(
+                'Add custom sections like Poems, Essays, or Letters alongside built-in sections.',
+                'မူလကဏ္ဍများအပြင် Poems၊ Essays၊ Letters စသည့် ကိုယ်ပိုင်ကဏ္ဍများ ထပ်ထည့်နိုင်ပါသည်။',
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="notes-icon-btn"
+            disabled={saving}
+            onClick={onClose}
+            aria-label={t('Close', 'ပိတ်ရန်')}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            {t('Built-in sections', 'မူလကဏ္ဍများ')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {defaultSections.map((sec) => (
+              <span
+                key={sec.key}
+                className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700"
+              >
+                {lang === 'en' ? sec.labelEn : sec.labelMy}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="notes-custom-sections-box mt-4">
+          <div className="notes-section-head">
+            <h4 className="notes-section-title">
+              {t('Custom sections', 'ကိုယ်ပိုင်ကဏ္ဍများ')} ({sections.length}/{maxCustomSections})
+            </h4>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={saving || sections.length >= maxCustomSections}
+              onClick={addRow}
+            >
+              <Plus size={14} aria-hidden="true" />
+              <span>{t('Add section', 'ကဏ္ဍထပ်ထည့်ရန်')}</span>
+            </Button>
+          </div>
+          {sections.length === 0 ? (
+            <p className="text-xs text-slate-500">
+              {t('No custom sections yet. Click Add section to create one.', 'ကိုယ်ပိုင်ကဏ္ဍ မရှိသေးပါ။')}
+            </p>
+          ) : (
+            <div className="notes-custom-section-list">
+              {sections.map((sec, i) => (
+                <div key={`${sec.key}-${i}`} className="notes-custom-section-row">
+                  <div className="notes-custom-section-fields">
+                    <label>
+                      <span>{t('English name', 'အင်္ဂလိပ်အမည်')}</span>
+                      <input
+                        maxLength={80}
+                        placeholder={t('e.g. Poems', 'ဥပမာ Poems')}
+                        value={sec.labelEn}
+                        onChange={(e) =>
+                          setSections((prev) =>
+                            prev.map((item, j) => (j === i ? { ...item, labelEn: e.target.value } : item)),
+                          )
+                        }
+                      />
+                    </label>
+                    <label>
+                      <span>{t('Myanmar name (optional)', 'မြန်မာအမည် (ထည့်လိုပါက)')}</span>
+                      <input
+                        maxLength={80}
+                        placeholder={t('e.g. ကဗျာများ', 'ဥပမာ ကဗျာများ')}
+                        value={sec.labelMy}
+                        onChange={(e) =>
+                          setSections((prev) =>
+                            prev.map((item, j) => (j === i ? { ...item, labelMy: e.target.value } : item)),
+                          )
+                        }
+                      />
+                    </label>
+                  </div>
+                  <div className="notes-custom-section-actions">
+                    <button
+                      type="button"
+                      className="notes-icon-btn"
+                      disabled={saving || i === 0}
+                      aria-label={t('Move section up', 'ကဏ္ဍကို အပေါ်ရွှေ့ရန်')}
+                      onClick={() => moveRow(i, -1)}
+                    >
+                      <ArrowUp size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="notes-icon-btn"
+                      disabled={saving || i === sections.length - 1}
+                      aria-label={t('Move section down', 'ကဏ္ဍကို အောက်ရွှေ့ရန်')}
+                      onClick={() => moveRow(i, 1)}
+                    >
+                      <ArrowDown size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="notes-icon-btn is-danger"
+                      disabled={saving}
+                      aria-label={t('Remove section', 'ကဏ္ဍဖယ်ရန်')}
+                      onClick={() => setSections((prev) => prev.filter((_, j) => j !== i))}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {error && (
+          <p role="alert" className="text-sm text-rose-700 mt-3">
+            {error}
+          </p>
+        )}
+
+        <div className="notes-modal-actions mt-5">
+          <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
+            {t('Cancel', 'မလုပ်တော့ပါ')}
+          </Button>
+          <Button type="button" disabled={saving} onClick={() => void save()}>
+            {saving ? t('Saving…', 'သိမ်းနေသည်…') : t('Save sections', 'ကဏ္ဍများ သိမ်းရန်')}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function ConfirmDialog({
   state,
@@ -749,7 +1057,14 @@ export default function NotesDesk({
 
   const [rows, setRows] = useState<Summary[]>([]);
   const [customSubjects, setCustomSubjects] = useState<CustomNoteSubject[]>([]);
+  const [builtinCustomSections, setBuiltinCustomSections] = useState<Record<string, BuiltInSectionsRecord>>({});
   const [subjectDialogOpen, setSubjectDialogOpen] = useState(false);
+  const [builtinDialogOpen, setBuiltinDialogOpen] = useState(false);
+  const [addingSection, setAddingSection] = useState(false);
+  const [newSectionEn, setNewSectionEn] = useState('');
+  const [newSectionMy, setNewSectionMy] = useState('');
+  const [savingSection, setSavingSection] = useState(false);
+  const [sectionError, setSectionError] = useState('');
   const [editingSubject, setEditingSubject] = useState<CustomNoteSubject | null>(null);
   const [subject, setSubject] = useState<Subject>(initialSubject);
   const [grade, setGrade] = useState(initialGrade);
@@ -758,7 +1073,10 @@ export default function NotesDesk({
   const [topicSearch, setTopicSearch] = useState('');
 
   const subjectCatalog = useMemo<SubjectMeta[]>(() => [
-    ...builtInSubjectCatalog,
+    ...builtInSubjectCatalog.map((meta) => ({
+      ...meta,
+      sections: [...meta.sections, ...(builtinCustomSections[meta.key]?.sections ?? [])],
+    })),
     ...customSubjects.map((cs) => ({
       key: cs.key,
       titleEn: cs.titleEn,
@@ -766,7 +1084,7 @@ export default function NotesDesk({
       sections: cs.sections,
       custom: cs,
     })),
-  ], [customSubjects]);
+  ], [customSubjects, builtinCustomSections]);
 
   const subjectMap = useMemo(() => {
     const map = new Map<string, SubjectMeta>();
@@ -921,13 +1239,15 @@ export default function NotesDesk({
     setLoadingList(true);
     setError('');
     try {
-      const [entries, fetchedSubjects] = await Promise.all([
+      const [entries, fetchedSubjects, fetchedBuiltin] = await Promise.all([
         api<Summary[]>(endpoint, { signal }),
         api<CustomNoteSubject[]>(subjectsEndpoint, { signal }).catch(() => [] as CustomNoteSubject[]),
+        api<Record<string, BuiltInSectionsRecord>>(builtinSectionsEndpoint, { signal }).catch(() => ({} as Record<string, BuiltInSectionsRecord>)),
       ]);
       if (signal?.aborted) return undefined;
       setRows(entries);
       setCustomSubjects(fetchedSubjects);
+      setBuiltinCustomSections(fetchedBuiltin);
       return { entries, fetchedSubjects };
     } catch (e) {
       if (!signal?.aborted) setError(message(e));
@@ -1104,6 +1424,16 @@ export default function NotesDesk({
     () => (note ? note.noteBlocks.filter((b) => b.text.trim().length > 0).length : 0),
     [note],
   );
+
+  const placedImageIndices = useMemo(() => {
+    const placed = new Set<number>();
+    if (!note) return placed;
+    for (const block of note.noteBlocks) {
+      const idx = parseInlineImageMarker(block.text, note.pictures.length);
+      if (idx !== null) placed.add(idx);
+    }
+    return placed;
+  }, [note]);
 
   const textPayloadBytes = useMemo(() => {
     if (!note) return 0;
@@ -1418,7 +1748,127 @@ export default function NotesDesk({
     const next = note.pictures.slice();
     const [moved] = next.splice(index, 1);
     next.splice(dest, 0, moved!);
-    change({ pictures: next });
+    const nextBlocks = rewriteImageMarkersOnSwap(note.noteBlocks, note.pictures.length, index, dest);
+    change({ pictures: next, noteBlocks: nextBlocks });
+  }
+
+  function insertImageInNote(pictureIndex: number) {
+    if (!note || !canWrite) return;
+    const marker = `[image:${pictureIndex + 1}]`;
+    setReadingExpanded(true);
+    const textarea = readingRef.current;
+    const currentText = note.noteBlocks.map((b) => b.text).join('\n');
+    let nextText: string;
+    let cursorAfter: number;
+    if (textarea && document.activeElement === textarea) {
+      const start = textarea.selectionStart ?? currentText.length;
+      const end = textarea.selectionEnd ?? start;
+      const before = currentText.slice(0, start);
+      const after = currentText.slice(end);
+      const prefix = before.length > 0 && !before.endsWith('\n') ? '\n' : '';
+      const suffix = after.length > 0 && !after.startsWith('\n') ? '\n' : '';
+      const insertion = `${prefix}${marker}${suffix}`;
+      nextText = before + insertion + after;
+      cursorAfter = before.length + insertion.length;
+    } else {
+      const trimmedEnd = currentText.length > 0 && !currentText.endsWith('\n') ? '\n' : '';
+      nextText = `${currentText}${trimmedEnd}${marker}`;
+      cursorAfter = nextText.length;
+    }
+    const nextLines = nextText.split('\n');
+    const nextBlocks = nextLines.map((lineText, idx) => ({
+      type: note.noteBlocks[idx]?.type ?? 'paragraph',
+      text: lineText,
+    }));
+    change({ noteBlocks: nextBlocks });
+    setNotice(
+      t(
+        `Inserted ${marker} into the reading note. Move that line anywhere you want the image to appear.`,
+        `${marker} ကို စာသားထဲသို့ ထည့်ပြီးပါပြီ။ ပုံပေါ်စေချင်သော နေရာသို့ ထိုစာကြောင်းကို ရွှေ့နိုင်ပါသည်။`,
+      ),
+    );
+    requestAnimationFrame(() => {
+      const el = readingRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(cursorAfter, cursorAfter);
+    });
+  }
+
+  async function handleAddQuickSection() {
+    if (!note || savingSection) return;
+    const labelEn = (newSectionEn.trim() || newSectionMy.trim()).slice(0, 80);
+    const labelMy = (newSectionMy.trim() || newSectionEn.trim()).slice(0, 80);
+    if (!labelEn) {
+      setSectionError(t('Enter a section name first.', 'ကဏ္ဍအမည် ထည့်ပါ။'));
+      return;
+    }
+    setSavingSection(true);
+    setSectionError('');
+    try {
+      const isBuiltIn = isBuiltInSubject(targetSubject);
+      if (isBuiltIn) {
+        const record = builtinCustomSections[targetSubject] ?? { version: 0, sections: [] };
+        if (record.sections.length >= maxCustomSections) {
+          setSectionError(t(`Up to ${maxCustomSections} custom sections per subject.`, `ဘာသာရပ်တစ်ခုလျှင် ကိုယ်ပိုင်ကဏ္ဍ ${maxCustomSections} ခုအထိသာ ထည့်နိုင်ပါသည်။`));
+          return;
+        }
+        const defaultSecs = builtInSubjectCatalog.find((m) => m.key === targetSubject)?.sections ?? [];
+        const usedKeys = new Set([
+          ...defaultSecs.map((s) => s.key),
+          ...record.sections.map((s) => s.key),
+          'grammar',
+          ...(targetSubject === 'my' ? [...reservedSubjectKeys] : []),
+        ]);
+        const newKey = slugForSection(labelEn, labelMy, usedKeys);
+        const nextSections = [...record.sections, { key: newKey, labelEn, labelMy }];
+        const saved = await api<{ key: string; version: number; sections: CustomNoteSection[] }>(
+          `${builtinSectionsEndpoint}/${targetSubject}`,
+          { method: 'PUT', body: { version: record.version, sections: nextSections } },
+        );
+        setBuiltinCustomSections((prev) => ({
+          ...prev,
+          [targetSubject]: { version: saved.version, sections: saved.sections },
+        }));
+        change({ group: groupOf(level, targetSubject, newKey) });
+      } else {
+        const customMeta = subjectMap.get(targetSubject)?.custom;
+        if (!customMeta) {
+          setSectionError(t('Reload subjects and try again.', 'ဘာသာရပ်များကို ပြန်ဖွင့်ပြီး ထပ်စမ်းပါ။'));
+          return;
+        }
+        if (customMeta.sections.length >= maxCustomSections) {
+          setSectionError(t(`Up to ${maxCustomSections} sections per subject.`, `ဘာသာရပ်တစ်ခုလျှင် ကဏ္ဍ ${maxCustomSections} ခုအထိသာ ထည့်နိုင်ပါသည်။`));
+          return;
+        }
+        const usedKeys = new Set([...customMeta.sections.map((s) => s.key), 'grammar']);
+        const newKey = slugForSection(labelEn, labelMy, usedKeys);
+        const nextSections = [...customMeta.sections, { key: newKey, labelEn, labelMy }];
+        const saved = await api<CustomNoteSubject>(`${subjectsEndpoint}/${customMeta.key}`, {
+          method: 'PATCH',
+          body: {
+            version: customMeta.version,
+            titleEn: customMeta.titleEn,
+            titleMy: customMeta.titleMy,
+            subtitleEn: customMeta.subtitleEn,
+            subtitleMy: customMeta.subtitleMy,
+            sections: nextSections,
+            status: customMeta.status,
+            sortOrder: customMeta.sortOrder,
+          },
+        });
+        setCustomSubjects((prev) => prev.map((item) => (item.key === saved.key ? saved : item)));
+        change({ group: groupOf(level, targetSubject, newKey) });
+      }
+      setAddingSection(false);
+      setNewSectionEn('');
+      setNewSectionMy('');
+      setNotice(t(`Added section "${labelEn}".`, `"${labelMy}" ကဏ္ဍကို ထည့်ပြီးပါပြီ။`));
+    } catch (e) {
+      setSectionError(message(e));
+    } finally {
+      setSavingSection(false);
+    }
   }
 
   function moveCard(index: number, delta: number) {
@@ -1596,19 +2046,31 @@ export default function NotesDesk({
               </span>
             </div>
             <div className="flex items-center gap-1 shrink-0">
-              {canWrite && currentSubjectMeta?.custom && (
+              {canWrite && currentSubjectMeta && (
                 <button
                   type="button"
                   className="notes-icon-btn"
                   onClick={() => {
-                    setEditingSubject({
-                      ...currentSubjectMeta.custom!,
-                      topicCount: currentStats.total,
-                    });
-                    setSubjectDialogOpen(true);
+                    if (currentSubjectMeta.custom) {
+                      setEditingSubject({
+                        ...currentSubjectMeta.custom,
+                        topicCount: currentStats.total,
+                      });
+                      setSubjectDialogOpen(true);
+                    } else {
+                      setBuiltinDialogOpen(true);
+                    }
                   }}
-                  title={t('Edit custom subject', 'ဘာသာရပ် ပြင်ရန်')}
-                  aria-label={t('Edit custom subject', 'ဘာသာရပ် ပြင်ရန်')}
+                  title={
+                    currentSubjectMeta.custom
+                      ? t('Edit custom subject', 'ဘာသာရပ် ပြင်ရန်')
+                      : t('Manage custom sections', 'ကိုယ်ပိုင်ကဏ္ဍများ စီမံရန်')
+                  }
+                  aria-label={
+                    currentSubjectMeta.custom
+                      ? t('Edit custom subject', 'ဘာသာရပ် ပြင်ရန်')
+                      : t('Manage custom sections', 'ကိုယ်ပိုင်ကဏ္ဍများ စီမံရန်')
+                  }
                 >
                   <Settings2 size={15} aria-hidden="true" />
                 </button>
@@ -2038,7 +2500,23 @@ export default function NotesDesk({
                           </select>
                         </label>
                         <label>
-                          <span>{t('Section', 'ကဏ္ဍ')}</span>
+                          <span className="flex items-center justify-between gap-2">
+                            <span>{t('Section', 'ကဏ္ဍ')}</span>
+                            {canWrite && (
+                              <button
+                                type="button"
+                                className="text-xs font-medium text-primary hover:underline"
+                                onClick={() => {
+                                  setAddingSection((v) => !v);
+                                  setSectionError('');
+                                }}
+                              >
+                                {addingSection
+                                  ? t('Cancel', 'မလုပ်တော့ပါ')
+                                  : t('+ New section', '+ ကဏ္ဍအသစ်')}
+                              </button>
+                            )}
+                          </span>
                           <select
                             value={type}
                             onChange={(e) => {
@@ -2055,6 +2533,60 @@ export default function NotesDesk({
                           </select>
                         </label>
                       </div>
+
+                      {addingSection && canWrite && (
+                        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                          <p className="text-xs font-medium text-slate-600">
+                            {t(
+                              `Add a custom section to ${subjectTitleOf(targetSubject)} (e.g. Poems, Essays, Letters).`,
+                              `${subjectTitleOf(targetSubject)} အတွက် ကိုယ်ပိုင်ကဏ္ဍအသစ် ထည့်ရန် (ဥပမာ Poems, Essays, Letters)။`,
+                            )}
+                          </p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              maxLength={80}
+                              placeholder={t('Section name (e.g. Poems)', 'ကဏ္ဍအမည် (ဥပမာ Poems)')}
+                              value={newSectionEn}
+                              onChange={(e) => setNewSectionEn(e.target.value)}
+                            />
+                            <input
+                              type="text"
+                              maxLength={80}
+                              placeholder={t('Myanmar label (optional)', 'မြန်မာအမည် (ထည့်လိုပါက)')}
+                              value={newSectionMy}
+                              onChange={(e) => setNewSectionMy(e.target.value)}
+                            />
+                          </div>
+                          {sectionError && (
+                            <p role="alert" className="text-xs text-rose-700">
+                              {sectionError}
+                            </p>
+                          )}
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={savingSection}
+                              onClick={() => {
+                                setAddingSection(false);
+                                setSectionError('');
+                              }}
+                            >
+                              {t('Cancel', 'မလုပ်တော့ပါ')}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={savingSection}
+                              onClick={() => void handleAddQuickSection()}
+                            >
+                              {savingSection ? t('Adding…', 'ထည့်နေသည်…') : t('Add section', 'ကဏ္ဍထည့်ရန်')}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
 
                       <div className="notes-summary-strip">
                         <span>
@@ -2113,7 +2645,7 @@ export default function NotesDesk({
                               <p className="text-xs text-slate-500 mt-0.5">
                                 {type === 'dialogues'
                                   ? t('Format each turn as Speaker: message to display as chat bubbles.', 'စကားပြောသူ: စာသား ပုံစံဖြင့် ရေးပါ။')
-                                  : t('One paragraph per line. Use $...$ for inline formulas.', 'တစ်ကြောင်းလျှင် စာပိုဒ်တစ်ခု ရေးပါ။ ပုံသေနည်းအတွက် $...$ သုံးနိုင်သည်။')}
+                                  : t('One paragraph per line. Use $...$ for formulas and [image:1] (or "Insert in note") to place an image anywhere.', 'တစ်ကြောင်းလျှင် စာပိုဒ်တစ်ခု ရေးပါ။ ပုံသေနည်းအတွက် $...$ သုံးပြီး ပုံထားလိုသောနေရာတွင် [image:1] (သို့မဟုတ် "စာထဲသို့ ထည့်ရန်") ကို သုံးနိုင်သည်။')}
                               </p>
                             </div>
                             <span className={`text-xs tabular-nums ${readingTooLong ? 'text-rose-700 font-semibold' : 'text-slate-500'}`}>
@@ -2186,6 +2718,24 @@ export default function NotesDesk({
                                       }
                                     />
                                   </label>
+                                  <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                      {placedImageIndices.has(i)
+                                        ? t(`Placed inline · [image:${i + 1}]`, `စာထဲတွင်ထားပြီး · [image:${i + 1}]`)
+                                        : t(`Top of note · [image:${i + 1}]`, `အပေါ်ဆုံးတွင် · [image:${i + 1}]`)}
+                                    </span>
+                                    {canWrite && (
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => insertImageInNote(i)}
+                                      >
+                                        <CornerDownLeft size={13} aria-hidden="true" />
+                                        <span>{t('Insert in note', 'စာထဲသို့ ထည့်ရန်')}</span>
+                                      </Button>
+                                    )}
+                                  </div>
                                 </div>
                                 {canWrite && (
                                   <div className="notes-picture-actions">
@@ -2219,7 +2769,10 @@ export default function NotesDesk({
                                       aria-label={t('Remove picture', 'ပုံဖယ်ရန်')}
                                       title={t('Remove picture', 'ပုံဖယ်ရန်')}
                                       onClick={() =>
-                                        change({ pictures: note.pictures.filter((_, j) => i !== j) })
+                                        change({
+                                          pictures: note.pictures.filter((_, j) => i !== j),
+                                          noteBlocks: rewriteImageMarkersOnRemove(note.noteBlocks, note.pictures.length, i),
+                                        })
                                       }
                                     >
                                       <Trash2 size={15} aria-hidden="true" />
@@ -2696,6 +3249,22 @@ export default function NotesDesk({
           setNotice(t('Custom subject deleted.', 'ကိုယ်ပိုင်ဘာသာရပ်ကို ဖျက်ပြီးပါပြီ။'));
         }}
       />
+
+      {isBuiltInSubject(subject) && (
+        <BuiltInSectionsDialog
+          open={builtinDialogOpen}
+          subjectKey={subject}
+          subjectTitle={subjectTitleOf(subject)}
+          defaultSections={builtInSubjectCatalog.find((m) => m.key === subject)?.sections ?? []}
+          record={builtinCustomSections[subject] ?? { version: 0, sections: [] }}
+          lang={lang}
+          onClose={() => setBuiltinDialogOpen(false)}
+          onSaved={(next) => {
+            setBuiltinCustomSections((prev) => ({ ...prev, [subject]: next }));
+            setNotice(t(`Updated sections for ${subjectTitleOf(subject)}.`, `${subjectTitleOf(subject)} ကဏ္ဍများကို သိမ်းဆည်းပြီးပါပြီ။`));
+          }}
+        />
+      )}
     </div>
   );
 }

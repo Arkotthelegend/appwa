@@ -273,8 +273,8 @@ export const supportGuides = {
     title: { en: 'Profile photo', my: 'ကိုယ်ရေးပုံ' },
     feature: /\b(?:profile (?:photo|picture|image|pic)|avatars?|leaderboard (?:photo|picture)|(?:photo|picture).{0,22}(?:leaderboards?|rankings))\b|ကိုယ်ရေး\s*(?:ပုံ|ဓာတ်ပုံ)|ပရိုဖိုင်\s*(?:ပုံ|ဓာတ်ပုံ)/u,
     answer: {
-      en: 'While online, open Account → Profile and tap Add profile photo or Change profile photo. Choose an image. New and replacement photos start with sharing off. There is no sharing switch in this build. To hide a previously shared photo from Daily, Weekly and Elo leaderboards, replace it or tap Remove photo and confirm. Rankings update on refresh.',
-      my: 'အင်တာနက် ချိတ်ပြီး အကောင့် → ကိုယ်ရေးအချက်အလက်ကို ဖွင့်ပါ။ ကိုယ်ရေးပုံ ထည့်ရန် သို့မဟုတ် ကိုယ်ရေးပုံ ပြောင်းရန်ကို နှိပ်ပြီး ပုံရွေးပါ။ ပုံအသစ်ထည့်တိုင်း မျှဝေမှု ပိတ်ထားပါတယ်။ ဒီဗားရှင်းမှာ မျှဝေဖို့ ခလုတ်မပါပါ။ အရင်မျှဝေထားတဲ့ပုံကို ဖျောက်ဖို့ Change profile photo နဲ့ ပုံပြောင်းပါ။ ဒါမှမဟုတ် Remove photo ကိုနှိပ်ပြီး အတည်ပြုပါ။ အဆင့်စာရင်း အသစ်ပြန်ဖွင့်တဲ့အခါ မူလပုံ ပြပါမယ်။',
+      en: 'While online, open Account → Profile and tap Add profile photo or Change profile photo. Choose an image, then drag, zoom, or rotate it 90° inside the circular cropper (or tap Reset) before tapping Save photo. New and replacement photos start with sharing off. There is no sharing switch in this build. To hide a previously shared photo from Daily, Weekly and Elo leaderboards, replace it or tap Remove photo and confirm. Rankings update on refresh.',
+      my: 'အင်တာနက် ချိတ်ပြီး အကောင့် → ကိုယ်ရေးအချက်အလက်ကို ဖွင့်ပါ။ ကိုယ်ရေးပုံ ထည့်ရန် သို့မဟုတ် ကိုယ်ရေးပုံ ပြောင်းရန်ကို နှိပ်ပြီး ပုံရွေးပါ။ ပုံအချိုးအစား မပျက်စေဘဲ အဝိုင်းဘောင်ထဲတွင် ဆွဲရွှေ့ခြင်း၊ ချဲ့/ချုံ့ခြင်း သို့မဟုတ် ၉၀° လှည့်ခြင်း (သို့မဟုတ် မူလအတိုင်း ပြန်ထားခြင်း) ပြုလုပ်ပြီး ပုံသိမ်းမည် ကို နှိပ်ပါ။ ပုံအသစ်ထည့်တိုင်း မျှဝေမှု ပိတ်ထားပါတယ်။ ဒီဗားရှင်းမှာ မျှဝေဖို့ ခလုတ်မပါပါ။ အရင်မျှဝေထားတဲ့ပုံကို ဖျောက်ဖို့ Change profile photo နဲ့ ပုံပြောင်းပါ။ ဒါမှမဟုတ် Remove photo ကိုနှိပ်ပြီး အတည်ပြုပါ။ အဆင့်စာရင်း အသစ်ပြန်ဖွင့်တဲ့အခါ မူလပုံ ပြပါမယ်။',
     },
     related: ['access', 'support'],
   },

@@ -1,5 +1,19 @@
 # Reed development roadmap
 
+## Hybrid Bulk Question Creator, January 2, 2027
+
+Added a **Hybrid Bulk Question Creator** (**Quick Paste** text parser + **Editable Multi-Card Bulk Form**) so staff with `question.create` can manually create up to **100** questions per batch without preparing GitHub JSON files (zero Prisma schema migrations, Android APK, or Payment Web changes required):
+- **Backend API (`backend/src/workflow-contracts.ts`, `backend/src/questions.ts`, `backend/src/controllers.ts`):** Added `POST /v1/admin/questions/bulk-duplicate-check` (`question.read`, keys `FILL_BLANK` separately from `SINGLE_CHOICE`) and `POST /v1/admin/questions/bulk` (`question.create`, supporting `DRAFT`, `SUBMIT_REVIEW`, and `PUBLISH` modes, `rankedOnly` MCQ gating, `skipDuplicates` for DB + in-batch duplicates, cross-bank published prompt checks, atomic `reviewDecision` + `adminAuditLog` writes, and catalog cache invalidation).
+- **Admin Web (`admin-web/src/bulkQuestionParser.ts`, `admin-web/src/bulkQuestionLabels.ts`, `admin-web/src/BulkQuestionCreator.tsx`, `admin-web/src/QuestionRegister.tsx`, `admin-web/src/main.tsx`, `admin-web/src/styles.css`):** Added bilingual English/Myanmar Quick Paste parser (numbering, MCQ/multi-select/TF/fill-blank, compact `::`/tab lines, `\(...\)`/`\[...\]` → `$...$`/`$$...$$` normalization, warning retention for incomplete blocks) paired with an editable multi-card form (mixed types, live KaTeX preview, optional per-card explanations/images/overrides, reorder/duplicate/delete, `Ctrl+Enter` add, chapter duplicate check, unsaved-changes `AdminDialog` guard, sticky save bar, and dark/light theme tokens). Wired into **Questions → Bulk Add** tab (`?desk=questions&view=bulk`) and register **Bulk Add** button.
+- **Tests & Docs:** Added `backend/test/bulk-questions.test.ts` and `admin-web/test/bulkQuestionParser.test.ts`. Updated `docs/ADMIN_CMS.md` and `docs/API.md`.
+- **Verification (January 2, 2027):** Passed `backend` `npm run lint` (`tsc --noEmit`), `npm run build` (`prisma generate` v6.19.0 + `tsc -p tsconfig.build.json`), `vitest run` (`26` pre-existing non-DB suites, `305` passed, `106` DB-gated skipped) plus `test/bulk-questions.test.ts` (`10/10` passed), `admin-web/test/bulkQuestionParser.test.ts` (`8/8` passed via `tsx.cmd --test`), and `admin-web` `npm run lint` + `npm run build` (`vite build`, `--mode firebase`).
+- **Live deployment (`7826005`, January 2, 2027):**
+  - **Git (`Arkotthelegend/appwa` `main`):** Pushed `7826005` (`13` files changed, `3,377` insertions, `11` deletions).
+  - **Render API (`reed`, `srv-dcroj8lckfvc73djhq6g`, `https://reed-qj0p.onrender.com`):** Deployed `7826005` (`dep-dcsjcqvb9u1s73dmah2g`, `Live` in `49.3s`).
+  - **Render Admin static site (`reed-admin`, `srv-dcrokl2jnfac739i86h0`, `https://reed-admin-syuu.onrender.com`):** Deployed `7826005` (`dep-dcsjeb6q1p3s73a582dg`, `Live` in `27.5s`, `index-qX2vNPvT.js` / `BulkQuestionCreator-DbDZ_4EK.js`).
+  - **Firebase Hosting (`hosting:admin`, `reed-774b9`, `https://reed-774b9.web.app`):** Deployed `118` files (`46` uploaded, `index-CdA0HZQu.js` / `BulkQuestionCreator-B2mO0hcP.js`).
+  - **Live probes:** `/health/ready` → `200 {"status":"ok"}`, unsigned `POST /v1/admin/questions/bulk` → `401`, unsigned `POST /v1/admin/questions/bulk-duplicate-check` → `401`, both Admin hosts → `200` with `BulkQuestionCreator` lazy chunks referenced from the live entry bundles.
+
 ## Multi-role admin assignments, January 2, 2027
 
 Enabled Superadmins to assign any combination of **1 to 3 specialist admin roles** (`QUESTION_EDITOR`, `QUESTION_AUTHOR`, `NOTES_ADMIN`) to a single staff account and change or revoke roles at any time, with **Option A exclusivity** (`SUPER_ADMIN` supersedes specialist roles so it appears alone):
